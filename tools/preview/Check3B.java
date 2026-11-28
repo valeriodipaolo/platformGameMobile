@@ -157,7 +157,7 @@ public class Check3B {
             Soccer s = new Soccer(k * 101 + 7);
             s.autopilot = true;
             for (int i = 0; i < 120 * 420 && s.phase != Soccer.END; i++) {
-                s.step(1f / 120f, 0, 0, false, false, false);
+                s.step(1f / 120f, 0, 0, false, false);
                 if (Float.isNaN(s.bx + s.by + s.bz)) sane = false;
                 if (Math.abs(s.bx) > Soccer.HX + 0.01f || Math.abs(s.bz) > Soccer.HZ + Soccer.GD + 0.01f || s.by < 0) inside = false;
                 for (Soccer.P q : s.p) if (Math.abs(q.x) > Soccer.HX || Math.abs(q.z) > Soccer.HZ || Float.isNaN(q.x)) inside = false;
@@ -178,10 +178,21 @@ public class Check3B {
         ok(w.gemOwned == (w.soccer.goalsR >= 3) && w.gems == Math.min(3, w.soccer.goalsR), "calcetto: la gemma vale tre gol");
         // il giocatore: col pallone il primo tasto tira verso la porta, in difesa fa la scivolata
         Soccer s = new Soccer(3);
-        for (int i = 0; i < 200; i++) s.step(1f / 120f, 0, 0, false, false, false);
+        for (int i = 0; i < 200; i++) s.step(1f / 120f, 0, 0, false, false);
         boolean att = s.attacking();
-        s.step(1f / 120f, 0, 1, true, false, false);
-        ok(att && s.owner < 0 && s.bvz > 10f, "calcetto: il tiro parte verso la porta delle scimmie");
+        for (int i = 0; i < 60; i++) s.step(1f / 120f, 0, 1, true, false);         // tenuto mezzo secondo: tiro
+        float charge = s.charge;
+        s.step(1f / 120f, 0, 1, false, false);
+        ok(att && charge > 0.3f && s.owner < 0 && s.bvz > 10f, "calcetto: tenendo premuto il primo tasto si carica il tiro verso la porta (carica " + charge + ")");
+        Soccer q = new Soccer(3);
+        for (int i = 0; i < 200; i++) q.step(1f / 120f, 0, 0, false, false);
+        int kicker = q.owner;
+        q.step(1f / 120f, 0, 0, true, false);
+        q.step(1f / 120f, 0, 0, true, false);
+        q.step(1f / 120f, 0, 0, false, false);                                       // un tocco: passaggio a un compagno
+        int got = -1;
+        for (int i = 0; i < 240 && got < 0; i++) { q.step(1f / 120f, 0, 0, false, false); if (q.owner >= 0) got = q.owner; }
+        ok(q.passes[0] == 1 && q.shots[0] == 0 && got >= 0 && got < Soccer.N && got != kicker, "calcetto: un tocco del primo tasto passa la palla a un compagno (" + got + ")");
         // il portiere rinvia subito e le scimmie non gli strappano la palla; in difesa il secondo tasto cambia robot
         int stolen = 0, holds = 0;
         for (int k = 0; k < 3; k++) {
@@ -189,7 +200,7 @@ public class Check3B {
             m.autopilot = true;
             int prev = -1;
             for (int i = 0; i < 120 * 200 && m.phase != Soccer.END; i++) {
-                m.step(1f / 120f, 0, 0, false, false, false);
+                m.step(1f / 120f, 0, 0, false, false);
                 if (prev == 0 && m.owner >= Soccer.N) stolen++;
                 if (prev != 0 && m.owner == 0) holds++;
                 prev = m.owner;
@@ -199,10 +210,10 @@ public class Check3B {
         Soccer d = new Soccer(9);
         int sw = -1;
         for (int i = 0; i < 120 * 30 && sw < 0; i++) {
-            d.step(1f / 120f, 0, 0, false, false, false);
-            if (d.phase == Soccer.PLAY && d.owner >= Soccer.N) { int before = d.ctrl; d.step(1f / 120f, 0, 0, false, true, true); sw = d.ctrl != before ? 1 : 0; }
+            d.step(1f / 120f, 0, 0, false, false);
+            if (d.phase == Soccer.PLAY && d.owner >= Soccer.N) { int before = d.ctrl; d.step(1f / 120f, 0, 0, true, false); sw = d.ctrl != before ? 1 : 0; }
         }
-        ok(sw == 1, "calcetto: in difesa il tasto CAMBIO passa a un altro robot");
+        ok(sw == 1, "calcetto: in difesa il primo tasto (CAMBIO) passa a un altro robot");
     }
 
     /** Caduta dal cielo: si atterra sull'isola, le gemme si prendono, nessuna dentro le rocce, il gettone vuole il freno. */

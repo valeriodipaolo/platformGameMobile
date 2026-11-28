@@ -206,8 +206,14 @@ public final class Hud3D {
         float bs = Controls.size(sw, sh), bty = Controls.btnY(sw, sh);
         float jx = Controls.jumpX(sw, sh) + bs / 2, spx = Controls.spinX(sw, sh) + bs / 2, ly = bty - 0.18f * s;
         boolean keeper = sc.owner == 0;                       // il portiere dei robot ha la palla in mano: il primo tasto la rinvia
-        p.text(att ? "TIRO" : keeper ? "RINVIO" : "TACKLE", jx, ly, 0.42f * s, Painter.ALIGN_CENTER, att || keeper ? 0xFFFFE082 : 0xFFFF8A65);
-        p.text(att ? "DRIBBLING" : "CAMBIO", spx, ly, 0.42f * s, Painter.ALIGN_CENTER, att ? 0xFFFFE082 : 0xFF80DEEA);
+        p.text(att ? "PASSA / TIRA" : keeper ? "RINVIO" : "CAMBIO", jx, ly, 0.4f * s, Painter.ALIGN_CENTER, att || keeper ? 0xFFFFE082 : 0xFF80DEEA);
+        p.text(att ? "DRIBBLING" : "TACKLE", spx, ly, 0.42f * s, Painter.ALIGN_CENTER, att ? 0xFFFFE082 : 0xFFFF8A65);
+        if (att && sc.charge > 0) {                           // barra del tiro: si riempie tenendo premuto
+            float bw = bs * 0.9f, bx = jx - bw / 2, by = ly - 0.55f * s;
+            p.rect(bx, by, bw, 0.2f * s, 0x90000000);
+            int col = sc.charge < 0.6f ? 0xFFFFE082 : sc.charge < 0.95f ? 0xFFFFA726 : 0xFFFF5252;
+            p.rect(bx, by, bw * sc.charge, 0.2f * s, col);
+        }
     }
 
     private static void soccerEnd(World3D w, Painter p, float sw, float sh, float s) {

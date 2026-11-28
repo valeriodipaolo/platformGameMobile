@@ -291,10 +291,10 @@ public final class World3D {
     }
 
     private void stepMatch(float dt) {
-        boolean aTap = jump && !jumpWas, bTap = spin && !spinWas;
+        boolean bTap = spin && !spinWas;
         Soccer s = soccer;
-        if (state != PLAYING) { s.step(dt, 0, 0, false, false, false); return; }
-        s.step(dt, joyX, joyY, aTap, bTap, spin);
+        if (state != PLAYING) { s.step(dt, 0, 0, false, false); return; }
+        s.step(dt, joyX, joyY, jump, bTap);
         Soccer.P c = s.controlled();
         px = c.x; pz = c.z;
         score = s.goalsR * 500;
