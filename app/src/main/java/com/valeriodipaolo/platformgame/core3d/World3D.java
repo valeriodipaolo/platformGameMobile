@@ -347,6 +347,11 @@ public final class World3D {
         this.spin = spin;
     }
 
+    /** La camera guarda il robot da davanti (fuga dal masso): i comandi vanno girati. Mai nel calcetto e nella caduta. */
+    public boolean camFacing() {
+        return soccer == null && sky == null && pz < camBackUntil;
+    }
+
     public boolean spinning() {
         if (sky != null) return sky.spinning();
         return spinActive;

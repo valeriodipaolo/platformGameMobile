@@ -77,7 +77,7 @@ final class Level3DView extends FrameLayout {
             }
         }
         boolean j = latchJump.getAndSet(false), s = latchSpin.getAndSet(false);
-        boolean facing = w.soccer == null && w.pz < w.camBackUntil;     // fuga dal masso: la camera guarda il robot da davanti, i comandi si girano con lei (mai nel calcetto)
+        boolean facing = w.camFacing();                  // fuga dal masso: la camera guarda il robot da davanti, i comandi si girano con lei
         w.setInput(facing ? -joyX : joyX, facing ? -joyY : joyY, inJump || j, inSpin || s);
         w.update(dt);
     }

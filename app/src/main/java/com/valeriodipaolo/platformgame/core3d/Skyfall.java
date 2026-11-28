@@ -15,7 +15,7 @@ public final class Skyfall {
     public static final int LEVEL = 48;
     /** Quota di partenza, raggio della cima piatta dell'isola, quota della cima, raggio entro cui ci si muove, quota del paracadute. */
     public static final float TOP = 1300f, ISLE_R = 16f, ISLE_Y = 3f, FIELD_R = 17f, CHUTE_Y = 55f;
-    static final float H_SPEED = 7.5f, FALL = 24f, BRAKE = 11f, CHUTE_FALL = 4.2f, R = 0.45f, BOLT = 14f;
+    static final float H_SPEED = 9f, FALL = 19f, BRAKE = 9f, CHUTE_FALL = 4.2f, R = 0.45f, BOLT = 14f;
     /** Strati di nuvole (solo scenografia: ci si passa attraverso). */
     public static final float[] CLOUDS = {1120f, 790f, 450f, 175f};
 
@@ -185,9 +185,9 @@ public final class Skyfall {
         float cx = rnd.nextFloat() * 6f - 3f, cz = rnd.nextFloat() * 6f - 3f;
         for (int i = 0; i < 3; i++) rocks.add(new float[] {cx, y - 4f - i * 11f, cz, 1.9f, rnd.nextInt(1000)});    // pilastro di rocce
         float ph = rnd.nextFloat() * 6.28f, dir = rnd.nextBoolean() ? 1 : -1;
-        for (int i = 0; i < 12; i++) {
-            double a = ph + dir * 2 * Math.PI * i / 12;
-            gems.add(new float[] {cx + (float) Math.cos(a) * 4.2f, y - i * 3f, cz + (float) Math.sin(a) * 4.2f, 0});
+        for (int i = 0; i < 12; i++) {                                // mezzo giro attorno al pilastro, facile da seguire
+            double a = ph + dir * Math.PI * i / 11;
+            gems.add(new float[] {cx + (float) Math.cos(a) * 3.3f, y - i * 3f, cz + (float) Math.sin(a) * 3.3f, 0});
         }
         return 36f;
     }
@@ -197,7 +197,7 @@ public final class Skyfall {
         float[] p = spot(5f);
         float r = 5.2f;
         rocks.add(new float[] {p[0], y, p[1], r, 77});
-        coin = new float[] {p[0], y - r * 0.55f - 14f, p[1]};
+        coin = new float[] {p[0], y - r * 0.55f - 8f, p[1]};
         return 18f;
     }
 
@@ -246,7 +246,7 @@ public final class Skyfall {
         float l = (float) Math.sqrt(jx * jx + jy * jy);
         if (l > 1) { jx /= l; jy /= l; }
         float hs = chute ? 4.5f : H_SPEED;
-        float k = Math.min(1f, (chute ? 3f : 7f) * dt);
+        float k = Math.min(1f, (chute ? 5f : 14f) * dt);               // risposta pronta: si va subito dove si spinge, e lasciando ci si ferma
         vx += (jx * hs - vx) * k;
         vz += (jy * hs - vz) * k;
         braking = brake && !chute;
@@ -286,8 +286,8 @@ public final class Skyfall {
                 float need = rh * (float) Math.sqrt(Math.max(0f, 1f - dy * dy / (rv * rv))) + 0.05f;
                 x = r[0] + dx / h * need;
                 z = r[2] + dz / h * need;
-                vx = dx / h * 6f;
-                vz = dz / h * 6f;
+                vx = dx / h * 2.5f;
+                vz = dz / h * 2.5f;
                 hit();
             }
         }
@@ -339,11 +339,11 @@ public final class Skyfall {
         for (float[] g : gems) {
             if (g[3] != 0) continue;
             float dx = x - g[0], dz = z - g[2], dy = y + 0.6f - g[1];
-            if (dx * dx + dz * dz < 1.1f * 1.1f && Math.abs(dy) < 1.6f) { g[3] = 1; gemsTaken++; }
+            if (dx * dx + dz * dz < 1.7f * 1.7f && Math.abs(dy) < 2.2f) { g[3] = 1; gemsTaken++; }    // si prendono con generosità
         }
         if (coin != null && !coinTaken) {
             float dx = x - coin[0], dz = z - coin[2], dy = y + 0.6f - coin[1];
-            if (dx * dx + dz * dz < 1.1f * 1.1f && Math.abs(dy) < 1.6f) coinTaken = true;
+            if (dx * dx + dz * dz < 1.4f * 1.4f && Math.abs(dy) < 2f) coinTaken = true;
         }
     }
 

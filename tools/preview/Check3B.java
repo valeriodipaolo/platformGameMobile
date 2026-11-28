@@ -237,6 +237,12 @@ public class Check3B {
             if (brake == 1) withBrake = s.coinTaken; else without = s.coinTaken;
         }
         ok(withBrake && !without, "caduta: il gettone sotto il grande isolotto si prende solo frenando");
+        World3D c = new World3D(new MemorySave(), Skyfall.LEVEL);
+        boolean flipped = false;
+        for (int i = 0; i < 240; i++) { c.setInput(0, -1, false, false); c.update(1f / 60f); if (c.camFacing()) flipped = true; }
+        World3D m = new World3D(new MemorySave(), Soccer.LEVEL);
+        for (int i = 0; i < 600; i++) { m.setInput(0, -1, false, false); m.update(1f / 60f); if (m.camFacing()) flipped = true; }
+        ok(!flipped && c.sky.z < -5f, "caduta e calcetto: i comandi non si girano mai (levetta indietro: z " + c.sky.z + ")");
     }
 
     public static void main(String[] a) {

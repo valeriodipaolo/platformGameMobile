@@ -238,9 +238,9 @@ final class SkyfallScene {
         float dt = lastT < 0 ? 1f : Math.max(0f, Math.min(0.1f, s.time - lastT));
         lastT = s.time;
         // la camera segue il robot solo in parte: spostandosi lo si vede andare per lo schermo (il campo è largo poco più dell'isola)
-        float tx = s.x * 0.35f, tz = s.z * 0.35f;
+        float tx = s.x * 0.5f, tz = s.z * 0.5f;
         if (!init) { camX = tx; camZ = tz; camY = s.y; init = true; }
-        float k = 1f - (float) Math.exp(-dt * 3f);
+        float k = 1f - (float) Math.exp(-dt * 6f);
         camX += (tx - camX) * k;
         camZ += (tz - camZ) * k;
         camY = s.y;
