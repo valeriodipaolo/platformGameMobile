@@ -1785,8 +1785,14 @@ public final class Scene3D {
     // ------------------------------------------------------------------ fotogramma
 
     private SoccerScene soccerScene;
+    private SkyfallScene skyScene;
 
     public void render(World3D w, Gfx3D g, float aspect) {
+        if (w.sky != null) {                                          // caduta dal cielo: tutt'altra scena
+            if (skyScene == null) skyScene = new SkyfallScene();
+            skyScene.render(w, g, aspect);
+            return;
+        }
         if (w.soccer != null) {                                       // calcetto: tutt'altra scena
             if (soccerScene == null) soccerScene = new SoccerScene();
             soccerScene.render(w, g, aspect);
@@ -1834,7 +1840,8 @@ public final class Scene3D {
         // davanti al robot, più in alto, guardando indietro: si vede il masso che arriva e il robot che corre verso lo schermo
         // nella fuga la camera sta lontana e alta davanti al robot: gli ostacoli verso cui corre si vedono con 2-3 secondi d'anticipo
         float shk = w.shake * 0.1f * (float) Math.sin(w.time * 53f), shx = w.shake * 0.07f * (float) Math.sin(w.time * 41f + 1f);   // il masso che sfonda fa tremare la camera
-        Mat4.lookAt(view, camX * (1 - 0.6f * bk) + shx, eyeY + lift + shk + 5.2f * bk, camZ - 6.0f + 3.6f * mazeK + 21f * bk, camX * (0.9f + 0.1f * mazeK) * (1 - 0.6f * bk), camY + 1.0f + lift - 0.3f * bk - mazeK, camZ + 5f - 2.6f * mazeK - 2.5f * bk);
+        float skiUp = Levels3W.isSki(w.levelNo) ? 2.4f : 0f;           // discesa sugli sci: camera più alta e un poco più indietro
+        Mat4.lookAt(view, camX * (1 - 0.6f * bk) + shx, eyeY + lift + shk + 5.2f * bk + skiUp, camZ - 6.0f - skiUp * 0.4f + 3.6f * mazeK + 21f * bk, camX * (0.9f + 0.1f * mazeK) * (1 - 0.6f * bk), camY + 1.0f + lift - 0.3f * bk - mazeK, camZ + 5f - 2.6f * mazeK - 2.5f * bk);
         ski = Levels3W.isSki(w.levelNo);
         if (ski) {                                                    // discesa: il mondo si inclina attorno al robot, davanti la pista scende
             Mat4.translate(view, w.px, w.py, w.pz);
@@ -2786,7 +2793,7 @@ public final class Scene3D {
     }
 
     /** Pendenza della pista nella discesa sugli sci (radianti). */
-    private static final float SKI_SLOPE = 0.3f, SKI_PITCH = 0.14f;
+    private static final float SKI_SLOPE = 0.3f, SKI_PITCH = 0.06f;
     private boolean ski;
     private Mesh skiPair, skiPoles;
     private final float[] skiTmp = new float[16];
@@ -2849,6 +2856,7 @@ public final class Scene3D {
     }
 
     private void drawRobot(World3D w, Gfx3D g) {
+        if (ski) drawPiste(w, g);                     // i paletti non lampeggiano col robot colpito
         boolean blink = w.state == World3D.PLAYING && w.invuln > 0 && !w.spinning() && ((int) (w.time * 14f) % 2 == 0);
         if (blink) return;
         float[] b = m;
@@ -2874,7 +2882,7 @@ public final class Scene3D {
                 g.draw(cartMesh, a2, 1, 1, 1, 1, 0);
             }
         }
-        if (ski) { drawPiste(w, g); drawSkier(w, g, baseY); return; }
+        if (ski) { drawSkier(w, g, baseY); return; }
         Mat4.setIdentity(b);
         if (riding) {                                  // il robot sta dentro la vasca, con i piedi sul fondo, e si piega con il carrello
             System.arraycopy(a2, 0, b, 0, 16);
