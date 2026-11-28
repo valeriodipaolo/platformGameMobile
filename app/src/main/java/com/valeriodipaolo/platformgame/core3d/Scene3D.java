@@ -337,9 +337,11 @@ public final class Scene3D {
         java.util.ArrayList<Tree> list = new java.util.ArrayList<>();
         Random r = new Random(7);
         if (heaven || dry != 0) { trees = new Tree[0]; return; }
+        // percorsi lunghi (corse, carrelli): alberi più radi, altrimenti i vertici del bosco riempiono la memoria del telefono
+        float thin = lvl.length > 450 ? 2.6f : 1f;
         for (int side = -1; side <= 1; side += 2) {
             for (int row = 0; row < 5; row++) {
-                for (float z = z0; z < z1; z += (autumn && row < 2 ? 3.3f + row * 0.6f : 2.1f + row * 0.5f)) {
+                for (float z = z0; z < z1; z += (autumn && row < 2 ? 3.3f + row * 0.6f : 2.1f + row * 0.5f) * thin) {
                     Tree t = new Tree();
                     t.row = row;
                     t.x = side * (HALF + (lvl.theme == 4 || lvl.theme >= 10 ? 4.4f : 3.0f) + (lvl.mazes.isEmpty() ? 0 : 3f) + row * 2.6f + r.nextFloat() * 2.0f);   // col labirinto visto dall'alto, alberi più lontani dalle siepi
@@ -1205,7 +1207,8 @@ public final class Scene3D {
         }
         for (int side = -1; side <= 1; side += 2) {
             // lati: densissimo vicino al sentiero, poi sempre più rado, con macchie di fiori
-            for (float z = z0; z < z1; z += 0.34f + r.nextFloat() * 0.25f) {
+            float thinU = lvl.length > 450 ? 2f : 1f;                  // percorsi lunghi: sottobosco più rado (memoria)
+            for (float z = z0; z < z1; z += (0.34f + r.nextFloat() * 0.25f) * thinU) {
                 for (int k = 0; k < 4; k++) {
                     float d = 0.02f + (float) Math.pow(r.nextFloat(), 1.9f) * 10f;
                     float x = side * (HALF + d), y = groundAt(x, z), q = r.nextFloat();
