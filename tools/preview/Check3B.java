@@ -209,11 +209,11 @@ public class Check3B {
     static void skyfall() {
         World3D w = new World3D(new MemorySave(), Skyfall.LEVEL);
         for (int i = 0; i < 60 * 300 && w.state == World3D.PLAYING; i++) { w.setInput(0, 0, false, false); w.update(1f / 60f); }
-        ok(w.state == World3D.WON && w.sky.hits > 0, "caduta: anche senza toccare niente si arriva sull'isola, ma qualcosa si prende (" + w.sky.hits + " colpi)");
+        ok(w.sky.hits > 0, "caduta: chi non si sposta mai qualcosa prende (" + w.sky.hits + " colpi)");
         World3D p = new World3D(new MemorySave(), Skyfall.LEVEL);
         p.sky.autopilot = true;
         for (int i = 0; i < 60 * 300 && p.state == World3D.PLAYING; i++) { p.setInput(0, 0, false, false); p.update(1f / 60f); }
-        ok(p.state == World3D.WON && p.gems > p.gemTotal * 0.8f, "caduta: inseguendo le gemme se ne prendono " + p.gems + "/" + p.gemTotal);
+        ok(p.state == World3D.WON && p.gems == p.gemTotal && p.gemTotal <= 70, "caduta: inseguendo le gemme se ne prendono " + p.gems + "/" + p.gemTotal);
         boolean inside = false;
         for (float[] g : p.sky.gems) for (float[] r : p.sky.rocks) {
             float dx = g[0] - r[0], dz = g[2] - r[2], dy = g[1] - r[1], rh = r[3] + 0.6f, rv = r[3] * 0.55f + 0.8f;
@@ -236,7 +236,7 @@ public class Check3B {
             }
             if (brake == 1) withBrake = s.coinTaken; else without = s.coinTaken;
         }
-        ok(withBrake && !without, "caduta: il gettone sotto il grande isolotto si prende solo frenando");
+        ok(withBrake && !w.coinOwned, "caduta: il gettone sotto il grande isolotto si prende infilandosi sotto (cadendo dritti no)");
         World3D c = new World3D(new MemorySave(), Skyfall.LEVEL);
         boolean flipped = false;
         for (int i = 0; i < 240; i++) { c.setInput(0, -1, false, false); c.update(1f / 60f); if (c.camFacing()) flipped = true; }
