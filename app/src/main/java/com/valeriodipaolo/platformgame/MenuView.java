@@ -26,6 +26,8 @@ final class MenuView extends View {
         prefs = ctx.getSharedPreferences("platformgame", Context.MODE_PRIVATE);
         ctrl = Math.max(0, Math.min(2, prefs.getInt("ctrlmode", 0)));
         com.valeriodipaolo.platformgame.core.Debug.on = prefs.getBoolean("debug", false);
+        com.valeriodipaolo.platformgame.core.Gait.style2D = Math.max(0, Math.min(4, prefs.getInt("gait2d", 0)));
+        com.valeriodipaolo.platformgame.core.Gait.style3D = Math.max(0, Math.min(4, prefs.getInt("gait3d", 0)));
         painter = new AndroidPainter(ctx);
     }
 
@@ -44,6 +46,10 @@ final class MenuView extends View {
     private float ctrlX(int i) { return getWidth() * (0.5f + 0.165f * (i - 1)) - ctrlW() / 2; }
     private float ctrlY() { return getHeight() * 0.885f; }
     private static final String[] CTRL = {"ANALOGICO", "DIGITALE", "CROCE"};
+
+    /** Selettori dello stile del passo, in basso a sinistra: uno per i livelli 2D e uno per i 3D (un tocco = stile successivo). */
+    private float gaitW() { return getWidth() * 0.1f; }
+    private float gaitX(int i) { return getWidth() * 0.03f + i * (gaitW() + getWidth() * 0.008f); }
 
     /** Selettore di debug, in basso a destra: gemme saltate, gettone saltato e bagliore sul gettone. */
     private float dbgW() { return getWidth() * 0.1f; }
@@ -77,6 +83,12 @@ final class MenuView extends View {
         boolean dbg = com.valeriodipaolo.platformgame.core.Debug.on;
         painter.rect(dbgX(), ctrlY(), dbgW(), heroW() * 0.7f, dbg ? 0xFFFF7043 : 0xCC3A2414);
         painter.text(dbg ? "DEBUG ON" : "DEBUG OFF", dbgX() + dbgW() / 2, ctrlY() + heroW() * 0.47f, 0.3f * s, Painter.ALIGN_CENTER, dbg ? 0xFF1A0E05 : 0xFFFFCCBC);
+        for (int i = 0; i < 2; i++) {
+            int st = i == 0 ? com.valeriodipaolo.platformgame.core.Gait.style2D : com.valeriodipaolo.platformgame.core.Gait.style3D;
+            painter.rect(gaitX(i), ctrlY(), gaitW(), heroW() * 0.7f, 0xCC2E2A50);
+            painter.text(i == 0 ? "PASSO 2D" : "PASSO 3D", gaitX(i) + gaitW() / 2, ctrlY() + heroW() * 0.28f, 0.22f * s, Painter.ALIGN_CENTER, 0xFFB39DDB);
+            painter.text((st + 1) + " " + com.valeriodipaolo.platformgame.core.Gait.NAMES[st], gaitX(i) + gaitW() / 2, ctrlY() + heroW() * 0.58f, 0.27f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
+        }
         for (int i = 0; i < 3; i++) {
             boolean on = i == ctrl;
             painter.rect(ctrlX(i), ctrlY(), ctrlW(), heroW() * 0.7f, on ? 0xFF4FC3F7 : 0xCC14324A);
@@ -93,6 +105,19 @@ final class MenuView extends View {
                 prefs.edit().putBoolean("debug", v).apply();
                 invalidate();
                 return true;
+            }
+            for (int i = 0; i < 2; i++) {
+                if (e.getX() >= gaitX(i) && e.getX() <= gaitX(i) + gaitW() && e.getY() >= ctrlY() - heroW() * 0.1f && e.getY() <= ctrlY() + heroW() * 0.8f) {
+                    if (i == 0) {
+                        com.valeriodipaolo.platformgame.core.Gait.style2D = (com.valeriodipaolo.platformgame.core.Gait.style2D + 1) % com.valeriodipaolo.platformgame.core.Gait.COUNT;
+                        prefs.edit().putInt("gait2d", com.valeriodipaolo.platformgame.core.Gait.style2D).apply();
+                    } else {
+                        com.valeriodipaolo.platformgame.core.Gait.style3D = (com.valeriodipaolo.platformgame.core.Gait.style3D + 1) % com.valeriodipaolo.platformgame.core.Gait.COUNT;
+                        prefs.edit().putInt("gait3d", com.valeriodipaolo.platformgame.core.Gait.style3D).apply();
+                    }
+                    invalidate();
+                    return true;
+                }
             }
             for (int i = 0; i < 3; i++) {
                 if (e.getX() >= ctrlX(i) && e.getX() <= ctrlX(i) + ctrlW() && e.getY() >= ctrlY() - heroW() * 0.1f && e.getY() <= ctrlY() + heroW() * 0.8f) {

@@ -322,6 +322,8 @@ public final class HeroModel {
     /** base = posizione e orientamento del robot nel mondo. */
     /** Il robot è seduto nel carrello: niente animazione di corsa, sta fermo (si inclina col carrello). */
     public boolean still;
+    /** Stile del passo (vedi Gait): -1 = quello scelto dal menu per il 3D. */
+    public int style = -1;
 
     public void draw(Gfx3D g, float[] base, World3D w) {
         draw(g, base, w.time, w.vx, w.vy, w.vz, w.onGround, w.spinning(), w.djTime, w.runPhase);
@@ -349,7 +351,9 @@ public final class HeroModel {
         landT = Math.max(0, landT - dt);
         liftT = Math.max(0, liftT - dt);
 
-        float amp = Math.min(1f, sp / 4.2f), ph = pPhase * phK * RUN_CADENCE;
+        float[] gp = com.valeriodipaolo.platformgame.core.Gait.P[Math.max(0, Math.min(4, style >= 0 ? style : com.valeriodipaolo.platformgame.core.Gait.style3D))];
+        float amp = Math.min(1f, sp / 4.2f), ph = pPhase * phK * RUN_CADENCE * gp[0];
+        float armPh = ph - gp[3];
         float tLegA, tLegB, tArmA, tArmB, tSpread = 0.16f, tLegSpread = 0f, tTuck = 0f;
         if (spin) {
             tLegA = 0.15f; tLegB = -0.15f; tArmA = tArmB = 0; tSpread = 1.45f;
@@ -370,13 +374,13 @@ public final class HeroModel {
             }
         } else {
             float gate = (0.18f + 0.82f * amp) * (amp > 0.03f ? 1f : 0f) * swK;
-            float swing = (float) Math.sin(ph) * gate * R_SWING;
+            float swing = (float) Math.sin(ph) * gate * R_SWING * gp[1];
             tLegA = swing * 0.95f;
             tLegB = -tLegA;
-            float armSw = (float) Math.sin(ph) * gate * R_SWING * 0.95f * (0.75f + 0.25f * amp) * R_ARM;
-            tArmA = -armSw;
-            tArmB = armSw;
-            tSpread = 0.16f + (0.05f + R_SPREAD) * amp + 0.02f * (float) Math.sin(pTime * 2.2f) * (1f - amp);
+            float armSw = (float) Math.sin(armPh) * gate * R_SWING * 0.95f * (0.75f + 0.25f * amp) * R_ARM * gp[2];
+            tArmA = -armSw + gp[4] * amp;
+            tArmB = armSw + gp[4] * amp;
+            tSpread = 0.16f + (0.05f + R_SPREAD) * amp * gp[11] + 0.02f * (float) Math.sin(pTime * 2.2f) * (1f - amp);
         }
         float k = first ? 1f : Math.min(1f, dt * (air || spin ? 28f : 32f));
         sLegA = lerp(sLegA, tLegA, k); sLegB = lerp(sLegB, tLegB, k);
@@ -386,11 +390,12 @@ public final class HeroModel {
         // corpo: rimbalzo a ogni passo, inclinazione in avanti con la velocità, ondeggio di bacino e spalle
         float bob = 0, lean = 0, roll = 0, twist = 0, sy = 1f, sxz = 1f;
         if (!air && !spin) {
-            float step = (float) Math.abs(Math.sin(ph)) * amp;
-            bob = 0.055f * bobK * R_BOB * step + 0.0175f * (float) Math.sin(pTime * 3.2f) * (1f - amp);
-            lean = 0.17f * leanK * R_LEAN * amp;
-            roll = (float) Math.sin(ph) * 0.06f * rollK * R_ROLL * amp;
-            twist = (float) Math.sin(ph) * 0.14f * twK * R_TWIST * amp;
+            float sn = (float) Math.sin(ph);
+            float step = (Math.abs(sn) * (1f - gp[6]) + sn * sn * gp[6]) * amp;          // rimbalzo secco o ondulato, secondo lo stile
+            bob = 0.055f * bobK * R_BOB * step * gp[5] + 0.0175f * (float) Math.sin(pTime * 3.2f) * (1f - amp);
+            lean = 0.17f * leanK * R_LEAN * amp * gp[7];
+            roll = (float) Math.sin(ph) * 0.06f * rollK * R_ROLL * amp * gp[8];
+            twist = (float) Math.sin(armPh) * 0.14f * twK * R_TWIST * amp * gp[9];
         } else if (air) {
             lean = (0.08f + 0.12f * (1f - Math.max(0f, Math.min(1f, (pVy + 6f) / 12f)))) * 1.6f;
         }
@@ -418,8 +423,8 @@ public final class HeroModel {
         if (glow != null) g.draw(glow, mt, 1, 1, 1, 1, 1);
         if (cape != null) g.draw(cape, mt, 1, 1, 1, 1, 0);
         // gambe: la gamba che avanza si solleva, quella che spinge resta a terra
-        float liftA = (!air && !spin) ? Math.max(0f, (float) Math.cos(ph)) * 0.05f * liftK * R_LIFT * amp : 0f;
-        float liftB = (!air && !spin) ? Math.max(0f, -(float) Math.cos(ph)) * 0.05f * liftK * R_LIFT * amp : 0f;
+        float liftA = (!air && !spin) ? Math.max(0f, (float) Math.cos(ph)) * 0.05f * liftK * R_LIFT * amp * gp[10] : 0f;
+        float liftB = (!air && !spin) ? Math.max(0f, -(float) Math.cos(ph)) * 0.05f * liftK * R_LIFT * amp * gp[10] : 0f;
         limb(g, mb, leg, -0.1f, 0.37f + liftA, 0, -sLegSpread, sLegA);
         limb(g, mb, leg, 0.1f, 0.37f + liftB, 0, sLegSpread, sLegB);
         limb(g, mt, arm, -0.275f, 0.79f, 0, -sSpread, sArmA);
