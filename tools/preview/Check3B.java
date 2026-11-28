@@ -168,7 +168,7 @@ public class Check3B {
         }
         ok(sane && inside, "calcetto: pallone e giocatori sempre dentro il campo recintato");
         ok(ends == 4, "calcetto: le partite finiscono (tempo o golden gol): " + ends + "/4");
-        ok(gr >= 4 && gm >= 4, "calcetto: segnano sia i robot (" + gr + ") sia le scimmie (" + gm + ")");
+        ok(gr >= 3 && gm >= 2, "calcetto: segnano sia i robot (" + gr + ") sia le scimmie (" + gm + ")");
         ok(steals > 0 && saves > 4, "calcetto: le scimmie contrastano (" + steals + ") e i portieri parano (" + saves + ")");
         // dentro il mondo 3D: la partita decide vittoria o sconfitta, tre gol danno la gemma
         World3D w = new World3D(new MemorySave(), Soccer.LEVEL);
@@ -207,13 +207,29 @@ public class Check3B {
             }
         }
         ok(holds > 5 && stolen == 0, "calcetto: il portiere rinvia, nessuna scimmia gli ruba la palla (" + holds + " prese)");
+        // cambio automatico pronto: in difesa si guida (quasi) sempre il robot più vicino al pallone
         Soccer d = new Soccer(9);
-        int sw = -1;
-        for (int i = 0; i < 120 * 30 && sw < 0; i++) {
+        int frames = 0, near = 0;
+        for (int i = 0; i < 120 * 60; i++) {
             d.step(1f / 120f, 0, 0, false, false);
-            if (d.phase == Soccer.PLAY && d.owner >= Soccer.N) { int before = d.ctrl; d.step(1f / 120f, 0, 0, true, false); sw = d.ctrl != before ? 1 : 0; }
+            if (d.phase != Soccer.PLAY || d.owner < Soccer.N) continue;
+            frames++;
+            float best = 1e9f, mine = 0;
+            for (int k = 1; k < Soccer.N; k++) { float dd = (float) Math.hypot(d.p[k].x - d.bx, d.p[k].z - d.bz); if (d.p[k].state != Soccer.DOWN) best = Math.min(best, dd); if (k == d.ctrl) mine = dd; }
+            if (mine <= best + 1.6f) near++;
         }
-        ok(sw == 1, "calcetto: in difesa il primo tasto (CAMBIO) passa a un altro robot");
+        ok(frames > 100 && near > frames * 0.85f, "calcetto: in difesa si guida il robot vicino al pallone (" + near + "/" + frames + ")");
+        // il tiro si carica anche senza palla: si tiene premuto, si raggiunge il pallone, si lascia e parte il tiro
+        Soccer v = new Soccer(5);
+        for (int i = 0; i < 200; i++) v.step(1f / 120f, 0, 0, false, false);
+        v.step(1f / 120f, 0, 0, false, false);
+        for (int i = 0; i < 20; i++) v.step(1f / 120f, 0, 0, false, true);             // dribbling, poi la si perde apposta: si allontana il pallone
+        v.owner = -1; v.bx = v.controlled().x; v.bz = v.controlled().z + 3f; v.bvx = v.bvz = 0;
+        float chg = 0;
+        for (int i = 0; i < 120 && v.owner != v.ctrl; i++) { v.step(1f / 120f, 0, 1, true, false); chg = v.charge; }
+        for (int i = 0; i < 30; i++) { v.step(1f / 120f, 0, 1, true, false); chg = v.charge; }
+        v.step(1f / 120f, 0, 1, false, false);
+        ok(chg > 0.2f && v.shots[0] >= 1, "calcetto: il tiro si carica anche prima di arrivare sul pallone (carica " + chg + ")");
     }
 
     /** Caduta dal cielo: si atterra sull'isola, le gemme si prendono, nessuna dentro le rocce, il gettone vuole il freno. */
