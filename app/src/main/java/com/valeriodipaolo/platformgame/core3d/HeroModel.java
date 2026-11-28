@@ -369,7 +369,7 @@ public final class HeroModel {
         float[] gp = com.valeriodipaolo.platformgame.core.Gait.P[Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Gait.COUNT - 1, style >= 0 ? style : com.valeriodipaolo.platformgame.core.Gait.style3D))];
         float amp = Math.min(1f, sp / 4.2f), ph = pPhase * phK * RUN_CADENCE * gp[0];
         float armPh = ph - gp[3];
-        float tLegA, tLegB, tArmA, tArmB, tElb = 0f, tKneeA = 0f, tKneeB = 0f, tSpread = 0.16f, tLegSpread = 0f, tTuck = 0f;
+        float tLegA, tLegB, tArmA, tArmB, tElb = 0f, tKneeA = 0f, tKneeB = 0f, tAnkA = 0f, tAnkB = 0f, tSpread = 0.16f, tLegSpread = 0f, tTuck = 0f;
         if (spin) {
             tLegA = 0.15f; tLegB = -0.15f; tArmA = tArmB = 0; tSpread = 1.45f;
         } else if (air) {
@@ -392,34 +392,29 @@ public final class HeroModel {
             float swing = (float) Math.sin(ph) * gate * R_SWING * gp[1];
             tLegA = swing * 0.95f;
             tLegB = -tLegA;
-            if (gp[12] > 0) {                                     // angoli realistici, in radianti: quanto va avanti e quanto indietro la coscia
-                float g01 = (0.18f + 0.82f * amp) * (amp > 0.03f ? 1f : 0f), sn = (float) Math.sin(ph);
-                tLegA = sn * g01 * (sn > 0 ? gp[12] : gp[13]);
-                tLegB = -sn * g01 * (sn < 0 ? gp[12] : gp[13]);
-                float aw = (float) Math.sin(armPh) * g01 * gp[18];
-                tArmA = -aw + gp[4] * amp;
-                tArmB = aw + gp[4] * amp;
-            }
-            tElb = gp[14] * (0.35f + 0.65f * amp);
-            // ginocchia: sempre un po' piegate, di più quando la gamba torna avanti (il piede resta basso, il tallone sale dietro)
-            float c = (float) Math.cos(ph);
-            tKneeA = -(gp[15] + gp[16] * Math.max(0f, c)) * amp;
-            tKneeB = -(gp[15] + gp[16] * Math.max(0f, -c)) * amp;
-            tLegA -= tKneeA * 0.5f;                               // la coscia va un po' avanti, così il piede resta sotto il bacino
-            tLegB -= tKneeB * 0.5f;
             float armSw = (float) Math.sin(armPh) * gate * R_SWING * 0.95f * (0.75f + 0.25f * amp) * R_ARM * gp[2];
             tArmA = -armSw + gp[4] * amp;
             tArmB = armSw + gp[4] * amp;
             tSpread = 0.16f + (0.05f + R_SPREAD) * amp * gp[11] + 0.02f * (float) Math.sin(pTime * 2.2f) * (1f - amp);
+            if (gp[12] > 0) {
+                // corsa realistica a fotogrammi chiave (CYC_*). Qui una rotazione positiva porta l'arto indietro
+                float g01 = (0.18f + 0.82f * amp) * (amp > 0.03f ? 1f : 0f);
+                float u = ph / (2f * (float) Math.PI);
+                u -= (float) Math.floor(u);
+                float uB = u + 0.5f >= 1f ? u - 0.5f : u + 0.5f;
+                tLegA = -cyc(CYC_THIGH, u) * g01; tKneeA = cyc(CYC_KNEE, u) * g01; tAnkA = -cyc(CYC_ANKLE, u) * g01;
+                tLegB = -cyc(CYC_THIGH, uB) * g01; tKneeB = cyc(CYC_KNEE, uB) * g01; tAnkB = -cyc(CYC_ANKLE, uB) * g01;
+                // braccia opposte alle gambe, più indietro che avanti; gomito piegato a circa 70 gradi
+                float ca = (float) Math.cos(2f * Math.PI * (u - 0.4f));
+                float fa = ca > 0 ? ca * 0.5f : ca * 0.75f, fb = -ca > 0 ? -ca * 0.5f : -ca * 0.75f;
+                tArmA = -fa * g01; tArmB = -fb * g01;
+                tElb = -1.2f * (0.35f + 0.65f * amp);
+            }
         }
         float k = first ? 1f : Math.min(1f, dt * (air || spin ? 28f : 32f));
         sLegA = lerp(sLegA, tLegA, k); sLegB = lerp(sLegB, tLegB, k);
         sArmA = lerp(sArmA, tArmA, k); sArmB = lerp(sArmB, tArmB, k); sElb = lerp(sElb, tElb, k); sKneeA = lerp(sKneeA, tKneeA, k); sKneeB = lerp(sKneeB, tKneeB, k);
-        // caviglia: il piede non segue tutta l'inclinazione della gamba. Dietro il tallone si alza ma la suola resta inclinata al massimo
-        // di una trentina di gradi; davanti la punta si alza appena
-        float ankW = (!air && !spin) ? gp[17] * amp : 0f;
-        sAnkA = lerp(sAnkA, ankle(sLegA + sKneeA) * ankW, k);
-        sAnkB = lerp(sAnkB, ankle(sLegB + sKneeB) * ankW, k);
+        sAnkA = lerp(sAnkA, tAnkA, k); sAnkB = lerp(sAnkB, tAnkB, k);
         sSpread = lerp(sSpread, tSpread, k); sLegSpread = lerp(sLegSpread, tLegSpread, k); sTuck = lerp(sTuck, tTuck, k);
 
         // corpo: rimbalzo a ogni passo, inclinazione in avanti con la velocità, ondeggio di bacino e spalle
@@ -444,7 +439,13 @@ public final class HeroModel {
             sy = 1f + 0.07f * landSq * u; sxz = 1f - 0.04f * landSq * u;
         }
         System.arraycopy(base, 0, mb, 0, 16);                 // mb = bacino: rimbalzo e schiacciamento, le gambe partono da qui
-        Mat4.translate(mb, 0, bob - 0.36f * (1f - (float) Math.cos(0.5f * (sKneeA + sKneeB) * 0.5f)) * 1.2f, 0);   // ginocchia piegate: bacino più basso
+        if (gp[12] > 0 && !air && !spin) {                    // il bacino scende quanto serve perché il piede più basso tocchi terra
+            float ext = Math.max(legExt(sLegA, sKneeA), legExt(sLegB, sKneeB));
+            bob -= Math.max(0f, LEG_LEN - ext);
+            float u = ph / (2f * (float) Math.PI);              // fase di volo dopo ogni spinta: entrambi i piedi staccati
+            bob += 0.04f * amp * (0.5f + 0.5f * (float) Math.cos(4f * Math.PI * (u - 0.45f)));
+        }
+        Mat4.translate(mb, 0, bob, 0);
         Mat4.scale(mb, sxz, sy, sxz);
         System.arraycopy(mb, 0, mt, 0, 16);                   // mt = busto: si inclina e ruota attorno ai fianchi
         Mat4.translate(mt, 0, 0.4f, 0);
@@ -472,10 +473,30 @@ public final class HeroModel {
 
     private static final float ELBOW_Y = -0.205f, KNEE_Y = -0.12f, ANKLE_Y = -0.29f;
 
-    /** Rotazione della caviglia per una gamba inclinata di a (positivo = avanti): il piede si inclina molto meno della gamba. */
-    private static float ankle(float a) {
-        float foot = a < 0 ? Math.max(a * 0.4f, -0.55f) : Math.min(a * 0.25f, 0.2f);
-        return Math.max(-0.9f, Math.min(0.9f, foot - a));
+    private static final float LEG_LEN = 0.365f;
+
+    /** Altezza da anca a suola di una gamba con la coscia ruotata di a e il ginocchio piegato di kn. */
+    private static float legExt(float a, float kn) {
+        return -KNEE_Y * (float) Math.cos(a) + (LEG_LEN + KNEE_Y) * (float) Math.cos(a + kn);
+    }
+
+    /**
+     * Ciclo di corsa reale, dieci fotogrammi chiave da un appoggio al successivo della stessa gamba: coscia (positivo = avanti), piega del
+     * ginocchio, piega della caviglia (positivo = punta in su), in radianti. Appoggio col piede davanti, spinta, poi il tallone sale dietro
+     * fino a portare la suola in verticale, il ginocchio torna avanti in alto e la gamba si distende per il passo successivo.
+     */
+    private static final float[] CYC_THIGH = {0.45f, 0.25f, 0.00f, -0.28f, -0.48f, -0.38f, -0.05f, 0.40f, 0.80f, 0.75f},
+            CYC_KNEE = {0.20f, 0.45f, 0.40f, 0.30f, 0.45f, 1.20f, 1.75f, 1.90f, 1.30f, 0.50f},
+            CYC_ANKLE = {-0.05f, 0.20f, 0.38f, 0.45f, 0.25f, 0.20f, 0.30f, 0.45f, 0.35f, 0.05f};
+
+    /** Valore del ciclo k nella fase u (0..1), interpolato in modo morbido (Catmull-Rom) tra i fotogrammi chiave. */
+    private static float cyc(float[] k, float u) {
+        int n = k.length;
+        float x = u * n;
+        int i = (int) Math.floor(x);
+        float t = x - i;
+        float p0 = k[(i - 1 + 2 * n) % n], p1 = k[(i + n) % n], p2 = k[(i + 1) % n], p3 = k[(i + 2) % n];
+        return 0.5f * (2f * p1 + (-p0 + p2) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t * t + (-p0 + 3f * p1 - 3f * p2 + p3) * t * t * t);
     }
 
     /** Stinco e stivale della gamba appena disegnata (m2), piegati al ginocchio e alla caviglia. */
