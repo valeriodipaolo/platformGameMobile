@@ -180,10 +180,7 @@ public final class World3D {
 
     /** Livello di calcetto: al posto del percorso c'è la partita (vedi Soccer e SoccerScene). */
     public Soccer soccer;
-    private boolean switchReq;
 
-    /** Calcetto: il tasto CAMBIO è stato premuto (vale una volta sola). */
-    public void requestSwitch() { switchReq = true; }
 
     public void newGame() {
         if (levelNo == Soccer.LEVEL) { newMatch(); return; }
@@ -297,10 +294,8 @@ public final class World3D {
     private void stepMatch(float dt) {
         boolean bTap = spin && !spinWas;
         Soccer s = soccer;
-        boolean sw = switchReq;
-        switchReq = false;
         if (state != PLAYING) { s.step(dt, 0, 0, false, false); return; }
-        s.step(dt, joyX, joyY, jump, bTap, sw);
+        s.step(dt, joyX, joyY, jump, bTap);
         Soccer.P c = s.controlled();
         px = c.x; pz = c.z;
         score = s.goalsR * 500;

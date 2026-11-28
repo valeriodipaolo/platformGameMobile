@@ -124,7 +124,7 @@ final class SoccerScene {
         for (int i = 0; i < Soccer.N; i++) drawRobot(g, s, s.p[i], heroes[i], party && (s.phase == Soccer.END ? winner == Soccer.ROBOTS : s.bz > 0));
         for (int i = 0; i < Soccer.N; i++) drawMonkey(g, s, s.p[Soccer.N + i], party && (s.phase == Soccer.END ? winner == Soccer.MONKEYS : s.bz < 0));
 
-        Soccer.P c = s.controlled();
+        Soccer.P c = s.keeperPick ? s.p[s.pickTarget] : s.controlled();        // rinvio del portiere: si segna il compagno scelto
         if (s.phase == Soccer.PLAY || s.phase == Soccer.KICKOFF) {
             Mat4.setIdentity(m);
             Mat4.translate(m, c.x, 0, c.z);

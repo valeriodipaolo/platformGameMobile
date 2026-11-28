@@ -165,16 +165,6 @@ public final class Hud3D {
 
     // ------------------------------------------------------------------ calcetto
 
-    /** Tasto CAMBIO del calcetto: tondo, sopra i due tasti, a metà tra loro. */
-    public static float switchX(float sw, float sh) { float bs = Controls.size(sw, sh); return (Controls.spinX(sw, sh) + Controls.jumpX(sw, sh)) / 2 + bs / 2; }
-    public static float switchY(float sw, float sh) { return Controls.btnY(sw, sh) - Controls.size(sw, sh) * 0.62f; }
-    public static float switchR(float sw, float sh) { return Controls.size(sw, sh) * 0.36f; }
-
-    public static boolean onSwitch(float x, float y, float sw, float sh) {
-        float dx = x - switchX(sw, sh), dy = y - switchY(sw, sh), r = switchR(sw, sh) * 1.35f;
-        return dx * dx + dy * dy <= r * r;
-    }
-
     private static String clock(float t) {
         int sec = (int) Math.ceil(Math.max(0f, t));
         return (sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
@@ -200,7 +190,7 @@ public final class Hud3D {
         p.text(sc.golden ? "GOLDEN GOL" : clock(sc.clock), sw / 2, by + 1.45f * s, 0.42f * s, Painter.ALIGN_CENTER, sc.golden ? 0xFFFFD54F : (sc.clock < 20f ? 0xFFFF8A80 : WHITE));
         if (sc.msg != null && sc.msgT > 0) {
             int a = (int) (255 * Math.min(1f, sc.msgT * 2.5f));
-            float big = sc.phase == Soccer.GOAL ? 1.2f * s : 0.75f * s;
+            float big = sc.phase == Soccer.GOAL ? 1.2f * s : sc.keeperPick ? 0.5f * s : 0.75f * s;
             p.text(sc.msg, sw / 2, 4.4f * s, big, Painter.ALIGN_CENTER, (a << 24) | (sc.phase == Soccer.GOAL && sc.goalsR + sc.goalsM > 0 && sc.bz < 0 ? 0xFF8A65 : 0xFFE082));
         }
         if (w.toast != null && w.toastTime > 0) {
@@ -215,13 +205,8 @@ public final class Hud3D {
         boolean att = sc.attacking();
         float bs = Controls.size(sw, sh), bty = Controls.btnY(sw, sh);
         float jx = Controls.jumpX(sw, sh) + bs / 2, spx = Controls.spinX(sw, sh) + bs / 2, ly = bty - 0.18f * s;
-        if (!att && sc.owner != 0) {                          // tasto CAMBIO, solo quando non si ha la palla
-            float cx = switchX(sw, sh), cy = switchY(sw, sh), r = switchR(sw, sh);
-            p.image(Img.JOY_BASE, cx - r, cy - r, 2 * r, 2 * r, false, 0.95f);
-            p.text("CAMBIO", cx, cy + 0.14f * s, 0.34f * s, Painter.ALIGN_CENTER, 0xFF80DEEA);
-        }
         boolean keeper = sc.owner == 0;                       // il portiere dei robot ha la palla in mano: il primo tasto la rinvia
-        p.text(keeper ? "RINVIO" : "PASSA / TIRA", jx, ly, 0.4f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
+        p.text(sc.keeperPick ? "PASSA" : "PASSA / TIRA", jx, ly, 0.4f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
         p.text(att ? "DRIBBLING" : "TACKLE", spx, ly, 0.42f * s, Painter.ALIGN_CENTER, att ? 0xFFFFE082 : 0xFFFF8A65);
         if (sc.charge > 0) {                                  // barra del tiro: si riempie tenendo premuto (anche prima di arrivare sul pallone)
             float bw = bs * 0.9f, bx = jx - bw / 2, by = ly - 0.55f * s;

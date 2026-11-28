@@ -237,20 +237,29 @@ public class Check3B {
             if (mine <= best + 1.6f) near++;
         }
         ok(frames > 100 && near > frames * 0.85f, "calcetto: in difesa si guida il robot vicino al pallone (" + near + "/" + frames + ")");
-        // tasto CAMBIO: in difesa passa subito a un altro robot
-        Soccer e = new Soccer(9);
-        int sw = -1;
-        for (int i = 0; i < 120 * 30 && sw < 0; i++) {
-            e.step(1f / 120f, 0, 0, false, false);
-            if (e.phase == Soccer.PLAY && e.owner >= Soccer.N && e.time > 3f) {
-                for (int k = 0; k < 60; k++) e.step(1f / 120f, 0, 0, false, false);      // la palla è delle scimmie da un po'
-                if (e.owner < Soccer.N) continue;
-                int before = e.ctrl;
-                e.step(1f / 120f, 0, 0, false, false, true);
-                sw = e.ctrl != before ? 1 : 0;
-            }
-        }
-        ok(sw == 1, "calcetto: il tasto CAMBIO passa a un altro robot");
+        // il portiere dei robot blocca il pallone: tempo fermo finché non si sceglie; la levetta sceglie il compagno, PASSA rinvia
+        Soccer kp = new Soccer(4);
+        boolean picked = false;
+        for (int i = 0; i < 120 * 120 && !picked; i++) { kp.step(1f / 120f, 0, 0, false, false); picked = kp.keeperPick; }
+        float clk = kp.clock, mx = kp.p[Soccer.N + 3].x;
+        for (int i = 0; i < 240; i++) kp.step(1f / 120f, 1f, 0, false, false);       // levetta a destra per due secondi
+        int tgt = kp.pickTarget;
+        float tx = kp.p[tgt].x;
+        boolean rightmost = true;
+        for (int i = 1; i < Soccer.N; i++) if (kp.p[i].x - kp.p[0].x > (tx - kp.p[0].x) + 3f) rightmost = false;
+        boolean frozen = kp.keeperPick && kp.clock == clk && kp.p[Soccer.N + 3].x == mx && kp.owner == 0;
+        kp.step(1f / 120f, 0, 0, true, false);
+        kp.step(1f / 120f, 0, 0, true, false);
+        kp.step(1f / 120f, 0, 0, false, false);
+        int recv = -1;
+        for (int i = 0; i < 300 && recv < 0; i++) { kp.step(1f / 120f, 0, 0, false, false); if (kp.owner >= 0) recv = kp.owner; }
+        ok(picked && frozen && !kp.keeperPick && recv == tgt, "calcetto: parata, tempo fermo, si sceglie il compagno e lo si serve (" + recv + "/" + tgt + ")");
+        // il portiere non si sposta a spinte
+        Soccer ps = new Soccer(2);
+        for (int i = 0; i < 200; i++) ps.step(1f / 120f, 0, 0, false, false);
+        float gz0 = ps.p[0].z;
+        for (int i = 0; i < 120; i++) { ps.p[Soccer.N + 4].x = ps.p[0].x; ps.p[Soccer.N + 4].z = ps.p[0].z + 0.5f; ps.step(1f / 120f, 0, 0, false, false); }
+        ok(Math.abs(ps.p[0].z - gz0) < 0.4f, "calcetto: il portiere non viene spinto in porta (z " + ps.p[0].z + " da " + gz0 + ")");
         // il tiro si carica anche senza palla: si tiene premuto, si raggiunge il pallone, si lascia e parte il tiro
         Soccer v = new Soccer(5);
         for (int i = 0; i < 200; i++) v.step(1f / 120f, 0, 0, false, false);
