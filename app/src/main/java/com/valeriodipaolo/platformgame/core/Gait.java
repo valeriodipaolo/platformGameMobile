@@ -22,7 +22,7 @@ public final class Gait {
     public static final float[][] P = {
             //  cad   leg   arm   lag    off    bob   smooth lean  roll  twist lift  spread cycle
             {1.00f, 1.00f, 1.00f, 0.00f, 0.00f, 1.00f, 0.0f, 1.00f, 1.00f, 1.00f, 1.0f, 1.0f, 0f},   // originale
-            {1.00f, 1.00f, 1.00f, 0.00f, 0.00f, 0.15f, 0.5f, 0.85f, 0.50f, 0.60f, 0.0f, 0.8f, 1f},   // corsa: ciclo di corsa reale
+            {1.70f, 1.00f, 1.00f, 0.00f, 0.00f, 0.15f, 0.5f, 0.85f, 0.40f, 0.50f, 0.0f, 0.8f, 1f},   // corsa: ciclo da animatore, ritmo quasi doppio
     };
 
     public static final int CAD = 0, LEG = 1, ARM = 2, LAG = 3, OFF = 4, BOB = 5, SMOOTH = 6, LEAN = 7, ROLL = 8, TWIST = 9, LIFT = 10, SPREAD = 11, CYCLE = 12;

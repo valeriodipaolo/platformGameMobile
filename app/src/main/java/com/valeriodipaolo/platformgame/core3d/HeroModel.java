@@ -326,7 +326,7 @@ public final class HeroModel {
     public static final float RUN_CADENCE = 0.8f;
     private static final float R_SWING = 1.3f, R_ARM = 0.85f, R_BOB = 1.7f, R_LEAN = 1.25f, R_ROLL = 1.8f, R_TWIST = 1.5f, R_LIFT = 1.2f, R_SPREAD = 0.12f;
     private float animT = -1, landT = 0, liftT = 0;
-    private float sLegA, sLegB, sArmA, sArmB, sElb, sKneeA, sKneeB, sAnkA, sAnkB, sSpread, sLegSpread, sTuck;
+    private float sLegA, sLegB, sArmA, sArmB, sElbA, sElbB, sKneeA, sKneeB, sAnkA, sAnkB, sSpread, sLegSpread, sTuck;
     private boolean wasGround = true;
     private final float[] mb = new float[16], mt = new float[16];
 
@@ -369,7 +369,7 @@ public final class HeroModel {
         float[] gp = com.valeriodipaolo.platformgame.core.Gait.P[Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Gait.COUNT - 1, style >= 0 ? style : com.valeriodipaolo.platformgame.core.Gait.style3D))];
         float amp = Math.min(1f, sp / 4.2f), ph = pPhase * phK * RUN_CADENCE * gp[0];
         float armPh = ph - gp[3];
-        float tLegA, tLegB, tArmA, tArmB, tElb = 0f, tKneeA = 0f, tKneeB = 0f, tAnkA = 0f, tAnkB = 0f, tSpread = 0.16f, tLegSpread = 0f, tTuck = 0f;
+        float tLegA, tLegB, tArmA, tArmB, tElbA = 0f, tElbB = 0f, tKneeA = 0f, tKneeB = 0f, tAnkA = 0f, tAnkB = 0f, tSpread = 0.16f, tLegSpread = 0f, tTuck = 0f;
         if (spin) {
             tLegA = 0.15f; tLegB = -0.15f; tArmA = tArmB = 0; tSpread = 1.45f;
         } else if (air) {
@@ -404,16 +404,15 @@ public final class HeroModel {
                 float uB = u + 0.5f >= 1f ? u - 0.5f : u + 0.5f;
                 tLegA = -cyc(CYC_THIGH, u) * g01; tKneeA = cyc(CYC_KNEE, u) * g01; tAnkA = -cyc(CYC_ANKLE, u) * g01;
                 tLegB = -cyc(CYC_THIGH, uB) * g01; tKneeB = cyc(CYC_KNEE, uB) * g01; tAnkB = -cyc(CYC_ANKLE, uB) * g01;
-                // braccia opposte alle gambe, più indietro che avanti; gomito piegato a circa 70 gradi
-                float ca = (float) Math.cos(2f * Math.PI * (u - 0.4f));
-                float fa = ca > 0 ? ca * 0.5f : ca * 0.75f, fb = -ca > 0 ? -ca * 0.5f : -ca * 0.75f;
-                tArmA = -fa * g01; tArmB = -fb * g01;
-                tElb = -1.2f * (0.35f + 0.65f * amp);
+                // braccia: opposte alle gambe, dritte avanti e indietro vicino ai fianchi, gomito piegato (più chiuso quando il braccio è avanti)
+                tArmA = -cyc(CYC_ARM, u) * g01; tArmB = -cyc(CYC_ARM, uB) * g01;
+                tElbA = -cyc(CYC_ELBOW, u) * (0.35f + 0.65f * amp); tElbB = -cyc(CYC_ELBOW, uB) * (0.35f + 0.65f * amp);
+                tSpread = 0.1f;
             }
         }
-        float k = first ? 1f : Math.min(1f, dt * (air || spin ? 28f : 32f));
+        float k = first ? 1f : Math.min(1f, dt * (air || spin ? 28f : gp[12] > 0 ? 60f : 32f));   // il ciclo reale segue le pose senza ritardo
         sLegA = lerp(sLegA, tLegA, k); sLegB = lerp(sLegB, tLegB, k);
-        sArmA = lerp(sArmA, tArmA, k); sArmB = lerp(sArmB, tArmB, k); sElb = lerp(sElb, tElb, k); sKneeA = lerp(sKneeA, tKneeA, k); sKneeB = lerp(sKneeB, tKneeB, k);
+        sArmA = lerp(sArmA, tArmA, k); sArmB = lerp(sArmB, tArmB, k); sElbA = lerp(sElbA, tElbA, k); sElbB = lerp(sElbB, tElbB, k); sKneeA = lerp(sKneeA, tKneeA, k); sKneeB = lerp(sKneeB, tKneeB, k);
         sAnkA = lerp(sAnkA, tAnkA, k); sAnkB = lerp(sAnkB, tAnkB, k);
         sSpread = lerp(sSpread, tSpread, k); sLegSpread = lerp(sLegSpread, tLegSpread, k); sTuck = lerp(sTuck, tTuck, k);
 
@@ -443,7 +442,7 @@ public final class HeroModel {
             float ext = Math.max(legExt(sLegA, sKneeA), legExt(sLegB, sKneeB));
             bob -= Math.max(0f, LEG_LEN - ext) * 0.6f;         // non del tutto: il piede che si allunga davanti sta per toccare
             float u = ph / (2f * (float) Math.PI);              // fase di volo dopo ogni spinta: entrambi i piedi staccati
-            bob += 0.04f * amp * (0.5f + 0.5f * (float) Math.cos(4f * Math.PI * (u - 0.45f)));
+            bob += 0.04f * amp * (0.5f + 0.5f * (float) Math.cos(4f * Math.PI * u));
         }
         Mat4.translate(mb, 0, bob, 0);
         Mat4.scale(mb, sxz, sy, sxz);
@@ -466,9 +465,9 @@ public final class HeroModel {
         limb(g, mb, leg, 0.1f, 0.37f + liftB, 0, sLegSpread, sLegB);
         lowerLeg(g, sKneeB, sAnkB);
         limb(g, mt, arm, -0.275f, 0.79f, 0, -sSpread, sArmA);
-        forearm(g);
+        forearm(g, sElbA);
         limb(g, mt, arm, 0.275f, 0.79f, 0, sSpread, sArmB);
-        forearm(g);
+        forearm(g, sElbB);
     }
 
     private static final float ELBOW_Y = -0.205f, KNEE_Y = -0.12f, ANKLE_Y = -0.29f;
@@ -481,13 +480,18 @@ public final class HeroModel {
     }
 
     /**
-     * Ciclo di corsa reale, dieci fotogrammi chiave da un appoggio al successivo della stessa gamba: coscia (positivo = avanti), piega del
-     * ginocchio, piega della caviglia (positivo = punta in su), in radianti. Appoggio col piede davanti, spinta, poi il tallone sale dietro
-     * fino a portare la suola in verticale, il ginocchio torna avanti in alto e la gamba si distende per il passo successivo.
+     * Ciclo di corsa da animatore (le 7 pose classiche più le loro speculari, 14 fotogrammi chiave da una fase di volo alla successiva della
+     * stessa gamba), in radianti: coscia (positivo = avanti), piega del ginocchio, piega della caviglia (positivo = punta in su), braccio dalla
+     * stessa parte (positivo = avanti) e piega del suo gomito. 1 volo con ginocchio alto davanti, 2 contatto col piede davanti, 3 il peso
+     * scende, 4-5 passaggio con la gamba sotto il corpo, 6-7 spinta, 8 volo con la gamba tesa dietro, 9-11 il tallone sale verso il sedere,
+     * 12-14 il ginocchio torna avanti in alto. Il braccio va al contrario della gamba.
      */
-    private static final float[] CYC_THIGH = {0.75f, 0.45f, 0.15f, -0.22f, -0.60f, -0.65f, -0.25f, 0.40f, 1.00f, 1.00f},
-            CYC_KNEE = {0.15f, 0.35f, 0.35f, 0.30f, 0.60f, 1.65f, 2.05f, 1.90f, 1.10f, 0.30f},
-            CYC_ANKLE = {-0.40f, -0.10f, 0.20f, 0.45f, 0.30f, 0.20f, 0.30f, 0.40f, 0.00f, -0.45f};
+    private static final float[]
+            CYC_THIGH = {1.05f, 0.50f, 0.18f, 0.00f, -0.15f, -0.40f, -0.60f, -0.65f, -0.50f, -0.35f, -0.05f, 0.35f, 0.75f, 1.00f},
+            CYC_KNEE = {0.95f, 0.20f, 0.40f, 0.15f, 0.15f, 0.25f, 0.20f, 0.15f, 0.70f, 1.25f, 1.90f, 2.00f, 1.55f, 1.45f},
+            CYC_ANKLE = {-0.10f, -0.15f, 0.22f, 0.15f, 0.30f, 0.30f, -0.10f, -0.40f, 0.00f, 0.15f, 0.20f, 0.35f, 0.30f, 0.15f},
+            CYC_ARM = {-0.85f, -0.70f, -0.40f, -0.10f, 0.20f, 0.50f, 0.72f, 0.80f, 0.65f, 0.40f, 0.10f, -0.25f, -0.60f, -0.80f},
+            CYC_ELBOW = {1.10f, 1.15f, 1.25f, 1.40f, 1.45f, 1.45f, 1.50f, 1.50f, 1.45f, 1.40f, 1.30f, 1.20f, 1.15f, 1.10f};
 
     /** Valore del ciclo k nella fase u (0..1), interpolato in modo morbido (Catmull-Rom) tra i fotogrammi chiave. */
     private static float cyc(float[] k, float u) {
@@ -516,10 +520,10 @@ public final class HeroModel {
     }
 
     /** Avambraccio e mano del braccio appena disegnato (m2), piegati al gomito. */
-    private void forearm(Gfx3D g) {
-        if (Math.abs(sElb) > 0.002f) {
+    private void forearm(Gfx3D g, float elb) {
+        if (Math.abs(elb) > 0.002f) {
             Mat4.translate(m2, 0, ELBOW_Y, 0);
-            Mat4.rotateX(m2, sElb);
+            Mat4.rotateX(m2, elb);
             Mat4.translate(m2, 0, -ELBOW_Y, 0);
         }
         for (Mesh lm : fore) g.draw(lm, m2, 1, 1, 1, 1, 0);
