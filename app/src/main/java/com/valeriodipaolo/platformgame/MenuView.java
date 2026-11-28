@@ -26,8 +26,8 @@ final class MenuView extends View {
         prefs = ctx.getSharedPreferences("platformgame", Context.MODE_PRIVATE);
         ctrl = Math.max(0, Math.min(2, prefs.getInt("ctrlmode", 0)));
         com.valeriodipaolo.platformgame.core.Debug.on = prefs.getBoolean("debug", false);
-        com.valeriodipaolo.platformgame.core.Gait.style2D = Math.max(0, Math.min(4, prefs.getInt("gait2d", 0)));
-        com.valeriodipaolo.platformgame.core.Gait.style3D = Math.max(0, Math.min(4, prefs.getInt("gait3d", 0)));
+        com.valeriodipaolo.platformgame.core.Gait.style2D = Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Gait.COUNT - 1, prefs.getInt("gait2d", 0)));
+        com.valeriodipaolo.platformgame.core.Gait.style3D = Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Gait.COUNT - 1, prefs.getInt("gait3d", 0)));
         painter = new AndroidPainter(ctx);
     }
 

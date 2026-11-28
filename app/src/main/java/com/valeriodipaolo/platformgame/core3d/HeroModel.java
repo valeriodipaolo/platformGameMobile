@@ -14,7 +14,7 @@ public final class HeroModel {
     private static final float CAPE_LEN = 0.66f;
 
     private final Mesh robe, glow, cape;
-    private final Mesh[] gear, arm, leg;
+    private final Mesh[] gear, arm, fore, leg;
     private final float[] m2 = new float[16];
     private final float[][][] cp = new float[CR + 1][CC + 1][3], cn = new float[CR + 1][CC + 1][3];
     private float lift, flare, lastTime = -1;
@@ -23,7 +23,9 @@ public final class HeroModel {
         robe = buildRobe();
         gear = buildGear();
         glow = buildGlow();
-        arm = buildArm();
+        Mesh[] am = buildArm();
+        arm = new Mesh[] {am[0], am[1]};
+        fore = new Mesh[] {am[2]};
         leg = buildLeg();
         cape = new Mesh(new float[CC * CR * 6 * 2 * Mesh.STRIDE], CC * CR * 6 * 2, Img.R3_CLOTH, false, true);
         cape.dynamic = true;
@@ -176,9 +178,12 @@ public final class HeroModel {
         return b.build(-1, false, true);
     }
 
-    /** Braccio (origine alla spalla): manica di lino a campana [0], polsino d'ottone, avambraccio d'acciaio e mano [1]. */
+    /**
+     * Braccio (origine alla spalla): manica di lino a campana con polsino d'ottone [0] e [1], avambraccio d'acciaio e mano [2], che si
+     * piega al gomito (in fondo alla manica, a ELBOW_Y).
+     */
     private static Mesh[] buildArm() {
-        MeshBuilder b = new MeshBuilder(), mt = new MeshBuilder();
+        MeshBuilder b = new MeshBuilder(), mu = new MeshBuilder(), mt = new MeshBuilder();
         final float[] white = rgb(206, 200, 186), shade = rgb(142, 140, 138), gold = rgb(160, 126, 60), dark = rgb(70, 74, 82), hand = rgb(176, 180, 188);
         FoeModels.ballY(b, 0, 0, 0, 0.078f, 0.07f, 0.078f, 10, 6, FoeModels.flat(white), 2f, 2f);
         float[][] c = {{0, 0.02f, 0}, {0, -0.08f, 0}, {0, -0.17f, 0}, {0, -0.205f, 0}, {0, -0.215f, 0}};
@@ -189,7 +194,7 @@ public final class HeroModel {
                 FoeModels.mix(white, shade, 0.4f * (0.5f + 0.5f * (float) Math.cos(a * 5f)), o);
             }
         }, 2f, 2f);
-        Decor.disc(mt, 0, -0.213f, 0, 0, -1, 0, 0.096f, 10, dark, dark);
+        Decor.disc(mu, 0, -0.213f, 0, 0, -1, 0, 0.096f, 10, dark, dark);
         FoeModels.loft(mt, new float[][] {{0, -0.19f, 0}, {0, -0.25f, 0}, {0, -0.30f, 0}, {0, -0.32f, 0}}, new float[] {0.036f, 0.044f, 0.04f, 0.03f},
                 new float[] {0.036f, 0.044f, 0.04f, 0.03f}, 0, 0, 1, 10, 1f, FoeModels.flat(dark), 1f, 0.5f);
         // mano: palmo e tre dita tozze di metallo
@@ -197,10 +202,11 @@ public final class HeroModel {
         for (int f = -1; f <= 1; f++)
             FoeModels.tube(mt, f * 0.026f, -0.365f, 0.004f, f * 0.03f, -0.415f, 0.014f, 0.014f, 0.011f, 6, FoeModels.flat(hand));
         FoeModels.tube(mt, 0.04f, -0.34f, 0.01f, 0.058f, -0.375f, 0.03f, 0.013f, 0.01f, 6, FoeModels.flat(hand));
-        Mesh cloth = b.build(Img.R3_CLOTH, false, true), metal = mt.build(Img.HERO_METAL, false, true);
+        Mesh cloth = b.build(Img.R3_CLOTH, false, true), cuff = mu.build(Img.HERO_METAL, false, true), metal = mt.build(Img.HERO_METAL, false, true);
         cloth.spec = 0.03f; cloth.shine = 8f;
+        cuff.spec = 0.5f; cuff.shine = 46f;
         metal.spec = 0.5f; metal.shine = 46f;
-        return new Mesh[] {cloth, metal};
+        return new Mesh[] {cloth, cuff, metal};
     }
 
     /** Gamba (origine all'anca): stinco d'acciaio e ginocchio [0], stivale di cuoio con risvolto e suola [1]. */
@@ -311,7 +317,7 @@ public final class HeroModel {
     public static final float RUN_CADENCE = 0.8f;
     private static final float R_SWING = 1.3f, R_ARM = 0.85f, R_BOB = 1.7f, R_LEAN = 1.25f, R_ROLL = 1.8f, R_TWIST = 1.5f, R_LIFT = 1.2f, R_SPREAD = 0.12f;
     private float animT = -1, landT = 0, liftT = 0;
-    private float sLegA, sLegB, sArmA, sArmB, sSpread, sLegSpread, sTuck;
+    private float sLegA, sLegB, sArmA, sArmB, sElb, sSpread, sLegSpread, sTuck;
     private boolean wasGround = true;
     private final float[] mb = new float[16], mt = new float[16];
 
@@ -351,10 +357,10 @@ public final class HeroModel {
         landT = Math.max(0, landT - dt);
         liftT = Math.max(0, liftT - dt);
 
-        float[] gp = com.valeriodipaolo.platformgame.core.Gait.P[Math.max(0, Math.min(4, style >= 0 ? style : com.valeriodipaolo.platformgame.core.Gait.style3D))];
+        float[] gp = com.valeriodipaolo.platformgame.core.Gait.P[Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Gait.COUNT - 1, style >= 0 ? style : com.valeriodipaolo.platformgame.core.Gait.style3D))];
         float amp = Math.min(1f, sp / 4.2f), ph = pPhase * phK * RUN_CADENCE * gp[0];
         float armPh = ph - gp[3];
-        float tLegA, tLegB, tArmA, tArmB, tSpread = 0.16f, tLegSpread = 0f, tTuck = 0f;
+        float tLegA, tLegB, tArmA, tArmB, tElb = 0f, tSpread = 0.16f, tLegSpread = 0f, tTuck = 0f;
         if (spin) {
             tLegA = 0.15f; tLegB = -0.15f; tArmA = tArmB = 0; tSpread = 1.45f;
         } else if (air) {
@@ -377,6 +383,9 @@ public final class HeroModel {
             float swing = (float) Math.sin(ph) * gate * R_SWING * gp[1];
             tLegA = swing * 0.95f;
             tLegB = -tLegA;
+            tLegA *= tLegA > 0 ? gp[12] : gp[13];                 // la gamba può andare meno avanti e più indietro
+            tLegB *= tLegB > 0 ? gp[12] : gp[13];
+            tElb = gp[14] * (0.35f + 0.65f * amp);
             float armSw = (float) Math.sin(armPh) * gate * R_SWING * 0.95f * (0.75f + 0.25f * amp) * R_ARM * gp[2];
             tArmA = -armSw + gp[4] * amp;
             tArmB = armSw + gp[4] * amp;
@@ -384,7 +393,7 @@ public final class HeroModel {
         }
         float k = first ? 1f : Math.min(1f, dt * (air || spin ? 28f : 32f));
         sLegA = lerp(sLegA, tLegA, k); sLegB = lerp(sLegB, tLegB, k);
-        sArmA = lerp(sArmA, tArmA, k); sArmB = lerp(sArmB, tArmB, k);
+        sArmA = lerp(sArmA, tArmA, k); sArmB = lerp(sArmB, tArmB, k); sElb = lerp(sElb, tElb, k);
         sSpread = lerp(sSpread, tSpread, k); sLegSpread = lerp(sLegSpread, tLegSpread, k); sTuck = lerp(sTuck, tTuck, k);
 
         // corpo: rimbalzo a ogni passo, inclinazione in avanti con la velocità, ondeggio di bacino e spalle
@@ -428,7 +437,21 @@ public final class HeroModel {
         limb(g, mb, leg, -0.1f, 0.37f + liftA, 0, -sLegSpread, sLegA);
         limb(g, mb, leg, 0.1f, 0.37f + liftB, 0, sLegSpread, sLegB);
         limb(g, mt, arm, -0.275f, 0.79f, 0, -sSpread, sArmA);
+        forearm(g);
         limb(g, mt, arm, 0.275f, 0.79f, 0, sSpread, sArmB);
+        forearm(g);
+    }
+
+    private static final float ELBOW_Y = -0.205f;
+
+    /** Avambraccio e mano del braccio appena disegnato (m2), piegati al gomito. */
+    private void forearm(Gfx3D g) {
+        if (Math.abs(sElb) > 0.002f) {
+            Mat4.translate(m2, 0, ELBOW_Y, 0);
+            Mat4.rotateX(m2, sElb);
+            Mat4.translate(m2, 0, -ELBOW_Y, 0);
+        }
+        for (Mesh lm : fore) g.draw(lm, m2, 1, 1, 1, 1, 0);
     }
 
     private void limb(Gfx3D g, float[] base, Mesh[] mesh, float x, float y, float z, float rz, float rx) {
