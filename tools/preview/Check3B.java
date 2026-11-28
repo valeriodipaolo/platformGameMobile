@@ -184,6 +184,24 @@ public class Check3B {
         float charge = s.charge;
         s.step(1f / 120f, 0, 1, false, false);
         ok(att && charge > 0.3f && s.owner < 0 && s.bvz > 10f, "calcetto: tenendo premuto il primo tasto si carica il tiro verso la porta (carica " + charge + ")");
+        // il tiro va dove si mira: verso l'angolo destro finisce a destra tra i pali, di lato va di lato
+        boolean aimOk = true;
+        float[][] dirs = {{0.25f, 1f}, {-0.25f, 1f}, {1f, 0.2f}, {-1f, 0f}};
+        for (float[] dv : dirs) {
+            Soccer t = new Soccer(3);
+            for (int i = 0; i < 200; i++) t.step(1f / 120f, 0, 0, false, false);
+            Soccer.P c = t.controlled();
+            c.x = 0; c.z = 4f; c.yaw = 0;
+            for (int i = 0; i < 40; i++) t.step(1f / 120f, dv[0], dv[1], true, false);
+            float sx = t.bx, sz = t.bz;
+            t.step(1f / 120f, dv[0], dv[1], false, false);
+            float l = (float) Math.hypot(dv[0], dv[1]), bl = (float) Math.hypot(t.bvx, t.bvz);
+            float cos = (t.bvx * dv[0] + t.bvz * dv[1]) / (bl * l);
+            boolean toGoal = dv[1] / l > 0.15f && Math.abs(sx + dv[0] / dv[1] * (Soccer.HZ + 0.4f - sz)) < Soccer.GW + 1.6f;
+            if (t.owner >= 0 || cos < (toGoal ? 0.97f : 0.995f)) aimOk = false;
+            if (toGoal && Math.signum(t.bvx) != Math.signum(dv[0])) aimOk = false;
+        }
+        ok(aimOk, "calcetto: il tiro parte nella direzione della levetta");
         Soccer q = new Soccer(3);
         for (int i = 0; i < 200; i++) q.step(1f / 120f, 0, 0, false, false);
         int kicker = q.owner;

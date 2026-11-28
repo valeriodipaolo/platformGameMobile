@@ -204,7 +204,7 @@ public final class Soccer {
     // ------------------------------------------------------------------ il giocatore
 
     /** Primo tasto: sotto TAP secondi è un passaggio, poi si carica il tiro fino a pieno in CHARGE secondi. */
-    static final float TAP = 0.18f, CHARGE = 0.65f;
+    static final float TAP = 0.15f, CHARGE = 0.42f;
     /** Carica del tiro (0..1) mentre si tiene premuto il primo tasto col pallone: per la barra sopra il tasto. */
     public float charge;
     private float holdA;
@@ -236,7 +236,7 @@ public final class Soccer {
         if (attack) {
             if (aUp && c.state != KICK) {
                 if (holdA < TAP) passHuman(c, jx, jy, l);
-                else shootHuman(c, jx, Math.max(0.15f, Math.min(1f, (holdA - TAP) / (CHARGE - TAP))));
+                else shootHuman(c, jx, jy, l, Math.max(0.15f, Math.min(1f, (holdA - TAP) / (CHARGE - TAP))));
             }
             if (bTap && c.state == RUN && c.cool <= 0) { c.state = DRIBBLE; c.stT = 0; }
         } else if (bTap && c.state == RUN && c.cool <= 0 && owner != 0) {
@@ -255,13 +255,27 @@ public final class Soccer {
         if (mate != null) pass(c, mate); else clear(c, fx, fz);
     }
 
-    /** Tiro verso la porta delle scimmie: power 0..1 decide la forza (e un poco l'altezza); al massimo è meno preciso. */
-    private void shootHuman(P c, float jx, float power) {
-        P gk = p[N];
-        float aim = Math.abs(jx) > 0.35f ? Math.signum(jx) * (GW - 0.4f) : (gk.x > 0 ? -1 : 1) * (GW - 0.45f);
-        float speed = 14f + 8f * power, h = 0.25f + 0.65f * power + rnd.nextFloat() * 0.3f;
-        if (power > 0.9f) aim += (float) rnd.nextGaussian() * 0.35f;
-        shoot(c, aim, h, speed);
+    /**
+     * Tiro nella direzione della levetta (o, a levetta ferma, dove guarda il robot): se quella direzione passa dentro la porta o
+     * appena fuori, il tiro va esattamente lì, sulla linea di porta (un piccolo aiuto tiene la palla tra i pali); altrimenti la
+     * palla parte comunque dritta dove si è mirato. power 0..1 decide forza e altezza.
+     */
+    private void shootHuman(P c, float jx, float jy, float l, float power) {
+        float fx = l > 0.2f ? jx / l : (float) Math.sin(c.yaw), fz = l > 0.2f ? jy / l : (float) Math.cos(c.yaw);
+        float speed = 14f + 8f * power, h = 0.35f + 0.6f * power;
+        float lineZ = HZ + 0.4f;
+        if (fz > 0.15f) {
+            float x = bx + fx / fz * (lineZ - bz);                                    // dove la direzione incontra la linea di porta
+            if (Math.abs(x) < GW + 1.6f) {
+                x = Math.max(-GW + 0.3f, Math.min(GW - 0.3f, x));
+                launch(c, x + (float) rnd.nextGaussian() * 0.06f, h, lineZ, speed);
+                shots[ROBOTS]++;
+                longShot = fwd(c, c.z) < 0;
+                return;
+            }
+        }
+        launch(c, bx + fx * 16f, h * 0.6f, bz + fz * 16f, speed);                  // fuori dallo specchio: dritto dove si è mirato
+        longShot = false;
     }
 
     // ------------------------------------------------------------------ azioni
