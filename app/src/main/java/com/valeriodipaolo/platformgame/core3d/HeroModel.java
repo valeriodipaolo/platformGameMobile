@@ -14,7 +14,7 @@ public final class HeroModel {
     private static final float CAPE_LEN = 0.66f;
 
     private final Mesh robe, glow, cape;
-    private final Mesh[] gear, arm, fore, leg, shin;
+    private final Mesh[] gear, arm, fore, leg, shin, boot;
     private final float[] m2 = new float[16];
     private final float[][][] cp = new float[CR + 1][CC + 1][3], cn = new float[CR + 1][CC + 1][3];
     private float lift, flare, lastTime = -1;
@@ -28,7 +28,8 @@ public final class HeroModel {
         fore = new Mesh[] {am[2]};
         Mesh[] lm = buildLeg();
         leg = new Mesh[] {lm[0]};
-        shin = new Mesh[] {lm[1], lm[2]};
+        shin = new Mesh[] {lm[1]};
+        boot = new Mesh[] {lm[2]};
         cape = new Mesh(new float[CC * CR * 6 * 2 * Mesh.STRIDE], CC * CR * 6 * 2, Img.R3_CLOTH, false, true);
         cape.dynamic = true;
         cape.spec = 0.06f; cape.shine = 12f;
@@ -325,7 +326,7 @@ public final class HeroModel {
     public static final float RUN_CADENCE = 0.8f;
     private static final float R_SWING = 1.3f, R_ARM = 0.85f, R_BOB = 1.7f, R_LEAN = 1.25f, R_ROLL = 1.8f, R_TWIST = 1.5f, R_LIFT = 1.2f, R_SPREAD = 0.12f;
     private float animT = -1, landT = 0, liftT = 0;
-    private float sLegA, sLegB, sArmA, sArmB, sElb, sKneeA, sKneeB, sSpread, sLegSpread, sTuck;
+    private float sLegA, sLegB, sArmA, sArmB, sElb, sKneeA, sKneeB, sAnkA, sAnkB, sSpread, sLegSpread, sTuck;
     private boolean wasGround = true;
     private final float[] mb = new float[16], mt = new float[16];
 
@@ -408,6 +409,11 @@ public final class HeroModel {
         float k = first ? 1f : Math.min(1f, dt * (air || spin ? 28f : 32f));
         sLegA = lerp(sLegA, tLegA, k); sLegB = lerp(sLegB, tLegB, k);
         sArmA = lerp(sArmA, tArmA, k); sArmB = lerp(sArmB, tArmB, k); sElb = lerp(sElb, tElb, k); sKneeA = lerp(sKneeA, tKneeA, k); sKneeB = lerp(sKneeB, tKneeB, k);
+        // caviglia: il piede non segue tutta l'inclinazione della gamba. Dietro il tallone si alza ma la suola resta inclinata al massimo
+        // di una trentina di gradi; davanti la punta si alza appena
+        float ankW = (!air && !spin) ? gp[17] * amp : 0f;
+        sAnkA = lerp(sAnkA, ankle(sLegA + sKneeA) * ankW, k);
+        sAnkB = lerp(sAnkB, ankle(sLegB + sKneeB) * ankW, k);
         sSpread = lerp(sSpread, tSpread, k); sLegSpread = lerp(sLegSpread, tLegSpread, k); sTuck = lerp(sTuck, tTuck, k);
 
         // corpo: rimbalzo a ogni passo, inclinazione in avanti con la velocità, ondeggio di bacino e spalle
@@ -449,25 +455,37 @@ public final class HeroModel {
         float liftA = (!air && !spin) ? Math.max(0f, (float) Math.cos(ph)) * 0.05f * liftK * R_LIFT * amp * gp[10] : 0f;
         float liftB = (!air && !spin) ? Math.max(0f, -(float) Math.cos(ph)) * 0.05f * liftK * R_LIFT * amp * gp[10] : 0f;
         limb(g, mb, leg, -0.1f, 0.37f + liftA, 0, -sLegSpread, sLegA);
-        lowerLeg(g, sKneeA);
+        lowerLeg(g, sKneeA, sAnkA);
         limb(g, mb, leg, 0.1f, 0.37f + liftB, 0, sLegSpread, sLegB);
-        lowerLeg(g, sKneeB);
+        lowerLeg(g, sKneeB, sAnkB);
         limb(g, mt, arm, -0.275f, 0.79f, 0, -sSpread, sArmA);
         forearm(g);
         limb(g, mt, arm, 0.275f, 0.79f, 0, sSpread, sArmB);
         forearm(g);
     }
 
-    private static final float ELBOW_Y = -0.205f, KNEE_Y = -0.12f;
+    private static final float ELBOW_Y = -0.205f, KNEE_Y = -0.12f, ANKLE_Y = -0.29f;
 
-    /** Stinco e stivale della gamba appena disegnata (m2), piegati al ginocchio. */
-    private void lowerLeg(Gfx3D g, float knee) {
+    /** Rotazione della caviglia per una gamba inclinata di a (positivo = avanti): il piede si inclina molto meno della gamba. */
+    private static float ankle(float a) {
+        float foot = a < 0 ? Math.max(a * 0.4f, -0.55f) : Math.min(a * 0.25f, 0.2f);
+        return Math.max(-0.9f, Math.min(0.9f, foot - a));
+    }
+
+    /** Stinco e stivale della gamba appena disegnata (m2), piegati al ginocchio e alla caviglia. */
+    private void lowerLeg(Gfx3D g, float knee, float ank) {
         if (Math.abs(knee) > 0.002f) {
             Mat4.translate(m2, 0, KNEE_Y, 0);
             Mat4.rotateX(m2, knee);
             Mat4.translate(m2, 0, -KNEE_Y, 0);
         }
         for (Mesh lm : shin) g.draw(lm, m2, 1, 1, 1, 1, 0);
+        if (Math.abs(ank) > 0.002f) {
+            Mat4.translate(m2, 0, ANKLE_Y, 0);
+            Mat4.rotateX(m2, ank);
+            Mat4.translate(m2, 0, -ANKLE_Y, 0);
+        }
+        for (Mesh lm : boot) g.draw(lm, m2, 1, 1, 1, 1, 0);
     }
 
     /** Avambraccio e mano del braccio appena disegnato (m2), piegati al gomito. */
