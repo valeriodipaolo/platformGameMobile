@@ -441,7 +441,7 @@ public final class HeroModel {
         System.arraycopy(base, 0, mb, 0, 16);                 // mb = bacino: rimbalzo e schiacciamento, le gambe partono da qui
         if (gp[12] > 0 && !air && !spin) {                    // il bacino scende quanto serve perché il piede più basso tocchi terra
             float ext = Math.max(legExt(sLegA, sKneeA), legExt(sLegB, sKneeB));
-            bob -= Math.max(0f, LEG_LEN - ext);
+            bob -= Math.max(0f, LEG_LEN - ext) * 0.6f;         // non del tutto: il piede che si allunga davanti sta per toccare
             float u = ph / (2f * (float) Math.PI);              // fase di volo dopo ogni spinta: entrambi i piedi staccati
             bob += 0.04f * amp * (0.5f + 0.5f * (float) Math.cos(4f * Math.PI * (u - 0.45f)));
         }
@@ -485,9 +485,9 @@ public final class HeroModel {
      * ginocchio, piega della caviglia (positivo = punta in su), in radianti. Appoggio col piede davanti, spinta, poi il tallone sale dietro
      * fino a portare la suola in verticale, il ginocchio torna avanti in alto e la gamba si distende per il passo successivo.
      */
-    private static final float[] CYC_THIGH = {0.45f, 0.25f, 0.00f, -0.28f, -0.48f, -0.38f, -0.05f, 0.40f, 0.80f, 0.75f},
-            CYC_KNEE = {0.20f, 0.45f, 0.40f, 0.30f, 0.45f, 1.20f, 1.75f, 1.90f, 1.30f, 0.50f},
-            CYC_ANKLE = {-0.05f, 0.20f, 0.38f, 0.45f, 0.25f, 0.20f, 0.30f, 0.45f, 0.35f, 0.05f};
+    private static final float[] CYC_THIGH = {0.75f, 0.45f, 0.15f, -0.20f, -0.50f, -0.40f, -0.05f, 0.45f, 1.00f, 1.00f},
+            CYC_KNEE = {0.15f, 0.35f, 0.35f, 0.30f, 0.45f, 1.20f, 1.75f, 1.85f, 1.10f, 0.30f},
+            CYC_ANKLE = {-0.40f, -0.10f, 0.20f, 0.45f, 0.25f, 0.20f, 0.30f, 0.40f, 0.00f, -0.45f};
 
     /** Valore del ciclo k nella fase u (0..1), interpolato in modo morbido (Catmull-Rom) tra i fotogrammi chiave. */
     private static float cyc(float[] k, float u) {
