@@ -173,19 +173,15 @@ public final class Hud3D {
         }
     }
 
-    /** Nomi dei due tasti, che cambiano con la fase: in attacco tiro e dribbling, in difesa tackle e corsa (con la riserva di fiato). */
+    /** Nomi dei due tasti, che cambiano con la fase: in attacco tiro e dribbling, in difesa tackle e cambio del robot guidato. */
     private static void soccerButtons(World3D w, Painter p, float sw, float sh, float s) {
         Soccer sc = w.soccer;
         boolean att = sc.attacking();
         float bs = Controls.size(sw, sh), bty = Controls.btnY(sw, sh);
         float jx = Controls.jumpX(sw, sh) + bs / 2, spx = Controls.spinX(sw, sh) + bs / 2, ly = bty - 0.18f * s;
-        p.text(att ? "TIRO" : "TACKLE", jx, ly, 0.42f * s, Painter.ALIGN_CENTER, att ? 0xFFFFE082 : 0xFFFF8A65);
-        p.text(att ? "DRIBBLING" : "CORSA", spx, ly, 0.42f * s, Painter.ALIGN_CENTER, att ? 0xFFFFE082 : 0xFF80DEEA);
-        if (!att) {
-            float bw = bs * 0.9f, bx = spx - bw / 2, by = bty + bs + 0.12f * s;
-            p.rect(bx, by, bw, 0.16f * s, 0x90000000);
-            p.rect(bx, by, bw * sc.stamina, 0.16f * s, sc.stamina > 0.25f ? 0xFF80DEEA : 0xFFFF8A65);
-        }
+        boolean keeper = sc.owner == 0;                       // il portiere dei robot ha la palla in mano: il primo tasto la rinvia
+        p.text(att ? "TIRO" : keeper ? "RINVIO" : "TACKLE", jx, ly, 0.42f * s, Painter.ALIGN_CENTER, att || keeper ? 0xFFFFE082 : 0xFFFF8A65);
+        p.text(att ? "DRIBBLING" : "CAMBIO", spx, ly, 0.42f * s, Painter.ALIGN_CENTER, att ? 0xFFFFE082 : 0xFF80DEEA);
     }
 
     private static void soccerEnd(World3D w, Painter p, float sw, float sh, float s) {

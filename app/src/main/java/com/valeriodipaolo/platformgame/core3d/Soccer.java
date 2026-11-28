@@ -23,7 +23,7 @@ public final class Soccer {
     public static final int PLAY = 0, GOAL = 1, KICKOFF = 2, END = 3;
 
     static final float G = 18f;
-    private static final float SPEED = 6f, SPRINT = 8.2f, M_SPEED = 5.7f, M_BALL = 5.0f, DRIB_SPEED = 7.2f;
+    private static final float SPEED = 6.2f, M_SPEED = 5.7f, M_BALL = 5.0f, DRIB_SPEED = 7.2f;
     private static final float TACKLE_V = 9.5f, TACKLE_T = 0.5f, TACKLE_REACH = 1.0f;
 
     public static final class P {
@@ -53,7 +53,9 @@ public final class Soccer {
     public float bx, by = BR, bz, bvx, bvy, bvz;
     /** Chi ha il pallone (indice in p) o -1 se è libero. */
     public int owner = -1, ctrl, goalsR, goalsM, phase = KICKOFF, lastTouch = -1;
-    public float clock = MATCH, phaseT, time, stamina = 1f, msgT;
+    public float clock = MATCH, phaseT, time, msgT;
+    /** Cambi di robot fatti col tasto (per i test). */
+    public int switches;
     public boolean golden;
     public String msg;
     /** Gol segnato con un tiro partito dalla propria metà campo: vale il gettone. */
@@ -202,9 +204,9 @@ public final class Soccer {
         float l = (float) Math.sqrt(jx * jx + jy * jy);
         if (l > 1f) { jx /= l; jy /= l; l = 1f; }
         stickIdle = l < 0.2f ? stickIdle + dt : 0f;
-        boolean sprint = !attack && bHeld && stamina > 0.05f && l > 0.2f;
-        stamina = Math.max(0f, Math.min(1f, stamina + (sprint ? -0.42f : 0.22f) * dt));
-        float sp = c.state == DRIBBLE ? DRIB_SPEED : sprint ? SPRINT : attack ? SPEED * 0.94f : SPEED;
+        if (owner == 0 && aTap) { keeperThrow(p[0], jx, jy, l); return; }             // portiere con la palla in mano: il tasto la rimette in gioco subito
+        if (!attack && bTap) { switchPlayer(); c = p[ctrl]; }                          // in difesa il secondo tasto cambia robot
+        float sp = c.state == DRIBBLE ? DRIB_SPEED : attack ? SPEED * 0.94f : SPEED;
         if (c.state == RUN || c.state == DRIBBLE) {
             if (c.state == DRIBBLE && l < 0.2f) { jx = (float) Math.sin(c.yaw); jy = (float) Math.cos(c.yaw); l = 1f; }   // la giravolta porta sempre avanti
             c.dvx = jx * sp;
@@ -220,6 +222,25 @@ public final class Soccer {
             else { dx /= l; dz /= l; }
             tackle(c, dx, dz);
         }
+    }
+
+    /** Cambio a mano: il robot (non il portiere) più vicino al pallone, se non è già quello guidato; altrimenti il secondo. */
+    private void switchPlayer() {
+        float px = bx + bvx * 0.3f, pz = bz + bvz * 0.3f;
+        int best = -1;
+        float bd = 1e9f;
+        for (int i = 1; i < N; i++) {
+            if (i == ctrl || p[i].state == DOWN) continue;
+            float d = dist(p[i].x, p[i].z, px, pz);
+            if (d < bd) { bd = d; best = i; }
+        }
+        if (best < 0) return;
+        P old = p[ctrl];
+        old.dvx = old.dvz = 0;
+        ctrl = best;
+        switchCool = 1.2f;
+        stickIdle = 0;
+        switches++;
     }
 
     /** Tiro se si guarda verso la porta (abbastanza vicini), altrimenti passaggio al compagno davanti, altrimenti un lancio lungo. */
@@ -247,7 +268,7 @@ public final class Soccer {
         float tz = s.dir() * (HZ + 0.4f);
         float d = dist(bx, bz, aimX, tz);
         float pressure = nearestFoe(s);
-        float err = 0.12f + d * 0.035f + (pressure < 1.5f ? 0.35f : 0f);
+        float err = 0.12f + d * 0.035f + (pressure < 1.5f ? 0.35f : 0f) + (s.team == MONKEYS ? 0.15f : 0f);
         aimX += (float) rnd.nextGaussian() * err;
         aimY = Math.max(0.15f, aimY + (float) rnd.nextGaussian() * err * 0.5f);
         launch(s, aimX, aimY, tz, speed);
@@ -466,10 +487,15 @@ public final class Soccer {
     }
 
     private void press(P q, P c, float dt, float spd) {
+        if (c.state == HOLD) {                                     // il portiere ha la palla in mano: ci si allontana (niente pressing)
+            float dz = c.dir() * 6f;
+            go(q, c.x * 0.5f, c.z + dz, spd);
+            return;
+        }
         float ax = c.x + (float) Math.sin(c.yaw) * 0.7f, az = c.z + (float) Math.cos(c.yaw) * 0.7f;   // si punta al pallone, davanti a chi lo porta
         go(q, ax, az, spd * (q.team == MONKEYS ? 1f : 0.95f));
         float d = dist(q.x, q.z, bx, bz);
-        float rate = q.team == MONKEYS ? 1.7f : 0.7f;
+        float rate = q.team == MONKEYS ? 1.3f : 1.0f;
         if (d < 1.9f && q.cool <= 0 && !c.immune() && rnd.nextFloat() < rate * dt) {
             float dx = bx - q.x, dz = bz - q.z, dl = Math.max(0.1f, d);
             tackle(q, dx / dl, dz / dl);
@@ -505,7 +531,7 @@ public final class Soccer {
         P gk = p[(1 - q.team) * N];
         if (dg < 6f || (dg < 11.5f && lane > 0.8f && rnd.nextFloat() < 0.55f) || (dg < 15f && lane > 1.6f && rnd.nextFloat() < 0.25f)) {
             float aim = (gk.x > 0 ? -1 : 1) * (GW - 0.5f) + (rnd.nextFloat() - 0.5f) * 0.6f;
-            shoot(q, aim, 0.3f + rnd.nextFloat() * 0.9f, 17.5f);
+            shoot(q, aim, 0.3f + rnd.nextFloat() * 0.9f, 16.5f);
             return;
         }
         if (press < 2.2f && rnd.nextFloat() < 0.55f) {
@@ -520,11 +546,7 @@ public final class Soccer {
         if (q.state == HOLD) {
             q.dvx = q.dvz = 0;
             q.holdT += dt;
-            if (q.holdT > 1.0f) {
-                P mate = bestMate(q, 0, q.dir(), -0.1f);
-                if (mate != null) pass(q, mate); else clear(q, 0, q.dir());
-                q.state = KICK;
-            }
+            if (q.holdT > 0.75f) keeperThrow(q, 0, 0, 0);
             return;
         }
         if (q.state == DIVE) return;
@@ -534,7 +556,7 @@ public final class Soccer {
             float t = (lineZ - bz) / bvz;
             float cx = bx + bvx * t;
             if (t > 0 && t < 1.6f && Math.abs(cx) < GW + 0.6f) {
-                if (q.react < 0) { q.react = (q.team == ROBOTS ? 0.16f : 0.2f) + rnd.nextFloat() * 0.12f; q.reactX = cx; }
+                if (q.react < 0) { q.react = (q.team == ROBOTS ? 0.12f : 0.2f) + rnd.nextFloat() * 0.12f; q.reactX = cx; }
             }
         } else q.react = -1f;
         if (q.react > 0) {
@@ -547,6 +569,46 @@ public final class Soccer {
         }
         if (q.react <= 0 && q.react > -0.5f) tx = q.reactX;
         go(q, tx, lineZ, 4.6f);
+    }
+
+    /**
+     * Rinvio del portiere: al compagno più libero (con la levetta si sceglie da che parte), lontano dagli avversari; se sono
+     * tutti marcati, un lancio alto e lungo verso la fascia meno affollata.
+     */
+    private void keeperThrow(P q, float jx, float jy, float l) {
+        P best = null;
+        float bs = -1e9f;
+        for (int i = 1; i < N; i++) {
+            P r = p[q.team * N + i];
+            if (r.state == DOWN) continue;
+            float d = dist(q.x, q.z, r.x, r.z);
+            if (d < 3f) continue;
+            float lane = laneClear(q.x, q.z, r.x, r.z, 1 - q.team), free = nearestFoe(r);
+            float score = Math.min(lane, 3f) * 2f + Math.min(free, 5f) * 1.5f - d * 0.05f;
+            if (l > 0.3f) score += ((r.x - q.x) * jx + (r.z - q.z) * jy) / (d * l) * 6f;
+            if (lane < 1.0f) score -= 8f;
+            if (score > bs) { bs = score; best = r; }
+        }
+        if (best != null && bs > -2f) pass(q, best);
+        else {
+            float side = l > 0.3f ? Math.signum(jx == 0 ? 1 : jx) : (q.team == ROBOTS ? 1 : -1) * (crowd(-1) < crowd(1) ? -1 : 1);
+            launch(q, side * (HX - 2.5f), BR, q.dir() * 2f, 14f);
+            bvy = Math.max(bvy, 7f);
+            longShot = false;
+        }
+        for (int i = 0; i < N; i++) {                             // chi gli sta addosso non può intercettare il rinvio appena parte
+            P o = p[(1 - q.team) * N + i];
+            if (dist(o.x, o.z, q.x, q.z) < 3.5f) o.noTouch = Math.max(o.noTouch, 0.6f);
+        }
+        q.state = KICK;
+        q.stT = 0;
+    }
+
+    /** Quanti avversari dei robot stanno dalla parte sx (-1) o dx (+1) del campo. */
+    private int crowd(int side) {
+        int n = 0;
+        for (int i = 1; i < N; i++) if (Math.signum(p[N + i].x) == side) n++;
+        return n;
     }
 
     // ------------------------------------------------------------------ movimento
@@ -781,7 +843,6 @@ public final class Soccer {
             float dx = bx - c.x, dz = bz - c.z, d = (float) Math.sqrt(dx * dx + dz * dz);
             if (d > 0.05f) { r[0] = dx / d; r[1] = dz / d; }
             if (owner >= 0 && p[owner].team == MONKEYS && d < 1.7f && rnd.nextFloat() < 0.08f) r[2] = 1;
-            if (d > 4f) r[3] = 1;
         }
         return r;
     }

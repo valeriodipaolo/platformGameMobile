@@ -182,6 +182,27 @@ public class Check3B {
         boolean att = s.attacking();
         s.step(1f / 120f, 0, 1, true, false, false);
         ok(att && s.owner < 0 && s.bvz > 10f, "calcetto: il tiro parte verso la porta delle scimmie");
+        // il portiere rinvia subito e le scimmie non gli strappano la palla; in difesa il secondo tasto cambia robot
+        int stolen = 0, holds = 0;
+        for (int k = 0; k < 3; k++) {
+            Soccer m = new Soccer(k * 31 + 2);
+            m.autopilot = true;
+            int prev = -1;
+            for (int i = 0; i < 120 * 200 && m.phase != Soccer.END; i++) {
+                m.step(1f / 120f, 0, 0, false, false, false);
+                if (prev == 0 && m.owner >= Soccer.N) stolen++;
+                if (prev != 0 && m.owner == 0) holds++;
+                prev = m.owner;
+            }
+        }
+        ok(holds > 5 && stolen == 0, "calcetto: il portiere rinvia, nessuna scimmia gli ruba la palla (" + holds + " prese)");
+        Soccer d = new Soccer(9);
+        int sw = -1;
+        for (int i = 0; i < 120 * 30 && sw < 0; i++) {
+            d.step(1f / 120f, 0, 0, false, false, false);
+            if (d.phase == Soccer.PLAY && d.owner >= Soccer.N) { int before = d.ctrl; d.step(1f / 120f, 0, 0, false, true, true); sw = d.ctrl != before ? 1 : 0; }
+        }
+        ok(sw == 1, "calcetto: in difesa il tasto CAMBIO passa a un altro robot");
     }
 
     public static void main(String[] a) {
