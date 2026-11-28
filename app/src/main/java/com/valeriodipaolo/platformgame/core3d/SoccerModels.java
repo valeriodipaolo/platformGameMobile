@@ -435,6 +435,16 @@ final class SoccerModels {
         return m;
     }
 
+    /** Freccia gialla sopra la testa del robot guidato. */
+    static Mesh marker() {
+        MeshBuilder b = new MeshBuilder();
+        b.color(255, 226, 60);
+        b.cylinder(0, 0, 0.32f, 0, 0f, 0.2f, 4, true, false);           // punta in basso
+        Mesh m = b.build(-1, false, true);
+        m.castShadow = false;
+        return m;
+    }
+
     /** Ombra morbida del pallone in volo: un disco scuro. */
     static Mesh blob() {
         MeshBuilder b = new MeshBuilder();

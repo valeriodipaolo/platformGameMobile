@@ -8,7 +8,7 @@ import com.valeriodipaolo.platformgame.core.Img;
  * l'alto dello schermo, e la levetta in avanti porta verso la porta delle scimmie.
  */
 final class SoccerScene {
-    private Mesh sky, mountains, savanna, pitch, lines, boards, posts, net, goal, goalNet, ball, ring, flood, lamps, mound;
+    private Mesh sky, mountains, savanna, pitch, lines, boards, posts, net, goal, goalNet, ball, ring, marker, flood, lamps, mound;
     private Mesh[] trees;
     private float[][] treePos, moundPos;
     private SoccerModels.Monkey mk;
@@ -36,6 +36,7 @@ final class SoccerScene {
         goalNet = SoccerModels.goalNet();
         ball = SoccerModels.ball(Soccer.BR);
         ring = SoccerModels.ring();
+        marker = SoccerModels.marker();
         flood = SoccerModels.floodlight();
         lamps = SoccerModels.floodLamps();
         mound = SoccerModels.mound(5);
@@ -130,6 +131,10 @@ final class SoccerScene {
             float pulse = 1f + 0.06f * (float) Math.sin(s.time * 8f);
             Mat4.scale(m, pulse, 1, pulse);
             g.draw(ring, m, 1, 1, 1, 1, 0.9f);
+            Mat4.setIdentity(m);
+            Mat4.translate(m, c.x, 1.85f + 0.08f * (float) Math.sin(s.time * 5f), c.z);
+            Mat4.rotateY(m, s.time * 2.5f);
+            g.draw(marker, m, 1, 1, 1, 1, 0.9f);
         }
 
         // pallone: rotola davvero (gira attorno all'asse perpendicolare allo spostamento)

@@ -60,7 +60,8 @@ public final class Soccer {
     public boolean longGoal;
     private boolean longShot;
     private int kickTeam = ROBOTS, scorer = -1;
-    private float switchCool;
+    private float switchCool, stickIdle, kickGrace;
+    private int lastPoss = -2;
     private final Random rnd = new Random(4711);
     /** Per i test: un robot automatico gioca al posto del giocatore. */
     public boolean autopilot;
@@ -118,7 +119,7 @@ public final class Soccer {
         if (msgT > 0) msgT -= dt;
         if (phase == END) { settle(dt); return; }
         if (phase == KICKOFF) {
-            if (phaseT > 1.1f) phase = PLAY;
+            if (phaseT > 1.1f) { phase = PLAY; kickGrace = 1.4f; }
             attachBall();
             return;
         }
@@ -141,6 +142,7 @@ public final class Soccer {
                 msgT = 2.5f;
             }
         }
+        if (kickGrace > 0) kickGrace -= dt;
         if (autopilot) { float[] a = autoInput(); jx = a[0]; jy = a[1]; aTap = a[2] > 0; bTap = a[3] > 0; bHeld = a[3] > 0; }
         chooseControl(dt);
         human(dt, jx, jy, aTap, bTap, bHeld);
@@ -162,21 +164,33 @@ public final class Soccer {
 
     private int idx(P q) { return q.team * N + q.idx; }
 
+    /**
+     * Quale robot guida il giocatore. Col pallone: chi lo porta. Senza: il robot resta lo stesso finché il giocatore lo muove;
+     * si passa al più vicino al pallone solo appena si perde palla, quando la levetta è ferma da un attimo, o se il robot
+     * guidato è rimasto lontanissimo dall'azione. Così il robot non "scappa" di mano mentre lo si sta guidando.
+     */
     private void chooseControl(float dt) {
         switchCool -= dt;
+        int poss = owner < 0 ? -1 : p[owner].team;
+        boolean lost = poss == MONKEYS && lastPoss != MONKEYS;
+        lastPoss = poss;
         if (owner >= 0 && p[owner].team == ROBOTS && !p[owner].keeper) { ctrl = owner; return; }
         if (owner == 0) return;                                                     // il portiere ha la palla in mano: si aspetta il rinvio
         float px = bx + bvx * 0.25f, pz = bz + bvz * 0.25f;
         int best = ctrl;
         float bd = 1e9f;
         for (int i = 1; i < N; i++) {
+            if (p[i].state == DOWN) continue;
             float d = dist(p[i].x, p[i].z, px, pz);
             if (d < bd) { bd = d; best = i; }
         }
         P c = p[ctrl];
-        if (ctrl == 0 || (best != ctrl && switchCool <= 0 && c.state != TACKLE && dist(c.x, c.z, px, pz) > bd + 1.4f)) {
+        float dc = dist(c.x, c.z, px, pz);
+        if (ctrl == 0 || (lost && best != ctrl)) { ctrl = best; switchCool = 0.8f; return; }
+        if (best != ctrl && switchCool <= 0 && c.state != TACKLE
+                && ((stickIdle > 0.35f && dc > bd + 1.0f) || (dc > 10f && bd < dc - 6f))) {
             ctrl = best;
-            switchCool = 0.45f;
+            switchCool = 0.8f;
         }
     }
 
@@ -187,6 +201,7 @@ public final class Soccer {
         boolean attack = owner == ctrl;
         float l = (float) Math.sqrt(jx * jx + jy * jy);
         if (l > 1f) { jx /= l; jy /= l; l = 1f; }
+        stickIdle = l < 0.2f ? stickIdle + dt : 0f;
         boolean sprint = !attack && bHeld && stamina > 0.05f && l > 0.2f;
         stamina = Math.max(0f, Math.min(1f, stamina + (sprint ? -0.42f : 0.22f) * dt));
         float sp = c.state == DRIBBLE ? DRIB_SPEED : sprint ? SPRINT : attack ? SPEED * 0.94f : SPEED;
@@ -358,6 +373,10 @@ public final class Soccer {
             tz = wz(q, tf);
             tx = wxWorld(tx);
         } else {                                                   // la squadra difende: chi è più vicino pressa, gli altri marcano
+            if (kickGrace > 0 && q.team != kickTeam) {                // calcio d'inizio: gli avversari aspettano un attimo nella loro metà
+                go(q, wx(q, q.baseX), wz(q, Math.min(q.baseF, -3.4f)), spd);
+                return;
+            }
             if (presser(q.team) == me) { press(q, carrier, dt, spd); return; }
             P mark = markTarget(q, carrier);
             if (mark != null) {
