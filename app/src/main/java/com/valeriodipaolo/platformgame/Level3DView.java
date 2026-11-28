@@ -34,7 +34,7 @@ final class Level3DView extends FrameLayout {
     // comandi: scritti dal thread dei tocchi, letti dal thread grafico
     private volatile float joyX, joyY;
     private volatile boolean inJump, inSpin, tapped, exited;
-    private final AtomicBoolean latchJump = new AtomicBoolean(), latchSpin = new AtomicBoolean();
+    private final AtomicBoolean latchJump = new AtomicBoolean(), latchSpin = new AtomicBoolean(), latchSwitch = new AtomicBoolean();
 
     Level3DView(Context ctx, int levelNo, Runnable onExit) {
         super(ctx);
@@ -77,6 +77,7 @@ final class Level3DView extends FrameLayout {
             }
         }
         boolean j = latchJump.getAndSet(false), s = latchSpin.getAndSet(false);
+        if (latchSwitch.getAndSet(false)) w.requestSwitch();
         boolean facing = w.camFacing();                  // fuga dal masso: la camera guarda il robot da davanti, i comandi si girano con lei
         w.setInput(facing ? -joyX : joyX, facing ? -joyY : joyY, inJump || j, inSpin || s);
         w.update(dt);
@@ -88,7 +89,7 @@ final class Level3DView extends FrameLayout {
         private final Hud3D hud = new Hud3D();
         private int joyId = -1;
         private float joyCx, joyCy, joyDx, joyDy;
-        private boolean prevJump, prevSpin;
+        private boolean prevJump, prevSpin, prevSwitch;
 
         Hud(Context ctx) {
             super(ctx);
@@ -120,7 +121,7 @@ final class Level3DView extends FrameLayout {
                 joyDx = joyDy = 0;
                 joyX = joyY = 0;
                 inJump = inSpin = false;
-                prevJump = prevSpin = false;
+                prevJump = prevSpin = prevSwitch = false;
                 return true;
             }
             int idx = e.getActionIndex();
@@ -159,7 +160,7 @@ final class Level3DView extends FrameLayout {
                 return true;
             }
 
-            boolean j = false, s = false;
+            boolean j = false, s = false, swi = false;
             float dx = 0, dy = 0;
             boolean[] cross = new boolean[4];
             for (int i = 0; i < e.getPointerCount(); i++) {
@@ -177,6 +178,8 @@ final class Level3DView extends FrameLayout {
                         dx /= len;
                         dy /= len;
                     }
+                } else if (world.soccer != null && Hud3D.onSwitch(e.getX(i), e.getY(i), w, h)) {
+                    swi = true;                              // calcetto: tasto CAMBIO sopra i due tasti
                 } else if (e.getX(i) >= w * 0.5f) {
                     int zone = Controls.zone(e.getX(i), e.getY(i), w, h);
                     if (zone == Controls.JUMP) j = true;
@@ -223,8 +226,10 @@ final class Level3DView extends FrameLayout {
             inSpin = s;
             if (j && !prevJump) latchJump.set(true);
             if (s && !prevSpin) latchSpin.set(true);
+            if (swi && !prevSwitch) latchSwitch.set(true);
             prevJump = j;
             prevSpin = s;
+            prevSwitch = swi;
             return true;
         }
     }

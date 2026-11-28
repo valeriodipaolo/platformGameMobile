@@ -118,7 +118,10 @@ public final class Soccer {
      * jx, jy: levetta (destra, avanti); aHeld: primo tasto tenuto (passaggio con un tocco, tiro tenendolo premuto: più a lungo,
      * più forte; in difesa cambia robot); bTap: secondo tasto appena premuto (tackle senza palla, dribbling con la palla).
      */
-    public void step(float dt, float jx, float jy, boolean aHeld, boolean bTap) {
+    public void step(float dt, float jx, float jy, boolean aHeld, boolean bTap) { step(dt, jx, jy, aHeld, bTap, false); }
+
+    /** swTap: tasto CAMBIO appena premuto (in difesa passa al robot che arriva prima sul pallone, diverso da quello guidato). */
+    public void step(float dt, float jx, float jy, boolean aHeld, boolean bTap, boolean swTap) {
         time += dt;
         phaseT += dt;
         if (msgT > 0) msgT -= dt;
@@ -150,6 +153,7 @@ public final class Soccer {
         if (kickGrace > 0) kickGrace -= dt;
         if (autopilot) { float[] a = autoInput(dt); jx = a[0]; jy = a[1]; aHeld = a[2] > 0; bTap = a[3] > 0; }
         chooseControl(dt);
+        if (swTap && owner != ctrl && owner != 0) manualSwitch();
         human(dt, jx, jy, aHeld, bTap);
         for (P q : p) if (q.team * N + q.idx != ctrl || q.keeper) ai(q, dt);
         for (P q : p) move(q, dt);
@@ -174,6 +178,46 @@ public final class Soccer {
      * si passa al più vicino al pallone solo appena si perde palla, quando la levetta è ferma da un attimo, o se il robot
      * guidato è rimasto lontanissimo dall'azione. Così il robot non "scappa" di mano mentre lo si sta guidando.
      */
+    /**
+     * Fra quanti secondi il robot i arriva sul pallone: si segue il pallone (o chi lo porta) nel futuro, passo passo, e si
+     * guarda quando il robot, correndo dritto, può esserci. Serve a scegliere chi guidare: chi ci arriva prima.
+     */
+    private float reachTime(int i) {
+        P q = p[i];
+        if (q.state == DOWN || q.state == TACKLE) return 99f;
+        float sx = bx, sz = bz, vx = bvx, vz = bvz;
+        if (owner >= 0) { sx = p[owner].x; sz = p[owner].z; vx = p[owner].vx; vz = p[owner].vz; }
+        for (int k = 0; k <= 30; k++) {
+            float t = k * 0.08f;
+            float decay = owner >= 0 ? 1f : (float) Math.exp(-0.5f * t);
+            float x = sx + vx * t * decay, z = sz + vz * t * decay;
+            x = Math.max(-HX, Math.min(HX, x)); z = Math.max(-HZ, Math.min(HZ, z));
+            if (dist(q.x, q.z, x, z) <= SPEED * t + 0.7f) return t;
+        }
+        return 2.4f + dist(q.x, q.z, sx, sz) / SPEED;
+    }
+
+    private int fastestRobot(int exclude) {
+        int best = -1;
+        float bt = 1e9f;
+        for (int i = 1; i < N; i++) {
+            if (i == exclude) continue;
+            float t = reachTime(i);
+            if (t < bt) { bt = t; best = i; }
+        }
+        return best;
+    }
+
+    /** Cambio a mano: al robot che arriva prima sul pallone fra gli altri. */
+    private void manualSwitch() {
+        int b = fastestRobot(ctrl);
+        if (b < 0) return;
+        p[ctrl].dvx = p[ctrl].dvz = 0;
+        ctrl = b;
+        switchCool = 0.6f;
+        switches++;
+    }
+
     private void chooseControl(float dt) {
         switchCool -= dt;
         int poss = owner < 0 ? -1 : p[owner].team;
@@ -181,22 +225,16 @@ public final class Soccer {
         lastPoss = poss;
         if (owner >= 0 && p[owner].team == ROBOTS && !p[owner].keeper) { ctrl = owner; return; }
         if (owner == 0) return;                                                     // il portiere ha la palla in mano: si aspetta il rinvio
-        // si guida sempre il robot che arriva prima sul pallone (dove sarà tra un attimo); cambio pronto ma senza sfarfallio
-        float px = bx + bvx * 0.35f, pz = bz + bvz * 0.35f;
-        int best = ctrl;
-        float bd = 1e9f;
-        for (int i = 1; i < N; i++) {
-            if (p[i].state == DOWN || p[i].state == TACKLE) continue;
-            float d = dist(p[i].x, p[i].z, px, pz);
-            if (d < bd) { bd = d; best = i; }
-        }
-        P c = p[ctrl];
-        float dc = c.state == DOWN ? 1e9f : dist(c.x, c.z, px, pz);
-        if (ctrl == 0 || (lost && best != ctrl)) { ctrl = best; switchCool = 0.4f; return; }
-        boolean charging = aWas && dc < 3f;                                        // sta caricando il tiro vicino alla palla: non si cambia
-        if (best != ctrl && switchCool <= 0 && c.state != TACKLE && !charging && dc > bd + 1.0f) {
+        // cambio automatico: si guida il robot che arriva prima sul pallone, appena è chiaramente più rapido di quello guidato
+        int best = fastestRobot(-1);
+        if (best < 0) return;
+        float tb = reachTime(best), tc = ctrl == 0 ? 99f : reachTime(ctrl);
+        if (ctrl == 0 || (lost && best != ctrl)) { ctrl = best; switchCool = 0.25f; return; }
+        boolean charging = aWas && tc < 0.5f;                                        // sta caricando il tiro e la palla è lì: non si cambia
+        if (best != ctrl && switchCool <= 0 && p[ctrl].state != TACKLE && !charging && tc > tb + 0.18f) {
+            p[ctrl].dvx = p[ctrl].dvz = 0;
             ctrl = best;
-            switchCool = 0.45f;
+            switchCool = 0.3f;
             switches++;
         }
     }

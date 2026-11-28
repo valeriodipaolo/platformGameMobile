@@ -237,6 +237,20 @@ public class Check3B {
             if (mine <= best + 1.6f) near++;
         }
         ok(frames > 100 && near > frames * 0.85f, "calcetto: in difesa si guida il robot vicino al pallone (" + near + "/" + frames + ")");
+        // tasto CAMBIO: in difesa passa subito a un altro robot
+        Soccer e = new Soccer(9);
+        int sw = -1;
+        for (int i = 0; i < 120 * 30 && sw < 0; i++) {
+            e.step(1f / 120f, 0, 0, false, false);
+            if (e.phase == Soccer.PLAY && e.owner >= Soccer.N && e.time > 3f) {
+                for (int k = 0; k < 60; k++) e.step(1f / 120f, 0, 0, false, false);      // la palla è delle scimmie da un po'
+                if (e.owner < Soccer.N) continue;
+                int before = e.ctrl;
+                e.step(1f / 120f, 0, 0, false, false, true);
+                sw = e.ctrl != before ? 1 : 0;
+            }
+        }
+        ok(sw == 1, "calcetto: il tasto CAMBIO passa a un altro robot");
         // il tiro si carica anche senza palla: si tiene premuto, si raggiunge il pallone, si lascia e parte il tiro
         Soccer v = new Soccer(5);
         for (int i = 0; i < 200; i++) v.step(1f / 120f, 0, 0, false, false);
