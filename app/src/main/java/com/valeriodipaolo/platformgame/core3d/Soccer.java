@@ -335,26 +335,22 @@ public final class Soccer {
     }
 
     /**
-     * Tiro nella direzione della levetta (o, a levetta ferma, dove guarda il robot): se quella direzione passa dentro la porta o
-     * appena fuori, il tiro va esattamente lì, sulla linea di porta (un piccolo aiuto tiene la palla tra i pali); altrimenti la
-     * palla parte comunque dritta dove si è mirato. power 0..1 decide forza e altezza.
+     * Tiro: va sempre verso la porta delle scimmie. La levetta sceglie il punto della porta: rispetto alla direzione del centro
+     * della porta, girarla a destra manda il tiro verso il palo destro, a sinistra verso il sinistro (in proporzione); a levetta
+     * ferma si tira dalla parte opposta al portiere. power 0..1 decide forza e altezza (sempre sotto la traversa).
      */
     private void shootHuman(P c, float jx, float jy, float l, float power) {
-        float fx = l > 0.2f ? jx / l : (float) Math.sin(c.yaw), fz = l > 0.2f ? jy / l : (float) Math.cos(c.yaw);
-        float speed = 14f + 8f * power, h = 0.35f + 0.6f * power;
-        float lineZ = HZ + 0.4f;
-        if (fz > 0.15f) {
-            float x = bx + fx / fz * (lineZ - bz);                                    // dove la direzione incontra la linea di porta
-            if (Math.abs(x) < GW + 1.6f) {
-                x = Math.max(-GW + 0.3f, Math.min(GW - 0.3f, x));
-                launch(c, x + (float) rnd.nextGaussian() * 0.06f, h, lineZ, speed);
-                shots[ROBOTS]++;
-                longShot = fwd(c, c.z) < 0;
-                return;
-            }
+        float lineZ = HZ + 0.4f, speed = 14f + 8f * power, h = 0.35f + 0.6f * power;
+        float aim;
+        if (l > 0.25f) {
+            float g = (float) Math.atan2(-bx, lineZ - bz), a = (float) Math.atan2(jx / l, jy / l);
+            aim = Math.max(-1f, Math.min(1f, wrap(a - g) / 0.5f)) * (GW - 0.35f);
+        } else {
+            aim = (p[N].x > 0 ? -1 : 1) * (GW - 0.45f);
         }
-        launch(c, bx + fx * 16f, h * 0.6f, bz + fz * 16f, speed);                  // fuori dallo specchio: dritto dove si è mirato
-        longShot = false;
+        launch(c, aim + (float) rnd.nextGaussian() * 0.05f, h, lineZ, speed);
+        shots[ROBOTS]++;
+        longShot = fwd(c, c.z) < 0;
     }
 
     // ------------------------------------------------------------------ azioni
@@ -363,7 +359,7 @@ public final class Soccer {
         float tz = s.dir() * (HZ + 0.4f);
         float d = dist(bx, bz, aimX, tz);
         float pressure = nearestFoe(s);
-        float err = 0.12f + d * 0.035f + (pressure < 1.5f ? 0.35f : 0f) + (s.team == MONKEYS ? 0.15f : 0f);
+        float err = 0.12f + d * 0.035f + (pressure < 1.5f ? 0.35f : 0f) + (s.team == MONKEYS ? 0.05f : 0f);
         aimX += (float) rnd.nextGaussian() * err;
         aimY = Math.max(0.15f, aimY + (float) rnd.nextGaussian() * err * 0.5f);
         launch(s, aimX, aimY, tz, speed);
@@ -643,7 +639,7 @@ public final class Soccer {
         P gk = p[(1 - q.team) * N];
         if (dg < 6f || (dg < 11.5f && lane > 0.8f && rnd.nextFloat() < 0.55f) || (dg < 15f && lane > 1.6f && rnd.nextFloat() < 0.25f)) {
             float aim = (gk.x > 0 ? -1 : 1) * (GW - 0.5f) + (rnd.nextFloat() - 0.5f) * 0.6f;
-            shoot(q, aim, 0.3f + rnd.nextFloat() * 0.9f, 18.5f);
+            shoot(q, aim, 0.3f + rnd.nextFloat() * 0.9f, 19.5f);
             return;
         }
         if (press < 2.2f && rnd.nextFloat() < 0.55f) {
@@ -668,7 +664,7 @@ public final class Soccer {
             float t = (lineZ - bz) / bvz;
             float cx = bx + bvx * t;
             if (t > 0 && t < 1.6f && Math.abs(cx) < GW + 0.6f) {
-                if (q.react < 0) { q.react = (q.team == ROBOTS ? 0.12f : 0.2f) + rnd.nextFloat() * 0.12f; q.reactX = cx; }
+                if (q.react < 0) { q.react = (q.team == ROBOTS ? 0.17f : 0.2f) + rnd.nextFloat() * 0.12f; q.reactX = cx; }
             }
         } else q.react = -1f;
         if (q.react > 0) {
@@ -793,6 +789,8 @@ public final class Soccer {
                 }
             }
         }
+        float lx = HX - PR, lz = HZ - PR;                              // le spinte non portano nessuno fuori dal campo
+        for (P q : p) { q.x = Math.max(-lx, Math.min(lx, q.x)); q.z = Math.max(-lz, Math.min(lz, q.z)); }
     }
 
     /** Le scivolate in corso: chi le subisce senza dribbling (o salto) perde il pallone e cade. */
