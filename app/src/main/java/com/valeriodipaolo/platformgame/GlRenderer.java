@@ -23,7 +23,6 @@ import javax.microedition.khronos.opengles.GL10;
 /** Disegna la scena 3D con OpenGL ES 2.0 e fa avanzare la partita a ogni fotogramma. */
 final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
 
-    private final Bitmap[] bitmaps;
     private final World3D world;
     private final Level3DView host;
     private Scene3D scene = new Scene3D();
@@ -45,8 +44,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
     /** Messaggio da mostrare a schermo se la grafica 3D non riesce a partire. */
     volatile String error;
 
-    GlRenderer(Bitmap[] bitmaps, World3D world, Level3DView host) {
-        this.bitmaps = bitmaps;
+    GlRenderer(World3D world, Level3DView host) {
         this.world = world;
         this.host = host;
     }
@@ -425,7 +423,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
 
     private int texture(int img) {
         if (textures[img] != 0) return textures[img];
-        Bitmap bmp = bitmaps[img];
+        Bitmap bmp = AndroidPainter.get(img);
         boolean pot = isPot(bmp.getWidth()) && isPot(bmp.getHeight());
         Bitmap scaled = null;
         if (!pot && bmp.getWidth() <= 512 && bmp.getHeight() <= 512) {
@@ -449,6 +447,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
             GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
         }
         if (scaled != null) scaled.recycle();
+        AndroidPainter.release(img);                    // è sulla scheda grafica: in memoria non serve più
         textures[img] = id[0];
         return id[0];
     }

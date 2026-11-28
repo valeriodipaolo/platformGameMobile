@@ -14,8 +14,9 @@ import com.valeriodipaolo.platformgame.core.Painter;
 
 /** Disegna le immagini del gioco su un Canvas Android. */
 final class AndroidPainter implements Painter {
-    private static Bitmap[] shared;
-    private final Bitmap[] bitmaps;
+    private static final Bitmap[] cache = new Bitmap[Img.COUNT];
+    private static Resources res;
+    private static String pkg;
     private final Paint imagePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Paint fillPaint = new Paint();
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -23,25 +24,34 @@ final class AndroidPainter implements Painter {
     private Canvas canvas;
 
     AndroidPainter(Context ctx) {
-        bitmaps = bitmaps(ctx);
+        init(ctx);
         textPaint.setTypeface(Typeface.DEFAULT_BOLD);
     }
 
-    /** Le immagini del gioco, caricate una volta sola e condivise tra le schermate. */
-    static synchronized Bitmap[] bitmaps(Context ctx) {
-        if (shared == null) {
-            Resources res = ctx.getResources();
+    static synchronized void init(Context ctx) {
+        if (res == null) { res = ctx.getResources(); pkg = ctx.getPackageName(); }
+    }
+
+    /**
+     * Un'immagine del gioco, decodificata la prima volta che serve e poi tenuta. Prima si caricavano tutte all'avvio (oltre 200 MB
+     * decodificati): nei livelli più pesanti la memoria finiva e il gioco si chiudeva. Ora si carica solo quello che si usa.
+     */
+    static synchronized Bitmap get(int img) {
+        Bitmap b = cache[img];
+        if (b == null) {
             BitmapFactory.Options opts = new BitmapFactory.Options();
             opts.inScaled = false;
-            Bitmap[] all = new Bitmap[Img.COUNT];
-            for (int i = 0; i < Img.COUNT; i++) {
-                int id = res.getIdentifier(Img.NAMES[i], "drawable", ctx.getPackageName());
-                all[i] = BitmapFactory.decodeResource(res, id, opts);
-                if (all[i] == null) throw new IllegalStateException("Immagine mancante: " + Img.NAMES[i]);
-            }
-            shared = all;
+            int id = res.getIdentifier(Img.NAMES[img], "drawable", pkg);
+            b = BitmapFactory.decodeResource(res, id, opts);
+            if (b == null) throw new IllegalStateException("Immagine mancante: " + Img.NAMES[img]);
+            cache[img] = b;
         }
-        return shared;
+        return b;
+    }
+
+    /** Lascia andare un'immagine già passata alla scheda grafica (se servirà di nuovo, si ricaricherà). */
+    static synchronized void release(int img) {
+        cache[img] = null;
     }
 
     void begin(Canvas c) {
@@ -50,7 +60,8 @@ final class AndroidPainter implements Painter {
 
     @Override
     public float aspect(int img) {
-        return bitmaps[img].getWidth() / (float) bitmaps[img].getHeight();
+        Bitmap b = get(img);
+        return b.getWidth() / (float) b.getHeight();
     }
 
     @Override
@@ -60,10 +71,10 @@ final class AndroidPainter implements Painter {
         if (flipX) {
             canvas.save();
             canvas.scale(-1f, 1f, x + w / 2f, y + h / 2f);
-            canvas.drawBitmap(bitmaps[img], null, dst, imagePaint);
+            canvas.drawBitmap(get(img), null, dst, imagePaint);
             canvas.restore();
         } else {
-            canvas.drawBitmap(bitmaps[img], null, dst, imagePaint);
+            canvas.drawBitmap(get(img), null, dst, imagePaint);
         }
     }
 

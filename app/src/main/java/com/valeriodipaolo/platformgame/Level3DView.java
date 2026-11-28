@@ -48,7 +48,8 @@ final class Level3DView extends FrameLayout {
         gl.setEGLContextClientVersion(2);
         gl.setEGLConfigChooser(8, 8, 8, 0, 24, 0);
         gl.setPreserveEGLContextOnPause(true);
-        renderer = new GlRenderer(AndroidPainter.bitmaps(ctx), world, this);
+        AndroidPainter.init(ctx);
+        renderer = new GlRenderer(world, this);
         gl.setRenderer(renderer);
         addView(gl, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         addView(new Hud(ctx), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
