@@ -26,6 +26,8 @@ public final class Hud3D {
         float fd = w.fade();                        // dissolvenza nel buio del portone
         if (fd > 0) p.rect(0, 0, sw, sh, ((int) (fd * 255) << 24));
         float m = 0.06f * sw, ts = 0.5f * s, base = 0.95f * s;
+        if (w.soccer != null) soccerTop(w, p, sw, sh, s);
+        else {
         p.image(Img.GEM + 3, m, 0.34f * s, 0.78f * s, 0.78f * s, false, 1);
         p.text(w.gems + "/" + w.gemTotal, m + 0.9f * s, base, ts, Painter.ALIGN_LEFT, WHITE);
         float ix = m, iy = 1.3f * s, isz = 0.85f * s;
@@ -77,6 +79,8 @@ public final class Hud3D {
             }
         }
 
+        }
+
         // joystick: compare dove si appoggia il dito, altrimenti resta nella posizione di riposo
         float jr = joyRadius(sw, sh);
         float cx = joyHomeX(sw, sh), cy = joyHomeY(sw, sh);           // il joystick resta fermo nella sua posizione
@@ -105,7 +109,8 @@ public final class Hud3D {
         p.image(Img.BTN_JUMP, Controls.jumpX(sw, sh), bty, bs, bs, false, 1);
         p.image(Img.BTN_SPIN, Controls.spinX(sw, sh), bty, bs, bs, false, w.spinning() || w.spinCool > 0 ? 0.45f : 1f);
 
-        if (w.state == World3D.GAME_OVER || (w.state == World3D.WON && w.stateTime > 1.4f)) {
+        if (w.soccer != null) { soccerButtons(w, p, sw, sh, s); soccerEnd(w, p, sw, sh, s); }
+        else if (w.state == World3D.GAME_OVER || (w.state == World3D.WON && w.stateTime > 1.4f)) {
             p.rect(0, 0, sw, sh, 0x99000000);
             boolean won = w.state == World3D.WON;
             p.text(won ? "LIVELLO COMPLETATO!" : "PARTITA FINITA", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
@@ -129,6 +134,80 @@ public final class Hud3D {
         if (error != null) {
             p.rect(0, sh * 0.4f, sw, sh * 0.2f, 0xCC000000);
             p.text(error, sw / 2, sh * 0.52f, 0.4f * s, Painter.ALIGN_CENTER, 0xFFFF8A80);
+        }
+    }
+
+    // ------------------------------------------------------------------ calcetto
+
+    private static String clock(float t) {
+        int sec = (int) Math.ceil(Math.max(0f, t));
+        return (sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
+    }
+
+    /** Tabellone: gol dei robot e delle scimmie, tempo che resta (o golden gol), gemma = tre gol, gettone = gol da lontano. */
+    private static void soccerTop(World3D w, Painter p, float sw, float sh, float s) {
+        Soccer sc = w.soccer;
+        float m = 0.06f * sw, base = 0.95f * s;
+        p.image(Img.GEM + 3, m, 0.34f * s, 0.78f * s, 0.78f * s, false, 1);
+        p.text(w.gems + "/" + w.gemTotal, m + 0.9f * s, base, 0.5f * s, Painter.ALIGN_LEFT, WHITE);
+        float ix = m, iy = 1.3f * s, isz = 0.85f * s;
+        p.image(Img.COIN, ix, iy, isz, isz, false, w.coinOwned ? 1f : 0.35f);
+        p.image(Img.GEM_FULL, ix + isz * 1.25f, iy, isz, isz, false, w.gemOwned ? 1f : 0.4f);
+        p.text(com.valeriodipaolo.platformgame.core.Levels.title(w.levelNo), sw / 2, base - 0.52f * s, 0.3f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
+        float bw = 7.2f * s, bx = sw / 2 - bw / 2, by = base - 0.15f * s;
+        p.rect(bx, by, bw, 0.9f * s, 0xB0101820);
+        p.rect(bx, by, 0.12f * s, 0.9f * s, 0xFF4FC3F7);
+        p.rect(bx + bw - 0.12f * s, by, 0.12f * s, 0.9f * s, 0xFFB0A070);
+        p.text("ROBOT", bx + 0.35f * s, by + 0.62f * s, 0.4f * s, Painter.ALIGN_LEFT, 0xFFB3E5FC);
+        p.text("BABBUINI", bx + bw - 0.35f * s, by + 0.62f * s, 0.4f * s, Painter.ALIGN_RIGHT, 0xFFF0E0B0);
+        p.text(sc.goalsR + " - " + sc.goalsM, sw / 2, by + 0.7f * s, 0.62f * s, Painter.ALIGN_CENTER, WHITE);
+        p.text(sc.golden ? "GOLDEN GOL" : clock(sc.clock), sw / 2, by + 1.45f * s, 0.42f * s, Painter.ALIGN_CENTER, sc.golden ? 0xFFFFD54F : (sc.clock < 20f ? 0xFFFF8A80 : WHITE));
+        if (sc.msg != null && sc.msgT > 0) {
+            int a = (int) (255 * Math.min(1f, sc.msgT * 2.5f));
+            float big = sc.phase == Soccer.GOAL ? 1.2f * s : 0.75f * s;
+            p.text(sc.msg, sw / 2, 4.4f * s, big, Painter.ALIGN_CENTER, (a << 24) | (sc.phase == Soccer.GOAL && sc.goalsR + sc.goalsM > 0 && sc.bz < 0 ? 0xFF8A65 : 0xFFE082));
+        }
+        if (w.toast != null && w.toastTime > 0) {
+            int a = (int) (255 * Math.min(1f, w.toastTime * 2.5f));
+            p.text(w.toast, sw / 2, 2.9f * s, 0.55f * s, Painter.ALIGN_CENTER, (a << 24) | 0xFFE082);
+        }
+    }
+
+    /** Nomi dei due tasti, che cambiano con la fase: in attacco tiro e dribbling, in difesa tackle e corsa (con la riserva di fiato). */
+    private static void soccerButtons(World3D w, Painter p, float sw, float sh, float s) {
+        Soccer sc = w.soccer;
+        boolean att = sc.attacking();
+        float bs = Controls.size(sw, sh), bty = Controls.btnY(sw, sh);
+        float jx = Controls.jumpX(sw, sh) + bs / 2, spx = Controls.spinX(sw, sh) + bs / 2, ly = bty - 0.18f * s;
+        p.text(att ? "TIRO" : "TACKLE", jx, ly, 0.42f * s, Painter.ALIGN_CENTER, att ? 0xFFFFE082 : 0xFFFF8A65);
+        p.text(att ? "DRIBBLING" : "CORSA", spx, ly, 0.42f * s, Painter.ALIGN_CENTER, att ? 0xFFFFE082 : 0xFF80DEEA);
+        if (!att) {
+            float bw = bs * 0.9f, bx = spx - bw / 2, by = bty + bs + 0.12f * s;
+            p.rect(bx, by, bw, 0.16f * s, 0x90000000);
+            p.rect(bx, by, bw * sc.stamina, 0.16f * s, sc.stamina > 0.25f ? 0xFF80DEEA : 0xFFFF8A65);
+        }
+    }
+
+    private static void soccerEnd(World3D w, Painter p, float sw, float sh, float s) {
+        if (!(w.state == World3D.GAME_OVER || (w.state == World3D.WON && w.stateTime > 1.4f))) return;
+        if (w.state == World3D.GAME_OVER && w.stateTime < 1.4f) return;
+        Soccer sc = w.soccer;
+        boolean won = w.state == World3D.WON;
+        p.rect(0, 0, sw, sh, 0x99000000);
+        p.text(won ? "VITTORIA!" : "SCONFITTA", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
+        p.text("Robot " + sc.goalsR + " - " + sc.goalsM + " Babbuini", sw / 2, 4.6f * s, 0.6f * s, Painter.ALIGN_CENTER, WHITE);
+        float sz = 1.1f * s, step = 3.6f * s, y0 = 5.3f * s;
+        int[] icons = {Img.COIN, Img.GEM_FULL};
+        boolean[] owned = {w.coinOwned, w.gemOwned};
+        String[] names = {"Gettone: gol dalla tua metà campo", "Gemma: tre gol"};
+        for (int i = 0; i < 2; i++) {
+            float x = sw / 2 + (i - 0.5f) * step * 1.3f;
+            p.image(icons[i], x - sz / 2, y0, sz, sz, false, owned[i] ? 1f : 0.25f);
+            p.text(names[i], x, y0 + sz + 0.55f * s, 0.36f * s, Painter.ALIGN_CENTER, owned[i] ? WHITE : 0xFF9E9E9E);
+        }
+        if (w.stateTime > 1.2f) {
+            p.text(won ? com.valeriodipaolo.platformgame.core.Levels.wonText(w.levelNo) : "Tocca lo schermo per la rivincita",
+                    sw / 2, 9.4f * s, 0.5f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
         }
     }
 

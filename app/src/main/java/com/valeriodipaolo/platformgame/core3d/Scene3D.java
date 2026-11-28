@@ -1784,7 +1784,14 @@ public final class Scene3D {
 
     // ------------------------------------------------------------------ fotogramma
 
+    private SoccerScene soccerScene;
+
     public void render(World3D w, Gfx3D g, float aspect) {
+        if (w.soccer != null) {                                       // calcetto: tutt'altra scena
+            if (soccerScene == null) soccerScene = new SoccerScene();
+            soccerScene.render(w, g, aspect);
+            return;
+        }
         if (builtFor != w.length) build(w);
 
         // camera dietro le spalle: segue il giocatore, un po' meno di traverso, e l'altezza del terreno con dolcezza

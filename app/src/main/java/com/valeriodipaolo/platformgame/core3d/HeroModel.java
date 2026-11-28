@@ -229,20 +229,20 @@ public final class HeroModel {
     }
 
     /** Ricalcola la stoffa: catena di segmenti per ogni colonna, fissata al colletto e libera sotto lo zaino. */
-    private void updateCape(World3D w) {
+    private void updateCape() {
         if (cape == null) return;
-        boolean first = lastTime < 0 || w.time < lastTime;
-        float dt = first ? 1f : Math.min(0.1f, w.time - lastTime);
-        lastTime = w.time;
-        float sp = (float) Math.sqrt(w.vx * w.vx + w.vz * w.vz);
+        boolean first = lastTime < 0 || pTime < lastTime;
+        float dt = first ? 1f : Math.min(0.1f, pTime - lastTime);
+        lastTime = pTime;
+        float sp = (float) Math.sqrt(pVx * pVx + pVz * pVz);
         float tLift, tFlare = 0.2f;
-        if (w.spinning()) { tLift = 1.0f; tFlare = 1.0f; }
-        else if (!w.onGround) tLift = Math.max(0.12f, Math.min(1.7f, 0.8f - w.vy * 0.16f));
+        if (pSpin) { tLift = 1.0f; tFlare = 1.0f; }
+        else if (!pGround) tLift = Math.max(0.12f, Math.min(1.7f, 0.8f - pVy * 0.16f));
         else tLift = 0.1f + 1.15f * Math.min(1f, sp / 4.5f);
         float k = first ? 1f : Math.min(1f, dt * 9f);
         lift += (tLift - lift) * k;
         flare += (tFlare - flare) * k;
-        float t = w.time, wave = 0.08f + 0.24f * Math.min(1f, lift), seg = CAPE_LEN / CR;
+        float t = pTime, wave = 0.08f + 0.24f * Math.min(1f, lift), seg = CAPE_LEN / CR;
         for (int j = 0; j <= CC; j++) {
             float u = j / (float) CC * 2f - 1f, phi = u * 1.95f;
             float sx = (float) Math.sin(phi), cz = -(float) Math.cos(phi);
@@ -324,29 +324,38 @@ public final class HeroModel {
     public boolean still;
 
     public void draw(Gfx3D g, float[] base, World3D w) {
-        updateCape(w);
-        boolean first = animT < 0 || w.time < animT;
-        float dt = first ? 1f : Math.min(0.1f, w.time - animT);
-        animT = w.time;
-        float sp = still ? 0f : (float) Math.sqrt(w.vx * w.vx + w.vz * w.vz);
-        boolean spin = w.spinning(), air = !still && !w.onGround && !spin;
+        draw(g, base, w.time, w.vx, w.vy, w.vz, w.onGround, w.spinning(), w.djTime, w.runPhase);
+    }
+
+    // stato del robot da animare (il giocatore, o un robot qualsiasi: per esempio i compagni di squadra del calcetto)
+    private float pTime, pVx, pVy, pVz, pDj, pPhase;
+    private boolean pGround, pSpin;
+
+    public void draw(Gfx3D g, float[] base, float time, float vx, float vy, float vz, boolean onGround, boolean spinning, float djTime, float runPhase) {
+        pTime = time; pVx = vx; pVy = vy; pVz = vz; pGround = onGround; pSpin = spinning; pDj = djTime; pPhase = runPhase;
+        updateCape();
+        boolean first = animT < 0 || pTime < animT;
+        float dt = first ? 1f : Math.min(0.1f, pTime - animT);
+        animT = pTime;
+        float sp = still ? 0f : (float) Math.sqrt(pVx * pVx + pVz * pVz);
+        boolean spin = pSpin, air = !still && !pGround && !spin;
         // coefficienti rispetto all'animazione di base: corsa e salto accentuati, atterraggio secco
         final float phK = phaseScale(), swK = 1.55f, bobK = 2.3f, leanK = 1.9f,
                 rollK = 2f, twK = 2f, liftK = 3f, airK = 1.55f,
                 landDur = 0.12f, landSq = 2.6f, liftDur = 0.07f;
-        if (!wasGround && w.onGround) landT = landDur;        // appena atterrato: ammortizza piegandosi
-        if (wasGround && !w.onGround && w.vy > 3f) liftT = liftDur;   // appena staccato: si allunga
-        wasGround = w.onGround;
+        if (!wasGround && pGround) landT = landDur;        // appena atterrato: ammortizza piegandosi
+        if (wasGround && !pGround && pVy > 3f) liftT = liftDur;   // appena staccato: si allunga
+        wasGround = pGround;
         landT = Math.max(0, landT - dt);
         liftT = Math.max(0, liftT - dt);
 
-        float amp = Math.min(1f, sp / 4.2f), ph = w.runPhase * phK * RUN_CADENCE;
+        float amp = Math.min(1f, sp / 4.2f), ph = pPhase * phK * RUN_CADENCE;
         float tLegA, tLegB, tArmA, tArmB, tSpread = 0.16f, tLegSpread = 0f, tTuck = 0f;
         if (spin) {
             tLegA = 0.15f; tLegB = -0.15f; tArmA = tArmB = 0; tSpread = 1.45f;
         } else if (air) {
-            float up = Math.max(0f, Math.min(1f, (w.vy + 6f) / 12f));          // 1 = in salita, 0 = in caduta
-            boolean dj = w.djTime > 0;
+            float up = Math.max(0f, Math.min(1f, (pVy + 6f) / 12f));          // 1 = in salita, 0 = in caduta
+            boolean dj = pDj > 0;
             if (dj) { tLegA = 1.25f; tLegB = 1.05f; tArmA = tArmB = -0.9f; tSpread = 0.9f; tTuck = 1f; }
             else {
                 tLegA = lerp(0.3f, 1.0f, up); tLegB = lerp(-0.1f, -0.45f, up);       // salita: ginocchio avanti; discesa: gambe tese
@@ -357,7 +366,7 @@ public final class HeroModel {
             }
             {                                                  // salto espressivo: ginocchia e braccia decisi
                 tLegA *= airK; tLegB *= airK; tArmA *= 1.3f; tArmB *= 1.3f;
-                if (w.vy > 0) { tLegA += 0.45f; tSpread += 0.3f; }
+                if (pVy > 0) { tLegA += 0.45f; tSpread += 0.3f; }
             }
         } else {
             float gate = (0.18f + 0.82f * amp) * (amp > 0.03f ? 1f : 0f) * swK;
@@ -367,7 +376,7 @@ public final class HeroModel {
             float armSw = (float) Math.sin(ph) * gate * R_SWING * 0.95f * (0.75f + 0.25f * amp) * R_ARM;
             tArmA = -armSw;
             tArmB = armSw;
-            tSpread = 0.16f + (0.05f + R_SPREAD) * amp + 0.02f * (float) Math.sin(w.time * 2.2f) * (1f - amp);
+            tSpread = 0.16f + (0.05f + R_SPREAD) * amp + 0.02f * (float) Math.sin(pTime * 2.2f) * (1f - amp);
         }
         float k = first ? 1f : Math.min(1f, dt * (air || spin ? 28f : 32f));
         sLegA = lerp(sLegA, tLegA, k); sLegB = lerp(sLegB, tLegB, k);
@@ -378,12 +387,12 @@ public final class HeroModel {
         float bob = 0, lean = 0, roll = 0, twist = 0, sy = 1f, sxz = 1f;
         if (!air && !spin) {
             float step = (float) Math.abs(Math.sin(ph)) * amp;
-            bob = 0.055f * bobK * R_BOB * step + 0.0175f * (float) Math.sin(w.time * 3.2f) * (1f - amp);
+            bob = 0.055f * bobK * R_BOB * step + 0.0175f * (float) Math.sin(pTime * 3.2f) * (1f - amp);
             lean = 0.17f * leanK * R_LEAN * amp;
             roll = (float) Math.sin(ph) * 0.06f * rollK * R_ROLL * amp;
             twist = (float) Math.sin(ph) * 0.14f * twK * R_TWIST * amp;
         } else if (air) {
-            lean = (0.08f + 0.12f * (1f - Math.max(0f, Math.min(1f, (w.vy + 6f) / 12f)))) * 1.6f;
+            lean = (0.08f + 0.12f * (1f - Math.max(0f, Math.min(1f, (pVy + 6f) / 12f)))) * 1.6f;
         }
         if (landT > 0) {                                      // schiacciamento all'atterraggio
             float u = (float) Math.sin(Math.PI * (1f - landT / landDur));

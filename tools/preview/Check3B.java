@@ -149,11 +149,47 @@ public class Check3B {
         ok(lives0 - b.lives <= 2, "al massimo 2 cadute sul livello " + id + ": " + (lives0 - b.lives));
     }
 
+    /** Calcetto: partite intere col pilota automatico; finiscono, il pallone resta nel campo, segnano entrambe le squadre. */
+    static void soccer() {
+        int gr = 0, gm = 0, ends = 0, steals = 0, saves = 0;
+        boolean inside = true, sane = true;
+        for (int k = 0; k < 4; k++) {
+            Soccer s = new Soccer(k * 101 + 7);
+            s.autopilot = true;
+            for (int i = 0; i < 120 * 420 && s.phase != Soccer.END; i++) {
+                s.step(1f / 120f, 0, 0, false, false, false);
+                if (Float.isNaN(s.bx + s.by + s.bz)) sane = false;
+                if (Math.abs(s.bx) > Soccer.HX + 0.01f || Math.abs(s.bz) > Soccer.HZ + Soccer.GD + 0.01f || s.by < 0) inside = false;
+                for (Soccer.P q : s.p) if (Math.abs(q.x) > Soccer.HX || Math.abs(q.z) > Soccer.HZ || Float.isNaN(q.x)) inside = false;
+            }
+            if (s.phase == Soccer.END) ends++;
+            gr += s.goalsR; gm += s.goalsM;
+            steals += s.steals[1]; saves += s.saves[0] + s.saves[1];
+        }
+        ok(sane && inside, "calcetto: pallone e giocatori sempre dentro il campo recintato");
+        ok(ends == 4, "calcetto: le partite finiscono (tempo o golden gol): " + ends + "/4");
+        ok(gr >= 4 && gm >= 4, "calcetto: segnano sia i robot (" + gr + ") sia le scimmie (" + gm + ")");
+        ok(steals > 0 && saves > 4, "calcetto: le scimmie contrastano (" + steals + ") e i portieri parano (" + saves + ")");
+        // dentro il mondo 3D: la partita decide vittoria o sconfitta, tre gol danno la gemma
+        World3D w = new World3D(new MemorySave(), Soccer.LEVEL);
+        w.soccer.autopilot = true;
+        for (int i = 0; i < 60 * 420 && w.state == World3D.PLAYING; i++) { w.setInput(0, 0, false, false); w.update(1f / 60f); }
+        ok(w.state == World3D.WON || w.state == World3D.GAME_OVER, "calcetto: a fine partita vittoria o sconfitta (stato " + w.state + ")");
+        ok(w.gemOwned == (w.soccer.goalsR >= 3) && w.gems == Math.min(3, w.soccer.goalsR), "calcetto: la gemma vale tre gol");
+        // il giocatore: col pallone il primo tasto tira verso la porta, in difesa fa la scivolata
+        Soccer s = new Soccer(3);
+        for (int i = 0; i < 200; i++) s.step(1f / 120f, 0, 0, false, false, false);
+        boolean att = s.attacking();
+        s.step(1f / 120f, 0, 1, true, false, false);
+        ok(att && s.owner < 0 && s.bvz > 10f, "calcetto: il tiro parte verso la porta delle scimmie");
+    }
+
     public static void main(String[] a) {
         for (int id : new int[] {14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 35, 36, 37, 38, 39, 40}) {
             if (a.length > 0 && !a[0].equals("" + id)) continue;
             run(id);
         }
+        if (a.length == 0 || a[0].equals("47")) soccer();
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " FALLITI");
     }
 }

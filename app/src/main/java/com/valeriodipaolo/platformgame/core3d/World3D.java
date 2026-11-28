@@ -175,7 +175,11 @@ public final class World3D {
         newGame();
     }
 
+    /** Livello di calcetto: al posto del percorso c'è la partita (vedi Soccer e SoccerScene). */
+    public Soccer soccer;
+
     public void newGame() {
+        if (levelNo == Soccer.LEVEL) { newMatch(); return; }
         score = 0;
         gems = 0;
         lives = START_LIVES;
@@ -214,6 +218,57 @@ public final class World3D {
         hp = MAX_HP;
         invuln = 0;
         place();
+    }
+
+    private void newMatch() {
+        soccer = new Soccer();
+        score = 0;
+        gems = 0;
+        gemTotal = 3;                                   // la gemma: segnare tre gol
+        lives = START_LIVES;
+        hp = MAX_HP;
+        coinOwned = gemOwned = false;
+        toast = null;
+        toastTime = 0;
+        setWidth(W5);                                   // un percorso finto, piatto, per chi interroga il terreno (test, anteprime)
+        length = 40;
+        height = new int[length * W];
+        crate = new boolean[length * W];
+        crateKind = new byte[length * W];
+        gemsList.clear(); enemies.clear(); jets.clear(); logs.clear(); springs.clear(); thorns.clear(); carts.clear(); mazes.clear();
+        fireStart = fireZ = Float.NaN;
+        flagZ = length - 2;
+        state = PLAYING;
+        stateTime = 0;
+        px = 0; pz = 0; py = 0;
+    }
+
+    private void stepMatch(float dt) {
+        boolean aTap = jump && !jumpWas, bTap = spin && !spinWas;
+        Soccer s = soccer;
+        if (state != PLAYING) { s.step(dt, 0, 0, false, false, false); return; }
+        s.step(dt, joyX, joyY, aTap, bTap, spin);
+        Soccer.P c = s.controlled();
+        px = c.x; pz = c.z;
+        score = s.goalsR * 500;
+        gems = Math.min(gemTotal, s.goalsR);
+        if (!gemOwned && s.goalsR >= gemTotal) {
+            gemOwned = true;
+            save.set(id + "_gem");
+            score += 1000;
+            toast = "Gemma completa: tre gol!";
+            toastTime = 2.2f;
+        }
+        if (s.longGoal && !coinOwned) {
+            coinOwned = true;
+            save.set(id + "_coin");
+            toast = "Gettone d'oro: gol dalla tua metà campo!";
+            toastTime = 2.4f;
+        }
+        if (s.phase == Soccer.END) {
+            state = s.goalsR > s.goalsM ? WON : GAME_OVER;
+            stateTime = 0;
+        }
     }
 
     private void place() {
@@ -462,6 +517,12 @@ public final class World3D {
             p[1] += 2.2f * dt;
             p[3] += dt;
             if (p[3] > 0.6f) pops.remove(i);
+        }
+        if (soccer != null) {
+            stepMatch(dt);
+            jumpWas = jump;
+            spinWas = spin;
+            return;
         }
         if (coinPop != null) {
             coinPop[1] += 1.6f * dt;
@@ -1671,6 +1732,7 @@ public final class World3D {
      * come nel 2D dove il robot sparisce nell'oscurità.
      */
     public float fade() {
+        if (soccer != null) return 0f;
         if (state == WON) return Math.min(1f, 0.8f + stateTime / 0.6f * 0.2f);
         if (state != PLAYING || gateOpen < 0.6f) return 0f;
         float u = (pz - (flagZ + 0.2f)) / 3.2f;
