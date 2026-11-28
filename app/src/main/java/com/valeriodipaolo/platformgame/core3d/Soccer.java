@@ -137,7 +137,8 @@ public final class Soccer {
             }
             return;
         }
-        if (keeperPick) { pickStep(dt, jx, jy, aHeld); return; }      // portiere con la palla: tempo fermo, si sceglie a chi passare
+        boolean picking = keeperPick;
+        if (picking) pickStep(dt, jx, jy, aHeld);                     // portiere con la palla: la levetta sceglie il compagno, PASSA lo serve (il gioco va avanti)
         if (!golden) {
             clock -= dt;
             if (clock <= 0) {
@@ -151,7 +152,8 @@ public final class Soccer {
         if (kickGrace > 0) kickGrace -= dt;
         if (autopilot) { float[] a = autoInput(dt); jx = a[0]; jy = a[1]; aHeld = a[2] > 0; bTap = a[3] > 0; }
         chooseControl(dt);
-        human(dt, jx, jy, aHeld, bTap);
+        if (picking) { P c = p[ctrl]; c.dvx = c.dvz = 0; }               // intanto la levetta serve a scegliere, non a correre
+        else human(dt, jx, jy, aHeld, bTap);
         for (P q : p) if (q.team * N + q.idx != ctrl || q.keeper) ai(q, dt);
         for (P q : p) move(q, dt);
         separate();
@@ -205,7 +207,7 @@ public final class Soccer {
         return best;
     }
 
-    /** Il portiere dei robot ha bloccato il pallone: il tempo si ferma finché il giocatore non sceglie a chi passare. */
+    /** Il portiere dei robot ha la palla in mano: il giocatore sceglie con la levetta a chi passarla e la passa con PASSA. */
     public boolean keeperPick;
     /** Compagno scelto per il rinvio (indice in p). */
     public int pickTarget = 3;
@@ -223,7 +225,7 @@ public final class Soccer {
             if (score > bs) { bs = score; best = r; }
         }
         pickTarget = best == null ? 3 : best.idx;
-        msg = "Scegli a chi passare: levetta, poi PASSA";
+        msg = "Levetta per scegliere il compagno, PASSA per servirlo";
         msgT = 99f;
     }
 
@@ -244,8 +246,7 @@ public final class Soccer {
         k.yaw = (float) Math.atan2(p[pickTarget].x - k.x, p[pickTarget].z - k.z);
         boolean aUp = !aHeld && aWas;
         aWas = aHeld;
-        attachBall();
-        if (aUp && pickT > 0.2f) {
+        if (aUp && pickT > 0.15f) {
             keeperPick = false;
             msgT = 0;
             for (int i = 0; i < N; i++) {                               // chi sta addosso al portiere non intercetta il rinvio appena parte

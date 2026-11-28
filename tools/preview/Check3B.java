@@ -247,13 +247,13 @@ public class Check3B {
         float tx = kp.p[tgt].x;
         boolean rightmost = true;
         for (int i = 1; i < Soccer.N; i++) if (kp.p[i].x - kp.p[0].x > (tx - kp.p[0].x) + 3f) rightmost = false;
-        boolean frozen = kp.keeperPick && kp.clock == clk && kp.p[Soccer.N + 3].x == mx && kp.owner == 0;
+        boolean frozen = kp.keeperPick && kp.clock < clk - 1.5f && kp.owner == 0;      // il gioco va avanti, il portiere aspetta il tasto
         kp.step(1f / 120f, 0, 0, true, false);
         kp.step(1f / 120f, 0, 0, true, false);
         kp.step(1f / 120f, 0, 0, false, false);
         int recv = -1;
         for (int i = 0; i < 300 && recv < 0; i++) { kp.step(1f / 120f, 0, 0, false, false); if (kp.owner >= 0) recv = kp.owner; }
-        ok(picked && frozen && !kp.keeperPick && recv == tgt, "calcetto: parata, tempo fermo, si sceglie il compagno e lo si serve (" + recv + "/" + tgt + ")");
+        ok(picked && frozen && !kp.keeperPick && recv == tgt, "calcetto: parata, il portiere aspetta: la levetta sceglie il compagno e PASSA lo serve (" + recv + "/" + tgt + ")");
         // il portiere non si sposta a spinte
         Soccer ps = new Soccer(2);
         for (int i = 0; i < 200; i++) ps.step(1f / 120f, 0, 0, false, false);
