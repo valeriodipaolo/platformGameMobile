@@ -16,7 +16,7 @@ public final class Levels {
             "Pioggia di ricci", "Fuga dal rogo (3D)", "Scala celeste", "La vetta (3D)",
             "Isola: le casse", "Isola: il masso", "Isola: il fiume",
             "Le dune", "La fabbrica", "La miniera",
-            "Carrello nel bosco (3D)", "Carrello nella neve (3D)", "Corsa tra le nuvole (3D)",
+            "Carrello nel bosco (3D)", "Discesa sugli sci (3D)", "Corsa tra le nuvole (3D)",
             "Fuga dalla valanga (3D)", "Fuga dalla lava (3D)", "Fuga dallo sciame (3D)",
             "Calcetto (3D)"};
 

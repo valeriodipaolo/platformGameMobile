@@ -20,8 +20,11 @@ public final class Levels3W {
 
     public static int theme(int id) { return id == 39 ? 22 : id == 40 ? 24 : id == 41 ? 2 : id == 42 ? 6 : id == 43 ? 12 : id == 44 ? 6 : id == 45 ? 8 : id == 46 ? 10 : 20; }
 
-    /** Livelli di corsa a piedi (si corre da soli, si sterza a destra e a sinistra): la corsa tra le nuvole e le tre fughe. */
-    public static boolean isRun(int id) { return id >= 43 && id <= 46; }
+    /** Livelli di corsa (si va avanti da soli, si sterza a destra e a sinistra): la discesa sugli sci, la corsa tra le nuvole e le tre fughe. */
+    public static boolean isRun(int id) { return id >= 42 && id <= 46; }
+
+    /** La discesa sugli sci (al posto del carrello nella neve): come una corsa, ma il robot scia giù dal monte. */
+    public static boolean isSki(int id) { return id == 42; }
 
     /** Lunghezza delle corse: lunghe, con tre tratti di difficoltà crescente. */
     static final int RUN_LEN = 660;
@@ -49,7 +52,7 @@ public final class Levels3W {
             case 39: factory(w); break;
             case 40: cartRun(w, MINE_LEN, 4040, true); break;
             case 41: cartRun(w, RAIL_LEN, 4141, false); break;
-            case 42: cartRun(w, RAIL_LEN, 4242, false); break;
+            case 42: runCourse(w, RUN_LEN, 4242, 0); break;                 // discesa sugli sci: crepacci, punte di ghiaccio, slalom
             case 43: runCourse(w, RUN_LEN, 4343, 0); break;                 // corsa tra le nuvole: niente inseguitore
             case 44: runCourse(w, RUN_LEN, 4444, 3); break;                 // fuga dalla valanga
             case 45: runCourse(w, RUN_LEN, 4545, 4); break;                 // fuga dalla lava

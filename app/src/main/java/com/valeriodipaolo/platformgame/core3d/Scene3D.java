@@ -1835,6 +1835,16 @@ public final class Scene3D {
         // nella fuga la camera sta lontana e alta davanti al robot: gli ostacoli verso cui corre si vedono con 2-3 secondi d'anticipo
         float shk = w.shake * 0.1f * (float) Math.sin(w.time * 53f), shx = w.shake * 0.07f * (float) Math.sin(w.time * 41f + 1f);   // il masso che sfonda fa tremare la camera
         Mat4.lookAt(view, camX * (1 - 0.6f * bk) + shx, eyeY + lift + shk + 5.2f * bk, camZ - 6.0f + 3.6f * mazeK + 21f * bk, camX * (0.9f + 0.1f * mazeK) * (1 - 0.6f * bk), camY + 1.0f + lift - 0.3f * bk - mazeK, camZ + 5f - 2.6f * mazeK - 2.5f * bk);
+        ski = Levels3W.isSki(w.levelNo);
+        if (ski) {                                                    // discesa: il mondo si inclina attorno al robot, davanti la pista scende
+            Mat4.translate(view, w.px, w.py, w.pz);
+            Mat4.rotateX(view, SKI_SLOPE);
+            Mat4.translate(view, -w.px, -w.py, -w.pz);
+            Mat4.setIdentity(a2);                                     // e la camera guarda un poco più in basso, lungo la pista
+            Mat4.rotateX(a2, SKI_PITCH);
+            Mat4.mul(skiTmp, a2, view);
+            System.arraycopy(skiTmp, 0, view, 0, 16);
+        }
         nearZ = back ? w.pz - 60f : w.pz - 4f;
         farZ = back ? w.pz + 34f : w.pz + 120f;                       // tutto quello che c'è tra il robot e la camera va disegnato
         Mat4.perspective(proj, 58f, aspect, 0.3f, 400f);
@@ -1866,6 +1876,11 @@ public final class Scene3D {
             }
         }
         Mat4.setIdentity(m);
+        if (ski) {                                                    // le montagne lontane restano dritte (la pendenza è solo della pista)
+            Mat4.translate(m, w.px, w.py, w.pz);
+            Mat4.rotateX(m, -SKI_SLOPE);
+            Mat4.translate(m, -w.px, -w.py - 14f, -w.pz);
+        }
         Mat4.translate(m, camX * 0.3f, heaven ? -34f : 0f, camZ + (back ? -230f : 230f));
         if (aurora) Mat4.scale(m, 1f, 0.5f, 1f);          // montagne basse: lasciano vedere l'aurora tra gli alberi
         g.draw(mountains, m, 1, 1, 1, 1, aurora ? 0.35f : isle == 18 || dry == 24 ? 0.15f : 1);
@@ -1884,13 +1899,14 @@ public final class Scene3D {
             boolean farChunk = back ? cz1 < camZ - 68f : cz0 > camZ + 68f;          // in lontananza erba, fiori e piccoli oggetti non si distinguono: non si disegnano
             for (int k = 0; k < K_N; k++) {
                 if (farChunk && (k == K_TUFT || k == K_FERN || k == K_FLOWER || k == K_PROP || k == K_GLOW)) continue;
+                if (ski && (k == K_TUFT || k == K_FERN || k == K_FLOWER || k == K_GLOW)) continue;      // pista battuta: solo neve
                 if (k != K_RAY && k != K_TRAIL && land[k][c] != null) g.draw(land[k][c], ident, 1, 1, 1, 1, k == K_GLOW ? 0.6f : fire && k == K_DIRT ? 0.45f : 0);
             }
         }
 
         for (int c = 0; c < nChunks; c++) {
             float cz0 = zBase + c * CH;
-            if (land[K_TRAIL][c] != null && cz0 + CH >= vz0 && cz0 <= vz1) g.draw(land[K_TRAIL][c], ident, 1, 1, 1, 1, 0);
+            if (!ski && land[K_TRAIL][c] != null && cz0 + CH >= vz0 && cz0 <= vz1) g.draw(land[K_TRAIL][c], ident, 1, 1, 1, 1, 0);
         }
 
         float near = nearZ, far = farZ;      // gli oggetti tra la camera e il robot finirebbero enormi in primo piano
@@ -2769,6 +2785,69 @@ public final class Scene3D {
         }
     }
 
+    /** Pendenza della pista nella discesa sugli sci (radianti). */
+    private static final float SKI_SLOPE = 0.3f, SKI_PITCH = 0.14f;
+    private boolean ski;
+    private Mesh skiPair, skiPoles;
+    private final float[] skiTmp = new float[16];
+
+    private Mesh pistePole;
+
+    /** Paletti della pista ai due bordi, rossi e blu alternati, ogni otto metri: danno il senso della velocità. */
+    private void drawPiste(World3D w, Gfx3D g) {
+        if (pistePole == null) pistePole = SkiModels.pistePole();
+        int z0 = (int) Math.floor((w.pz - 8f) / 8f), z1 = (int) Math.floor((w.pz + 90f) / 8f);
+        for (int k = Math.max(0, z0); k <= z1; k++) {
+            float z = k * 8f + 4f;
+            if (z > w.flagZ - 4) break;
+            for (int sd = -1; sd <= 1; sd += 2) {
+                float x = sd * (HALF + 0.35f);
+                Mat4.setIdentity(a2);
+                Mat4.translate(a2, x, Math.max(0f, groundAt(sd * (HALF - 0.5f), z)), z);
+                boolean red = ((k + (sd > 0 ? 1 : 0)) & 1) == 0;
+                g.draw(pistePole, a2, red ? 1f : 0.25f, red ? 0.25f : 0.45f, red ? 0.2f : 1f, 1, 0.15f);
+            }
+        }
+    }
+
+    /** Sciatore: sci sotto i piedi, bastoncini in mano, il robot accucciato in avanti che si inclina in curva; spruzzi di neve. */
+    private void drawSkier(World3D w, Gfx3D g, float baseY) {
+        if (skiPair == null) { skiPair = SkiModels.skis(); skiPoles = SkiModels.poles(); }
+        if (snowPuff == null) { snowWall = MineModels.snowWall(); snowPuff = MineModels.snowPuff(); }
+        boolean air = !w.onGround;
+        float carve = Math.max(-0.5f, Math.min(0.5f, w.vx * 0.09f));            // si gira con gli sci verso dove si sterza
+        float lean = -w.vx * 0.07f;                                              // e si inclina dentro la curva
+        float tuck = air ? 0.1f : 0.32f;
+        float[] b = m;
+        Mat4.setIdentity(b);
+        Mat4.translate(b, w.px, baseY, w.pz);
+        Mat4.rotateY(b, carve);
+        if (w.state == World3D.DYING) Mat4.rotateX(b, -w.stateTime * 5f);
+        Mat4.rotateZ(b, lean);
+        System.arraycopy(b, 0, a2, 0, 16);
+        if (air) Mat4.rotateX(a2, -0.12f + 0.02f * w.vy);                     // in volo le punte si alzano
+        g.draw(skiPair, a2, 1, 1, 1, 1, 0);
+        Mat4.translate(b, 0, -0.07f, 0);
+        Mat4.rotateX(b, tuck);                                                   // accucciato, il peso in avanti
+        if (w.spinning()) Mat4.rotateY(b, w.spinAngle);
+        hero.still = true;
+        hero.draw(g, b, w);
+        g.draw(skiPoles, b, 1, 1, 1, 1, 0);
+        if (!air && w.state == World3D.PLAYING) {                                // la neve che si alza dietro gli sci, di più in curva
+            float sp = Math.abs(w.vz), k = Math.min(1f, sp / 12f) * (0.35f + Math.min(1f, Math.abs(w.vx) / 3f));
+            for (int i = 0; i < 7; i++) {
+                float u = ((w.time * 3.2f + i / 7f) % 1f);
+                for (int sd = -1; sd <= 1; sd += 2) {
+                    Mat4.setIdentity(a2);
+                    Mat4.translate(a2, w.px + sd * 0.14f - w.vx * 0.05f * u + sd * u * 0.25f, baseY + 0.08f + u * 0.45f, w.pz - 0.7f - u * 1.6f);
+                    float sc = (0.08f + u * 0.32f) * (0.6f + k);
+                    Mat4.scale(a2, sc, sc, sc);
+                    g.draw(snowPuff, a2, 1, 1, 1, 0.5f * (1 - u) * (0.3f + k), 0.25f);
+                }
+            }
+        }
+    }
+
     private void drawRobot(World3D w, Gfx3D g) {
         boolean blink = w.state == World3D.PLAYING && w.invuln > 0 && !w.spinning() && ((int) (w.time * 14f) % 2 == 0);
         if (blink) return;
@@ -2795,6 +2874,7 @@ public final class Scene3D {
                 g.draw(cartMesh, a2, 1, 1, 1, 1, 0);
             }
         }
+        if (ski) { drawPiste(w, g); drawSkier(w, g, baseY); return; }
         Mat4.setIdentity(b);
         if (riding) {                                  // il robot sta dentro la vasca, con i piedi sul fondo, e si piega con il carrello
             System.arraycopy(a2, 0, b, 0, 16);
