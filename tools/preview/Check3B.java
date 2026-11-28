@@ -238,23 +238,22 @@ public class Check3B {
             if (mine <= best + 1.6f) near++;
         }
         ok(frames > 100 && near > frames * 0.85f, "calcetto: in difesa si guida il robot vicino al pallone (" + near + "/" + frames + ")");
-        // il portiere dei robot blocca il pallone: tempo fermo finché non si sceglie; la levetta sceglie il compagno, PASSA rinvia
+        // il portiere dei robot con la palla: aspetta il tasto (il gioco va avanti), la levetta dà la direzione del passaggio
         Soccer kp = new Soccer(4);
-        boolean picked = false;
-        for (int i = 0; i < 120 * 120 && !picked; i++) { kp.step(1f / 120f, 0, 0, false, false); picked = kp.keeperPick; }
-        float clk = kp.clock, mx = kp.p[Soccer.N + 3].x;
-        for (int i = 0; i < 240; i++) kp.step(1f / 120f, 1f, 0, false, false);       // levetta a destra per due secondi
-        int tgt = kp.pickTarget;
-        float tx = kp.p[tgt].x;
-        boolean rightmost = true;
-        for (int i = 1; i < Soccer.N; i++) if (kp.p[i].x - kp.p[0].x > (tx - kp.p[0].x) + 3f) rightmost = false;
-        boolean frozen = kp.keeperPick && kp.clock < clk - 1.5f && kp.owner == 0;      // il gioco va avanti, il portiere aspetta il tasto
-        kp.step(1f / 120f, 0, 0, true, false);
-        kp.step(1f / 120f, 0, 0, true, false);
-        kp.step(1f / 120f, 0, 0, false, false);
-        int recv = -1;
-        for (int i = 0; i < 300 && recv < 0; i++) { kp.step(1f / 120f, 0, 0, false, false); if (kp.owner >= 0) recv = kp.owner; }
-        ok(picked && frozen && !kp.keeperPick && recv == tgt, "calcetto: parata, il portiere aspetta: la levetta sceglie il compagno e PASSA lo serve (" + recv + "/" + tgt + ")");
+        boolean held = false;
+        for (int i = 0; i < 120 * 120 && !held; i++) { kp.step(1f / 120f, 0, 0, false, false); held = kp.owner == 0 && kp.p[0].stT > 0.5f; }
+        float clk = kp.clock;
+        int tgt = 1;
+        for (int i = 2; i < Soccer.N; i++) if (kp.p[i].x > kp.p[tgt].x) tgt = i;      // il compagno più a destra
+        float dx = kp.p[tgt].x - kp.p[0].x, dz = kp.p[tgt].z - kp.p[0].z, dl = (float) Math.hypot(dx, dz);
+        for (int i = 0; i < 120; i++) kp.step(1f / 120f, dx / dl, dz / dl, false, false);
+        boolean waits = kp.owner == 0 && kp.clock < clk - 0.5f;
+        dx = kp.p[tgt].x - kp.p[0].x; dz = kp.p[tgt].z - kp.p[0].z; dl = (float) Math.hypot(dx, dz);
+        kp.step(1f / 120f, dx / dl, dz / dl, true, false);
+        kp.step(1f / 120f, dx / dl, dz / dl, true, false);
+        kp.step(1f / 120f, dx / dl, dz / dl, false, false);
+        float cos = (kp.bvx * dx + kp.bvz * dz) / ((float) Math.hypot(kp.bvx, kp.bvz) * dl);
+        ok(held && waits && kp.owner < 0 && cos > 0.9f, "calcetto: il portiere aspetta il tasto e passa nella direzione della levetta (" + cos + ")");
         // il portiere non si sposta a spinte
         Soccer ps = new Soccer(2);
         for (int i = 0; i < 200; i++) ps.step(1f / 120f, 0, 0, false, false);

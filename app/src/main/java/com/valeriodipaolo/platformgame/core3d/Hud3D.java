@@ -190,7 +190,7 @@ public final class Hud3D {
         p.text(sc.golden ? "GOLDEN GOL" : clock(sc.clock), sw / 2, by + 1.45f * s, 0.42f * s, Painter.ALIGN_CENTER, sc.golden ? 0xFFFFD54F : (sc.clock < 20f ? 0xFFFF8A80 : WHITE));
         if (sc.msg != null && sc.msgT > 0) {
             int a = (int) (255 * Math.min(1f, sc.msgT * 2.5f));
-            float big = sc.phase == Soccer.GOAL ? 1.2f * s : sc.keeperPick ? 0.5f * s : 0.75f * s;
+            float big = sc.phase == Soccer.GOAL ? 1.2f * s : 0.75f * s;
             p.text(sc.msg, sw / 2, 4.4f * s, big, Painter.ALIGN_CENTER, (a << 24) | (sc.phase == Soccer.GOAL && sc.goalsR + sc.goalsM > 0 && sc.bz < 0 ? 0xFF8A65 : 0xFFE082));
         }
         if (w.toast != null && w.toastTime > 0) {
@@ -206,8 +206,8 @@ public final class Hud3D {
         float bs = Controls.size(sw, sh), bty = Controls.btnY(sw, sh);
         float jx = Controls.jumpX(sw, sh) + bs / 2, spx = Controls.spinX(sw, sh) + bs / 2, ly = bty - 0.18f * s;
         boolean keeper = sc.owner == 0;                       // il portiere dei robot ha la palla in mano: il primo tasto la rinvia
-        p.text(sc.keeperPick ? "PASSA" : "PASSA / TIRA", jx, ly, 0.4f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
-        p.text(att ? "DRIBBLING" : "TACKLE", spx, ly, 0.42f * s, Painter.ALIGN_CENTER, att ? 0xFFFFE082 : 0xFFFF8A65);
+        p.text(keeper ? "PASSA" : "PASSA / TIRA", jx, ly, 0.4f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
+        if (!keeper) p.text(att ? "DRIBBLING" : "TACKLE", spx, ly, 0.42f * s, Painter.ALIGN_CENTER, att ? 0xFFFFE082 : 0xFFFF8A65);
         if (sc.charge > 0) {                                  // barra del tiro: si riempie tenendo premuto (anche prima di arrivare sul pallone)
             float bw = bs * 0.9f, bx = jx - bw / 2, by = ly - 0.55f * s;
             p.rect(bx, by, bw, 0.2f * s, 0x90000000);
