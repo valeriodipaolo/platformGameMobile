@@ -7,8 +7,8 @@ package com.valeriodipaolo.platformgame.core;
 public final class Gait {
     private Gait() {}
 
-    public static final int COUNT = 2;
-    public static final String[] NAMES = {"Originale", "Raccolta"};
+    public static final int COUNT = 3;
+    public static final String[] NAMES = {"Originale", "Raccolta", "Radente"};
 
     /** Stile scelto per i livelli 2D e per quelli 3D. */
     public static volatile int style2D, style3D;
@@ -18,13 +18,15 @@ public final class Gait {
      * braccia (radianti), braccia portate avanti (radianti, negativo = avanti), rimbalzo, morbidezza del rimbalzo (0 = a rimbalzi
      * secchi, 1 = ondulato), inclinazione in avanti, ondeggio delle spalle, rotazione del busto, sollevamento del piede, apertura
      * delle braccia, ampiezza della gamba
-     * quando va avanti e quando va indietro, piega del gomito (radianti, negativo = avambraccio in avanti).
+     * quando va avanti e quando va indietro, piega del gomito (radianti, negativo = avambraccio in avanti), piega del ginocchio fissa e in più quando la gamba
+     * torna avanti (radianti).
      */
     public static final float[][] P = {
-            //  cad   leg   arm   lag    off    bob   smooth lean  roll  twist lift  spread fwd   back  elbow
-            {1.00f, 1.00f, 1.00f, 0.00f, 0.00f, 1.00f, 0.0f, 1.00f, 1.00f, 1.00f, 1.0f, 1.0f, 1.00f, 1.00f, 0.00f},  // originale
-            {1.00f, 1.00f, 0.80f, 0.00f, 0.00f, 0.80f, 0.4f, 0.90f, 0.85f, 0.85f, 0.45f, 0.8f, 0.55f, 1.25f, -1.25f}, // raccolta: poco avanti, più indietro, gomiti piegati
+            //  cad   leg   arm   lag    off    bob   smooth lean  roll  twist lift  spread fwd   back  elbow   knee  knee2
+            {1.00f, 1.00f, 1.00f, 0.00f, 0.00f, 1.00f, 0.0f, 1.00f, 1.00f, 1.00f, 1.0f, 1.0f, 1.00f, 1.00f, 0.00f, 0.00f, 0.00f},  // originale
+            {1.00f, 1.00f, 0.80f, 0.00f, 0.00f, 0.80f, 0.4f, 0.90f, 0.85f, 0.85f, 0.45f, 0.8f, 0.55f, 1.25f, -1.25f, 0.00f, 0.00f}, // raccolta: poco avanti, più indietro, gomiti piegati
+            {1.00f, 1.00f, 0.80f, 0.00f, 0.00f, 0.70f, 0.5f, 0.90f, 0.80f, 0.85f, 0.15f, 0.8f, 0.38f, 1.25f, -1.25f, 0.45f, 0.70f}, // radente: come raccolta, piedi più bassi in avanti e ginocchia piegate
     };
 
-    public static final int CAD = 0, LEG = 1, ARM = 2, LAG = 3, OFF = 4, BOB = 5, SMOOTH = 6, LEAN = 7, ROLL = 8, TWIST = 9, LIFT = 10, SPREAD = 11, FWD = 12, BACK = 13, ELBOW = 14;
+    public static final int CAD = 0, LEG = 1, ARM = 2, LAG = 3, OFF = 4, BOB = 5, SMOOTH = 6, LEAN = 7, ROLL = 8, TWIST = 9, LIFT = 10, SPREAD = 11, FWD = 12, BACK = 13, ELBOW = 14, KNEE = 15, KNEE2 = 16;
 }
