@@ -32,8 +32,8 @@ final class MenuView extends View {
     private static final int LEVELS = Levels.ORDER.length, PER_ROW = 15;
 
     private float btnW() { return getWidth() * 0.0595f; }
-    private float btnH() { return getHeight() * 0.14f; }
-    private float btnY(int i) { return getHeight() * (0.335f + 0.158f * (i / PER_ROW)); }
+    private float btnH() { return getHeight() * 0.15f; }
+    private float btnY(int i) { return getHeight() * (0.15f + 0.165f * (i / PER_ROW)); }
     private float btnX(int i) { return getWidth() * 0.5f + (i % PER_ROW - PER_ROW / 2f) * (btnW() + getWidth() * 0.0055f) + getWidth() * 0.003f; }
 
     /** In basso: i comandi dei livelli 3D (levetta analogica, levetta digitale, croce direzionale). */
@@ -59,8 +59,7 @@ final class MenuView extends View {
         float mh = h * 0.55f, mw = mh * painter.aspect(Img.MOUNTAINS);
         for (float x = (w - mw) / 2 - mw; x < w; x += mw) painter.image(Img.MOUNTAINS, x, h - mh, mw + 1, mh, false, 1);
         painter.rect(0, 0, w, h, 0x55000000);
-        painter.image(Img.HERO_SPIN + 3, w / 2 - 1.0f * s, 0.25f * s, 2.0f * s, 2.6f * s, false, 1);
-        painter.text("ROBO JUMP", w / 2, 3.55f * s, 1.0f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
+        painter.text("ROBO JUMP", w / 2, 1.25f * s, 1.0f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
         String[] subById = Levels.NAMES;
         for (int i = 0; i < LEVELS; i++) {
             float x = btnX(i), y = btnY(i);
