@@ -95,6 +95,13 @@ public class GlDump implements Gfx3D {
         if (System.getProperty("firez") != null) w.fireZ = Float.parseFloat(System.getProperty("firez"));
         float fw = Float.parseFloat(System.getProperty("fwd", "0.6"));
         for (int i = 0; i < upd; i++) { w.setInput(0, i > 25 ? fw : 0f, false, false); w.hp = 99; w.update(1f / 60f); }
+        // calcetto, per le anteprime delle pose: -Dkpose=stato:tempo:vx forza il portiere delle scimmie in uno stato
+        String kp = System.getProperty("kpose");
+        if (kp != null && w.soccer != null) {
+            String[] f = kp.split(":");
+            com.valeriodipaolo.platformgame.core3d.Soccer.P q = w.soccer.p[com.valeriodipaolo.platformgame.core3d.Soccer.N];
+            q.state = Integer.parseInt(f[0]); q.stT = Float.parseFloat(f[1]); q.vx = Float.parseFloat(f[2]); q.vz = 0;
+        }
         if (System.getProperty("open") != null) w.gateOpen = 1f;
         if (System.getProperty("focus") != null) {                 // inquadra da vicino il primo nemico con quell'aspetto
             int sk = Integer.getInteger("focus");

@@ -254,6 +254,28 @@ public class Check3B {
         kp.step(1f / 120f, dx / dl, dz / dl, false, false);
         float cos = (kp.bvx * dx + kp.bvz * dz) / ((float) Math.hypot(kp.bvx, kp.bvz) * dl);
         ok(held && waits && kp.owner < 0 && cos > 0.9f, "calcetto: il portiere aspetta il tasto e passa nella direzione della levetta (" + cos + ")");
+        // tiro tenuto senza palla: il robot corre da solo verso il pallone
+        Soccer sk = new Soccer(6);
+        for (int i = 0; i < 200; i++) sk.step(1f / 120f, 0, 0, false, false);
+        sk.owner = -1; sk.bx = sk.controlled().x + 6f; sk.bz = sk.controlled().z - 4f; sk.bvx = sk.bvz = 0;
+        float d0 = (float) Math.hypot(sk.controlled().x - sk.bx, sk.controlled().z - sk.bz);
+        for (int i = 0; i < 60 && sk.owner < 0; i++) sk.step(1f / 120f, 0, 0, true, false);
+        float d1 = sk.owner >= 0 ? 0 : (float) Math.hypot(sk.controlled().x - sk.bx, sk.controlled().z - sk.bz);
+        ok(d1 < d0 - 2f, "calcetto: tenendo premuto il tiro senza palla il robot corre verso il pallone (" + d0 + " -> " + d1 + ")");
+        // robot prudenti: quando attaccano, i due di dietro (1 e 3) restano nella propria metà
+        Soccer df = new Soccer(8);
+        df.autopilot = true;
+        int attN = 0, back = 0;
+        for (int i = 0; i < 120 * 120; i++) {
+            df.step(1f / 120f, 0, 0, false, false);
+            if (df.phase != Soccer.PLAY || df.owner < 1 || df.owner >= Soccer.N) continue;
+            for (int k : new int[] {1, 3}) {
+                if (k == df.owner || k == df.ctrl) continue;                       // chi porta palla o è guidato va dove vuole
+                attN++;
+                if (df.p[k].z < 1.5f) back++;
+            }
+        }
+        ok(attN > 200 && back > attN * 0.9f, "calcetto: in attacco due robot restano sempre dietro (" + back + "/" + attN + ")");
         // il portiere non si sposta a spinte
         Soccer ps = new Soccer(2);
         for (int i = 0; i < 200; i++) ps.step(1f / 120f, 0, 0, false, false);

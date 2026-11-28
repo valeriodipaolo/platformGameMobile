@@ -282,6 +282,7 @@ public final class Soccer {
         float l = (float) Math.sqrt(jx * jx + jy * jy);
         if (l > 1f) { jx /= l; jy /= l; l = 1f; }
         stickIdle = l < 0.2f ? stickIdle + dt : 0f;
+        final float sx = jx, sy = jy, sl = l;                                         // la levetta come la tiene il giocatore: serve a mirare
         boolean aDown = aHeld && !aWas, aUp = !aHeld && aWas;
         aWas = aHeld;
         if (aDown) holdA = 0;
@@ -291,7 +292,8 @@ public final class Soccer {
         float sp = c.state == DRIBBLE ? DRIB_SPEED : attack ? SPEED * 0.94f : SPEED;
         if (receiveT > 0) receiveT -= dt;
         if (owner >= 0) receiveT = 0;
-        if (receiveT > 0 && l < 0.2f) {                                             // va incontro al passaggio
+        boolean seek = aHeld && !attack && owner != 0 && c.state == RUN;           // tiro tenuto senza palla: corre da solo sul pallone
+        if (seek || (receiveT > 0 && l < 0.2f)) {                                   // va incontro al passaggio (o al pallone)
             float best = 1e9f, ix = bx, iz = bz;
             for (int k = 0; k <= 20; k++) {
                 float t = k * 0.1f, d = (float) Math.exp(-0.5f * t), x = bx + bvx * t * d, z = bz + bvz * t * d;
@@ -299,8 +301,11 @@ public final class Soccer {
                 if (need < best) { best = need; ix = x; iz = z; }
                 if (need <= 0) break;
             }
+            if (owner >= 0 && owner != ctrl) { ix = p[owner].x + p[owner].vx * 0.3f; iz = p[owner].z + p[owner].vz * 0.3f; }
             float dx = ix - c.x, dz = iz - c.z, dl = (float) Math.sqrt(dx * dx + dz * dz);
-            if (dl > 0.2f) { jx = dx / dl; jy = dz / dl; l = 1f; }
+            if (dl > 0.2f) {
+                jx = dx / dl; jy = dz / dl; l = 1f;                                  // la levetta originale resta per mirare (sx, sy)
+            }
         }
         if (c.state == RUN || c.state == DRIBBLE) {
             if (c.state == DRIBBLE && l < 0.2f) { jx = (float) Math.sin(c.yaw); jy = (float) Math.cos(c.yaw); l = 1f; }   // la giravolta porta sempre avanti
@@ -314,8 +319,8 @@ public final class Soccer {
         }
         if (attack) {
             if (aUp && c.state != KICK) {
-                if (holdA < TAP) passHuman(c, jx, jy, l);
-                else shootHuman(c, jx, jy, l, Math.max(0.15f, Math.min(1f, (holdA - TAP) / (CHARGE - TAP))));
+                if (holdA < TAP) passHuman(c, sx, sy, sl);
+                else shootHuman(c, sx, sy, sl, Math.max(0.15f, Math.min(1f, (holdA - TAP) / (CHARGE - TAP))));
             }
             if (bTap && c.state == RUN && c.cool <= 0) { c.state = DRIBBLE; c.stT = 0; }
         } else if (bTap && c.state == RUN && c.cool <= 0 && owner != 0) {
@@ -335,19 +340,16 @@ public final class Soccer {
     }
 
     /**
-     * Tiro: va sempre verso la porta delle scimmie. La levetta sceglie il punto della porta: rispetto alla direzione del centro
-     * della porta, girarla a destra manda il tiro verso il palo destro, a sinistra verso il sinistro (in proporzione); a levetta
-     * ferma si tira dalla parte opposta al portiere. power 0..1 decide forza e altezza (sempre sotto la traversa).
+     * Tiro: va sempre verso la porta delle scimmie. La levetta di lato sceglie il palo, come la si vede sullo schermo: a destra
+     * il palo destro, a sinistra il sinistro; basta un'inclinazione a metà per arrivare quasi al palo. A levetta dritta (o
+     * ferma) si tira dalla parte opposta al portiere. power 0..1 decide forza e altezza (sempre sotto la traversa).
      */
     private void shootHuman(P c, float jx, float jy, float l, float power) {
         float lineZ = HZ + 0.4f, speed = 14f + 8f * power, h = 0.35f + 0.6f * power;
+        float side = l > 0.2f ? jx / Math.max(l, 0.5f) : 0f;
         float aim;
-        if (l > 0.25f) {
-            float g = (float) Math.atan2(-bx, lineZ - bz), a = (float) Math.atan2(jx / l, jy / l);
-            aim = Math.max(-1f, Math.min(1f, wrap(a - g) / 0.5f)) * (GW - 0.35f);
-        } else {
-            aim = (p[N].x > 0 ? -1 : 1) * (GW - 0.45f);
-        }
+        if (Math.abs(side) > 0.15f) aim = Math.max(-1f, Math.min(1f, side * 1.8f)) * (GW - 0.32f);
+        else aim = (p[N].x > 0 ? -1 : 1) * (GW - 0.4f);
         launch(c, aim + (float) rnd.nextGaussian() * 0.05f, h, lineZ, speed);
         shots[ROBOTS]++;
         longShot = fwd(c, c.z) < 0;
@@ -478,9 +480,11 @@ public final class Soccer {
             tz = wz(q, Math.max(-HZ + 3f, Math.min(HZ - 4f, q.baseF + f * 0.7f + 3f)));
         } else if (ours) {                                         // la squadra attacca: gli attaccanti si allargano e salgono, i difensori coprono
             float f = fwd(q, carrier.z);
-            // la punta va avanti; i due laterali salgono larghi a sostegno; il centrale resta dietro
-            boolean striker = q.idx == 4, back = q.idx == 3;
-            float lane = striker ? 1.8f * (float) Math.sin(time * 0.6f) : back ? 0f : Math.signum(q.baseX) * (4.6f + 1.0f * (float) Math.sin(time * 0.7f + q.idx));
+            // la punta va avanti; i due laterali salgono larghi a sostegno; il centrale resta dietro.
+            // I robot sono più prudenti: al massimo due avanti (punta e laterale destro), due sempre dietro
+            boolean striker = q.idx == 4, back = q.idx == 3 || (q.team == ROBOTS && q.idx == 1);
+            float lane = striker ? 1.8f * (float) Math.sin(time * 0.6f) : back ? (q.idx == 3 ? (q.team == ROBOTS ? 2.2f : 0f) : -2.6f)
+                    : Math.signum(q.baseX) * (4.6f + 1.0f * (float) Math.sin(time * 0.7f + q.idx));
             tx = wx(q, lane) * 0.85f + carrier.x * 0.15f;
             float tf = striker ? Math.min(HZ - 2.5f, f + 6f + 1.5f * (float) Math.sin(time * 0.9f)) : back ? Math.max(-HZ + 3f, Math.min(-1f, f - 7f))
                     : Math.max(-HZ + 3f, Math.min(HZ - 4f, f + 1.5f + 1.5f * (float) Math.sin(time * 0.8f + q.idx)));

@@ -8,7 +8,7 @@ import com.valeriodipaolo.platformgame.core.Img;
  * l'alto dello schermo, e la levetta in avanti porta verso la porta delle scimmie.
  */
 final class SoccerScene {
-    private Mesh sky, mountains, savanna, pitch, lines, boards, posts, net, goal, goalNet, ball, ring, marker, flood, lamps, mound;
+    private Mesh sky, mountains, savanna, pitchMesh, lines, boards, posts, net, goal, goalNet, ball, ring, marker, flood, lamps, mound;
     private Mesh[] trees;
     private float[][] treePos, moundPos;
     private SoccerModels.Monkey mk;
@@ -27,7 +27,7 @@ final class SoccerScene {
         b.quad(-300, -6, 0, 300, -6, 0, 300, 69, 0, -300, 69, 0, 0, 0, -1, 0, 0, 1, 1);
         mountains = b.build(Img.SC_MOUNTAINS, true, false);
         savanna = SoccerModels.savanna();
-        pitch = SoccerModels.pitch();
+        pitchMesh = SoccerModels.pitch();
         lines = SoccerModels.lines();
         boards = SoccerModels.boards();
         posts = SoccerModels.cagePosts();
@@ -85,7 +85,7 @@ final class SoccerScene {
 
         float[] id = ident;
         g.draw(savanna, id, 1, 1, 1, 1, 0);
-        g.draw(pitch, id, 1, 1, 1, 1, 0);
+        g.draw(pitchMesh, id, 1, 1, 1, 1, 0);
         g.draw(lines, id, 1, 1, 1, 1, 0.35f);
         g.draw(boards, id, 1, 1, 1, 1, 0);
         g.draw(posts, id, 1, 1, 1, 1, 0);
@@ -192,55 +192,121 @@ final class SoccerScene {
             ground = false;
         }
         h.draw(g, m, s.time, q.vx, party ? (float) Math.cos(s.time * 7f + q.idx * 1.3f) * 4f : q.vy, q.vz, ground,
-                q.state == Soccer.DRIBBLE, 0f, q.runPhase);
+                false, 0f, q.runPhase);                           // il dribbling è una giravolta del corpo, con le braccia giù
     }
 
     // ------------------------------------------------------------------ cercopiteco
 
     private static final float MS = 1.35f;
+    /** Posa del momento: busto, arti (avanti/indietro, piega, apertura di lato; sinistra e destra), testa, coda. */
+    private float pitch, roll, bob, lift;
+    private boolean hipPivot;
+    private final float[] fA = new float[2], fB = new float[2], fS = new float[2], hA = new float[2], hB = new float[2], hS = new float[2];
+    private float headP, tailBase, tailCurl, tailWave;
+
+    private void pose(float fa, float fb, float fs, float ha, float hb, float hs) {
+        for (int i = 0; i < 2; i++) { fA[i] = fa; fB[i] = fb; fS[i] = fs; hA[i] = ha; hB[i] = hb; hS[i] = hs; }
+    }
+
+    /** Coricato su un fianco verso la direzione del tuffo: segno del rollio dato dalla velocità laterale nel riferimento della scimmia. */
+    private static float sideOf(Soccer.P q) {
+        float lx = q.vx * (float) Math.cos(q.yaw) - q.vz * (float) Math.sin(q.yaw);
+        return lx >= 0 ? 1f : -1f;
+    }
 
     private void drawMonkey(Gfx3D g, Soccer s, Soccer.P q, boolean party) {
         SoccerModels.Monkey k = mk;
         float sp = q.speed(), amp = Math.min(1f, sp / 5f), ph = q.runPhase * 1.7f, t = s.time + q.idx * 0.7f;
-        float pitch = 0, roll = 0, bob = 0, lift = q.y, pivotZ = 0;
-        float fA = 0, fB = 0, hA = -0.38f, hB = 0.72f, fA2 = 0, fB2 = 0, hA2 = -0.38f, hB2 = 0.72f, tailA = 0.25f, tailB = -0.3f, headP = 0.05f;
-        switch (q.state) {
-            case Soccer.LEAP:
-                fA = fA2 = -0.9f; fB = fB2 = 1.4f; hA = hA2 = -1.0f; hB = hB2 = 1.7f; pitch = -0.25f; tailA = 0.6f;
-                break;
-            case Soccer.TACKLE:                                // balzo: tutto disteso in avanti, basso
-                fA = fA2 = -1.45f; fB = fB2 = 0.1f; hA = hA2 = 1.1f; hB = hB2 = 0.2f; bob = -0.2f; pitch = 0.08f; tailA = 0.05f; tailB = 0f;
-                break;
-            case Soccer.DOWN:
-                roll = 1.35f * (1f - Math.min(1f, q.stT / Math.max(0.2f, q.downT))); fA = fA2 = -0.3f; hA = hA2 = 0.2f; bob = -0.12f * roll;
-                break;
-            case Soccer.DIVE:
-                roll = -1.2f * Math.signum(q.vx == 0 ? 1 : q.vx) * (q.team == Soccer.MONKEYS ? -1 : 1);
-                fA = fA2 = -1.5f; hA = hA2 = 0.6f; hB = hB2 = 0.2f; lift += 0.25f;
-                break;
-            case Soccer.HOLD:                                  // seduto col pallone tra le mani
-                pitch = -1.05f; pivotZ = SoccerModels.Monkey.HIP_Z; fA = fA2 = -0.7f; fB = fB2 = -0.4f; hA = hA2 = -0.5f; hB = hB2 = 1.5f; headP = -0.6f; tailA = -0.2f;
-                break;
-            case Soccer.KICK:                                   // si alza sulle zampe dietro e calcia
-                pitch = -0.45f; pivotZ = SoccerModels.Monkey.HIP_Z; fA = fA2 = -0.8f; fB = fB2 = 0.5f; hA = -1.1f; hB = 0.3f; headP = -0.35f;
-                break;
-            default: {
-                if (party) {                                      // festa: saltelli sulle zampe dietro
-                    float u = Math.abs((float) Math.sin(t * 6f));
-                    lift += u * 0.45f; pitch = -0.7f; pivotZ = SoccerModels.Monkey.HIP_Z; fA = -1.6f - 0.4f * u; fA2 = -2.2f + 0.4f * u; fB = fB2 = 0.2f; headP = -0.5f; tailA = 0.7f;
+        pitch = roll = bob = 0; lift = q.y; hipPivot = false;
+        pose(0, 0, 0.05f, -0.38f, 0.72f, 0.04f);
+        headP = 0.05f; tailBase = -0.35f; tailCurl = 0.18f; tailWave = 0.08f;
+        // il portiere sta ritto sulle zampe dietro, accucciato, braccia aperte: pronto al tuffo
+        boolean upright = q.keeper && (q.state == Soccer.RUN || q.state == Soccer.DIVE || q.state == Soccer.HOLD || q.state == Soccer.KICK || q.state == Soccer.DOWN);
+        if (upright) {
+            pitch = -1.25f; hipPivot = true; lift -= 0.13f;
+            float lat = Math.abs(q.vx * (float) Math.cos(q.yaw) - q.vz * (float) Math.sin(q.yaw));
+            float shuffle = (float) Math.sin(q.runPhase * 3.2f) * Math.min(1f, lat / 3f);
+            pose(0.55f, -0.35f, 0.55f, 0.6f, 1.55f, 0.28f);                            // ginocchia piegate e larghe
+            hS[0] = 0.28f + shuffle * 0.25f; hS[1] = 0.28f - shuffle * 0.25f;          // passetti laterali
+            hA[0] += shuffle * 0.15f; hA[1] -= shuffle * 0.15f;
+            fA[0] = fA[1] = 0.55f + 0.06f * (float) Math.sin(t * 3f);                   // braccia tese, in attesa
+            bob = 0.012f * (float) Math.sin(t * 4f);
+            tailBase = 0.2f; tailCurl = 0.3f; tailWave = 0.06f;                    // la coda all'indietro, ad arco (non tra le gambe)
+            headP = 0.15f;
+            switch (q.state) {
+                case Soccer.DIVE: {                                       // tuffo: tutto disteso sul fianco, braccia verso il pallone
+                    float u = Math.min(1f, q.stT / 0.16f), arc = (float) Math.sin(Math.min(1f, q.stT / 0.55f) * Math.PI);
+                    roll = -sideOf(q) * 1.35f * u;
+                    pose(-1.95f, -0.1f, 0.25f, 0.55f, 0.15f, 0.3f);
+                    lift += 0.32f * arc + 0.1f * u;
+                    tailBase = -1.2f; tailCurl = 0.05f; tailWave = 0.02f;
                     break;
                 }
-                // galoppo a balzi: zampe anteriori insieme, posteriori insieme in controfase, la schiena ondeggia
-                float sn = (float) Math.sin(ph), cs = (float) Math.cos(ph);
-                fA = -sn * 0.8f * amp; fA2 = -(float) Math.sin(ph + 0.35f) * 0.8f * amp;
-                fB = Math.max(0f, cs) * 1.0f * amp; fB2 = Math.max(0f, (float) Math.cos(ph + 0.35f)) * 1.0f * amp;
-                hA = -0.4f + sn * 0.75f * amp; hA2 = -0.4f + (float) Math.sin(ph + 0.35f) * 0.75f * amp;
-                hB = 0.75f + Math.max(0f, -cs) * 0.6f * amp; hB2 = 0.75f + Math.max(0f, -(float) Math.cos(ph + 0.35f)) * 0.6f * amp;
-                pitch = sn * 0.09f * amp;
-                bob = Math.abs(sn) * 0.07f * amp + 0.008f * (float) Math.sin(t * 2.3f) * (1f - amp);
-                tailA = 0.25f + 0.45f * amp + 0.06f * (float) Math.sin(t * 1.7f);
-                tailB = -0.3f + 0.25f * amp + 0.15f * (float) Math.sin(t * 2.6f);
-                headP = 0.08f * amp;
+                case Soccer.DOWN: {                                       // a terra dopo il tuffo, si rialza
+                    float u = 1f - Math.min(1f, q.stT / Math.max(0.2f, q.downT));
+                    roll = -sideOf(q) * 1.35f * u;
+                    pose(-1.2f * u + 0.55f * (1 - u), -0.3f, 0.4f, 0.4f, 0.8f, 0.2f);
+                    lift -= 0.05f * u;
+                    break;
+                }
+                case Soccer.HOLD:                                         // stringe il pallone al petto
+                    pose(0.2f, -1.05f, -0.12f, 0.35f, 1.3f, 0.18f);
+                    headP = 0.35f;
+                    break;
+                case Soccer.KICK: {                                       // rinvio: il braccio destro parte da dietro la testa
+                    float u = Math.min(1f, q.stT / 0.25f);
+                    fA[1] = -2.1f + 2.5f * u; fB[1] = -0.2f;
+                    fA[0] = 0.5f; fS[0] = 0.4f;
+                    pitch = -1.25f + 0.25f * (float) Math.sin(u * Math.PI);
+                    break;
+                }
+                default: break;
+            }
+        } else switch (q.state) {
+            case Soccer.LEAP:
+                pose(-0.9f, 1.4f, 0.1f, -1.0f, 1.7f, 0.1f); pitch = -0.25f; tailBase = 0.4f; tailCurl = -0.05f;
+                break;
+            case Soccer.TACKLE:                                            // balzo: tutto disteso in avanti, basso
+                pose(-1.45f, 0.1f, 0.15f, 1.1f, 0.2f, 0.08f); bob = -0.2f; pitch = 0.08f; tailBase = 0f; tailCurl = 0f;
+                break;
+            case Soccer.DOWN: {
+                float u = 1f - Math.min(1f, q.stT / Math.max(0.2f, q.downT));
+                roll = 1.35f * u; pose(-0.3f, 0.2f, 0.3f, 0.2f, 0.5f, 0.3f); bob = -0.12f * u;
+                break;
+            }
+            case Soccer.KICK: {                                            // si alza un poco e colpisce con la zampa dietro
+                float u = Math.min(1f, q.stT / 0.25f);
+                pitch = -0.5f * (float) Math.sin(u * Math.PI); hipPivot = true;
+                pose(-0.6f, 0.4f, 0.15f, -0.38f, 0.72f, 0.06f);
+                hA[1] = 0.6f - 1.9f * u; hB[1] = 0.6f * (1 - u);
+                headP = -0.25f;
+                break;
+            }
+            default: {
+                if (party) {                                              // festa: saltelli sulle zampe dietro, braccia al cielo
+                    float u = Math.abs((float) Math.sin(t * 6f));
+                    lift += u * 0.45f; pitch = -1.0f; hipPivot = true;
+                    pose(-1.2f - 0.4f * u, -0.3f, 0.5f, 0.6f, 0.6f, 0.15f);
+                    headP = 0.4f; tailBase = 0.2f; tailWave = 0.25f;
+                    break;
+                }
+                if (sp < 0.4f) {                                          // fermo: respira, sposta il peso, si guarda attorno
+                    float br = (float) Math.sin(t * 2.1f), sh = (float) Math.sin(t * 0.7f);
+                    bob = 0.006f * br; roll = 0.025f * sh;
+                    fA[0] = 0.04f * sh; fA[1] = -0.04f * sh; hA[0] = -0.38f + 0.04f * sh; hA[1] = -0.38f - 0.04f * sh;
+                    tailBase = -0.6f; tailCurl = 0.3f; tailWave = 0.12f;
+                    break;
+                }
+                // galoppo a balzi: zampe anteriori quasi insieme, posteriori in controfase, schiena che ondeggia, coda ad arco
+                float sn = (float) Math.sin(ph), cs = (float) Math.cos(ph), sn2 = (float) Math.sin(ph + 0.35f), cs2 = (float) Math.cos(ph + 0.35f);
+                fA[0] = -sn * 0.85f * amp; fA[1] = -sn2 * 0.85f * amp;
+                fB[0] = Math.max(0f, cs) * 1.1f * amp; fB[1] = Math.max(0f, cs2) * 1.1f * amp;
+                hA[0] = -0.38f + sn * 0.8f * amp; hA[1] = -0.38f + sn2 * 0.8f * amp;
+                hB[0] = 0.72f + Math.max(0f, -cs) * 0.7f * amp; hB[1] = 0.72f + Math.max(0f, -cs2) * 0.7f * amp;
+                pitch = sn * 0.1f * amp;
+                bob = Math.abs(sn) * 0.075f * amp;
+                tailBase = 0.25f + 0.5f * amp; tailCurl = -0.12f * amp + 0.1f; tailWave = 0.1f + 0.1f * amp;
+                headP = 0.08f * amp - pitch * 0.5f;
             }
         }
         Mat4.setIdentity(m);
@@ -249,41 +315,45 @@ final class SoccerScene {
         Mat4.scale(m, MS, MS, MS);
         System.arraycopy(m, 0, mb, 0, 16);
         Mat4.translate(mb, 0, bob, 0);
-        float py = pivotZ != 0 ? SoccerModels.Monkey.HIP_Y : 0.55f;
-        Mat4.translate(mb, 0, py, pivotZ);
+        float py = hipPivot ? SoccerModels.Monkey.HIP_Y : 0.55f, pz = hipPivot ? SoccerModels.Monkey.HIP_Z : 0f;
+        Mat4.translate(mb, 0, py, pz);
+        Mat4.rotateZ(mb, roll);                                      // il rollio attorno all'asse avanti del mondo, poi la beccheggiata
         Mat4.rotateX(mb, pitch);
-        Mat4.rotateZ(mb, roll);
-        Mat4.translate(mb, 0, -py, -pivotZ);
+        Mat4.translate(mb, 0, -py, -pz);
         g.draw(k.torso, mb, 1, 1, 1, 1, 0);
-        g.draw(k.blue, mb, 1, 1, 1, 1, 0.15f);
-        // testa: guarda il pallone
+        g.draw(k.blue, mb, 1, 1, 1, 1, 0.12f);
+        // testa: guarda il pallone, e resta dritta anche quando il corpo si alza
         float look = Soccer.wrap((float) Math.atan2(s.bx - q.x, s.bz - q.z) - q.yaw);
-        look = Math.max(-0.9f, Math.min(0.9f, look));
+        look = Math.max(-1.0f, Math.min(1.0f, look));
         System.arraycopy(mb, 0, ml, 0, 16);
         Mat4.translate(ml, 0, SoccerModels.Monkey.NECK_Y, SoccerModels.Monkey.NECK_Z);
+        Mat4.rotateX(ml, headP - pitch * 0.85f);
         Mat4.rotateY(ml, look);
-        Mat4.rotateX(ml, headP - pitch * 0.6f);
+        Mat4.rotateZ(ml, -roll * 0.5f);
         g.draw(k.head, ml, 1, 1, 1, 1, 0);
         g.draw(k.face, ml, 1, 1, 1, 1, 0);
         for (int sd = -1; sd <= 1; sd += 2) {
-            boolean a = sd < 0;
-            limb(g, k.upperArm, k.foreArm, sd * SoccerModels.Monkey.SH_X, SoccerModels.Monkey.SH_Y, SoccerModels.Monkey.SH_Z, a ? fA : fA2, a ? fB : fB2, SoccerModels.Monkey.ARM);
-            limb(g, k.thigh, k.shank, sd * SoccerModels.Monkey.HIP_X, SoccerModels.Monkey.HIP_Y, SoccerModels.Monkey.HIP_Z, a ? hA : hA2, a ? hB : hB2, SoccerModels.Monkey.THIGH);
+            int i = sd < 0 ? 0 : 1;
+            limb(g, k.upperArm, k.foreArm, sd * SoccerModels.Monkey.SH_X, SoccerModels.Monkey.SH_Y, SoccerModels.Monkey.SH_Z, fA[i], fB[i], sd * fS[i], SoccerModels.Monkey.ARM);
+            limb(g, k.thigh, k.shank, sd * SoccerModels.Monkey.HIP_X, SoccerModels.Monkey.HIP_Y, SoccerModels.Monkey.HIP_Z, hA[i], hB[i], sd * hS[i], SoccerModels.Monkey.THIGH);
         }
+        // coda a catena: ogni pezzo ruota un poco sul precedente, con un'onda che la percorre
         System.arraycopy(mb, 0, ml, 0, 16);
         Mat4.translate(ml, 0, SoccerModels.Monkey.TAIL_Y, SoccerModels.Monkey.TAIL_Z);
-        Mat4.rotateX(ml, tailA - 0.25f);
-        Mat4.rotateY(ml, 0.12f * (float) Math.sin(t * 1.9f));
-        g.draw(k.tailA, ml, 1, 1, 1, 1, 0);
-        Mat4.translate(ml, 0, 0.28f, -0.3f);
-        Mat4.rotateX(ml, tailB + 0.3f);
-        g.draw(k.tailB, ml, 1, 1, 1, 1, 0);
+        for (int i = 0; i < k.tail.length; i++) {
+            float wave = tailWave * (float) Math.sin(t * 3.1f - i * 0.9f);
+            Mat4.rotateX(ml, (i == 0 ? tailBase : tailCurl) + wave * 0.6f);
+            Mat4.rotateY(ml, wave);
+            g.draw(k.tail[i], ml, 1, 1, 1, 1, 0);
+            Mat4.translate(ml, 0, 0, -SoccerModels.Monkey.TAIL_SEG);
+        }
     }
 
-    private void limb(Gfx3D g, Mesh up, Mesh low, float x, float y, float z, float a, float b, float len) {
+    private void limb(Gfx3D g, Mesh up, Mesh low, float x, float y, float z, float a, float b, float spread, float len) {
         float[] l = lm;
         System.arraycopy(mb, 0, l, 0, 16);
         Mat4.translate(l, x, y, z);
+        Mat4.rotateZ(l, spread);
         Mat4.rotateX(l, a);
         g.draw(up, l, 1, 1, 1, 1, 0);
         Mat4.translate(l, 0, -len, 0);
