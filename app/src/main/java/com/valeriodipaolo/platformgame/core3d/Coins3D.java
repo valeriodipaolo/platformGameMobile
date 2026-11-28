@@ -31,7 +31,7 @@ final class Coins3D {
             case 22: crate(w, 136); break;
             case 24: w.coinFoeIdx = 6; break;             // il falco tra le colonne
             case 26: break;                               // nel vicolo cieco più profondo del labirinto grande (Levels3C)
-            case 28: w.coin = new float[] {0f, 6.1f, 139.5f}; break;   // altissimo dopo la terza molla: ci arriva solo chi plana in giravolta
+            case 28: w.coin = new float[] {0f, 6.0f, 135f}; break;   // alto oltre la terza molla: serve molla + doppio salto + planata in giravolta
             case 30: w.coinFoeIdx = 5; break;             // una pianta carnivora
             case 32: nook(w, 4, 121); break;          // nella radura, dietro i blocchi sul bordo destro: si entra col doppio salto
             case 34: sky(w, 0, 85, 4.0f); break;          // sopra l'altopiano più alto
