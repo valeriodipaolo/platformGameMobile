@@ -392,8 +392,14 @@ public final class HeroModel {
             float swing = (float) Math.sin(ph) * gate * R_SWING * gp[1];
             tLegA = swing * 0.95f;
             tLegB = -tLegA;
-            tLegA *= tLegA > 0 ? gp[12] : gp[13];                 // la gamba può andare meno avanti e più indietro
-            tLegB *= tLegB > 0 ? gp[12] : gp[13];
+            if (gp[12] > 0) {                                     // angoli realistici, in radianti: quanto va avanti e quanto indietro la coscia
+                float g01 = (0.18f + 0.82f * amp) * (amp > 0.03f ? 1f : 0f), sn = (float) Math.sin(ph);
+                tLegA = sn * g01 * (sn > 0 ? gp[12] : gp[13]);
+                tLegB = -sn * g01 * (sn < 0 ? gp[12] : gp[13]);
+                float aw = (float) Math.sin(armPh) * g01 * gp[18];
+                tArmA = -aw + gp[4] * amp;
+                tArmB = aw + gp[4] * amp;
+            }
             tElb = gp[14] * (0.35f + 0.65f * amp);
             // ginocchia: sempre un po' piegate, di più quando la gamba torna avanti (il piede resta basso, il tallone sale dietro)
             float c = (float) Math.cos(ph);
