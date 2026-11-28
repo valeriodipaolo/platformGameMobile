@@ -2667,9 +2667,45 @@ public final class Scene3D {
     }
 
     /** Esplosioni (casse TNT, ricci di castagno che cadono). */
+    private Mesh shard;
+
+    /** Ostacolo del tema che va in pezzi (ghiaccio, rovi): schegge che volano via e una nuvoletta, niente fiammata. */
+    private void drawShatter(World3D w, Gfx3D g, float[] bm, boolean ice) {
+        if (shard == null) {
+            MeshBuilder b = new MeshBuilder();
+            b.colorf(1f, 1f, 1f);
+            b.bipyramid(0, 0, 0, 0.09f, 0.2f, 4);
+            shard = b.build(-1, false, true);
+            shard.spec = 0.9f;
+            shard.shine = 60f;
+        }
+        if (snowPuff == null) { snowWall = MineModels.snowWall(); snowPuff = MineModels.snowPuff(); }
+        float t = bm[2], u = t / 0.7f, base = bm.length > 3 ? bm[3] : 0f;
+        for (int i = 0; i < 14; i++) {
+            float a = i * 2.39996f, sp = 2.2f + 2.4f * hash(i, 7, 91), up = 3f + 4f * hash(i, 3, 92);
+            float y = base + 0.5f + up * t - 9.8f * t * t;
+            if (y < base) y = base;
+            Mat4.setIdentity(m);
+            Mat4.translate(m, bm[0] + (float) Math.cos(a) * sp * t, y, bm[1] + (float) Math.sin(a) * sp * t);
+            Mat4.rotateY(m, a + t * 9f);
+            Mat4.rotateX(m, t * 12f + i);
+            float sc = 0.7f + 0.8f * hash(i, 5, 93);
+            Mat4.scale(m, sc, sc, sc);
+            if (ice) g.draw(shard, m, 0.78f, 0.93f, 1f, 1f, 0.35f);
+            else g.draw(shard, m, i % 3 == 0 ? 0.3f : 0.42f, i % 3 == 0 ? 0.5f : 0.3f, 0.16f, 1f, 0f);
+        }
+        float r = 0.5f + 1.4f * (float) Math.sqrt(u);
+        Mat4.setIdentity(m);
+        Mat4.translate(m, bm[0], base + 0.5f, bm[1]);
+        Mat4.scale(m, r, r * 0.6f, r);
+        g.draw(snowPuff, m, ice ? 1f : 0.7f, ice ? 1f : 0.62f, ice ? 1f : 0.5f, 0.6f * (1f - u), ice ? 0.3f : 0f);
+    }
+
     private void drawBooms(World3D w, Gfx3D g) {
         if (boomBall == null) return;
-        for (float[] bm : w.booms) {                                    // esplosione: palla di fuoco che si gonfia e svanisce, anello d'urto a terra
+        boolean themed = Levels3W.isRun(w.levelNo) && !heaven && !fire;           // nelle corse di neve e di primavera l'ostacolo si rompe, non esplode
+        for (float[] bm : w.booms) {
+            if (themed && !(bm.length > 4 && bm[4] == 1)) { drawShatter(w, g, bm, aurora); continue; }                                    // esplosione: palla di fuoco che si gonfia e svanisce, anello d'urto a terra
             float u = bm[2] / 0.7f, r = (0.4f + 1.9f * (float) Math.sqrt(u)) * (bm.length > 4 && bm[4] == 1 ? 0.72f : 1f);   // il riccio scoppia più piccolo
             Mat4.setIdentity(m);
             Mat4.translate(m, bm[0], (bm.length > 3 ? bm[3] : 0f) + 0.6f, bm[1]);

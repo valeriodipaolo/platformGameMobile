@@ -237,15 +237,17 @@ final class SkyfallScene {
         if (sea == null) build();
         float dt = lastT < 0 ? 1f : Math.max(0f, Math.min(0.1f, s.time - lastT));
         lastT = s.time;
-        if (!init) { camX = s.x; camZ = s.z; camY = s.y; init = true; }
-        float k = 1f - (float) Math.exp(-dt * 5f);
-        camX += (s.x - camX) * k;
-        camZ += (s.z - camZ) * k;
+        // la camera segue il robot solo in parte: spostandosi lo si vede andare per lo schermo (il campo è largo poco più dell'isola)
+        float tx = s.x * 0.35f, tz = s.z * 0.35f;
+        if (!init) { camX = tx; camZ = tz; camY = s.y; init = true; }
+        float k = 1f - (float) Math.exp(-dt * 3f);
+        camX += (tx - camX) * k;
+        camZ += (tz - camZ) * k;
         camY = s.y;
         // in caduta libera la camera guarda quasi a picco; sotto il paracadute si abbassa dietro il robot per l'atterraggio
         float low = s.chuteT >= 0 ? Math.min(1f, s.chuteT / 3f) : 0f;
         if (s.landed) low = 1f;
-        float eyeUp = 10f - 3.5f * low, back = 5.5f + 2.5f * low, ahead = 1.5f + 1.5f * low, down = 14f - 6f * low;
+        float eyeUp = 10f - 3.5f * low, back = 5.5f + 2.5f * low, ahead = 5.5f - 2.5f * low, down = 14f - 6f * low;
         Mat4.lookAt(view, camX, camY + eyeUp, camZ - back, camX, camY - down, camZ + ahead);
         Mat4.perspective(proj, 60f, aspect, 0.3f, 3000f);
         float alt = Math.max(0f, s.y);
@@ -322,11 +324,11 @@ final class SkyfallScene {
         // scie di velocità: righe bianche che salgono attorno al robot (più fitte in caduta libera)
         if (!s.landed && s.chuteT < 0) {
             float sp = -s.vy;
-            for (int i = 0; i < 26; i++) {
-                float a = hash(i) * 6.283f, d = 2.5f + hash(i + 50) * 9f;
+            for (int i = 0; i < 40; i++) {                            // ferme nel mondo: spostandosi di lato le si vede scorrere
+                float a = hash(i) * 6.283f, d = (float) Math.sqrt(hash(i + 50)) * 24f;
                 float off = ((hash(i + 100) * 40f + s.time * sp) % 40f);
                 Mat4.setIdentity(m);
-                Mat4.translate(m, s.x + (float) Math.cos(a) * d, s.y - 22f + off, s.z + (float) Math.sin(a) * d);
+                Mat4.translate(m, (float) Math.cos(a) * d, s.y - 22f + off, (float) Math.sin(a) * d);
                 Mat4.scale(m, 1f, 1.5f + sp * 0.12f, 1f);
                 g.draw(streak, m, 1, 1, 1, 0.22f * Math.min(1f, sp / 20f), 1f);
             }
