@@ -175,11 +175,15 @@ public final class World3D {
         newGame();
     }
 
+    /** Caduta dal cielo: al posto del percorso la discesa verso l'isola (vedi Skyfall e SkyfallScene). */
+    public Skyfall sky;
+
     /** Livello di calcetto: al posto del percorso c'è la partita (vedi Soccer e SoccerScene). */
     public Soccer soccer;
 
     public void newGame() {
         if (levelNo == Soccer.LEVEL) { newMatch(); return; }
+        if (levelNo == Skyfall.LEVEL) { newFall(); return; }
         score = 0;
         gems = 0;
         lives = START_LIVES;
@@ -243,6 +247,49 @@ public final class World3D {
         px = 0; pz = 0; py = 0;
     }
 
+    private void newFall() {
+        newMatch();                                     // stesso percorso finto e stessi azzeramenti del calcetto
+        soccer = null;
+        sky = new Skyfall();
+        gemTotal = sky.gems.size();
+        px = sky.x; py = sky.y; pz = sky.z;
+    }
+
+    private void stepFall(float dt) {
+        Skyfall s = sky;
+        if (state != PLAYING) { s.step(dt, 0, 0, false, false); return; }
+        int h0 = s.hits;
+        s.step(dt, joyX, joyY, jump, spin);
+        px = s.x; py = s.y; pz = s.z;
+        vx = s.vx; vy = s.vy; vz = s.vz;
+        invuln = s.invuln;
+        if (s.hits > h0) {
+            hp--;
+            if (hp <= 0) {
+                lives--;
+                hp = MAX_HP;
+                s.die();
+                if (lives <= 0) { state = GAME_OVER; stateTime = 0; }
+            }
+        }
+        gems = s.gemsTaken;
+        score = gems * 100 + s.kills * 200 + (coinOwned ? 2000 : 0);
+        if (!gemOwned && gems >= gemTotal) {
+            gemOwned = true;
+            save.set(id + "_gem");
+            score += 1000;
+            toast = "Gemma completa!";
+            toastTime = 2f;
+        }
+        if (s.coinTaken && !coinOwned) {
+            coinOwned = true;
+            save.set(id + "_coin");
+            toast = "Gettone d'oro trovato!";
+            toastTime = 2f;
+        }
+        if (s.landed && s.landT > 1.0f) { state = WON; stateTime = 0; }
+    }
+
     private void stepMatch(float dt) {
         boolean aTap = jump && !jumpWas, bTap = spin && !spinWas;
         Soccer s = soccer;
@@ -301,6 +348,7 @@ public final class World3D {
     }
 
     public boolean spinning() {
+        if (sky != null) return sky.spinning();
         return spinActive;
     }
 
@@ -517,6 +565,12 @@ public final class World3D {
             p[1] += 2.2f * dt;
             p[3] += dt;
             if (p[3] > 0.6f) pops.remove(i);
+        }
+        if (sky != null) {
+            stepFall(dt);
+            jumpWas = jump;
+            spinWas = spin;
+            return;
         }
         if (soccer != null) {
             stepMatch(dt);
@@ -1733,6 +1787,7 @@ public final class World3D {
      */
     public float fade() {
         if (soccer != null) return 0f;
+        if (sky != null) return state == WON ? Math.min(0.6f, stateTime) : 0f;
         if (state == WON) return Math.min(1f, 0.8f + stateTime / 0.6f * 0.2f);
         if (state != PLAYING || gateOpen < 0.6f) return 0f;
         float u = (pz - (flagZ + 0.2f)) / 3.2f;

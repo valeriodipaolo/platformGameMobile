@@ -109,6 +109,7 @@ public final class Hud3D {
         p.image(Img.BTN_JUMP, Controls.jumpX(sw, sh), bty, bs, bs, false, 1);
         p.image(Img.BTN_SPIN, Controls.spinX(sw, sh), bty, bs, bs, false, w.spinning() || w.spinCool > 0 ? 0.45f : 1f);
 
+        if (w.sky != null) skyHud(w, p, sw, sh, s);
         if (w.soccer != null) { soccerButtons(w, p, sw, sh, s); soccerEnd(w, p, sw, sh, s); }
         else if (w.state == World3D.GAME_OVER || (w.state == World3D.WON && w.stateTime > 1.4f)) {
             p.rect(0, 0, sw, sh, 0x99000000);
@@ -135,6 +136,31 @@ public final class Hud3D {
             p.rect(0, sh * 0.4f, sw, sh * 0.2f, 0xCC000000);
             p.text(error, sw / 2, sh * 0.52f, 0.4f * s, Painter.ALIGN_CENTER, 0xFFFF8A80);
         }
+    }
+
+    // ------------------------------------------------------------------ caduta dal cielo
+
+    /** Altimetro a destra (con le quote di ripartenza e il paracadute), nomi dei tasti: FRENO e GIRAVOLTA. */
+    private static void skyHud(World3D w, Painter p, float sw, float sh, float s) {
+        Skyfall k = w.sky;
+        if (w.state == World3D.PLAYING) {
+            float bs = Controls.size(sw, sh), bty = Controls.btnY(sw, sh), ly = bty - 0.18f * s;
+            p.text("FRENO", Controls.jumpX(sw, sh) + bs / 2, ly, 0.42f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
+            p.text("GIRAVOLTA", Controls.spinX(sw, sh) + bs / 2, ly, 0.42f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
+        }
+        float x = sw - 0.035f * sw, top = 2.3f * s, bot = sh - 3.4f * s, bw = 0.22f * s;
+        p.rect(x - bw / 2, top, bw, bot - top, 0x80102030);
+        for (float cp : k.checkpoints) {
+            float yy = bot - (bot - top) * cp / Skyfall.TOP;
+            p.rect(x - bw, yy - 0.03f * s, bw * 2, 0.06f * s, cp >= k.checkpointY - 1f ? 0xFF80DEEA : 0x9080DEEA);
+        }
+        float cy = bot - (bot - top) * Skyfall.CHUTE_Y / Skyfall.TOP;
+        p.rect(x - bw, cy - 0.03f * s, bw * 2, 0.06f * s, 0xFFFF8A65);
+        float ry = bot - (bot - top) * Math.max(0f, Math.min(1f, k.y / Skyfall.TOP));
+        p.rect(x - bw * 1.4f, ry - 0.1f * s, bw * 2.8f, 0.2f * s, 0xFFFFE082);
+        p.text((int) Math.max(0, k.y) + " m", x - bw * 2f, ry + 0.15f * s, 0.36f * s, Painter.ALIGN_RIGHT, WHITE);
+        if (k.chuteT >= 0 && k.chuteT < 1.5f && !k.landed) p.text("PARACADUTE!", sw / 2, 3.6f * s, 0.7f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
+        if (k.time < 3f) p.text("Giù verso l'isola! Evita rocce, falchi e fulmini", sw / 2, 3.6f * s, 0.5f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
     }
 
     // ------------------------------------------------------------------ calcetto

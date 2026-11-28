@@ -18,7 +18,7 @@ public final class Levels {
             "Le dune", "La fabbrica", "La miniera",
             "Carrello nel bosco (3D)", "Discesa sugli sci (3D)", "Corsa tra le nuvole (3D)",
             "Fuga dalla valanga (3D)", "Fuga dalla lava (3D)", "Fuga dallo sciame (3D)",
-            "Calcetto (3D)"};
+            "Calcetto (3D)", "Caduta dal cielo (3D)"};
 
     /** "LIVELLO 7 · Querceto": numero nell'ordine di gioco e nome. */
     public static String title(int id) { return "LIVELLO " + (slot(id) + 1) + "  \u00B7  " + NAMES[id].replace(" (3D)", ""); }
@@ -32,7 +32,7 @@ public final class Levels {
             5, 6, 17, 18, 27, 28, 42, 44,
             9, 10, 25, 22, 21, 30, 46,
             7, 8, 19, 20, 32, 45,
-            11, 12, 23, 24, 33, 34, 43,
+            11, 12, 23, 24, 33, 34, 43, 48,
             35, 36, 37, 38, 39, 40, 47};
 
     /** Ha uno dei temi delle stagioni (estate, autunno, inverno, primavera, incendio, cielo); gli altri stanno in coda. */

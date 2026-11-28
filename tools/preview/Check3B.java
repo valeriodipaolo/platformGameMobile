@@ -205,12 +205,47 @@ public class Check3B {
         ok(sw == 1, "calcetto: in difesa il tasto CAMBIO passa a un altro robot");
     }
 
+    /** Caduta dal cielo: si atterra sull'isola, le gemme si prendono, nessuna dentro le rocce, il gettone vuole il freno. */
+    static void skyfall() {
+        World3D w = new World3D(new MemorySave(), Skyfall.LEVEL);
+        for (int i = 0; i < 60 * 300 && w.state == World3D.PLAYING; i++) { w.setInput(0, 0, false, false); w.update(1f / 60f); }
+        ok(w.state == World3D.WON && w.sky.hits > 0, "caduta: anche senza toccare niente si arriva sull'isola, ma qualcosa si prende (" + w.sky.hits + " colpi)");
+        World3D p = new World3D(new MemorySave(), Skyfall.LEVEL);
+        p.sky.autopilot = true;
+        for (int i = 0; i < 60 * 300 && p.state == World3D.PLAYING; i++) { p.setInput(0, 0, false, false); p.update(1f / 60f); }
+        ok(p.state == World3D.WON && p.gems > p.gemTotal * 0.8f, "caduta: inseguendo le gemme se ne prendono " + p.gems + "/" + p.gemTotal);
+        boolean inside = false;
+        for (float[] g : p.sky.gems) for (float[] r : p.sky.rocks) {
+            float dx = g[0] - r[0], dz = g[2] - r[2], dy = g[1] - r[1], rh = r[3] + 0.6f, rv = r[3] * 0.55f + 0.8f;
+            if ((dx * dx + dz * dz) / (rh * rh) + dy * dy / (rv * rv) < 1f) inside = true;
+        }
+        ok(!inside && p.sky.checkpoints.size() >= 3, "caduta: nessuna gemma dentro le rocce, " + p.sky.checkpoints.size() + " quote di ripartenza");
+        float[] rk = null;
+        for (float[] r : p.sky.rocks) if (r[4] == 77) rk = r;
+        boolean withBrake = false, without = false;
+        for (int brake = 0; brake < 2; brake++) {
+            Skyfall s = new Skyfall();
+            s.rocks.removeIf(r -> r[4] != 77);
+            s.foes.clear();
+            s.x = rk[0] + rk[3] + 1.3f; s.z = rk[2]; s.y = rk[1] + 25f;
+            float bottom = rk[1] - rk[3] * 0.55f;
+            for (int i = 0; i < 600 && !s.coinTaken && s.y > s.coin[1] - 3f; i++) {
+                float jx = 0, jy = 0;
+                if (s.y < bottom + 0.3f) { float dx = s.coin[0] - s.x, dz = s.coin[2] - s.z, l = (float) Math.hypot(dx, dz); if (l > 0.05f) { jx = dx / l; jy = dz / l; } }
+                s.step(1f / 60f, jx, jy, brake == 1 && s.y < bottom + 12f, false);
+            }
+            if (brake == 1) withBrake = s.coinTaken; else without = s.coinTaken;
+        }
+        ok(withBrake && !without, "caduta: il gettone sotto il grande isolotto si prende solo frenando");
+    }
+
     public static void main(String[] a) {
         for (int id : new int[] {14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 35, 36, 37, 38, 39, 40}) {
             if (a.length > 0 && !a[0].equals("" + id)) continue;
             run(id);
         }
         if (a.length == 0 || a[0].equals("47")) soccer();
+        if (a.length == 0 || a[0].equals("48")) skyfall();
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " FALLITI");
     }
 }
