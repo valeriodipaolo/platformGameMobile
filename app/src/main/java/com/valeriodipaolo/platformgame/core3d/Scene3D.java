@@ -1124,15 +1124,23 @@ public final class Scene3D {
                              float[] tc, float tone, float swayK, Random r) {
         float[] ph = {r.nextFloat() * 6.28f, r.nextFloat() * 6.28f, r.nextFloat() * 6.28f, r.nextFloat() * 6.28f};
         int n = (rings + 1) * (segs + 1);
-        float[][] p = new float[n][8];            // x y z nx ny nz u v
+        float[][] p = new float[n][9];            // x y z nx ny nz u v, ciuffo (0 = piega, 1 = cresta)
+        int nseed = (int) (cx * 17.3f + cz * 5.1f) & 1023;
+        float fq = 1.9f / Math.max(0.4f, Math.min(rx, rz));
         for (int i = 0; i <= rings; i++) {
             double a = Math.PI * i / rings;
             for (int j = 0; j <= segs; j++) {
                 double b = 2 * Math.PI * j / segs;
                 float ux = (float) (Math.sin(a) * Math.cos(b)), uy = (float) Math.cos(a), uz = (float) (Math.sin(a) * Math.sin(b));
-                float d = 1f + 0.17f * (float) Math.sin(ux * 3.3 + uz * 1.7 + ph[0]) + 0.12f * (float) Math.sin(uy * 4.1 + ux * 2.3 + ph[1])
-                        + 0.08f * (float) Math.sin(uz * 6.1 + uy * 3.7 + ph[2]);
+                // ciuffi di foglie: rumore "a bolle" (creste tonde, pieghe strette), come le masse di fogliame vere
+                float bx = ux * 2.2f, by = uy * 2.2f, bz = uz * 2.2f;
+                float bump = 0.65f * Math.abs(2f * MeshBuilder.noise3(bx * fq + 3, by * fq, bz * fq, nseed) - 1f)
+                        + 0.35f * Math.abs(2f * MeshBuilder.noise3(bx * fq * 2.3f, by * fq * 2.3f, bz * fq * 2.3f + 5, nseed + 3) - 1f);
+                if (j == segs) bump = p[i * (segs + 1)][8];                                     // la cucitura combacia
+                float d = 1f + 0.1f * (float) Math.sin(ux * 3.3 + uz * 1.7 + ph[0]) + 0.07f * (float) Math.sin(uy * 4.1 + ux * 2.3 + ph[1])
+                        + 0.28f * (bump - 0.45f);
                 float[] q = p[i * (segs + 1) + j];
+                q[8] = bump;
                 q[0] = cx + ux * rx * d; q[1] = cy + uy * ry * d * (uy < 0 ? 0.8f : 1f); q[2] = cz + uz * rz * d;
                 float nxx = ux / rx, nyy = uy / ry, nzz = uz / rz, l = (float) Math.sqrt(nxx * nxx + nyy * nyy + nzz * nzz);
                 q[3] = nxx / l; q[4] = nyy / l * 0.8f + 0.25f; q[5] = nzz / l;
@@ -1151,7 +1159,7 @@ public final class Scene3D {
                 for (int k : ord) {
                     float[] q = qs[k];
                     float up = (q[1] - (cy - ry)) / (2 * ry);
-                    float shade = (0.6f + 0.55f * Math.max(0f, Math.min(1f, up))) * tone;
+                    float shade = (0.6f + 0.55f * Math.max(0f, Math.min(1f, up))) * tone * (0.58f + 0.42f * Math.min(1f, q[8] * 1.5f));   // pieghe in ombra
                     bb.colorf(tc[0] * shade, tc[1] * shade, tc[2] * shade);
                     bb.sway(swayK * (0.4f + 0.6f * Math.max(0f, Math.min(1f, up))));
                     float u = (axis == 0 ? q[2] : q[0]) / 2.6f + ph[3], v = (axis == 1 ? q[2] : q[1]) / 2.6f;
@@ -1173,7 +1181,7 @@ public final class Scene3D {
         tb.cylinder(x, y0 + 0.7f, top, z, r0 * 1.1f, r0 * 0.45f, 7, false, false);
         float rh = rad * 1.3f + 0.3f, rv = h * 0.26f;
         float wind = Math.min(1.4f, 0.4f + h * 0.1f);
-        int segs = lobes >= 4 ? 11 : 8, rings = lobes >= 4 ? 7 : 5;      // abbastanza per la sagoma, le fronde nascondono gli spigoli
+        int segs = lobes >= 4 ? 15 : 11, rings = lobes >= 4 ? 9 : 7;     // abbastanza per i ciuffi in rilievo e una sagoma non a poliedro
         float[][] centers = new float[lobes][3];
         for (int i = 0; i < lobes; i++) {
             float a = r.nextFloat() * 6.283f + i * 2.4f;
@@ -1188,7 +1196,7 @@ public final class Scene3D {
             foliageLobe(bb, cx, cy, cz, lr, lr * 1.0f, lr, segs, rings, ct, tone, wind, r);
             // foglie sciolte sul contorno del lobo
             // fronde sul contorno: grappoli di foglie che rompono il profilo del lobo e ne nascondono le facce
-            int fringe = lobes >= 4 ? 44 : 16;
+            int fringe = lobes >= 4 ? 56 : 24;
             for (int f = 0; f < fringe; f++) {
                 float fa = r.nextFloat() * 6.283f, fu = r.nextFloat() * 1.75f - 0.75f, fl = (float) Math.sqrt(1 - fu * fu);
                 float out = 0.9f + 0.2f * r.nextFloat();
@@ -1197,7 +1205,7 @@ public final class Scene3D {
                 float[] lt2 = {ct[0] * (0.92f + 0.16f * r.nextFloat()), ct[1] * (0.88f + 0.22f * r.nextFloat()), ct[2] * (0.85f + 0.25f * r.nextFloat())};
                 float ox = fx - cx, oy = fy - cy + 0.25f * lr, oz = fz - cz, ol = (float) Math.sqrt(ox * ox + oy * oy + oz * oz) + 1e-4f;
                 lcN = true; lcNx = ox / ol; lcNy = oy / ol - 0.3f; lcNz = oz / ol;
-                leafCard(cb, fx, fy, fz, lr * (0.4f + 0.3f * r.nextFloat()), r.nextFloat() * 3.14f, (r.nextFloat() - 0.5f) * 1.4f, lt2, ts, wind);
+                leafCard(cb, fx, fy, fz, lr * (0.28f + 0.2f * r.nextFloat()), r.nextFloat() * 3.14f, (r.nextFloat() - 0.5f) * 1.4f, lt2, ts, wind);
                 lcN = false;
             }
         }
@@ -1233,7 +1241,7 @@ public final class Scene3D {
 
     private void buildTrees() {
         Random r = new Random(11);
-        if (jungle && trees.length > 0) jungleBackdrop();
+        if (autumn && trees.length > 0) jungleBackdrop();
         for (Tree t : trees) {
             if (t.row == 0) decor.roots(t.x, t.y, t.z, 0.1f + 0.014f * t.h, 3, r);
             if (autumn) {
@@ -1252,6 +1260,9 @@ public final class Scene3D {
      */
     private void jungleBackdrop() {
         float z0 = trees[0].z - 10f, z1 = trees[trees.length - 1].z + 10f;
+        float[] bt = {0, 0, 0};                                                  // tinta media delle chiome del tema
+        for (float[] t : tints()) { bt[0] += t[0] / tints().length; bt[1] += t[1] / tints().length; bt[2] += t[2] / tints().length; }
+        if (jungle) { bt[0] = 0.9f; bt[1] = 1.05f; bt[2] = 0.85f; }
         for (int side = -1; side <= 1; side += 2) {
             for (float z = z0; z < z1; z += 4f) {
                 MeshBuilder b = mb(K_BLOB, z);
@@ -1260,7 +1271,7 @@ public final class Scene3D {
                 float[][] q = {{z, ya - 0.6f, 0}, {z + 4f, yb - 0.6f, 0}, {z + 4f, yb + hB, 1}, {z, ya - 0.6f, 0}, {z + 4f, yb + hB, 1}, {z, ya + hA, 1}};
                 for (float[] v : q) {
                     float k = 0.22f + 0.2f * v[2];
-                    b.colorf(k * 0.9f, k * 1.05f, k * 0.85f);
+                    b.colorf(k * bt[0], k * bt[1], k * bt[2]);
                     b.vert(x, v[1], v[0], -side, 0.2f, 0, v[0] / 2.6f, v[1] / 2.6f);
                 }
             }
@@ -1795,8 +1806,8 @@ public final class Scene3D {
             java.util.Random rg = new java.util.Random(77);
             float y = -0.6f;
             int row = 0;
-            while (y < 42f) {
-                float sh = y < 6f ? 0.8f + 0.25f * rg.nextFloat() : 1.3f + 0.6f * rg.nextFloat();   // in alto pietre più grandi (non servono dettagli)
+            while (y < 12.4f) {                                                   // muraglia da castello: più alta del bosco ma non una torre fino al cielo
+                float sh = y < 6f ? 0.8f + 0.25f * rg.nextFloat() : 1.0f + 0.35f * rg.nextFloat();
                 float x = -16f - rg.nextFloat() * 1.2f;
                 while (x < 16f) {
                     float sw = sh * (1.1f + 0.9f * rg.nextFloat());
@@ -1819,9 +1830,24 @@ public final class Scene3D {
             }
             // malta scura dietro le pietre (niente buchi verso il cielo)
             b.colorf(0.42f, 0.4f, 0.37f);
-            b.box(-9.3f, 21f, 0.55f, 13.4f, 44f, 0.4f);
-            b.box(9.3f, 21f, 0.55f, 13.4f, 44f, 0.4f);
-            b.box(0, 23f, 0.55f, 5.2f, 40f, 0.4f);
+            b.box(-9.3f, 6.3f, 0.55f, 13.4f, 13.8f, 0.4f);
+            b.box(9.3f, 6.3f, 0.55f, 13.4f, 13.8f, 0.4f);
+            b.box(0, 8.6f, 0.55f, 5.2f, 9.6f, 0.4f);
+            // cornice sporgente e merli in cima, con le feritoie: si legge come le mura di un castello, non come una lastra
+            float top = y;
+            b.colorf(0.74f, 0.71f, 0.65f);
+            { int mk = b.mark(); b.box(0, top + 0.18f, -0.15f, 33f, 0.36f, 1.5f); b.rough(mk, 0.05f, 1.5f, 501); }
+            b.colorf(0.62f, 0.6f, 0.55f);
+            { int mk = b.mark(); b.box(0, top + 0.75f, 0.35f, 33f, 0.8f, 1.0f); b.rough(mk, 0.06f, 1.5f, 502); }       // parapetto dietro i merli
+            for (float mx = -16f; mx < 16.2f; mx += 1.8f) {
+                float t = 0.66f + 0.18f * rg.nextFloat();
+                b.colorf(t, t * 0.96f, t * 0.88f);
+                int mk = b.mark();
+                b.roundBox(mx, top + 1.0f, -0.1f, 1.05f, 1.3f, 1.1f, 0.08f, 63, 1);
+                b.rough(mk, 0.07f, 1.4f, 510 + (int) (mx * 3));
+                b.colorf(0.12f, 0.11f, 0.1f);
+                b.box(mx, top + 1.05f, -0.66f, 0.12f, 0.55f, 0.02f);                                 // feritoia
+            }
             // arco: pilastri e architrave più chiari
             b.colorf(1.02f, 1.0f, 0.96f);
             for (int side = -1; side <= 1; side += 2) for (int k = 0; k < 4; k++) { int mk = b.mark(); b.roundBox(side * 1.6f, gy + 0.45f + k * 0.9f, -0.1f, 0.62f, 0.88f, 1.2f, 0.1f, 63, 1); b.rough(mk, 0.04f, 2f, 400 + k + side * 9); }
@@ -1835,7 +1861,7 @@ public final class Scene3D {
         }
         gateStone = b.build(Img.R3_ROCK, false, true);
         gateStone.castShadow = false;
-        gateStone.fogK = 0.3f;                 // da lontano resta una muraglia di pietra velata, non un rettangolo bianco
+        gateStone.fogK = 0.45f;                // da lontano resta una muraglia di pietra velata, non un rettangolo bianco
         b = new MeshBuilder().color(255, 248, 230);                          // la luce in fondo al corridoio
         b.quad(-1.3f, 0, 6.3f, 1.3f, 0, 6.3f, 1.3f, 3.6f, 6.3f, -1.3f, 3.6f, 6.3f, 0, 0, -1, 0, 0, 1, 1);
         gateLight = b.build(-1, false, false);
@@ -2966,7 +2992,7 @@ public final class Scene3D {
             Mat4.scale(m, sc, sc * (1f + 0.1f * layer) * (1f - 0.7f * low), sc);
             g.draw(snowWall, m, 1, 1, 1, 1, 0.25f);
         }
-        for (int i = 0; i < 26; i++) {
+        for (int i = 0; i < 18; i++) {
             float h1 = hash(i, 2, 3), h2 = hash(i, 5, 7), h3 = hash(i, 11, 13);
             float u = (w.time * (0.8f + h3 * 0.6f) + h1) % 1f;
             float x = (h2 - 0.5f) * 7.5f, y = gy + 0.5f + (3.5f * h1 + u * 1.2f) * (1f - 0.7f * chaserLow(w)), pz = z + 0.6f + u * (2.5f + 2.5f * h3);
@@ -2975,7 +3001,7 @@ public final class Scene3D {
             float s2 = 0.35f + 0.6f * u;
             Mat4.scale(m, s2, s2, s2);
             Mat4.rotateY(m, h1 * 6.283f + u * 2f);                          // ogni sbuffo girato in modo diverso: non sembrano copie
-            g.draw(snowPuff, m, 1, 1, 1, 0.4f * (1 - u), 0.3f);
+            g.draw(snowPuff, m, 1, 1, 1, 0.26f * (1 - u) * (1 - u), 0.2f);       // polvere che si dissolve, non bolle
         }
     }
 

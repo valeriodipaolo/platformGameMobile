@@ -247,7 +247,8 @@ final class DryDecor {
                 float x = side * (H + 0.95f), y = s.groundAt(x, z);
                 s.lightAt(x, z, 1f);
                 MeshBuilder p = s.mb(Scene3D.K_PROP, z);
-                p.colorf(0.95f * s.lt[0] * 1.4f, 0.75f * s.lt[1] * 1.4f, 0.1f * s.lt[2]);
+                float wear = hash01(z * 7 + side * 3);                                      // corrimano verniciato, opaco e consumato
+                p.colorf((0.66f - 0.12f * wear) * s.lt[0] * 1.3f, (0.5f - 0.1f * wear) * s.lt[1] * 1.3f, (0.12f + 0.03f * wear) * s.lt[2]);
                 p.box(x, y + 0.55f, z, 0.05f, 1.1f, 0.05f);
                 p.box(x, y + 1.08f, z + 0.5f, 0.05f, 0.05f, 1.0f);
                 p.box(x, y + 0.6f, z + 0.5f, 0.04f, 0.04f, 1.0f);
@@ -257,7 +258,7 @@ final class DryDecor {
             // tubazioni lungo il muro di fondo, a tre altezze, con flange e gomiti che scendono a terra
             for (int lane = 0; lane < 3; lane++) {
                 float px = side * (H + 3.6f + lane * 0.45f), py = 1.0f + lane * 0.9f;
-                float[] c = lane == 0 ? new float[] {0.75f, 0.2f, 0.15f} : lane == 1 ? new float[] {0.3f, 0.5f, 0.65f} : new float[] {0.55f, 0.55f, 0.52f};
+                float[] c = lane == 0 ? new float[] {0.6f, 0.22f, 0.16f} : lane == 1 ? new float[] {0.3f, 0.44f, 0.52f} : new float[] {0.5f, 0.5f, 0.48f};   // vernici industriali sbiadite
                 for (int z = z0; z < z1; z += 4) {
                     MeshBuilder p = s.mb(Scene3D.K_PROP, z);
                     float gy = s.groundAt(px, z) + py;
@@ -298,12 +299,22 @@ final class DryDecor {
                     st.colorf(0.55f, 0.55f, 0.58f);
                     st.quad(x, y + hh, tz - 1.45f, x + side * 6f, y + hh, tz - 1.45f, x + side * 6f, y + hh + 1.2f, tz + 1.2f, x, y + hh + 1.2f, tz + 1.2f, 0, 0.7f, -0.7f, 0, 0, 1, 1);
                 }
-                MeshBuilder gl = s.mb(Scene3D.K_GLOW, z);
+                // finestre a nastro: vetri scuri a riquadri (riflettono il cielo), telaio grigio; solo alcune accese, di una luce calda e tenue
+                MeshBuilder gl = s.mb(Scene3D.K_GLOW, z), fr = s.mb(Scene3D.K_PROP, z);
+                float fx = x - side * 0.03f;
                 for (int row = 0; row < 2; row++) for (int c = 0; c < 6; c++) {
-                    if (Math.floorMod((int) z * 7 + row * 3 + c * 5, 7) == 0) continue;                  // qualche finestra spenta
                     float wy = y + 1.6f + row * 2.2f, wz = z + 1.2f + c * 1.8f;
-                    gl.colorf(1f, 0.82f, 0.45f);
-                    gl.quad(x - side * 0.02f, wy, wz, x - side * 0.02f, wy, wz + 1.0f, x - side * 0.02f, wy + 1.2f, wz + 1.0f, x - side * 0.02f, wy + 1.2f, wz, -side, 0, 0, 0, 0, 1, 1);
+                    fr.colorf(0.3f, 0.3f, 0.31f);
+                    fr.quad(fx + side * 0.01f, wy - 0.06f, wz - 0.06f, fx + side * 0.01f, wy - 0.06f, wz + 1.06f, fx + side * 0.01f, wy + 1.26f, wz + 1.06f, fx + side * 0.01f, wy + 1.26f, wz - 0.06f, -side, 0, 0, 0, 0, 1, 1);
+                    boolean lit = Math.floorMod((int) z * 7 + row * 3 + c * 5, 5) == 0;
+                    for (int py = 0; py < 3; py++) for (int pz = 0; pz < 2; pz++) {         // sei riquadri per finestra
+                        float ya = wy + 0.04f + py * 0.4f, za = wz + 0.04f + pz * 0.5f, yb = ya + 0.34f, zb = za + 0.44f;
+                        float sky = 0.12f + 0.1f * py + 0.05f * hash01((int) (z * 3) + row * 11 + c * 5 + py * 2 + pz);
+                        MeshBuilder t = lit ? gl : fr;
+                        if (lit) t.colorf(0.62f + 0.1f * py, 0.46f + 0.06f * py, 0.26f);
+                        else t.colorf(sky * 0.8f, sky * 0.92f, sky * 1.1f);
+                        t.quad(fx, ya, za, fx, ya, zb, fx, yb, zb, fx, yb, za, -side, 0, 0, 0, 0, 1, 1);
+                    }
                 }
             }
         }
@@ -327,20 +338,59 @@ final class DryDecor {
         }
     }
 
-    /** Trave a doppia T: anima e due ali; verticale (ritto) oppure orizzontale lungo x. */
+    /**
+     * Trave a doppia T verniciata di giallo industriale e consumata: la vernice è opaca e meno accesa, in basso sporca e arrugginita
+     * (colature e scrostature brune), piastre imbullonate ai giunti e alla base; verticale (ritto) oppure orizzontale lungo x.
+     */
     private static void ibeam(MeshBuilder p, float[] lt, float x0, float y0, float z, float x1, float y1, float z1, boolean vertical) {
-        p.colorf(0.95f * lt[0] * 1.3f, 0.6f * lt[1] * 1.3f, 0.1f * lt[2]);
+        final float[] paint = {0.68f, 0.52f, 0.13f}, dirt = {0.34f, 0.26f, 0.15f}, rust = {0.42f, 0.2f, 0.09f};
+        int seed = (int) (x0 * 31 + z * 17 + y0 * 7);
         if (vertical) {
-            float h = y1 - y0, cy = (y0 + y1) / 2;
-            p.box(x0, cy, z, 0.06f, h, 0.3f);
-            p.box(x0 - 0.12f, cy, z, 0.04f, h, 0.34f);
-            p.box(x0 + 0.12f, cy, z, 0.04f, h, 0.34f);
+            float h = y1 - y0;
+            int n = Math.max(4, (int) (h / 0.45f));
+            for (int i = 0; i < n; i++) {
+                float ya = y0 + h * i / n, yb = y0 + h * (i + 1) / n, cy = (ya + yb) / 2, sh = yb - ya + 0.002f;
+                float g = Math.max(0f, 1f - (ya - y0) / 1.6f);                          // sporco e ruggine che salgono da terra
+                float n1 = hash01(seed + i * 13);
+                float[] c = mix3(paint, dirt, 0.12f + 0.6f * g * g + 0.06f * n1);
+                if (n1 > 0.93f) c = mix3(c, rust, 0.22f);                                   // colatura di ruggine
+                p.colorf(c[0] * lt[0] * 1.3f, c[1] * lt[1] * 1.3f, c[2] * lt[2] * 1.3f);
+                p.box(x0, cy, z, 0.06f, sh, 0.3f);
+                p.colorf(c[0] * lt[0] * 1.45f, c[1] * lt[1] * 1.45f, c[2] * lt[2] * 1.45f);   // le ali prendono più luce dell'anima
+                p.box(x0 - 0.12f, cy, z, 0.04f, sh, 0.34f);
+                p.box(x0 + 0.12f, cy, z, 0.04f, sh, 0.34f);
+            }
+            p.colorf(0.22f * lt[0], 0.21f * lt[1], 0.2f * lt[2]);                         // piastra di base con i bulloni
+            p.box(x0, y0 + 0.03f, z, 0.5f, 0.06f, 0.5f);
+            for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) { p.colorf(0.35f * lt[0], 0.34f * lt[1], 0.32f * lt[2]); p.box(x0 + a * 0.19f, y0 + 0.08f, z + b * 0.19f, 0.05f, 0.04f, 0.05f); }
+            p.colorf(paint[0] * 0.8f * lt[0] * 1.3f, paint[1] * 0.8f * lt[1] * 1.3f, paint[2] * 0.8f * lt[2] * 1.3f);   // piastra del giunto in alto
+            p.box(x0, y1 - 0.25f, z, 0.32f, 0.4f, 0.36f);
         } else {
-            float l = x1 - x0, cx = (x0 + x1) / 2;
-            p.box(cx, y0, z, l, 0.3f, 0.06f);
-            p.box(cx, y0 + 0.15f, z, l, 0.04f, 0.3f);
-            p.box(cx, y0 - 0.15f, z, l, 0.04f, 0.3f);
+            float l = x1 - x0;
+            int n = Math.max(4, (int) (l / 0.6f));
+            for (int i = 0; i < n; i++) {
+                float xa = x0 + l * i / n, xb = x0 + l * (i + 1) / n, cx = (xa + xb) / 2, sw = xb - xa + 0.002f;
+                float n1 = hash01(seed + i * 29);
+                float[] c = mix3(paint, dirt, 0.1f + 0.08f * n1);
+                if (n1 > 0.93f) c = mix3(c, rust, 0.2f);
+                p.colorf(c[0] * lt[0] * 1.3f, c[1] * lt[1] * 1.3f, c[2] * lt[2] * 1.3f);
+                p.box(cx, y0, z, sw, 0.3f, 0.06f);
+                p.colorf(c[0] * lt[0] * 1.5f, c[1] * lt[1] * 1.5f, c[2] * lt[2] * 1.5f);
+                p.box(cx, y0 + 0.15f, z, sw, 0.04f, 0.3f);
+                p.colorf(c[0] * lt[0] * 1.0f, c[1] * lt[1] * 1.0f, c[2] * lt[2] * 1.0f);  // ala di sotto in ombra
+                p.box(cx, y0 - 0.15f, z, sw, 0.04f, 0.3f);
+            }
         }
+    }
+
+    private static float hash01(int k) {
+        k = (k ^ 61) ^ (k >>> 16); k *= 9; k ^= k >>> 4; k *= 0x27d4eb2d; k ^= k >>> 15;
+        return (k & 0xFFFF) / 65535f;
+    }
+
+    private static float[] mix3(float[] a, float[] b, float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        return new float[] {a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t};
     }
 
     /** Serbatoio: corpo cilindrico con fasce, cupola, scala alla marinara, tubo e targa colorata. */

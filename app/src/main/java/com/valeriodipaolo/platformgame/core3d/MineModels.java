@@ -353,17 +353,29 @@ final class MineModels {
     }
 
     /** Fronte della valanga: un muro di sbuffi di neve, più fitti e grossi in basso, largo quanto il sentiero e oltre. */
+    /**
+     * Fronte della valanga: una nube di neve polverosa che rotola, fatta di cumuli a cavolfiore (come le nuvole del cielo) accatastati,
+     * più alti al centro, con le pieghe in ombra azzurra e le creste bianche al sole; alla base un rotolo di neve compatta.
+     */
     static Mesh snowWall() {
         MeshBuilder b = new MeshBuilder();
         java.util.Random r = new java.util.Random(91);
-        for (int k = 0; k < 70; k++) {
-            float y = (float) Math.pow(r.nextFloat(), 1.6f) * 4.6f, rad = 0.55f + 0.9f * r.nextFloat() * (1.2f - y / 6f);
-            float x = (r.nextFloat() - 0.5f) * 8.4f, z = (r.nextFloat() - 0.7f) * 1.6f - y * 0.18f;
-            float t = 0.9f + 0.1f * r.nextFloat();
-            b.colorf(t * 0.95f, t * 0.97f, t);
+        float[] lt = {1.22f, 1.14f, 0.96f};                                        // compensa la luce azzurra dell'aurora: neve bianca, non blu
+        for (int k = 0; k < 16; k++) {
+            float x = -4.2f + 8.4f * (k + r.nextFloat() * 0.6f) / 16f, cen = 1f - Math.abs(x) / 5f;
+            float rad = 0.9f + 0.5f * r.nextFloat();
+            Scene3D.cloudCluster(b, x, 0.7f + 0.3f * r.nextFloat(), (r.nextFloat() - 0.6f) * 0.8f, rad, rad * 0.8f, rad * 0.9f, 2, r, lt);
+            if (r.nextFloat() < 0.4f + 0.5f * cen) {                                  // seconda fila più in alto, arretrata
+                float r2 = 0.8f + 0.5f * r.nextFloat();
+                Scene3D.cloudCluster(b, x + (r.nextFloat() - 0.5f), 2.0f + 1.6f * cen * r.nextFloat(), -0.7f - 0.5f * r.nextFloat(), r2, r2 * 0.85f, r2, 2, r, lt);
+            }
+        }
+        b.colorf(0.86f, 0.9f, 0.98f);                                                  // rotolo di neve compatta che spinge davanti
+        for (int k = 0; k < 12; k++) {
             int mk = b.mark();
-            b.ellipsoid(x, y + rad * 0.4f, z, rad, rad * 0.85f, rad, 10, 7);
-            b.rough(mk, rad * 0.12f, 3f, 500 + k);
+            float x = -4.4f + k * 0.8f, rr = 0.45f + 0.2f * r.nextFloat();
+            b.ellipsoid(x, rr * 0.6f, 0.6f, rr * 1.2f, rr, rr, 10, 7);
+            b.rough(mk, rr * 0.15f, 3f, 600 + k);
         }
         Mesh m = b.build(-1, false, true);
         m.spec = 0.05f; m.shine = 6f;

@@ -318,16 +318,16 @@ final class SoccerModels {
 
     /** Rete della recinzione; il lato vicino alla camera (dietro la porta dei robot) resta senza, per vedere bene il campo. */
     static Mesh cageNet() {
+        // rete metallica vera: pannelli con la trama a maglie romboidali (sc_chain), mezzo metro di rete per ogni ripetizione
         MeshBuilder b = new MeshBuilder();
-        b.color(30, 36, 34);
-        float hx = Soccer.HX + 0.2f, hz = Soccer.HZ + 0.2f, y0 = Soccer.BOARD + 0.05f, top = 4.6f, st = 0.45f, w = 0.012f;
-        for (float x = -hx; x <= hx + 1e-3f; x += st) strand(b, x, y0, hz, x, top, hz, w);
-        for (float z = -hz; z <= hz + 1e-3f; z += st) for (int s = -1; s <= 1; s += 2) strand(b, s * hx, y0, z, s * hx, top, z, w);
-        for (float y = y0; y <= top + 1e-3f; y += st) {
-            strand(b, -hx, y, hz, hx, y, hz, w);
-            for (int s = -1; s <= 1; s += 2) strand(b, s * hx, y, -hz, s * hx, y, hz, w);
-        }
-        Mesh m = plain(b, 0f, 8f);
+        b.color(255, 255, 255);
+        float hx = Soccer.HX + 0.2f, hz = Soccer.HZ + 0.2f, y0 = Soccer.BOARD + 0.05f, top = 4.6f, T = 0.5f, vh = (top - y0) / T;
+        b.quad(-hx, y0, hz, hx, y0, hz, hx, top, hz, -hx, top, hz, 0, 0, -1, 0, 0, 2 * hx / T, vh);
+        for (int s = -1; s <= 1; s += 2)
+            b.quad(s * hx, y0, -hz, s * hx, y0, hz, s * hx, top, hz, s * hx, top, -hz, -s, 0, 0, 0, 0, 2 * hz / T, vh);
+        Mesh m = b.build(Img.SC_CHAIN, false, true);
+        m.cutout = true;
+        m.spec = 0.4f; m.shine = 30f;
         m.castShadow = false;
         return m;
     }
