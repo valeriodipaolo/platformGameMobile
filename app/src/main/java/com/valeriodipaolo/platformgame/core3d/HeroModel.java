@@ -367,7 +367,7 @@ public final class HeroModel {
         liftT = Math.max(0, liftT - dt);
 
         float[] gp = com.valeriodipaolo.platformgame.core.Gait.P[Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Gait.COUNT - 1, style >= 0 ? style : com.valeriodipaolo.platformgame.core.Gait.style3D))];
-        float amp = Math.min(1f, sp / 4.2f), ph = pPhase * phK * RUN_CADENCE * gp[0];
+        float amp = Math.min(1f, sp / 4.2f), ph = pPhase * phK * RUN_CADENCE * gp[0] * com.valeriodipaolo.platformgame.core.Gait.rhythmK();
         float armPh = ph - gp[3];
         float tLegA, tLegB, tArmA, tArmB, tElbA = 0f, tElbB = 0f, tKneeA = 0f, tKneeB = 0f, tAnkA = 0f, tAnkB = 0f, tSpread = 0.16f, tLegSpread = 0f, tTuck = 0f;
         if (spin) {

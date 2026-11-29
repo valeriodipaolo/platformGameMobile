@@ -14,6 +14,18 @@ public final class Gait {
     public static volatile int style2D, style3D;
 
     /**
+     * Velocità massima del protagonista a piedi (2D e 3D, non carrello né modi speciali) e ritmo dei passi, scelti dal menu. Con "Gambe più
+     * basse" il piede a terra non scivola con 25% e ×1, 50% e ×2, 100% e ×4. Velocità basse possono rendere impossibili alcuni salti lunghi.
+     */
+    public static final float[] SPEED_K = {1f, 0.75f, 0.5f, 0.25f}, RHYTHM_K = {1f, 1.5f, 2f, 4f};
+    public static final String[] SPEED_NAMES = {"100%", "75%", "50%", "25%"}, RHYTHM_NAMES = {"x1", "x1,5", "x2", "x4"};
+    public static volatile int speed, rhythm;
+
+    public static float speedK() { return SPEED_K[Math.max(0, Math.min(SPEED_K.length - 1, speed))]; }
+
+    public static float rhythmK() { return RHYTHM_K[Math.max(0, Math.min(RHYTHM_K.length - 1, rhythm))]; }
+
+    /**
      * Parametri di ogni stile, come moltiplicatori della corsa originale: cadenza, ampiezza delle gambe, delle braccia, ritardo delle
      * braccia (radianti), braccia portate avanti (radianti, negativo = avanti), rimbalzo, morbidezza del rimbalzo (0 = a rimbalzi
      * secchi, 1 = ondulato), inclinazione in avanti, ondeggio delle spalle, rotazione del busto, sollevamento del piede, apertura
