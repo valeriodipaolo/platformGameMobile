@@ -67,11 +67,15 @@ public final class Level {
     }
 
     /**
-     * Chiude il fine livello: muro altissimo sopra il portone e fino al bordo (non si scavalca con il salto), battenti chiusi (casella DOOR).
+     * Chiude il fine livello: un muro altissimo che comincia esattamente dove comincia il portone (largo tre caselle, da flagX - 1) e va fino
+     * al bordo, sopra il portone (non si scavalca con il salto) e, dopo il portone, giù fino a terra; battenti chiusi (casella DOOR).
      */
     public void sealEnd() {
-        for (int y = 0; y <= flagBaseY - 4; y++) for (int x = Math.max(0, flagX - 2); x < w; x++) set(x, y, STONE);
-        for (int y = flagBaseY - 3; y < flagBaseY; y++) set(flagX, y, DOOR);
+        for (int y = 0; y <= flagBaseY - 4; y++) for (int x = Math.max(0, flagX - 1); x < w; x++) set(x, y, STONE);
+        for (int y = flagBaseY - 3; y < flagBaseY; y++) {
+            set(flagX, y, DOOR);
+            for (int x = flagX + 2; x < w; x++) set(x, y, STONE);
+        }
     }
 
     public boolean solid(int x, int y) {

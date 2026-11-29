@@ -44,6 +44,9 @@ public final class Game {
     public Enemy coinFoe;
     /** Apertura del portone di fine livello (0..1): si apre da solo all'arrivo. */
     public float gateOpen;
+    /** Varcata la soglia del portone: i comandi non contano più e il personaggio entra da solo, camminando. */
+    public boolean entering;
+    private static final float ENTER_SPEED = 3.2f;
     /** Posizione del muro di fuoco (NaN = nessun fuoco in questo livello). */
     public float fireX = Float.NaN;
     /** Piattaforme che crollano: {x, y, tempo trascorso da quando ci si sta sopra}; e quelle già crollate, da rimettere alla ripartenza. */
@@ -108,6 +111,7 @@ public final class Game {
         Coins2D.place(level, levelNo);
         level.sealEnd();
         gateOpen = 0;
+        entering = false;
         enemies.clear();
         for (float[] e : level.enemies) {
             enemies.add(e.length > 2 ? new Enemy(e[0], e[1], (int) e[2], e[3], e[4]) : new Enemy(e[0], e[1]));
@@ -314,6 +318,7 @@ public final class Game {
 
     private void stepPlayer(float dt) {
         Body p = player;
+        if (entering) { left = false; right = true; jump = false; spin = false; spinActive = false; }   // entra da solo nel portone
 
         // giravolta: parte con un tocco, dura almeno SPIN_MIN e continua finché si tiene premuto (al massimo SPIN_MAX)
         if (spinActive) {
@@ -333,6 +338,7 @@ public final class Game {
         float maxSpeed = spinActive ? MAX_SPEED * SPIN_SPEED : MAX_SPEED;
         boolean flung = springBoost > 0 && !p.onGround;               // lanciato dal fiore: tiene la velocità fino all'atterraggio
         if (flung) maxSpeed = Math.max(maxSpeed, SPRING_VX);
+        if (entering) maxSpeed = ENTER_SPEED;                     // camminando, non di corsa
 
         float dir = (right ? 1 : 0) - (left ? 1 : 0);
         if (dir != 0) {
@@ -430,7 +436,7 @@ public final class Game {
 
     /** Colpo subito da un nemico: toglie un punto vita; a zero si perde una vita. */
     private void hurt() {
-        if (invuln > 0 || state != PLAYING) return;
+        if (invuln > 0 || state != PLAYING || entering) return;
         hp--;
         if (hp <= 0) {
             die();
@@ -816,7 +822,7 @@ public final class Game {
     }
 
     private void die() {
-        if (state != PLAYING) return;
+        if (state != PLAYING || entering) return;
         state = DYING;
         stateTime = 0;
         hp = 0;
@@ -832,6 +838,8 @@ public final class Game {
             gateOpen = Math.min(1f, gateOpen + dt);
             if (gateOpen > 0.6f) for (int y = level.flagBaseY - 3; y < level.flagBaseY; y++) if (level.get(level.flagX, y) == Level.DOOR) level.set(level.flagX, y, Level.EMPTY);
         }
+        // varcata la soglia (il bordo dell'arco), il personaggio prosegue da solo dentro il portone
+        if (state == PLAYING && gateOpen > 0.6f && !entering && player.x + player.w / 2 >= fx - 0.45f) entering = true;
         if (state == PLAYING && gateOpen > 0.6f && player.x + player.w / 2 >= fx + 1.5f) win();      // il robot entra nel varco e sparisce nell'oscurità del portone
     }
 

@@ -61,6 +61,19 @@ public class CheckSpring {
         // ---- elenco delle immagini: un nome per indice, e i nomi delle trame del nomade al loro posto
         ok(Img.NAMES.length == Img.COUNT, "un nome per ogni immagine: " + Img.NAMES.length + " nomi, " + Img.COUNT + " immagini");
         ok("heronp_idle".equals(Img.NAMES[Img.HERO_NP]) && "nm_turban".equals(Img.NAMES[Img.NM_TURBAN]), "nomi del nomade allineati agli indici");
+        // ---- fine livello 2D: varcata la soglia del portone il personaggio entra da solo, anche lasciando i comandi o premendo indietro
+        {
+            Game e = new Game(new MemorySave(), 5);
+            e.enemies.clear();
+            Level lv = e.level;
+            e.player.x = lv.flagX - 4f; e.player.y = lv.flagBaseY - e.player.h - 0.01f;
+            for (int i = 0; i < 150 && !e.entering; i++) { e.setInput(false, true, false); e.update(1f / 60f); }
+            ok(e.entering, "varcata la soglia i comandi vengono tolti");
+            for (int i = 0; i < 240 && e.state == Game.PLAYING; i++) { e.setInput(true, false, true); e.update(1f / 60f); }
+            ok(e.state == Game.WON, "il personaggio entra da solo nel portone anche premendo indietro: stato " + e.state);
+            ok(lv.get(lv.flagX - 1, 0) == Level.STONE && lv.get(lv.flagX - 2, 0) != Level.STONE, "il muro comincia dove comincia il portone");
+            ok(lv.get(lv.flagX + 2, lv.flagBaseY - 1) == Level.STONE, "dopo il portone il muro scende fino a terra");
+        }
         // ---- fiore a molla 2D
         Game g = new Game(new MemorySave(), 9);
         g.enemies.clear();
