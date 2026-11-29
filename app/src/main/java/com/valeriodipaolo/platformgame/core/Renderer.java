@@ -287,7 +287,7 @@ public final class Renderer {
             al *= f2;
             hw *= 0.8f + 0.2f * f2; hh *= 0.8f + 0.2f * f2;
         }
-        p.image(img, cx - hw / 2, by - hh, hw, hh, flip, al);
+        p.image(Img.skin(img, Skin.hero), cx - hw / 2, by - hh, hw, hh, flip, al);
         drawFake(g, p, s, cam, th, au, pl);
         if (g.spinning()) {                         // dieci anelli tenui, stessa estensione di prima
             float k = 1.9f * s * (1f + 0.1f * (float) Math.sin(g.time * 45f));

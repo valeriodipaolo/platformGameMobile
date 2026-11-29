@@ -12,7 +12,7 @@ from PIL import Image
 
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "main", "res", "drawable-nodpi")
 
-for f in sorted(glob.glob(os.path.join(sys.argv[1], "hero_*.png"))):
+for f in sorted(glob.glob(os.path.join(sys.argv[1], "hero_*.png")) + glob.glob(os.path.join(sys.argv[1], "heronp_*.png"))):
     a = np.asarray(Image.open(f).convert("RGBA")).astype(float) / 255.0
     a[..., :3] *= a[..., 3:4]                                   # riduzione con alfa premoltiplicata: niente aloni scuri
     im = Image.fromarray((a * 255).astype(np.uint8), "RGBA").resize((112, 144), Image.LANCZOS)

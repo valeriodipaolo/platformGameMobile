@@ -20,6 +20,8 @@ public class HeroGaitSprites {
             for (int j = 0; j < Img.RUN_FRAMES; j++) {
                 World3D w = new World3D(new MemorySave());
                 HeroModel hm = new HeroModel();
+            hm.skin = Integer.getInteger("skin", 0);
+            hm.shawlLen = 0.5f; hm.shawlLift = 0.75f;            // nello sprite i lembi devono restare dentro il riquadro
                 hm.style = st;
                 w.time = 3.1f + j * 0.07f;
                 w.onGround = true;
@@ -42,7 +44,7 @@ public class HeroGaitSprites {
                 BufferedImage o = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
                 for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
                     o.setRGB(x, y, g.covered(x, y) ? (0xFF000000 | (col.getRGB(x, y) & 0xFFFFFF)) : 0);
-                ImageIO.write(o, "png", new File(out, "hero_run_s" + st + "_" + j + ".png"));
+                ImageIO.write(o, "png", new File(out, (hm.skin == 1 ? "heronp_run_s" : "hero_run_s") + st + "_" + j + ".png"));
             }
             System.out.println("stile " + st + " ok");
         }

@@ -13,16 +13,22 @@ public final class HeroModel {
     private static final int CC = 8, CR = 9;                    // colonne e righe di quadrati del mantello
     private static final float CAPE_LEN = 0.66f;
 
-    private final Mesh robe, glow, cape;
-    private final Mesh[] gear, arm, fore, leg, shin, boot;
+    private final Mesh robe, glow, cape, packRoll, packGlow, shawlWrap, shawl;
+    private final Mesh[] gear, pack, arm, fore, leg, shin, boot;
     private final float[] m2 = new float[16];
     private final float[][][] cp = new float[CR + 1][CC + 1][3], cn = new float[CR + 1][CC + 1][3];
     private float lift, flare, lastTime = -1;
 
     public HeroModel() {
-        robe = buildRobe();
-        gear = buildGear();
-        glow = buildGlow();
+        Mesh[] rb = buildRobe();
+        robe = rb[0];
+        packRoll = rb[1];
+        Mesh[] gm = buildGear();
+        gear = new Mesh[] {gm[0], gm[1], gm[2]};
+        pack = new Mesh[] {gm[3], gm[4], gm[5]};
+        Mesh[] gw = buildGlow();
+        glow = gw[0];
+        packGlow = gw[1];
         Mesh[] am = buildArm();
         arm = new Mesh[] {am[0], am[1]};
         fore = new Mesh[] {am[2]};
@@ -33,6 +39,98 @@ public final class HeroModel {
         cape = new Mesh(new float[CC * CR * 6 * 2 * Mesh.STRIDE], CC * CR * 6 * 2, Img.R3_CLOTH, false, true);
         cape.dynamic = true;
         cape.spec = 0.06f; cape.shine = 12f;
+        shawlWrap = buildShawlWrap();
+        shawl = new Mesh(new float[2 * SN * 2 * 6 * Mesh.STRIDE], 2 * SN * 2 * 6, Img.R3_CLOTH, false, true);
+        shawl.dynamic = true;
+        shawl.spec = 0.08f; shawl.shine = 14f;
+    }
+
+    // ------------------------------------------------------------------ scialle (skin senza zaino)
+
+    private static final int SN = 14;                            // segmenti di ogni lembo
+    private static final float SHAWL_LEN = 0.78f, SHAWL_W = 0.14f;
+    private static final float[] SHAWL = {0.64f, 0.13f, 0.15f}, SHAWL_DK = {0.42f, 0.07f, 0.09f}, SHAWL_GOLD = {0.80f, 0.62f, 0.24f};
+
+    /** Lo scialle avvolto attorno al collo, sopra il colletto, con il nodo sulla nuca da cui partono i due lembi. */
+    private static Mesh buildShawlWrap() {
+        MeshBuilder b = new MeshBuilder();
+        final float[] red = rgb(163, 33, 38), dk = rgb(108, 18, 24), gold = rgb(204, 158, 62);
+        float[][] c = {{0, 0.842f, 0}, {0, 0.858f, 0}, {0, 0.89f, 0}, {0, 0.925f, 0}, {0, 0.945f, 0}};
+        FoeModels.loft(b, c, new float[] {0.175f, 0.215f, 0.228f, 0.205f, 0.15f}, new float[] {0.165f, 0.2f, 0.212f, 0.19f, 0.14f}, 0, 0, 1, 20, 1f,
+                new FoeModels.Paint() {
+                    @Override void col(float t, float a, float x, float y, float z, float[] o) {
+                        float k = 0.5f + 0.5f * (float) Math.sin(a * 7f + y * 60f);                 // pieghe della stoffa avvolta
+                        FoeModels.mix(dk, red, 0.45f + 0.55f * k, o);
+                        if (Math.abs(y - 0.892f) < 0.004f) { o[0] = gold[0]; o[1] = gold[1]; o[2] = gold[2]; }
+                    }
+                }, 3f, 4f);
+        b.colorf(red[0], red[1], red[2]);
+        b.ellipsoid(0, 0.885f, -0.215f, 0.075f, 0.055f, 0.05f, 10, 6);                                // nodo sulla nuca
+        Mesh m = b.build(Img.R3_CLOTH, false, true);
+        m.spec = 0.08f; m.shine = 14f;
+        return m;
+    }
+
+    /** Lunghezza e quanto si alzano i lembi dello scialle (gli sprite 2D li accorciano per non uscire dal riquadro). */
+    public float shawlLen = 1f, shawlLift = 1f;
+
+    private final float[][][] sp = new float[2][SN + 1][3], sw = new float[2][SN + 1][3];
+
+    /**
+     * I due lembi dello scialle: partono dal nodo e vanno all'indietro, tanto più alti quanto più si corre (stessa spinta del mantello), con
+     * un'onda che scorre verso la punta, un ondeggio di lato e la stoffa che si torce. Da fermo pendono e si muovono appena.
+     */
+    private void updateShawl() {
+        float t = pTime, run = Math.min(1.3f, lift) * shawlLift;
+        for (int k = 0; k < 2; k++) {
+            float sd = k == 0 ? -1f : 1f, ph = k * 1.7f, seg = SHAWL_LEN * shawlLen * (k == 0 ? 1f : 0.86f) / SN;
+            float x = sd * 0.045f, y = 0.88f, z = -0.25f;
+            for (int i = 0; i <= SN; i++) {
+                float s = i / (float) SN;
+                float wave = (float) Math.sin(t * 9f - s * 6.5f + ph) + 0.4f * (float) Math.sin(t * 15f - s * 11f + ph * 2f);
+                float roll = (0.25f + 0.55f * run) * (float) Math.sin(t * 7f - s * 5f + ph) * s;
+                // larghezza del lembo: di traverso, con la torsione
+                float wx = (float) Math.cos(roll), wy = (float) Math.sin(roll);
+                sp[k][i][0] = x; sp[k][i][1] = y; sp[k][i][2] = z;
+                sw[k][i][0] = wx * SHAWL_W * 0.5f; sw[k][i][1] = wy * SHAWL_W * 0.5f; sw[k][i][2] = 0;
+                if (i == SN) break;
+                // angolo dalla verticale verso dietro: col vento della corsa il lembo si alza quasi in orizzontale
+                float th = 0.2f + 0.9f * run + (0.12f + 0.2f * run) * wave * (0.3f + s);
+                float dx = sd * (0.05f + 0.12f * run * s) + 0.12f * (float) Math.sin(t * 5f - s * 4f + ph) * s;
+                float dy = -(float) Math.cos(th), dz = -(float) Math.sin(th);
+                float nl = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+                x += dx / nl * seg; y += dy / nl * seg; z += dz / nl * seg;
+            }
+        }
+        float[] v = shawl.v;
+        int o = 0;
+        int[] oi = {0, 1, 1, 0, 1, 0}, os = {-1, -1, 1, -1, 1, 1};
+        for (int k = 0; k < 2; k++) {
+            for (int side = 0; side < 2; side++) {                // due facce: rosso fuori, più scuro dentro
+                for (int i = 0; i < SN; i++) {
+                    float[] a = sp[k][i], b = sp[k][i + 1];
+                    float tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2];
+                    float[] w0 = sw[k][i];
+                    float nx = ty * w0[2] - tz * w0[1], ny = tz * w0[0] - tx * w0[2], nz = tx * w0[1] - ty * w0[0];
+                    float nl = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+                    if (nl < 1e-9f) { nx = 0; ny = 1; nz = 0; nl = 1; }
+                    float sg = side == 0 ? 1f : -1f;
+                    nx = nx / nl * sg; ny = ny / nl * sg; nz = nz / nl * sg;
+                    for (int q = 0; q < 6; q++) {
+                        int ii = i + oi[q];
+                        float[] p = sp[k][ii], w = sw[k][ii];
+                        float e = side == 0 ? os[q] : -os[q];
+                        float[] col = ii >= SN - 1 ? SHAWL_GOLD : side == 0 ? SHAWL : SHAWL_DK;   // frangia dorata in punta
+                        v[o] = p[0] + w[0] * e + nx * 0.002f; v[o + 1] = p[1] + w[1] * e + ny * 0.002f; v[o + 2] = p[2] + w[2] * e + nz * 0.002f;
+                        v[o + 3] = nx; v[o + 4] = ny; v[o + 5] = nz;
+                        v[o + 6] = (e + 1f) * 0.5f; v[o + 7] = ii / (float) SN * 6f;
+                        v[o + 8] = col[0]; v[o + 9] = col[1]; v[o + 10] = col[2]; v[o + 11] = 0;
+                        o += Mesh.STRIDE;
+                    }
+                }
+            }
+        }
+        shawl.version++;
     }
 
     private static float[] rgb(int r, int g, int b) {
@@ -45,9 +143,12 @@ public final class HeroModel {
     private static final float HS = 0.84f;
     private static float hy(float y) { return 0.93f + (y - 0.93f) * HS; }
 
-    /** Veste di lino grezzo: tunica stretta in vita che si apre in una gonna a pieghe, orlo ricamato e impolverato, colletto arrotolato. */
-    private static Mesh buildRobe() {
-        MeshBuilder b = new MeshBuilder();
+    /**
+     * Veste di lino grezzo: tunica stretta in vita che si apre in una gonna a pieghe, orlo ricamato e impolverato, colletto arrotolato [0];
+     * coperta arrotolata in cima allo zaino [1].
+     */
+    private static Mesh[] buildRobe() {
+        MeshBuilder b = new MeshBuilder(), rb = new MeshBuilder();
         final float[] white = rgb(206, 200, 186), shade = rgb(140, 138, 136), gold = rgb(150, 116, 50), blue = rgb(62, 92, 132), dust = rgb(170, 150, 120);
         float[] ys = {0.300f, 0.318f, 0.336f, 0.40f, 0.485f, 0.56f, 0.66f, 0.76f, 0.83f, 0.875f};
         float[] rx = {0.262f, 0.260f, 0.256f, 0.232f, 0.186f, 0.212f, 0.238f, 0.246f, 0.205f, 0.120f};
@@ -79,22 +180,27 @@ public final class HeroModel {
             rc[i] = new float[] {-0.23f + 0.46f * t, 0.905f, -0.335f};
             rr[i] = (i == 0 || i == 6) ? 0.062f : 0.078f;
         }
-        FoeModels.loft(b, rc, rr, rr, 0, 1, 0, 12, 1f, new FoeModels.Paint() {
+        FoeModels.loft(rb, rc, rr, rr, 0, 1, 0, 12, 1f, new FoeModels.Paint() {
             @Override void col(float t, float a, float x, float y, float z, float[] o) {
                 if (Math.abs(Math.abs(x) - 0.11f) < 0.018f) { o[0] = hideDk[0]; o[1] = hideDk[1]; o[2] = hideDk[2]; return; }
                 FoeModels.mix(blanket, blanketLt, 0.5f + 0.5f * (float) Math.sin(a * 3f + x * 30f), o);
             }
         }, 3f, 3f);
-        Decor.disc(b, -0.231f, 0.905f, -0.335f, -1, 0, 0, 0.062f, 10, blanketLt, blanket);
-        Decor.disc(b, 0.231f, 0.905f, -0.335f, 1, 0, 0, 0.062f, 10, blanketLt, blanket);
-        Mesh m = b.build(Img.R3_CLOTH, false, true);
+        Decor.disc(rb, -0.231f, 0.905f, -0.335f, -1, 0, 0, 0.062f, 10, blanketLt, blanket);
+        Decor.disc(rb, 0.231f, 0.905f, -0.335f, 1, 0, 0, 0.062f, 10, blanketLt, blanket);
+        Mesh m = b.build(Img.R3_CLOTH, false, true), roll = rb.build(Img.R3_CLOTH, false, true);
         m.spec = 0.03f; m.shine = 8f;
-        return m;
+        roll.spec = 0.03f; roll.shine = 8f;
+        return new Mesh[] {m, roll};
     }
 
-    /** Tutto ciò che non è stoffa, diviso per materiale: lamiera smaltata, cuoio, parti scure e lucide. */
+    /**
+     * Tutto ciò che non è stoffa, diviso per materiale: lamiera smaltata, cuoio, parti scure e lucide [0..2]; lo zaino con spallacci e
+     * lanterna, negli stessi materiali [3..5] (la skin senza zaino non li disegna).
+     */
     private static Mesh[] buildGear() {
         MeshBuilder mt = new MeshBuilder(), lt = new MeshBuilder(), gl = new MeshBuilder();
+        MeshBuilder pmt = new MeshBuilder(), plt = new MeshBuilder(), pgl = new MeshBuilder();
         final float[] shell = rgb(228, 226, 218), shellLo = rgb(150, 152, 156), orange = rgb(190, 92, 34), dark = rgb(30, 32, 38);
         final float[] steel = rgb(126, 130, 138), brass = rgb(178, 142, 70);
         final float[] hide = rgb(122, 76, 42), hideDk = rgb(78, 48, 28), hideLt = rgb(158, 108, 64);
@@ -135,39 +241,43 @@ public final class HeroModel {
         FoeModels.Paint leather = new FoeModels.Paint() {
             @Override void col(float t, float a, float x, float y, float z, float[] o) { FoeModels.mix(hideDk, hideLt, FoeModels.sm((y - 0.46f) / 0.42f), o); }
         };
-        lt.colorf(hide[0], hide[1], hide[2]);
-        lt.roundBox(0, 0.655f, -0.33f, 0.36f, 0.37f, 0.2f, 0.07f);
-        lt.colorf(hideDk[0], hideDk[1], hideDk[2]);
-        lt.roundBox(0, 0.775f, -0.337f, 0.38f, 0.16f, 0.225f, 0.07f);                        // patta
+        plt.colorf(hide[0], hide[1], hide[2]);
+        plt.roundBox(0, 0.655f, -0.33f, 0.36f, 0.37f, 0.2f, 0.07f);
+        plt.colorf(hideDk[0], hideDk[1], hideDk[2]);
+        plt.roundBox(0, 0.775f, -0.337f, 0.38f, 0.16f, 0.225f, 0.07f);                        // patta
         for (int sd = -1; sd <= 1; sd += 2) {
-            lt.colorf(hideLt[0], hideLt[1], hideLt[2]);
-            lt.box(sd * 0.09f, 0.70f, -0.452f, 0.04f, 0.2f, 0.012f);                          // cinghia della patta
-            mt.colorf(brass[0], brass[1], brass[2]);
-            mt.roundBox(sd * 0.09f, 0.635f, -0.458f, 0.058f, 0.05f, 0.018f, 0.008f);         // fibbia
-            lt.colorf(hideDk[0], hideDk[1], hideDk[2]);
-            lt.roundBox(sd * 0.205f, 0.585f, -0.33f, 0.08f, 0.19f, 0.14f, 0.035f);           // tasca
-            lt.colorf(hideLt[0], hideLt[1], hideLt[2]);
-            lt.box(sd * 0.246f, 0.63f, -0.33f, 0.008f, 0.03f, 0.1f);
+            plt.colorf(hideLt[0], hideLt[1], hideLt[2]);
+            plt.box(sd * 0.09f, 0.70f, -0.452f, 0.04f, 0.2f, 0.012f);                          // cinghia della patta
+            pmt.colorf(brass[0], brass[1], brass[2]);
+            pmt.roundBox(sd * 0.09f, 0.635f, -0.458f, 0.058f, 0.05f, 0.018f, 0.008f);         // fibbia
+            plt.colorf(hideDk[0], hideDk[1], hideDk[2]);
+            plt.roundBox(sd * 0.205f, 0.585f, -0.33f, 0.08f, 0.19f, 0.14f, 0.035f);           // tasca
+            plt.colorf(hideLt[0], hideLt[1], hideLt[2]);
+            plt.box(sd * 0.246f, 0.63f, -0.33f, 0.008f, 0.03f, 0.1f);
             // spallacci: dalla cima dello zaino, sopra la spalla, fin sotto il braccio
-            FoeModels.loft(lt, new float[][] {{sd * 0.125f, 0.82f, -0.25f}, {sd * 0.135f, 0.885f, -0.1f}, {sd * 0.14f, 0.86f, 0.06f},
+            FoeModels.loft(plt, new float[][] {{sd * 0.125f, 0.82f, -0.25f}, {sd * 0.135f, 0.885f, -0.1f}, {sd * 0.14f, 0.86f, 0.06f},
                             {sd * 0.15f, 0.74f, 0.17f}, {sd * 0.17f, 0.6f, 0.13f}, {sd * 0.19f, 0.52f, -0.06f}, {sd * 0.15f, 0.5f, -0.24f}},
                     new float[] {0.012f, 0.012f, 0.012f, 0.012f, 0.012f, 0.012f, 0.012f}, new float[] {0.03f, 0.032f, 0.032f, 0.03f, 0.028f, 0.026f, 0.026f},
                     1, 0, 0, 6, 1f, leather, 0.5f, 4f);
         }
         // lanterna appesa allo zaino
-        gl.colorf(dark[0], dark[1], dark[2]);
-        gl.box(-0.262f, 0.535f, -0.4f, 0.05f, 0.014f, 0.05f);
-        gl.box(-0.262f, 0.455f, -0.4f, 0.05f, 0.014f, 0.05f);
-        FoeModels.tube(mt, -0.262f, 0.54f, -0.4f, -0.25f, 0.62f, -0.38f, 0.006f, 0.006f, 4, FoeModels.flat(steel));
+        pgl.colorf(dark[0], dark[1], dark[2]);
+        pgl.box(-0.262f, 0.535f, -0.4f, 0.05f, 0.014f, 0.05f);
+        pgl.box(-0.262f, 0.455f, -0.4f, 0.05f, 0.014f, 0.05f);
+        FoeModels.tube(pmt, -0.262f, 0.54f, -0.4f, -0.25f, 0.62f, -0.38f, 0.006f, 0.006f, 4, FoeModels.flat(steel));
         Mesh metal = mt.build(Img.HERO_METAL, false, true), hideM = lt.build(Img.HERO_LEATHER, false, true), gloss = gl.build(-1, false, true);
         metal.spec = 0.5f; metal.shine = 46f;
         hideM.spec = 0.10f; hideM.shine = 14f;
         gloss.spec = 1.0f; gloss.shine = 90f;
-        return new Mesh[] {metal, hideM, gloss};
+        Mesh pMetal = pmt.build(Img.HERO_METAL, false, true), pHide = plt.build(Img.HERO_LEATHER, false, true), pGloss = pgl.build(-1, false, true);
+        pMetal.spec = 0.5f; pMetal.shine = 46f;
+        pHide.spec = 0.10f; pHide.shine = 14f;
+        pGloss.spec = 1.0f; pGloss.shine = 90f;
+        return new Mesh[] {metal, hideM, gloss, pMetal, pHide, pGloss};
     }
 
     /** Parti accese: occhi, gemma del fermaglio, punta dell'antenna, luci dietro il casco, vetro della lanterna. */
-    private static Mesh buildGlow() {
+    private static Mesh[] buildGlow() {
         MeshBuilder b = new MeshBuilder().color(120, 236, 255);
         b.ellipsoid(-0.085f * HS, hy(1.07f), 0.305f * HS, 0.036f * HS, 0.058f * HS, 0.03f * HS, 10, 6);
         b.ellipsoid(0.085f * HS, hy(1.07f), 0.305f * HS, 0.036f * HS, 0.058f * HS, 0.03f * HS, 10, 6);
@@ -176,9 +286,9 @@ public final class HeroModel {
         b.box(0.06f * HS, hy(1.08f), -0.304f * HS, 0.05f * HS, 0.03f * HS, 0.01f);
         b.color(255, 70, 60);
         b.ellipsoid(0, hy(1.49f), 0, 0.03f, 0.03f, 0.03f, 8, 5);
-        b.color(255, 214, 110);
-        b.box(-0.262f, 0.495f, -0.4f, 0.04f, 0.066f, 0.04f);
-        return b.build(-1, false, true);
+        MeshBuilder lb = new MeshBuilder().color(255, 214, 110);                  // vetro della lanterna, appesa allo zaino
+        lb.box(-0.262f, 0.495f, -0.4f, 0.04f, 0.066f, 0.04f);
+        return new Mesh[] {b.build(-1, false, true), lb.build(-1, false, true)};
     }
 
     /**
@@ -337,6 +447,9 @@ public final class HeroModel {
     /** base = posizione e orientamento del robot nel mondo. */
     /** Il robot è seduto nel carrello: niente animazione di corsa, sta fermo (si inclina col carrello). */
     public boolean still;
+    /** Skin (vedi Skin): -1 = quella scelta dal menu. */
+    public int skin = -1;
+
     /** Stile del passo (vedi Gait): -1 = quello scelto dal menu per il 3D. */
     public int style = -1;
 
@@ -463,9 +576,19 @@ public final class HeroModel {
         Mat4.rotateZ(mt, roll);
         Mat4.translate(mt, 0, -0.4f, 0);
 
+        boolean packOn = (skin >= 0 ? skin : com.valeriodipaolo.platformgame.core.Skin.hero) == 0;
         g.draw(robe, mt, 1, 1, 1, 1, 0);
         for (Mesh gm : gear) g.draw(gm, mt, 1, 1, 1, 1, 0);
         if (glow != null) g.draw(glow, mt, 1, 1, 1, 1, 1);
+        if (packOn) {
+            g.draw(packRoll, mt, 1, 1, 1, 1, 0);
+            for (Mesh pm : pack) g.draw(pm, mt, 1, 1, 1, 1, 0);
+            g.draw(packGlow, mt, 1, 1, 1, 1, 1);
+        } else {                                              // senza zaino: lo scialle al vento
+            updateShawl();
+            g.draw(shawlWrap, mt, 1, 1, 1, 1, 0);
+            g.draw(shawl, mt, 1, 1, 1, 1, 0);
+        }
         if (cape != null) g.draw(cape, mt, 1, 1, 1, 1, 0);
         // gambe: la gamba che avanza si solleva, quella che spinge resta a terra
         float liftA = (!air && !spin) ? Math.max(0f, (float) Math.cos(ph)) * 0.05f * liftK * R_LIFT * amp * gp[10] : 0f;

@@ -8,6 +8,7 @@ import javax.imageio.ImageIO;
 /**
  * Strumento da PC: ricava gli sprite 2D del protagonista dal modello 3D (stessa grafica nei due modi di gioco): fermo, quattro passi di corsa,
  * salto e le dodici pose della giravolta. Li disegna in grande (4x); tools/fit_hero.py li riduce alla misura del gioco (112x144).
+ * Con -Dskin=1 disegna la skin senza zaino (nomi heronp_*).
  * Uso: HeroSprites res outDir [personaggio 0..4] [solo-corsa]   (personaggio 0 = robot: nomi hero_*, gli altri herob_ .. heroe_)
  */
 public class HeroSprites {
@@ -15,7 +16,7 @@ public class HeroSprites {
 
     public static void main(String[] a) throws Exception {
         String res = a[0], out = a[1];
-        for (int i = 0; i < Img.COUNT; i++) Preview.imgs[i] = ImageIO.read(new File(res, Img.NAMES[i] + ".png"));
+        for (int i = 0; i < Img.COUNT; i++) { File f = new File(res, Img.NAMES[i] + ".png"); if (f.exists()) Preview.imgs[i] = ImageIO.read(f); }
         String[] names = new String[18 + 20];
         for (int i = 0; i < 20; i++) names[18 + i] = "hero_run_" + (i + 4);
         names[0] = "hero_idle"; names[5] = "hero_jump";
@@ -27,6 +28,8 @@ public class HeroSprites {
             if (onlyRun && !runFrame) continue;
             World3D w = new World3D(new MemorySave());
             HeroModel hm = new HeroModel();
+            hm.skin = Integer.getInteger("skin", 0);
+            hm.shawlLen = 0.5f; hm.shawlLift = 0.75f;            // nello sprite i lembi devono restare dentro il riquadro
             w.time = 3.1f + n * 0.07f;
             w.onGround = true;
             float rot = (float) Math.PI * 0.5f;                       // profilo, rivolto a destra
@@ -53,7 +56,7 @@ public class HeroSprites {
             BufferedImage o = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
                 o.setRGB(x, y, g.covered(x, y) ? (0xFF000000 | (col.getRGB(x, y) & 0xFFFFFF)) : 0);
-            ImageIO.write(o, "png", new File(out, names[n] + ".png"));
+            ImageIO.write(o, "png", new File(out, (hm.skin == 1 ? names[n].replace("hero_", "heronp_") : names[n]) + ".png"));
         }
     }
 }
