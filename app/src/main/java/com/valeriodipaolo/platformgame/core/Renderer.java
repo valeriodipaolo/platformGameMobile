@@ -266,9 +266,8 @@ public final class Renderer {
         Body pl = g.player;
         int img;
         if (g.state == Game.DYING || (!pl.onGround && g.state == Game.PLAYING)) img = Img.HERO_JUMP;
-        else if (Math.abs(pl.vx) > 0.3f) {                    // ciclo fluido a 24 fotogrammi, nello stile di passo scelto dal menu
-            int st = Math.max(0, Math.min(Gait.COUNT - 1, Gait.style2D));
-            img = Img.runFrame(st, (int) (g.runPhase * RUN_CADENCE * Gait.P[st][Gait.CAD] * (Img.RUN_FRAMES / 4f)) % Img.RUN_FRAMES);
+        else if (Math.abs(pl.vx) > 0.3f) {                    // ciclo fluido a 24 fotogrammi
+            img = Img.runFrame((int) (g.runPhase * RUN_CADENCE * Gait.P[0][Gait.CAD] * (Img.RUN_FRAMES / 4f)) % Img.RUN_FRAMES);
         } else img = Img.HERO_IDLE;
         float hw = 1.167f * s, hh = 1.5f * s;
         float cx = (pl.x + pl.w / 2 - cam) * s, by = (pl.y + pl.h + 0.03f) * s;

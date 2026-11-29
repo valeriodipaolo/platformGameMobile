@@ -79,21 +79,12 @@ public final class Img {
     public static final int CRATE2 = 387, CRATE2_USED = 388, CRATE2_STEEL = 389, R3J_STEEL = 390;
     /** Calcetto (tools/gen_savanna.py): il Kilimangiaro sullo sfondo. */
     public static final int SC_MOUNTAINS = 391, SC_DRY = 392;
-    /** Cicli di corsa 2D degli stili di passo dopo l'originale (Gait): 24 fotogrammi ciascuno, hero_run_s<stile>_<fotogramma>. */
-    public static final int HERO_RUN_S = 393;
     /**
-     * Skin senza zaino (con lo scialle): fermo, salto, 12 pose della giravolta, 24 di corsa originale e 24 per ciascuno degli altri stili di
-     * passo, nello stesso ordine (vedi skin()).
+     * Skin senza zaino (con lo scialle): fermo, salto, 12 pose della giravolta e 24 di corsa, nello stesso ordine
+     * (vedi skin()).
      */
-    public static final int HERO_NP = 393 + 2 * 24, NP_COUNT = 2 + 12 + 24 + 2 * 24;
+    public static final int HERO_NP = 393, NP_COUNT = 2 + 12 + 24;
     public static final int COUNT = HERO_NP + NP_COUNT;
-
-
-    /** Fotogramma j (0..23) del ciclo di corsa. */
-    /** Fotogramma j del ciclo di corsa nello stile di passo st (0 = l'originale). */
-    public static int runFrame(int st, int j) {
-        return st <= 0 ? runFrame(j) : HERO_RUN_S + (st - 1) * RUN_FRAMES + j;
-    }
 
     /** L'immagine del protagonista img nella skin scelta: per la skin senza zaino, la stessa posa del gruppo HERO_NP. */
     public static int skin(int img, int skin) {
@@ -103,10 +94,10 @@ public final class Img {
         if (img >= HERO_SPIN && img < HERO_SPIN + SPIN_POSES) return HERO_NP + 2 + (img - HERO_SPIN);
         if (img >= HERO_RUN && img < HERO_RUN + 4) return HERO_NP + 14 + (img - HERO_RUN);
         if (img >= HERO_RUN_X && img < HERO_RUN_X + RUN_FRAMES - 4) return HERO_NP + 18 + (img - HERO_RUN_X);
-        if (img >= HERO_RUN_S && img < HERO_RUN_S + 2 * RUN_FRAMES) return HERO_NP + 38 + (img - HERO_RUN_S);
         return img;
     }
 
+    /** Fotogramma j (0..23) del ciclo di corsa. */
     public static int runFrame(int j) {
         return j < 4 ? HERO_RUN + j : HERO_RUN_X + (j - 4);
     }
@@ -163,6 +154,6 @@ public final class Img {
         "s2_sn_0", "s2_sn_1", "s2_sn_2", "s2_sn_3", "s2_sn_4", "s2_sn_5",
         "crate2d", "crate2d_used", "crate2d_steel", "r3j_steel",
         "sc_mountains", "sc_dry",
-        "hero_run_s1_0", "hero_run_s1_1", "hero_run_s1_2", "hero_run_s1_3", "hero_run_s1_4", "hero_run_s1_5", "hero_run_s1_6", "hero_run_s1_7", "hero_run_s1_8", "hero_run_s1_9", "hero_run_s1_10", "hero_run_s1_11", "hero_run_s1_12", "hero_run_s1_13", "hero_run_s1_14", "hero_run_s1_15", "hero_run_s1_16", "hero_run_s1_17", "hero_run_s1_18", "hero_run_s1_19", "hero_run_s1_20", "hero_run_s1_21", "hero_run_s1_22", "hero_run_s1_23", "hero_run_s2_0", "hero_run_s2_1", "hero_run_s2_2", "hero_run_s2_3", "hero_run_s2_4", "hero_run_s2_5", "hero_run_s2_6", "hero_run_s2_7", "hero_run_s2_8", "hero_run_s2_9", "hero_run_s2_10", "hero_run_s2_11", "hero_run_s2_12", "hero_run_s2_13", "hero_run_s2_14", "hero_run_s2_15", "hero_run_s2_16", "hero_run_s2_17", "hero_run_s2_18", "hero_run_s2_19", "hero_run_s2_20", "hero_run_s2_21", "hero_run_s2_22", "hero_run_s2_23", "heronp_idle", "heronp_jump", "heronp_spin_0", "heronp_spin_1", "heronp_spin_2", "heronp_spin_3", "heronp_spin_4", "heronp_spin_5", "heronp_spin_6", "heronp_spin_7", "heronp_spin_8", "heronp_spin_9", "heronp_spin_10", "heronp_spin_11", "heronp_run_0", "heronp_run_1", "heronp_run_2", "heronp_run_3", "heronp_run_4", "heronp_run_5", "heronp_run_6", "heronp_run_7", "heronp_run_8", "heronp_run_9", "heronp_run_10", "heronp_run_11", "heronp_run_12", "heronp_run_13", "heronp_run_14", "heronp_run_15", "heronp_run_16", "heronp_run_17", "heronp_run_18", "heronp_run_19", "heronp_run_20", "heronp_run_21", "heronp_run_22", "heronp_run_23", "heronp_run_s1_0", "heronp_run_s1_1", "heronp_run_s1_2", "heronp_run_s1_3", "heronp_run_s1_4", "heronp_run_s1_5", "heronp_run_s1_6", "heronp_run_s1_7", "heronp_run_s1_8", "heronp_run_s1_9", "heronp_run_s1_10", "heronp_run_s1_11", "heronp_run_s1_12", "heronp_run_s1_13", "heronp_run_s1_14", "heronp_run_s1_15", "heronp_run_s1_16", "heronp_run_s1_17", "heronp_run_s1_18", "heronp_run_s1_19", "heronp_run_s1_20", "heronp_run_s1_21", "heronp_run_s1_22", "heronp_run_s1_23", "heronp_run_s2_0", "heronp_run_s2_1", "heronp_run_s2_2", "heronp_run_s2_3", "heronp_run_s2_4", "heronp_run_s2_5", "heronp_run_s2_6", "heronp_run_s2_7", "heronp_run_s2_8", "heronp_run_s2_9", "heronp_run_s2_10", "heronp_run_s2_11", "heronp_run_s2_12", "heronp_run_s2_13", "heronp_run_s2_14", "heronp_run_s2_15", "heronp_run_s2_16", "heronp_run_s2_17", "heronp_run_s2_18", "heronp_run_s2_19", "heronp_run_s2_20", "heronp_run_s2_21", "heronp_run_s2_22", "heronp_run_s2_23"
+        "hero_run_s1_0", "heronp_idle", "heronp_jump", "heronp_spin_0", "heronp_spin_1", "heronp_spin_2", "heronp_spin_3", "heronp_spin_4", "heronp_spin_5", "heronp_spin_6", "heronp_spin_7", "heronp_spin_8", "heronp_spin_9", "heronp_spin_10", "heronp_spin_11", "heronp_run_0", "heronp_run_1", "heronp_run_2", "heronp_run_3", "heronp_run_4", "heronp_run_5", "heronp_run_6", "heronp_run_7", "heronp_run_8", "heronp_run_9", "heronp_run_10", "heronp_run_11", "heronp_run_12", "heronp_run_13", "heronp_run_14", "heronp_run_15", "heronp_run_16", "heronp_run_17", "heronp_run_18", "heronp_run_19", "heronp_run_20", "heronp_run_21", "heronp_run_22", "heronp_run_23"
     };
 }
