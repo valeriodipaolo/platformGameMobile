@@ -81,7 +81,7 @@ public final class Img {
     public static final int SC_MOUNTAINS = 391, SC_DRY = 392;
     /** Cicli di corsa 2D degli stili di passo dopo l'originale (Gait): 24 fotogrammi ciascuno, hero_run_s<stile>_<fotogramma>. */
     public static final int HERO_RUN_S = 393;
-    public static final int COUNT = 393 + 24;
+    public static final int COUNT = 393 + 2 * 24;
 
 
     /** Fotogramma j (0..23) del ciclo di corsa. */
@@ -146,6 +146,6 @@ public final class Img {
         "s2_sn_0", "s2_sn_1", "s2_sn_2", "s2_sn_3", "s2_sn_4", "s2_sn_5",
         "crate2d", "crate2d_used", "crate2d_steel", "r3j_steel",
         "sc_mountains", "sc_dry",
-        "hero_run_s1_0", "hero_run_s1_1", "hero_run_s1_2", "hero_run_s1_3", "hero_run_s1_4", "hero_run_s1_5", "hero_run_s1_6", "hero_run_s1_7", "hero_run_s1_8", "hero_run_s1_9", "hero_run_s1_10", "hero_run_s1_11", "hero_run_s1_12", "hero_run_s1_13", "hero_run_s1_14", "hero_run_s1_15", "hero_run_s1_16", "hero_run_s1_17", "hero_run_s1_18", "hero_run_s1_19", "hero_run_s1_20", "hero_run_s1_21", "hero_run_s1_22", "hero_run_s1_23"
+        "hero_run_s1_0", "hero_run_s1_1", "hero_run_s1_2", "hero_run_s1_3", "hero_run_s1_4", "hero_run_s1_5", "hero_run_s1_6", "hero_run_s1_7", "hero_run_s1_8", "hero_run_s1_9", "hero_run_s1_10", "hero_run_s1_11", "hero_run_s1_12", "hero_run_s1_13", "hero_run_s1_14", "hero_run_s1_15", "hero_run_s1_16", "hero_run_s1_17", "hero_run_s1_18", "hero_run_s1_19", "hero_run_s1_20", "hero_run_s1_21", "hero_run_s1_22", "hero_run_s1_23", "hero_run_s2_0", "hero_run_s2_1", "hero_run_s2_2", "hero_run_s2_3", "hero_run_s2_4", "hero_run_s2_5", "hero_run_s2_6", "hero_run_s2_7", "hero_run_s2_8", "hero_run_s2_9", "hero_run_s2_10", "hero_run_s2_11", "hero_run_s2_12", "hero_run_s2_13", "hero_run_s2_14", "hero_run_s2_15", "hero_run_s2_16", "hero_run_s2_17", "hero_run_s2_18", "hero_run_s2_19", "hero_run_s2_20", "hero_run_s2_21", "hero_run_s2_22", "hero_run_s2_23"
     };
 }

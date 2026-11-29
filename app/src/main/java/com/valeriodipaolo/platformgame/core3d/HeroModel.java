@@ -367,7 +367,7 @@ public final class HeroModel {
         liftT = Math.max(0, liftT - dt);
 
         float[] gp = com.valeriodipaolo.platformgame.core.Gait.P[Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Gait.COUNT - 1, style >= 0 ? style : com.valeriodipaolo.platformgame.core.Gait.style3D))];
-        float amp = Math.min(1f, sp / 4.2f), ph = pPhase * phK * RUN_CADENCE * gp[0] * com.valeriodipaolo.platformgame.core.Gait.rhythmK();
+        float amp = Math.min(1f, sp / 4.2f), ph = pPhase * phK * RUN_CADENCE * gp[0];
         float armPh = ph - gp[3];
         float tLegA, tLegB, tArmA, tArmB, tElbA = 0f, tElbB = 0f, tKneeA = 0f, tKneeB = 0f, tAnkA = 0f, tAnkB = 0f, tSpread = 0.16f, tLegSpread = 0f, tTuck = 0f;
         if (spin) {
@@ -396,6 +396,16 @@ public final class HeroModel {
             tArmA = -armSw + gp[4] * amp;
             tArmB = armSw + gp[4] * amp;
             tSpread = 0.16f + (0.05f + R_SPREAD) * amp * gp[11] + 0.02f * (float) Math.sin(pTime * 2.2f) * (1f - amp);
+            if (gp[14] > 0) {
+                // tallone dietro: qui una rotazione positiva porta la gamba indietro. La gamba va più indietro che avanti e, dopo la spinta,
+                // il ginocchio si piega: il tallone sale dietro mentre la gamba torna avanti, poi si distende prima dell'appoggio
+                if (tLegA > 0) tLegA *= gp[13];
+                if (tLegB > 0) tLegB *= gp[13];
+                float g01 = (0.18f + 0.82f * amp) * (amp > 0.03f ? 1f : 0f);
+                tKneeA = kick(ph) * gp[14] * g01;
+                tKneeB = kick(ph + (float) Math.PI) * gp[14] * g01;
+                tAnkA = -0.25f * tKneeA; tAnkB = -0.25f * tKneeB;        // la punta segue un po' meno dello stinco
+            }
             if (gp[12] > 0) {
                 // corsa realistica a fotogrammi chiave (CYC_*). Qui una rotazione positiva porta l'arto indietro
                 float g01 = (0.18f + 0.82f * amp) * (amp > 0.03f ? 1f : 0f);
@@ -492,6 +502,13 @@ public final class HeroModel {
             CYC_ANKLE = {-0.10f, -0.15f, 0.22f, 0.15f, 0.30f, 0.30f, -0.10f, -0.40f, 0.00f, 0.15f, 0.20f, 0.35f, 0.30f, 0.15f},
             CYC_ARM = {-0.85f, -0.70f, -0.40f, -0.10f, 0.20f, 0.50f, 0.72f, 0.80f, 0.65f, 0.40f, 0.10f, -0.25f, -0.60f, -0.80f},
             CYC_ELBOW = {1.10f, 1.15f, 1.25f, 1.40f, 1.45f, 1.45f, 1.50f, 1.50f, 1.45f, 1.40f, 1.30f, 1.20f, 1.15f, 1.10f};
+
+    /** Piega del ginocchio (0..1) nella fase ph della gamba A: cresce dalla spinta (ph = π/2) e torna a zero a gamba avanti (ph = 5π/4). */
+    private static float kick(float ph) {
+        float x = (ph - (float) Math.PI * 0.5f) / (0.75f * (float) Math.PI);
+        x -= 2f * (float) Math.PI / (0.75f * (float) Math.PI) * (float) Math.floor(x / (2f * (float) Math.PI / (0.75f * (float) Math.PI)));
+        return x < 1f ? (float) Math.sin(x * Math.PI) : 0f;
+    }
 
     /** Valore del ciclo k nella fase u (0..1), interpolato in modo morbido (Catmull-Rom) tra i fotogrammi chiave. */
     private static float cyc(float[] k, float u) {

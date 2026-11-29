@@ -330,7 +330,7 @@ public final class Game {
             spinT = 0;
             spinAngle = 0;
         }
-        float maxSpeed = (spinActive ? MAX_SPEED * SPIN_SPEED : MAX_SPEED) * Gait.speedK();
+        float maxSpeed = spinActive ? MAX_SPEED * SPIN_SPEED : MAX_SPEED;
         boolean flung = springBoost > 0 && !p.onGround;               // lanciato dal fiore: tiene la velocità fino all'atterraggio
         if (flung) maxSpeed = Math.max(maxSpeed, SPRING_VX);
 

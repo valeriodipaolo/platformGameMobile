@@ -874,7 +874,7 @@ public final class World3D {
         }
 
         // movimento: la velocità insegue quella chiesta dal joystick; in aria si corregge molto meno
-        float max = (spinActive ? MAX_SPEED * 1.2f : MAX_SPEED) * com.valeriodipaolo.platformgame.core.Gait.speedK();
+        float max = spinActive ? MAX_SPEED * 1.2f : MAX_SPEED;
         boolean cart = inCart();
         boolean inQuick = onGround && quickAt(px, pz);
         if (inQuick) max *= 0.38f;                         // sabbie mobili: si arranca

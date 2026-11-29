@@ -28,8 +28,6 @@ final class MenuView extends View {
         com.valeriodipaolo.platformgame.core.Debug.on = prefs.getBoolean("debug", false);
         com.valeriodipaolo.platformgame.core.Gait.style2D = Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Gait.COUNT - 1, prefs.getInt("gait2d", 0)));
         com.valeriodipaolo.platformgame.core.Gait.style3D = Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Gait.COUNT - 1, prefs.getInt("gait3d", 0)));
-        com.valeriodipaolo.platformgame.core.Gait.speed = Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Gait.SPEED_K.length - 1, prefs.getInt("gaitspeed", 0)));
-        com.valeriodipaolo.platformgame.core.Gait.rhythm = Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Gait.RHYTHM_K.length - 1, prefs.getInt("gaitrhythm", 0)));
         painter = new AndroidPainter(ctx);
     }
 
@@ -50,13 +48,12 @@ final class MenuView extends View {
     private static final String[] CTRL = {"ANALOGICO", "DIGITALE", "CROCE"};
 
     /**
-     * Selettori del passo, in basso a sinistra (un tocco = valore successivo): sotto lo stile per i livelli 2D e per i 3D, sopra la velocità
-     * del protagonista e il ritmo dei passi (per tutti i livelli).
+     * Selettori dello stile del passo, in basso a sinistra: uno per i livelli 2D e uno per i 3D (un tocco = stile successivo).
      */
     private float gaitW() { return getWidth() * 0.1f; }
     private float gaitX(int i) { return getWidth() * 0.03f + (i % 2) * (gaitW() + getWidth() * 0.008f); }
-    private float gaitY(int i) { return i < 2 ? ctrlY() : ctrlY() - heroW() * 0.75f; }
-    private static final String[] GAIT_TITLE = {"PASSO 2D", "PASSO 3D", "VELOCITÀ", "RITMO PASSI"};
+    private float gaitY(int i) { return ctrlY(); }
+    private static final String[] GAIT_TITLE = {"PASSO 2D", "PASSO 3D"};
 
     /** Selettore di debug, in basso a destra: gemme saltate, gettone saltato e bagliore sul gettone. */
     private float dbgW() { return getWidth() * 0.1f; }
@@ -90,10 +87,9 @@ final class MenuView extends View {
         boolean dbg = com.valeriodipaolo.platformgame.core.Debug.on;
         painter.rect(dbgX(), ctrlY(), dbgW(), heroW() * 0.7f, dbg ? 0xFFFF7043 : 0xCC3A2414);
         painter.text(dbg ? "DEBUG ON" : "DEBUG OFF", dbgX() + dbgW() / 2, ctrlY() + heroW() * 0.47f, 0.3f * s, Painter.ALIGN_CENTER, dbg ? 0xFF1A0E05 : 0xFFFFCCBC);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 2; i++) {
             String val = i == 0 ? ((com.valeriodipaolo.platformgame.core.Gait.style2D + 1) + " " + com.valeriodipaolo.platformgame.core.Gait.NAMES[com.valeriodipaolo.platformgame.core.Gait.style2D])
-                    : i == 1 ? ((com.valeriodipaolo.platformgame.core.Gait.style3D + 1) + " " + com.valeriodipaolo.platformgame.core.Gait.NAMES[com.valeriodipaolo.platformgame.core.Gait.style3D])
-                    : i == 2 ? com.valeriodipaolo.platformgame.core.Gait.SPEED_NAMES[com.valeriodipaolo.platformgame.core.Gait.speed] : com.valeriodipaolo.platformgame.core.Gait.RHYTHM_NAMES[com.valeriodipaolo.platformgame.core.Gait.rhythm];
+                    : ((com.valeriodipaolo.platformgame.core.Gait.style3D + 1) + " " + com.valeriodipaolo.platformgame.core.Gait.NAMES[com.valeriodipaolo.platformgame.core.Gait.style3D]);
             float gy = gaitY(i);
             painter.rect(gaitX(i), gy, gaitW(), heroW() * 0.7f, 0xCC2E2A50);
             painter.text(GAIT_TITLE[i], gaitX(i) + gaitW() / 2, gy + heroW() * 0.28f, 0.22f * s, Painter.ALIGN_CENTER, 0xFFB39DDB);
@@ -116,15 +112,9 @@ final class MenuView extends View {
                 invalidate();
                 return true;
             }
-            for (int i = 0; i < 4; i++) {
-                if (e.getX() >= gaitX(i) && e.getX() <= gaitX(i) + gaitW() && e.getY() >= gaitY(i) - heroW() * 0.02f && e.getY() <= gaitY(i) + heroW() * 0.72f) {
-                    if (i == 2) {
-                        com.valeriodipaolo.platformgame.core.Gait.speed = (com.valeriodipaolo.platformgame.core.Gait.speed + 1) % com.valeriodipaolo.platformgame.core.Gait.SPEED_K.length;
-                        prefs.edit().putInt("gaitspeed", com.valeriodipaolo.platformgame.core.Gait.speed).apply();
-                    } else if (i == 3) {
-                        com.valeriodipaolo.platformgame.core.Gait.rhythm = (com.valeriodipaolo.platformgame.core.Gait.rhythm + 1) % com.valeriodipaolo.platformgame.core.Gait.RHYTHM_K.length;
-                        prefs.edit().putInt("gaitrhythm", com.valeriodipaolo.platformgame.core.Gait.rhythm).apply();
-                    } else if (i == 0) {
+            for (int i = 0; i < 2; i++) {
+                if (e.getX() >= gaitX(i) && e.getX() <= gaitX(i) + gaitW() && e.getY() >= ctrlY() - heroW() * 0.1f && e.getY() <= ctrlY() + heroW() * 0.8f) {
+                    if (i == 0) {
                         com.valeriodipaolo.platformgame.core.Gait.style2D = (com.valeriodipaolo.platformgame.core.Gait.style2D + 1) % com.valeriodipaolo.platformgame.core.Gait.COUNT;
                         prefs.edit().putInt("gait2d", com.valeriodipaolo.platformgame.core.Gait.style2D).apply();
                     } else {
