@@ -530,7 +530,7 @@ public final class Scene3D {
             b = new MeshBuilder();
             b.quad(-HALF, 0, z0, HALF, 0, z0, HALF, 0, z1, -HALF, 0, z1, 0, 1, 0, 0.3f, 0.2f, 2.0f, zl * 1.3f);
             pitWater = b.build(jungle ? Img.R3J_WATER : Img.R3D_WATER, true, true);
-            if (jungle) { pitWater.spec = 0.9f; pitWater.shine = 70f; }        // riflessi del sole sull'acqua
+            if (jungle || spring) { pitWater.spec = 0.9f; pitWater.shine = 70f; }   // riflessi del sole sull'acqua
         }
 
         // ---- lati: un'unica superficie continua dal bordo del sentiero al bosco. Il prato sfuma nel sottobosco:
@@ -815,10 +815,57 @@ public final class Scene3D {
     }
 
     /**
+     * Gemma tagliata: corona a gradini (tavola piatta in cima, faccette a otto lati) e padiglione lungo che finisce a punta, ogni faccetta
+     * piatta con la sua tinta (dall'acqua chiara al verde-azzurro profondo), più un cuore luminoso dentro che si vede tra le faccette.
+     */
+    private static Mesh buildGem() {
+        MeshBuilder b = new MeshBuilder();
+        final int N = 6;
+        float[][] ring = {{0.0f, 0.38f, 0.05f}, {0.0f, 0.24f, 0.16f}, {0.0f, 0.06f, 0.21f}, {0.0f, -0.12f, 0.15f}, {0.0f, -0.38f, 0.0f}};   // (_, y, raggio)
+        float[][] base = {{0.55f, 0.98f, 0.95f}, {0.28f, 0.86f, 0.84f}, {0.12f, 0.66f, 0.7f}, {0.05f, 0.42f, 0.52f}};
+        for (int r = 0; r + 1 < ring.length; r++) for (int k = 0; k < N; k++) {
+            float tw = (r & 1) * 0.5f;                                              // le faccette di un giro sfalsate rispetto a quello dopo
+            float a0 = (k + tw) * 6.2832f / N, a1 = (k + 1 + tw) * 6.2832f / N, b0 = (k + 0.5f) * 6.2832f / N;
+            float y0 = ring[r][1], r0 = ring[r][2], y1 = ring[r + 1][1], r1 = ring[r + 1][2];
+            float[] p0 = {(float) Math.cos(a0) * r0, y0, (float) Math.sin(a0) * r0}, p1 = {(float) Math.cos(a1) * r0, y0, (float) Math.sin(a1) * r0};
+            float[] q0 = {(float) Math.cos(a0) * r1, y1, (float) Math.sin(a0) * r1}, q1 = {(float) Math.cos(a1) * r1, y1, (float) Math.sin(a1) * r1};
+            float[] c = base[Math.min(base.length - 1, r)];
+            float var = 0.68f + 0.62f * (((k * 7 + r * 3) % 5) / 4f);                 // ogni faccetta riflette diversamente
+            facet(b, p0, p1, q1, c, var);
+            if (r1 > 0.001f) facet(b, p0, q1, q0, c, var * 0.8f);
+        }
+        // tavola piatta in cima
+        for (int k = 0; k < N; k++) {
+            float a0 = k * 6.2832f / N, a1 = (k + 1) * 6.2832f / N, rr = ring[0][2], y = ring[0][1];
+            facet(b, new float[] {0, y, 0}, new float[] {(float) Math.cos(a1) * rr, y, (float) Math.sin(a1) * rr}, new float[] {(float) Math.cos(a0) * rr, y, (float) Math.sin(a0) * rr},
+                    new float[] {0.75f, 1f, 1f}, 1f);
+        }
+        b.colorf(0.85f, 1f, 1f);                                                   // il cuore luminoso
+        b.ellipsoid(0, 0.08f, 0, 0.07f, 0.12f, 0.07f, 8, 6);
+        Mesh m = b.build(-1, false, true);
+        m.spec = 1.0f; m.shine = 90f;
+        return m;
+    }
+
+    /** Un triangolo piatto con la normale della faccia e la tinta c * k. */
+    private static void facet(MeshBuilder b, float[] p, float[] q, float[] r, float[] c, float k) {
+        float ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], vx = r[0] - p[0], vy = r[1] - p[1], vz = r[2] - p[2];
+        float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, nl = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (nl < 1e-8f) return;
+        nx /= nl; ny /= nl; nz /= nl;
+        float cx = (p[0] + q[0] + r[0]) / 3f, cz = (p[2] + q[2] + r[2]) / 3f;
+        if (nx * cx + nz * cz < 0 && Math.abs(ny) < 0.99f) { nx = -nx; ny = -ny; nz = -nz; }      // normale verso fuori
+        b.colorf(Math.min(1f, c[0] * k), Math.min(1f, c[1] * k), Math.min(1f, c[2] * k));
+        b.vert(p[0], p[1], p[2], nx, ny, nz, 0, 0);
+        b.vert(q[0], q[1], q[2], nx, ny, nz, 0, 0);
+        b.vert(r[0], r[1], r[2], nx, ny, nz, 0, 0);
+    }
+
+    /**
      * Cumulo: n batuffoli sferici accavallati (uno grande al centro, gli altri attorno e più in alto), colorati vertice per vertice come
      * una nuvola vera: sommità calde e luminose, fianchi azzurrini, base piatta grigio-azzurra in ombra. lt = luce del posto (null = piena).
      */
-    private static void cloudCluster(MeshBuilder p, float cx, float cy, float cz, float rx, float ry, float rz, int n, Random r, float[] lt) {
+    static void cloudCluster(MeshBuilder p, float cx, float cy, float cz, float rx, float ry, float rz, int n, Random r, float[] lt) {
         float lr = lt == null ? 1f : lt[0] * 1.1f, lg = lt == null ? 1f : lt[1] * 1.1f, lb = lt == null ? 1f : lt[2] * 1.1f;
         for (int k = 0; k < n; k++) {
             float a = r.nextFloat() * 6.283f, d = k == 0 ? 0f : 0.45f + 0.35f * r.nextFloat(), s = k == 0 ? 1f : 0.45f + 0.35f * r.nextFloat();
@@ -1652,10 +1699,7 @@ public final class Scene3D {
             flake = b.build(Img.R3B_FLAKE, true, true);
         }
 
-        b = new MeshBuilder().color(46, 214, 204);
-        b.bipyramid(0, 0, 0, 0.2f, 0.36f, 6);
-        gem = b.build(-1, false, true);
-        gem.spec = 0.9f; gem.shine = 60f;
+        gem = buildGem();
 
         coin = CoinModel.build();
 
@@ -1893,7 +1937,7 @@ public final class Scene3D {
         farZ = back ? w.pz + 34f : w.pz + 120f;                       // tutto quello che c'è tra il robot e la camera va disegnato
         Mat4.perspective(proj, 58f, aspect, 0.3f, 400f);
         boolean dark = isle == 18 || dry == 24;
-        g.begin(view, proj, fogR, fogG, fogB, dark ? 14f : 30f, dark ? 62f : 115f, dark ? 0.97f : 0.9f);
+        g.begin(view, proj, fogR, fogG, fogB, dry == 24 ? 20f : dark ? 14f : 30f, dry == 24 ? 85f : dark ? 62f : 115f, dark ? 0.97f : 0.9f);   // in miniera si vedono le pareti più lontano
         g.grade(1.04f, 0.95f, 0.86f);                                   // estate: verde meno acido, luce più calda
         if (heaven) g.grade(0.84f, 0.88f, 0.98f);                        // cielo: niente bianco bruciato, così le nuvole mostrano il loro volume
         else if (spring) g.grade(1.04f, 0.97f, 0.90f);
@@ -1905,7 +1949,7 @@ public final class Scene3D {
         if (isle == 18) g.grade(0.24f, 0.32f, 0.58f);
         if (dry == 20) g.grade(1.1f, 1.0f, 0.84f);
         if (dry == 22) g.grade(0.98f, 0.9f, 0.82f);
-        if (dry == 24) g.grade(0.75f, 0.66f, 0.58f);
+        if (dry == 24) g.grade(1.0f, 0.86f, 0.72f);                     // miniera: luce calda di lanterna, la roccia si legge
         g.time(w.time);
 
         g.backdrop(sky);
@@ -1930,11 +1974,11 @@ public final class Scene3D {
         g.draw(mountains, m, 1, 1, 1, 1, aurora ? 0.35f : isle == 18 || dry == 24 ? 0.15f : 1);
         // (le montagne sono già ritoccate nella texture)
 
-        if (!heaven) g.draw(pitFloor, ident, 1, 1, 1, 1, isle == 18 ? 0.1f : jungle ? 0.2f : spring ? 0.45f : 1);
+        if (!heaven) g.draw(pitFloor, ident, 1, 1, 1, 1, isle == 18 ? 0.1f : jungle || spring ? 0.2f : 1);
         if (spring || jungle) {
             Mat4.setIdentity(m);
             Mat4.translate(m, 0.18f * (float) Math.sin(w.time * 0.7f), -0.7f + 0.03f * (float) Math.sin(w.time * 1.9f), 0.25f * (float) Math.sin(w.time * 0.5f));
-            g.draw(pitWater, m, 1, 1, 1, jungle ? 0.62f : 0.5f, isle == 18 ? 0.12f : jungle ? 0.22f : 0.7f);
+            g.draw(pitWater, m, 1, 1, 1, jungle || spring ? 0.62f : 0.5f, isle == 18 ? 0.12f : jungle || spring ? 0.22f : 0.7f);
         }
         float vz0 = back ? camZ - 105f : camZ - 10f, vz1 = back ? camZ + 14f : camZ + 105f;
         for (int c = 0; c < nChunks; c++) {
@@ -2494,18 +2538,33 @@ public final class Scene3D {
         if (dry == 22) {                                                            // fabbrica: trave a doppia T d'acciaio
             b.color(92, 96, 102);
             b.box(0, 0.03f, 0, 6.1f, 0.06f, 0.34f); b.box(0, 0.32f, 0, 6.1f, 0.06f, 0.34f); b.box(0, 0.175f, 0, 6.1f, 0.26f, 0.07f);
-        } else {                                                                    // tempio: architrave di legno scuro con le legature
-            b.color(96, 70, 46);
-            b.roundBox(0, 0.17f, 0, 6.1f, 0.34f, 0.32f, 0.06f);
-            b.color(150, 128, 84);
-            for (float x : new float[] {-2.2f, -0.8f, 0.8f, 2.2f}) b.roundBox(x, 0.17f, 0, 0.12f, 0.4f, 0.38f, 0.04f);
+        } else {                                                                    // tempio: tronco grezzo con la corteccia e le legature di liana
+            final float[] bark = FoeModels.rgb(92, 64, 40), barkD = FoeModels.rgb(54, 38, 24), rope = FoeModels.rgb(150, 126, 76);
+            FoeModels.loft(b, new float[][] {{-3.05f, 0.17f, 0}, {-1.5f, 0.19f, 0.01f}, {0f, 0.17f, -0.01f}, {1.5f, 0.18f, 0.01f}, {3.05f, 0.16f, 0}},
+                    new float[] {0.17f, 0.18f, 0.17f, 0.18f, 0.16f}, new float[] {0.16f, 0.17f, 0.16f, 0.17f, 0.15f}, 0, 1, 0, 28, 1f, new FoeModels.Paint() {
+                        @Override void col(float t, float an, float x, float y, float z, float[] o) {
+                            float g = 0.5f + 0.5f * (float) Math.sin(an * 7f + (float) Math.sin(x * 3f) * 2f);     // solchi della corteccia lungo il tronco
+                            FoeModels.mix(barkD, bark, 0.15f + 0.85f * g * g * (0.75f + 0.25f * (float) Math.sin(x * 23f)), o);
+                        }
+                    }, 4f, 1f);
+            b.colorf(0.62f, 0.5f, 0.34f);                                           // le teste tagliate del tronco, più chiare con gli anelli
+            b.ellipsoid(-3.06f, 0.17f, 0, 0.02f, 0.16f, 0.15f, 10, 6);
+            b.ellipsoid(3.06f, 0.16f, 0, 0.02f, 0.15f, 0.14f, 10, 6);
+            for (float x : new float[] {-2.2f, -0.8f, 0.8f, 2.2f}) {                 // legature: tre giri di liana per nodo
+                for (int k = -1; k <= 1; k++) {
+                    float[][] ring = new float[13][];
+                    for (int q = 0; q <= 12; q++) { float an = q * 6.2832f / 12; ring[q] = new float[] {x + k * 0.045f, 0.17f + (float) Math.sin(an) * 0.19f, (float) Math.cos(an) * 0.18f}; }
+                    float[] rr = new float[13]; java.util.Arrays.fill(rr, 0.022f);
+                    FoeModels.tube(b, ring, rr, 5, FoeModels.flat(rope));
+                }
+            }
         }
         crusherBeam = b.build(-1, false, true);
         crusherBeam.spec = 0.08f; crusherBeam.shine = 10f;
         b = new MeshBuilder();
         b.color(dry == 22 ? 84 : 112, dry == 22 ? 88 : 104, dry == 22 ? 94 : 92);
         b.roundBox(0, 0.5f, 0, 0.36f, 1f, 0.36f, 0.05f);                            // pilastro di altezza 1, scalato in verticale
-        crusherPost = b.build(-1, false, true);
+        crusherPost = b.build(dry == 22 ? -1 : Img.R3J_TEMPLE, false, true);         // nel tempio, di pietra scolpita come i blocchi
         b = new MeshBuilder();                                          // zattera: quattro tronchi legati
         for (int i = 0; i < 4; i++) {
             float x = -0.36f + i * 0.24f;
@@ -2820,7 +2879,8 @@ public final class Scene3D {
             Mat4.translate(m, x, y, pz);
             float s2 = 0.35f + 0.6f * u;
             Mat4.scale(m, s2, s2, s2);
-            g.draw(snowPuff, m, 1, 1, 1, 0.55f * (1 - u), 0.3f);
+            Mat4.rotateY(m, h1 * 6.283f + u * 2f);                          // ogni sbuffo girato in modo diverso: non sembrano copie
+            g.draw(snowPuff, m, 1, 1, 1, 0.4f * (1 - u), 0.3f);
         }
     }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Acqua dell'isola (r3j_water): verde-azzurro profondo, più chiaro dove è bassa, con la rete delle caustiche (la luce rifratta dalle
+"""Acqua dell'isola (r3j_water) e degli stagni di primavera (r3d_water): verde-azzurro profondo, più chiaro dove è bassa, con la rete delle caustiche (la luce rifratta dalle
 increspature che disegna linee chiare sul fondo) e qualche riflesso. Si ripete senza giunture. Uso: python3 tools/gen_water_isle.py"""
 import os
 import numpy as np
@@ -40,14 +40,18 @@ def caustics(cells, seed, warp):
     return np.exp(-edge * 60)
 
 
-depth = tnoise(4, 3, 1)
-deep = np.array((14, 62, 74), float)
-shallow = np.array((46, 128, 120), float)
-img = deep + (shallow - deep) * depth[..., None]
-c = 0.6 * caustics(26, 5, 0.12) + 0.4 * caustics(40, 9, 0.08)
-img += np.array((120, 170, 150)) * (c ** 1.5)[..., None] * 0.55
-glint = tnoise(5, 31, 3)
-img += 70 * np.clip((glint - 0.82) * 6, 0, 1)[..., None]
-img += rng.normal(0, 2, img.shape)
-Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB").save(os.path.join(RES, "r3j_water.png"), optimize=True)
+def water(name, deep, shallow, caus, seed):
+    depth = tnoise(4, seed, 1)
+    img = deep + (shallow - deep) * depth[..., None]
+    c = 0.6 * caustics(26, seed + 2, 0.12) + 0.4 * caustics(40, seed + 6, 0.08)
+    img = img + caus * (c ** 1.5)[..., None] * 0.55
+    glint = tnoise(5, seed + 28, 3)
+    img = img + 70 * np.clip((glint - 0.82) * 6, 0, 1)[..., None]
+    img = img + rng.normal(0, 2, img.shape)
+    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB").save(os.path.join(RES, name + ".png"), optimize=True)
+
+
+# isola: verde-azzurro tropicale; stagni di primavera: acqua dolce limpida, azzurro-verde con il fondo di ciottoli chiari
+water("r3j_water", np.array((14, 62, 74), float), np.array((46, 128, 120), float), np.array((120, 170, 150)), 3)
+water("r3d_water", np.array((30, 84, 110), float), np.array((88, 150, 160), float), np.array((150, 200, 210)), 13)
 print("ok")

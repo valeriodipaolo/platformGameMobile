@@ -371,10 +371,22 @@ final class MineModels {
     }
 
     /** Sbuffo di neve polverosa che la valanga spara davanti a sé (semitrasparente). */
+    /**
+     * Sbuffo di neve polverosa: un grumo irregolare di batuffoli di grandezze diverse (non un disco tondo), più chiaro in cima e
+     * grigio-azzurro sotto, con la superficie bitorzoluta.
+     */
     static Mesh snowPuff() {
         MeshBuilder b = new MeshBuilder();
-        b.colorf(1f, 1f, 1f);
-        b.ellipsoid(0, 0, 0, 1f, 0.8f, 1f, 10, 7);
+        java.util.Random r = new java.util.Random(31);
+        int mk = b.mark();
+        for (int k = 0; k < 7; k++) {
+            float an = r.nextFloat() * 6.283f, d = k == 0 ? 0f : 0.35f + 0.4f * r.nextFloat(), sz = k == 0 ? 0.75f : 0.3f + 0.35f * r.nextFloat();
+            float y = (r.nextFloat() - 0.4f) * 0.5f;
+            float t = 0.86f + 0.14f * (y + 0.25f) / 0.5f;
+            b.colorf(0.9f * t, 0.94f * t, 1f * Math.min(1f, t + 0.04f));
+            b.ellipsoid((float) Math.cos(an) * d, y, (float) Math.sin(an) * d, sz, sz * 0.85f, sz, 10, 7);
+        }
+        b.rough(mk, 0.08f, 3.5f, 32, false);
         return b.build(-1, true, true);
     }
 

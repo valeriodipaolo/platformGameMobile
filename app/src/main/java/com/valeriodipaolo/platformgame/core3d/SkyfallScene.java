@@ -15,6 +15,7 @@ final class SkyfallScene {
     private float[][][] cloudPuffs;
     private final HeroModel hero = new HeroModel();
     private final FoeModels foes = new FoeModels();
+    private Mesh farIsles;
     private final float[] view = new float[16], proj = new float[16], m = new float[16], m2 = new float[16];
     private float camX, camZ, camY, lastT = -1;
     private boolean init;
@@ -22,10 +23,29 @@ final class SkyfallScene {
     private void build() {
         MeshBuilder b = new MeshBuilder();
         float r = 2600f;
-        b.colorf(0.42f, 0.66f, 0.86f);
+        b.colorf(0.3f, 0.55f, 0.8f);
         b.quad(-r, 0, -r, r, 0, -r, r, 0, r, -r, 0, r, 0, 1, 0, -r / 14, -r / 14, r / 14, r / 14);
         sea = b.build(Img.R3J_WATER, false, true);
         sea.castShadow = false;
+        sea.fogK = 0.5f;                                               // il mare si vede blu sotto la foschia, non un velo bianco
+        // isole lontane all'orizzonte: colline verdi su un anello di sabbia, con la laguna chiara attorno
+        b = new MeshBuilder();
+        java.util.Random ri = new java.util.Random(57);
+        for (int k = 0; k < 9; k++) {
+            float an = ri.nextFloat() * 6.283f, d = 320f + 700f * ri.nextFloat(), rad = 18f + 40f * ri.nextFloat();
+            float x = (float) Math.cos(an) * d, z = (float) Math.sin(an) * d;
+            b.colorf(0.3f, 0.62f, 0.66f);
+            b.ring(x, 0.2f, z, rad * 1.15f, rad * 1.6f, 24);
+            b.colorf(0.86f, 0.78f, 0.58f);
+            b.ellipsoid(x, 0f, z, rad * 1.18f, rad * 0.12f, rad * 1.1f, 16, 5);
+            b.colorf(0.22f, 0.46f, 0.2f);
+            b.ellipsoid(x + rad * 0.1f, 0f, z, rad * 1.02f, rad * 0.5f, rad * 0.95f, 14, 7);
+            b.colorf(0.3f, 0.56f, 0.25f);
+            b.ellipsoid(x - rad * 0.25f, 0f, z + rad * 0.2f, rad * 0.6f, rad * 0.75f, rad * 0.6f, 12, 7);
+        }
+        farIsles = b.build(-1, false, true);
+        farIsles.castShadow = false;
+        farIsles.fogK = 0.6f;
         b = new MeshBuilder();                                        // laguna chiara attorno all'isola
         b.colorf(0.55f, 0.95f, 0.9f);
         b.ring(0, 0.03f, 0, Skyfall.ISLE_R + 3.5f, Skyfall.ISLE_R + 14f, 48);
@@ -35,9 +55,8 @@ final class SkyfallScene {
         beach = buildBeach();
         target = buildTarget();
         palms = buildPalms();
-        b = new MeshBuilder();
-        b.colorf(1f, 1f, 1f);
-        b.ellipsoid(0, 0, 0, 1f, 0.45f, 1f, 12, 7);
+        b = new MeshBuilder();                                        // cumulo a batuffoli: cima luminosa, pancia piatta in ombra
+        Scene3D.cloudCluster(b, 0, 0, 0, 0.85f, 0.45f, 0.85f, 6, new java.util.Random(41), new float[] {1.12f, 1.12f, 1.12f});
         puff = b.build(-1, true, true);
         puff.castShadow = false;
         b = new MeshBuilder();
@@ -252,11 +271,12 @@ final class SkyfallScene {
         Mat4.perspective(proj, 60f, aspect, 0.3f, 3000f);
         float alt = Math.max(0f, s.y);
         float fogEnd = 300f + alt * 1.1f;                              // il mare si vede anche da altissimo, velato
-        g.begin(view, proj, 0.74f, 0.86f, 0.97f, 60f + alt * 0.3f, fogEnd, 0.7f);
+        g.begin(view, proj, 0.7f, 0.84f, 0.98f, 60f + alt * 0.3f, fogEnd, 0.7f);
         g.grade(1.04f, 1.02f, 0.98f);
         g.time(s.time);
         float[] id = Mat4.identity();
         g.draw(sea, id, 1, 1, 1, 1, 0);
+        g.draw(farIsles, id, 1, 1, 1, 1, 0);
         g.draw(shallow, id, 1, 1, 1, 0.55f, 0.2f);
         g.draw(island, id, 1, 1, 1, 1, 0);
         g.draw(beach, id, 1, 1, 1, 1, 0);
