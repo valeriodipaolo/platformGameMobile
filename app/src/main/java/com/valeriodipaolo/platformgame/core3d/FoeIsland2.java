@@ -341,4 +341,51 @@ final class FoeIsland2 {
             b.vert(p[i + 1][0], p[i + 1][1], p[i + 1][2], nx, ny, nz, 0, 0);
         }
     }
+
+    // ------------------------------------------------------------------ granchio
+
+    /** Carapace largo a ventaglio, rosso-arancio screziato con i tubercoli più scuri, bordo dentellato, pancia crema; occhi neri sugli steli. */
+    static Mesh[] crab() {
+        final float[] red = FoeModels.rgb(200, 66, 34), redD = FoeModels.rgb(120, 30, 18), cream = FoeModels.rgb(240, 214, 176);
+        MeshBuilder b = new MeshBuilder();
+        FoeModels.ballY(b, 0, 0.3f, 0, 0.44f, 0.17f, 0.32f, 24, 12, new FoeModels.Paint() {
+            @Override void col(float t, float a, float x, float y, float z, float[] o) {
+                float n = hash((float) Math.floor(x * 22f), (float) Math.floor(z * 22f), 5f), m = (float) Math.sin(x * 9f) * (float) Math.sin(z * 11f);
+                FoeModels.mix(redD, red, 0.55f + 0.3f * m + 0.15f * n, o);
+                if (n > 0.86f && y > 0.36f) FoeModels.mix(o, redD, 0.8f, o);                    // tubercoli
+                if (y < 0.27f) FoeModels.mix(o, cream, FoeModels.sm((0.27f - y) / 0.05f), o);   // pancia
+            }
+        }, 0, 0);
+        for (int k = -4; k <= 4; k++) {                                                       // dentelli sul bordo davanti
+            float an = k * 0.16f;
+            b.colorf(redD[0] * 1.2f, redD[1] * 1.2f, redD[2] * 1.2f);
+            b.bipyramid((float) Math.sin(an) * 0.43f, 0.31f, (float) Math.cos(an) * 0.3f, 0.025f, 0.03f, 4);
+        }
+        b.colorf(cream[0] * 0.9f, cream[1] * 0.9f, cream[2] * 0.9f);
+        b.ellipsoid(0, 0.18f, 0.08f, 0.22f, 0.04f, 0.15f, 12, 5);                               // bocca sotto il muso
+        Mesh body = done(b, 0.45f, 28f);
+        b = new MeshBuilder();
+        for (int s = -1; s <= 1; s += 2) {
+            FoeModels.tube(b, s * 0.09f, 0.4f, 0.24f, s * 0.11f, 0.52f, 0.27f, 0.018f, 0.015f, 6, FoeModels.flat(red));
+            b.colorf(0.04f, 0.04f, 0.05f);
+            b.ellipsoid(s * 0.11f, 0.55f, 0.28f, 0.035f, 0.04f, 0.035f, 10, 6);
+            b.colorf(0.9f, 0.9f, 0.95f);
+            b.ellipsoid(s * 0.118f, 0.565f, 0.305f, 0.008f, 0.008f, 0.005f, 4, 3);
+        }
+        Mesh eyes = done(b, 0.8f, 60f);
+        b = new MeshBuilder();                                                                 // zampa a tre segmenti con la punta a uncino
+        FoeModels.tube(b, new float[][] {{0, 0, 0}, {0.16f, 0.1f, 0}, {0.3f, 0.02f, 0}, {0.36f, -0.2f, 0}}, new float[] {0.04f, 0.034f, 0.024f, 0.006f}, 8,
+                FoeModels.along(red, redD));
+        for (float[] j : new float[][] {{0.16f, 0.1f}, {0.3f, 0.02f}}) { b.colorf(cream[0], cream[1], cream[2]); b.ellipsoid(j[0], j[1], 0, 0.028f, 0.028f, 0.028f, 6, 4); }
+        Mesh leg = done(b, 0.35f, 22f);
+        b = new MeshBuilder();                                                                 // chela grossa con le dita dentate e la punta scura
+        FoeModels.tube(b, new float[][] {{0, 0, 0}, {0.12f, 0.06f, 0.12f}, {0.16f, 0.12f, 0.24f}}, new float[] {0.045f, 0.06f, 0.07f}, 10, FoeModels.flat(red));
+        FoeModels.ballZ(b, 0.17f, 0.14f, 0.33f, 0.12f, 0.1f, 0.14f, 14, 9, FoeModels.ud(redD, red), 0, 0);
+        FoeModels.tube(b, new float[][] {{0.13f, 0.16f, 0.42f}, {0.12f, 0.15f, 0.52f}, {0.1f, 0.12f, 0.58f}}, new float[] {0.045f, 0.035f, 0.012f}, 8, FoeModels.along(red, FoeModels.rgb(40, 20, 16)));
+        FoeModels.tube(b, new float[][] {{0.22f, 0.1f, 0.42f}, {0.23f, 0.1f, 0.5f}, {0.2f, 0.12f, 0.56f}}, new float[] {0.04f, 0.03f, 0.01f}, 8, FoeModels.along(red, FoeModels.rgb(40, 20, 16)));
+        b.colorf(cream[0], cream[1], cream[2]);
+        for (int k = 0; k < 4; k++) b.bipyramid(0.165f, 0.13f, 0.44f + k * 0.03f, 0.008f, 0.014f, 3);
+        Mesh claw = done(b, 0.5f, 30f);
+        return new Mesh[] {body, eyes, leg, claw};
+    }
 }

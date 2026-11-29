@@ -177,7 +177,7 @@ final class FoeModels3 {
     private Mesh porcBody, porcQuills, porcLeg;
 
     private void buildPorcupine() {
-        final float[] dark = rgb(40, 34, 30), dark2 = rgb(58, 48, 40);
+        final float[] dark = rgb(66, 54, 44), dark2 = rgb(96, 80, 64);
         MeshBuilder b = new MeshBuilder();
         body(b, new float[][] {{0, 0.22f, -0.32f}, {0, 0.26f, -0.2f}, {0, 0.27f, 0f}, {0, 0.25f, 0.18f}, {0, 0.2f, 0.3f}, {0, 0.15f, 0.38f}, {0, 0.13f, 0.42f}},
                 new float[] {0.05f, 0.2f, 0.24f, 0.2f, 0.12f, 0.06f, 0.02f}, new float[] {0.05f, 0.18f, 0.2f, 0.17f, 0.11f, 0.06f, 0.02f}, 24, 20, twoTone(dark, dark2, rgb(70, 60, 52), 30f), 3f, 3f);
@@ -211,6 +211,7 @@ final class FoeModels3 {
         if (porcBody == null) buildPorcupine();
         float walk = e.anim * 9f;
         System.arraycopy(m, 0, a, 0, 16);
+        Mat4.scale(a, 1.35f, 1.35f, 1.35f);                                 // più grosso: si vedono gli aculei a fasce
         Mat4.rotateZ(a, 0.03f * (float) Math.sin(walk));
         g.draw(porcBody, a, 1, 1, 1, 1, 0);
         System.arraycopy(a, 0, b2, 0, 16);
@@ -222,7 +223,8 @@ final class FoeModels3 {
         for (int i = 0; i < 4; i++) {
             int s = i % 2 == 0 ? -1 : 1;
             boolean front = i >= 2;
-            System.arraycopy(m, 0, b2, 0, 16);
+            System.arraycopy(a, 0, b2, 0, 16);
+            Mat4.rotateZ(b2, -0.03f * (float) Math.sin(walk));
             Mat4.translate(b2, s * 0.15f, 0.14f, front ? 0.2f : -0.16f);
             Mat4.rotateX(b2, (float) Math.sin(walk + (s > 0 == front ? 0 : Math.PI)) * 0.5f);
             Mat4.translate(b2, 0, -0.14f, 0);
@@ -235,10 +237,14 @@ final class FoeModels3 {
 
     private void buildCaterpillar() {
         MeshBuilder b = new MeshBuilder();
-        final float[] base = rgb(70, 56, 46), band = rgb(206, 120, 46);
+        final float[] base = rgb(70, 56, 46), band = rgb(206, 120, 46), blue = rgb(70, 110, 190), cream = rgb(230, 214, 180);
         FoeModels.Paint seg = new FoeModels.Paint() {
             @Override void col(float t, float an, float x, float y, float z, float[] o) {
-                FoeModels.mix(base, band, FoeModels.sm(((float) Math.sin(an) - 0.75f) * 8f), o);   // fascia arancio sul dorso
+                float up = (float) Math.sin(an);
+                FoeModels.mix(base, band, FoeModels.sm((up - 0.75f) * 8f), o);   // fascia arancio sul dorso
+                float sx = Math.abs(x) - 0.05f, sy = y - 0.035f;                 // due macchie blu ai lati della fascia, una crema sotto
+                if (sx * sx + sy * sy < 0.0006f) FoeModels.mix(o, blue, 0.9f, o);
+                if (up < -0.6f) FoeModels.mix(o, cream, 0.5f, o);
             }
         };
         FoeModels.ballZ(b, 0, 0, 0, 0.09f, 0.08f, 0.07f, 14, 9, seg, 1f, 1f);
@@ -287,6 +293,20 @@ final class FoeModels3 {
             }
         };
         FoeModels.ballZ(b, 0, 0.12f, 0, 0.27f, 0.22f, 0.32f, 26, 16, shell, 2f, 2f);
+        // scudi in rilievo: tre centrali e quattro per lato, ognuno una cupoletta con gli anelli di crescita
+        float[][] sc = {{0, 0.335f, 0.12f, 0.1f}, {0, 0.345f, -0.02f, 0.1f}, {0, 0.32f, -0.16f, 0.095f},
+};
+        for (float[] q : sc) {
+            final float cx = q[0], cz = q[2], r0 = q[3];
+            FoeModels.ballY(b, q[0], q[1] - 0.045f, q[2], r0 * 1.05f, 0.03f, r0 * 0.75f, 16, 6, new FoeModels.Paint() {
+                @Override void col(float t, float an, float x, float y, float z, float[] o) {
+                    float d = (float) Math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz)) / (r0 * 1.0f);
+                    FoeModels.mix(scuteC, scuteB, FoeModels.sm((d - 0.7f) * 5f), o);
+                    float ring = 0.85f + 0.15f * (float) Math.sin(d * 30f);
+                    o[0] *= ring; o[1] *= ring; o[2] *= ring;
+                }
+            }, 0, 0);
+        }
         b.colorf(0.72f, 0.62f, 0.4f); b.ellipsoid(0, 0.1f, 0, 0.26f, 0.04f, 0.3f, 18, 6);   // piastrone
         tortShell = fin(b, -1, 0.2f, 18f);
         final float[] scale = rgb(120, 112, 80), scale2 = rgb(150, 140, 100);
@@ -335,6 +355,12 @@ final class FoeModels3 {
         body(b, new float[][] {{0, 0.0f, -0.12f}, {0, -0.02f, -0.22f}, {0, -0.06f, -0.36f}, {0, -0.1f, -0.46f}, {0, -0.12f, -0.5f}}, new float[] {0.04f, 0.1f, 0.1f, 0.06f, 0.005f}, new float[] {0.04f, 0.1f, 0.09f, 0.05f, 0.005f}, 20, 16, abd, 2f, 2f);
         FoeModels.tube(b, 0, 0.0f, -0.07f, 0, 0.0f, -0.13f, 0.02f, 0.02f, 6, FoeModels.along(blk, blk));               // vita stretta
         FoeModels.ballZ(b, 0, 0.02f, 0.02f, 0.08f, 0.08f, 0.1f, 14, 9, FoeModels.along(brn, blk), 1f, 1f);         // torace bruno
+        java.util.Random hr = new java.util.Random(12);                                                              // peluria fulva sul torace
+        for (int i = 0; i < 60; i++) {
+            float th = hr.nextFloat() * 6.283f, ph = (float) Math.acos(hr.nextFloat() * 1.6f - 0.6f);
+            float nx = (float) (Math.sin(ph) * Math.cos(th)), ny = (float) Math.cos(ph), nz2 = (float) (Math.sin(ph) * Math.sin(th));
+            FoeModels.tube(b, nx * 0.078f, 0.02f + ny * 0.078f, 0.02f + nz2 * 0.095f, nx * 0.1f, 0.02f + ny * 0.1f, 0.02f + nz2 * 0.115f, 0.004f, 0.001f, 3, FoeModels.along(rgb(150, 100, 50), rgb(220, 170, 90)));
+        }
         FoeModels.ballZ(b, 0, 0.03f, 0.15f, 0.065f, 0.06f, 0.05f, 12, 8, FoeModels.along(yel, brn), 1f, 1f);       // testa
         FoeModels.tube(b, 0, -0.12f, -0.5f, 0, -0.14f, -0.55f, 0.006f, 0.001f, 4, FoeModels.along(blk, blk));     // pungiglione
         for (int s = -1; s <= 1; s += 2) {
@@ -365,7 +391,7 @@ final class FoeModels3 {
     void drawWasp(Gfx3D g, float[] m, Enemy3 e) {
         if (waspBody == null) buildWasp();
         System.arraycopy(m, 0, a, 0, 16);
-        Mat4.scale(a, 1.5f, 1.5f, 1.5f);
+        Mat4.scale(a, 2.1f, 2.1f, 2.1f);                                   // più grosso: si riconosce il calabrone
         Mat4.translate(a, 0, 0.02f * (float) Math.sin(e.anim * 9f), 0);
         Mat4.rotateX(a, -0.2f);
         g.draw(waspBody, a, 1, 1, 1, 1, 0);

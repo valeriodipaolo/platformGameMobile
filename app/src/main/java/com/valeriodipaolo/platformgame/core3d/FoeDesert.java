@@ -303,10 +303,19 @@ final class FoeDesert {
      */
     static Mesh droneBody() {
         MeshBuilder b = new MeshBuilder();
+        col(b, CARBON, 1.6f);                                                     // scocca grafite opaca, profilo affusolato
+        b.roundBox(0, 0, 0, 0.42f, 0.15f, 0.52f, 0.07f);
         col(b, SAFETY, 1f);
-        b.roundBox(0, 0, 0, 0.42f, 0.16f, 0.5f, 0.07f);
-        col(b, SAFETY, 1.08f);
-        b.ellipsoid(0, 0.08f, 0.02f, 0.18f, 0.08f, 0.22f, 14, 7);               // cupola
+        b.ellipsoid(0, 0.075f, 0.02f, 0.17f, 0.07f, 0.23f, 16, 8);               // cupola arancione di sicurezza
+        col(b, CARBON, 2.4f);
+        for (int k = 0; k < 4; k++) b.box(0, 0.077f, -0.12f - k * 0.035f, 0.26f - k * 0.04f, 0.012f, 0.012f);   // feritoie di raffreddamento sul retro
+        // gimbal con la telecamera sotto il muso
+        col(b, STEEL, 0.7f);
+        b.box(0, -0.1f, 0.2f, 0.04f, 0.05f, 0.04f);
+        col(b, CARBON, 1.2f);
+        b.roundBox(0, -0.16f, 0.22f, 0.13f, 0.1f, 0.12f, 0.03f);
+        col(b, STEEL, 1.1f);
+        FoeModels.tube(b, 0, -0.16f, 0.27f, 0, -0.16f, 0.31f, 0.04f, 0.038f, 12, FoeModels.flat(STEEL));
         col(b, CARBON, 1f);
         for (int k = -1; k <= 1; k += 2) b.box(0, 0.002f, k * 0.12f, 0.43f, 0.1f, 0.04f);    // bande nere
         b.box(0, -0.085f, 0, 0.3f, 0.03f, 0.36f);                                  // pancia con le batterie
@@ -359,9 +368,11 @@ final class FoeDesert {
     static Mesh droneEye() {
         MeshBuilder b = new MeshBuilder();
         b.colorf(1f, 0.16f, 0.1f);
-        b.ellipsoid(0, -0.06f, 0.24f, 0.085f, 0.075f, 0.06f, 14, 8);
+        b.ellipsoid(0, -0.16f, 0.312f, 0.03f, 0.03f, 0.01f, 12, 6);                // lente della telecamera sul gimbal
         b.colorf(1f, 0.85f, 0.75f);
-        b.ellipsoid(0.02f, -0.045f, 0.29f, 0.022f, 0.02f, 0.012f, 8, 5);         // riflesso
+        b.ellipsoid(0.01f, -0.15f, 0.318f, 0.009f, 0.009f, 0.004f, 6, 3);         // riflesso
+        b.colorf(1f, 0.4f, 0.1f);                                                  // striscia di LED sul muso
+        for (int k = -3; k <= 3; k++) b.ellipsoid(k * 0.035f, 0.01f, 0.262f, 0.012f, 0.008f, 0.006f, 5, 3);
         b.colorf(1f, 0.1f, 0.06f);
         b.ellipsoid(0, 0.16f, 0.02f, 0.035f, 0.035f, 0.035f, 8, 5);              // faro in cima
         b.ellipsoid(-0.215f, 0, 0.2f, 0.025f, 0.025f, 0.025f, 6, 4);

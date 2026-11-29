@@ -842,7 +842,7 @@ public final class FoeModels {
             case Enemy3.SKIN_HARE: more.drawHare(g, m, e); break;
             case Enemy3.SKIN_EMBER: s4().drawEmber(g, m, e); break;
             case Enemy3.SKIN_PENGUIN: e.type = Enemy3.PENGUIN; e.mode = 0; more.draw(g, m, e); break;
-            case Enemy3.SKIN_ICE: hr = 0.75f; hg = 0.9f; hb = 1.25f; he = 0.15f; drawHog(g, m, e); hr = hg = hb = 1; he = 0; break;
+            case Enemy3.SKIN_ICE: hr = 0.72f; hg = 0.92f; hb = 1.45f; he = 0.3f; drawHog(g, m, e); hr = hg = hb = 1; he = 0; break;   // brina luccicante
             case Enemy3.SKIN_HOPPER: s3().drawHopper(g, m, e); break;
             case Enemy3.SKIN_PORCUPINE: s3().drawPorcupine(g, m, e); break;
             case Enemy3.SKIN_CATERPILLAR: s3().drawCaterpillar(g, m, e); break;
@@ -852,7 +852,7 @@ public final class FoeModels {
             case Enemy3.SKIN_SWALLOW: s3().drawBird(g, m, e, 0); break;
             case Enemy3.SKIN_MAGPIE: s3().drawBird(g, m, e, 1); break;
             case Enemy3.SKIN_HAWK: s3().drawBird(g, m, e, 2); break;
-            case Enemy3.SKIN_MAGMA: hr = 0.55f; hg = 0.32f; hb = 0.25f; he = 0f; drawHog(g, m, e); hr = hg = hb = 1; he = 0; break;
+            case Enemy3.SKIN_MAGMA: hr = 0.5f; hg = 0.24f; hb = 0.16f; he = 0.4f + 0.12f * (float) Math.sin(e.anim * 6f); drawHog(g, m, e); hr = hg = hb = 1; he = 0; break;   // brace viva che pulsa
             default: break;
         }
         e.type = type; e.mode = mode; e.skin = skin;

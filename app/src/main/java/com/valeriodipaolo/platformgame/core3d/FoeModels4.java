@@ -137,7 +137,30 @@ final class FoeModels4 {
     }
 
     // ================================================================== brace e bomba di lava
-    private Mesh ember, lavaBomb;
+    private Mesh ember, lavaBomb, flameTongue, smokePuff;
+
+    /** Lingua di fuoco: cono ondulato dal giallo-bianco alla base al rosso in punta (semitrasparente, luminoso). */
+    private Mesh flame() {
+        if (flameTongue == null) {
+            MeshBuilder b = new MeshBuilder();
+            final float[] c0 = rgb(255, 240, 170), c1 = rgb(255, 140, 30), c2 = rgb(220, 50, 16);
+            FoeModels.loft(b, new float[][] {{0, 0, 0}, {0.01f, 0.08f, 0}, {-0.01f, 0.18f, 0.01f}, {0.015f, 0.28f, 0}, {0, 0.36f, 0}},
+                    new float[] {0.06f, 0.07f, 0.05f, 0.025f, 0.002f}, new float[] {0.05f, 0.06f, 0.045f, 0.02f, 0.002f}, 0, 0, 1, 10, 1f, new FoeModels.Paint() {
+                        @Override void col(float t, float an, float x, float y, float z, float[] o) {
+                            if (t < 0.45f) FoeModels.mix(c0, c1, t / 0.45f, o); else FoeModels.mix(c1, c2, (t - 0.45f) / 0.55f, o);
+                        }
+                    }, 0, 0);
+            flameTongue = b.build(-1, true, true);
+            b = new MeshBuilder();
+            b.colorf(0.32f, 0.3f, 0.3f);
+            int mk = b.mark();
+            b.ellipsoid(0, 0, 0, 0.1f, 0.08f, 0.1f, 10, 6);
+            b.ellipsoid(0.06f, 0.03f, 0.02f, 0.07f, 0.06f, 0.07f, 8, 5);
+            b.rough(mk, 0.02f, 12f, 9, false);
+            smokePuff = b.build(-1, true, true);
+        }
+        return flameTongue;
+    }
 
     void drawEmber(Gfx3D g, float[] m, Enemy3 e) {
         if (ember == null) {
@@ -155,6 +178,24 @@ final class FoeModels4 {
         if (air > 0.05f) { Mat4.translate(a, 0, 0.2f, 0); Mat4.rotateX(a, e.anim * 7f); Mat4.translate(a, 0, -0.2f, 0); }   // in volo rotola
         float glow = 0.85f + 0.15f * (float) Math.sin(e.anim * 9f) + 0.06f * (float) Math.sin(e.anim * 23f);
         g.draw(ember, a, glow, glow, glow, 1, 0.6f);
+        // fiammelle che lambiscono il tizzone e un filo di fumo che sale
+        Mesh fl = flame();
+        for (int k = 0; k < 5; k++) {
+            float z = -0.18f + k * 0.09f, f = 0.7f + 0.3f * (float) Math.sin(e.anim * (11f + k * 3f) + k);
+            System.arraycopy(a, 0, b2, 0, 16);
+            Mat4.translate(b2, 0.03f * (float) Math.sin(e.anim * 7f + k), 0.32f, z);
+            Mat4.rotateZ(b2, 0.2f * (float) Math.sin(e.anim * 5f + k * 2f));
+            Mat4.scale(b2, f, f * (0.8f + 0.5f * (k % 2)), f);
+            g.draw(fl, b2, 1, 1, 1, 0.75f, 1f);
+        }
+        for (int k = 0; k < 3; k++) {
+            float u = (e.anim * 0.6f + k / 3f) % 1f;
+            System.arraycopy(a, 0, b2, 0, 16);
+            Mat4.translate(b2, 0.08f * (float) Math.sin(u * 6f + k), 0.5f + u * 0.9f, 0);
+            float sc = 0.6f + u * 1.4f;
+            Mat4.scale(b2, sc, sc, sc);
+            g.draw(smokePuff, b2, 1, 1, 1, 0.35f * (1f - u), 0f);
+        }
     }
 
     void drawLavaBomb(Gfx3D g, float[] m, Enemy3 e) {
@@ -174,6 +215,24 @@ final class FoeModels4 {
         Mat4.rotateZ(a, e.anim * 1.7f);
         float f = 0.9f + 0.1f * (float) Math.sin(e.anim * 30f);
         g.draw(lavaBomb, a, f, f, f, 1, 0.6f);
+        flame();
+        // scia di fumo nero e scintille dietro la bomba
+        for (int k = 0; k < 5; k++) {
+            float u = (e.anim * 1.4f + k / 5f) % 1f;
+            System.arraycopy(m, 0, b2, 0, 16);
+            Mat4.translate(b2, 0.1f * (float) Math.sin(k * 2.1f), 0.36f - u * 0.9f, -0.05f * k);
+            float sc = 1f + u * 2.2f;
+            Mat4.scale(b2, sc, sc, sc);
+            g.draw(smokePuff, b2, 0.5f, 0.45f, 0.42f, 0.5f * (1f - u), 0f);
+        }
+        for (int k = 0; k < 3; k++) {                                       // lingue di fuoco che avvolgono la crosta
+            System.arraycopy(a, 0, b2, 0, 16);
+            Mat4.rotateZ(b2, k * 2.1f + e.anim * 2f);
+            Mat4.translate(b2, 0, 0.26f, 0);
+            float s2 = 0.9f + 0.3f * (float) Math.sin(e.anim * 17f + k);
+            Mat4.scale(b2, s2, s2, s2);
+            g.draw(flameTongue, b2, 1, 1, 1, 0.7f, 1f);
+        }
     }
 
     // ================================================================== salamandra pezzata

@@ -13,40 +13,12 @@ final class FoeIsland {
     private static final float PI = (float) Math.PI;
 
     FoeIsland() {
-        // ---- granchio: carapace largo e basso, occhi sugli steli, sei zampe a punta e due chele grosse
-        final float[] red = FoeModels.rgb(226, 72, 40), redD = FoeModels.rgb(150, 36, 22), cream = FoeModels.rgb(250, 214, 170);
-        MeshBuilder b = new MeshBuilder();
-        b.colorf(red[0], red[1], red[2]);
-        b.ellipsoid(0, 0.3f, 0, 0.42f, 0.2f, 0.32f, 16, 9);
-        b.colorf(redD[0], redD[1], redD[2]);
-        b.ellipsoid(0, 0.24f, 0.02f, 0.4f, 0.12f, 0.3f, 14, 6);
-        b.colorf(cream[0], cream[1], cream[2]);
-        b.ellipsoid(0, 0.2f, 0.12f, 0.26f, 0.08f, 0.16f, 12, 6);
-        crabBody = done(b, 0.35f, 22f);
-        b = new MeshBuilder();
-        for (int s = -1; s <= 1; s += 2) {
-            b.colorf(red[0], red[1], red[2]);
-            b.cylinder(s * 0.12f, 0.36f, 0.62f, 0.2f, 0.025f, 0.02f, 6, false, false);
-            b.colorf(1f, 1f, 1f);
-            b.ellipsoid(s * 0.12f, 0.66f, 0.2f, 0.07f, 0.07f, 0.07f, 10, 7);
-            b.colorf(0.05f, 0.05f, 0.08f);
-            b.ellipsoid(s * 0.12f, 0.67f, 0.26f, 0.035f, 0.035f, 0.02f, 8, 5);
-        }
-        crabEyes = done(b, 0.6f, 30f);
-        b = new MeshBuilder();
-        b.colorf(red[0], red[1], red[2]);
-        FoeModels.tube(b, new float[][] {{0, 0, 0}, {0.18f, 0.08f, 0}, {0.32f, -0.2f, 0}}, new float[] {0.04f, 0.035f, 0.012f}, 6, FoeModels.flat(red));
-        crabLeg = done(b, 0.3f, 20f);
-        b = new MeshBuilder();
-        FoeModels.tube(b, new float[][] {{0, 0, 0}, {0.12f, 0.06f, 0.12f}, {0.16f, 0.12f, 0.24f}}, new float[] {0.045f, 0.06f, 0.07f}, 8, FoeModels.flat(red));
-        b.colorf(red[0], red[1], red[2]);
-        b.ellipsoid(0.17f, 0.14f, 0.32f, 0.12f, 0.09f, 0.13f, 12, 7);
-        b.colorf(cream[0], cream[1], cream[2]);
-        b.ellipsoid(0.13f, 0.11f, 0.43f, 0.035f, 0.04f, 0.08f, 8, 5);
-        b.ellipsoid(0.21f, 0.11f, 0.43f, 0.035f, 0.04f, 0.08f, 8, 5);
-        crabClaw = done(b, 0.35f, 22f);
+        // ---- granchio dal vero (FoeIsland2)
+        Mesh[] cr = FoeIsland2.crab();
+        crabBody = cr[0]; crabEyes = cr[1]; crabLeg = cr[2]; crabClaw = cr[3];
+        MeshBuilder b;
 
-        // ---- totem tiki: tronco intagliato con la faccia arrabbiata e un ciuffo di foglie in testa
+        // ---- totem tiki (vecchio modello, sostituito più sotto da FoeIsland2)
         final float[] wood = FoeModels.rgb(150, 98, 56), woodD = FoeModels.rgb(96, 58, 30);
         b = new MeshBuilder();
         b.colorf(wood[0], wood[1], wood[2]);
