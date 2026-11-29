@@ -58,6 +58,9 @@ public class CheckSpring {
     }
 
     public static void main(String[] a) {
+        // ---- elenco delle immagini: un nome per indice, e i nomi delle trame del nomade al loro posto
+        ok(Img.NAMES.length == Img.COUNT, "un nome per ogni immagine: " + Img.NAMES.length + " nomi, " + Img.COUNT + " immagini");
+        ok("heronp_idle".equals(Img.NAMES[Img.HERO_NP]) && "nm_turban".equals(Img.NAMES[Img.NM_TURBAN]), "nomi del nomade allineati agli indici");
         // ---- fiore a molla 2D
         Game g = new Game(new MemorySave(), 9);
         g.enemies.clear();

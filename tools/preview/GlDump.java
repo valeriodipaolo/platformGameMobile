@@ -85,6 +85,7 @@ public class GlDump implements Gfx3D {
         int id = Integer.parseInt(a[1]);
         float z = Float.parseFloat(a[2]), x = a.length > 3 ? Float.parseFloat(a[3]) : 0f;
 
+        com.valeriodipaolo.platformgame.core.Skin.hero = Integer.getInteger("skin", 0);
         String cam = System.getProperty("cam");
         if (cam != null) { String[] p = cam.split(","); CAM = new float[6]; for (int i = 0; i < 6; i++) CAM[i] = Float.parseFloat(p[i]); }
         World3D w = new World3D(new MemorySave(), id);
@@ -103,6 +104,11 @@ public class GlDump implements Gfx3D {
             q.state = Integer.parseInt(f[0]); q.stT = Float.parseFloat(f[1]); q.vx = Float.parseFloat(f[2]); q.vz = 0;
         }
         if (System.getProperty("open") != null) w.gateOpen = 1f;
+        if (System.getProperty("hcam") != null) {                  // inquadra da vicino il protagonista: angolo, distanza, altezza
+            String[] f = System.getProperty("hcam").split(",");
+            float an = Float.parseFloat(f[0]), dd = Float.parseFloat(f[1]), hh = Float.parseFloat(f[2]);
+            CAM = new float[] {w.px + dd * (float) Math.sin(an), w.py + hh, w.pz + dd * (float) Math.cos(an), w.px, w.py + 0.62f, w.pz};
+        }
         if (System.getProperty("focus") != null) {                 // inquadra da vicino il primo nemico con quell'aspetto
             int sk = Integer.getInteger("focus");
             for (Enemy3 e : w.enemies) if (e.skin == sk) { float h = e.y + 0.3f; CAM = new float[] {e.x + 1.1f, h + 0.5f, e.z - 2.0f, e.x, h, e.z}; break; }

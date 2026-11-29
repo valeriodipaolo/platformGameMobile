@@ -13,7 +13,8 @@ public final class HeroModel {
     private static final int CC = 8, CR = 9;                    // colonne e righe di quadrati del mantello
     private static final float CAPE_LEN = 0.66f;
 
-    private final Mesh robe, glow, cape, packRoll, packGlow, shawlWrap, shawl;
+    private final Mesh robe, glow, cape, packRoll, packGlow, antenna, antennaTip;
+    private final Mesh turban, scarfWrap, scarf, sleeveLow, glove, pantThigh, pantShin;
     private final Mesh[] gear, pack, arm, fore, leg, shin, boot;
     private final float[] m2 = new float[16];
     private final float[][][] cp = new float[CR + 1][CC + 1][3], cn = new float[CR + 1][CC + 1][3];
@@ -29,6 +30,8 @@ public final class HeroModel {
         Mesh[] gw = buildGlow();
         glow = gw[0];
         packGlow = gw[1];
+        antennaTip = gw[2];
+        antenna = buildAntenna();
         Mesh[] am = buildArm();
         arm = new Mesh[] {am[0], am[1]};
         fore = new Mesh[] {am[2]};
@@ -39,74 +42,186 @@ public final class HeroModel {
         cape = new Mesh(new float[CC * CR * 6 * 2 * Mesh.STRIDE], CC * CR * 6 * 2, Img.R3_CLOTH, false, true);
         cape.dynamic = true;
         cape.spec = 0.06f; cape.shine = 12f;
-        shawlWrap = buildShawlWrap();
-        shawl = new Mesh(new float[2 * SN * 2 * 6 * Mesh.STRIDE], 2 * SN * 2 * 6, Img.R3_CLOTH, false, true);
-        shawl.dynamic = true;
-        shawl.spec = 0.08f; shawl.shine = 14f;
+        turban = buildTurban();
+        scarfWrap = buildScarfWrap();
+        scarf = new Mesh(new float[2 * SN * 2 * 6 * Mesh.STRIDE], 2 * SN * 2 * 6, Img.NM_SCARF, false, true);
+        scarf.dynamic = true;
+        scarf.spec = 0.06f; scarf.shine = 12f;
+        sleeveLow = buildSleeveLow();
+        glove = buildGlove();
+        Mesh[] pm = buildPants();
+        pantThigh = pm[0];
+        pantShin = pm[1];
     }
 
-    // ------------------------------------------------------------------ scialle (skin senza zaino)
+    // ------------------------------------------------------------------ costume "Nomade" (skin 1)
+    // Turbante indaco con un giro ricamato, sciarpa grossa di lana a righe con due lembi al vento, maniche lunghe, guanti di cuoio come gli
+    // scarponcini, pantaloni, mantello di lana grezza sfilacciato con una toppa. Niente zaino né antenna. Studiato prima in Blender.
 
-    private static final int SN = 14;                            // segmenti di ogni lembo
-    private static final float SHAWL_LEN = 0.78f, SHAWL_W = 0.14f;
-    private static final float[] SHAWL = {0.64f, 0.13f, 0.15f}, SHAWL_DK = {0.42f, 0.07f, 0.09f}, SHAWL_GOLD = {0.80f, 0.62f, 0.24f};
+    private static final int SN = 14;                            // segmenti di ogni lembo della sciarpa
+    /** Lembi della sciarpa: punto d'attacco (sul nodo dietro il collo), lunghezza, larghezza, lato, fase dell'onda. */
+    private static final float[][] TAILS = {{-0.075f, 0.86f, -0.34f, 0.9f, 0.24f, -1, 0f}, {0.075f, 0.86f, -0.34f, 0.74f, 0.22f, 1, 1.9f}};
+    /** Tinte del costume: veste e maniche di lino grezzo, pantaloni indaco scuro, mantello di lana (fuori, fodera, orlo, toppa). */
+    private static final float[] NM_ROBE = {0.97f, 0.88f, 0.74f}, NM_PANTS = {0.34f, 0.36f, 0.46f};
+    private static final float[] NM_CAPE = {0.56f, 0.46f, 0.36f}, NM_LINING = {0.36f, 0.28f, 0.21f}, NM_HEM = {0.42f, 0.33f, 0.25f}, NM_PATCH = {0.36f, 0.17f, 0.11f};
+    private static final int[] TATTER = {0, 2, 1, 3, 0, 2, 1, 3};
 
-    /** Lo scialle avvolto attorno al collo, sopra il colletto, con il nodo sulla nuca da cui partono i due lembi. */
-    private static Mesh buildShawlWrap() {
+    /**
+     * Turbante: stoffa avvolta in giri obliqui su tutta la testa (davanti alti sopra la visiera, dietro bassi sulla nuca), con le pieghe in
+     * rilievo; lascia scoperta solo la visiera. La trama segue i giri (un giro su quattro è ricamato). Nodo e gemma sulla fronte.
+     */
+    private static Mesh buildTurban() {
         MeshBuilder b = new MeshBuilder();
-        final float[] red = rgb(163, 33, 38), dk = rgb(108, 18, 24), gold = rgb(204, 158, 62);
-        float[][] c = {{0, 0.842f, 0}, {0, 0.858f, 0}, {0, 0.89f, 0}, {0, 0.925f, 0}, {0, 0.945f, 0}};
-        FoeModels.loft(b, c, new float[] {0.175f, 0.215f, 0.228f, 0.205f, 0.15f}, new float[] {0.165f, 0.2f, 0.212f, 0.19f, 0.14f}, 0, 0, 1, 20, 1f,
-                new FoeModels.Paint() {
-                    @Override void col(float t, float a, float x, float y, float z, float[] o) {
-                        float k = 0.5f + 0.5f * (float) Math.sin(a * 7f + y * 60f);                 // pieghe della stoffa avvolta
-                        FoeModels.mix(dk, red, 0.45f + 0.55f * k, o);
-                        if (Math.abs(y - 0.892f) < 0.004f) { o[0] = gold[0]; o[1] = gold[1]; o[2] = gold[2]; }
-                    }
-                }, 3f, 4f);
-        b.colorf(red[0], red[1], red[2]);
-        b.ellipsoid(0, 0.885f, -0.215f, 0.075f, 0.055f, 0.05f, 10, 6);                                // nodo sulla nuca
-        Mesh m = b.build(Img.R3_CLOTH, false, true);
+        final float cy = 1.065f, rx = 0.322f, ry = 0.262f, rz = 0.285f, turns = 46f;
+        final int NU = 64, NV = 30;
+        float[][][] P = new float[NV + 1][NU + 1][];
+        for (int i = 0; i <= NV; i++) for (int j = 0; j <= NU; j++) {
+            float ph = (float) Math.PI * i / NV * 0.8f, th = (float) (2 * Math.PI * j / NU - Math.PI);
+            float sy = (float) Math.cos(ph), sr = (float) Math.sin(ph);
+            float w = (cy + ry * sy) * turns + th * 2f;                       // fase del giro di stoffa
+            float band = (float) Math.sin(w), crease = 1f - 2f * Math.abs((float) Math.sin(w * 0.5f));
+            float k = 1f + (0.045f * band + 0.03f * crease) * sr;
+            P[i][j] = new float[] {(float) Math.sin(th) * sr * rx * k, cy + sy * ry * k, (float) Math.cos(th) * sr * rz * k, band,
+                    th / (2f * (float) Math.PI) * 6f, w / (2f * (float) Math.PI) / 4f};
+        }
+        int[][] tri = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
+        for (int i = 0; i < NV; i++) for (int j = 0; j < NU; j++) {
+            float thc = (float) (2 * Math.PI * (j + 0.5f) / NU - Math.PI), yc = (P[i][j][1] + P[i + 1][j][1]) * 0.5f;
+            if (Math.abs(thc) < 0.82f && yc > 0.99f && yc < 1.115f) continue;    // la finestra della visiera
+            for (int[] t : tri) {
+                float[] q = P[i + t[0]][j + t[1]];
+                float sh = 0.55f + 0.5f * (0.5f + 0.5f * q[3]);                   // dorso del giro chiaro, piega scura
+                b.colorf(sh, sh, sh);
+                float nx = q[0] / rx, ny = (q[1] - cy) / ry, nz = q[2] / rz, nl = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+                b.vert(q[0], q[1], q[2], nx / nl, ny / nl, nz / nl, q[4], q[5]);
+            }
+        }
+        // bordo arrotolato sopra la visiera, nodo e gemma sulla fronte
+        FoeModels.loft(b, new float[][] {{-0.2f, 1.13f, 0.2f}, {-0.1f, 1.145f, 0.262f}, {0f, 1.15f, 0.278f}, {0.1f, 1.145f, 0.262f}, {0.2f, 1.13f, 0.2f}},
+                new float[] {0.03f, 0.036f, 0.038f, 0.036f, 0.03f}, new float[] {0.03f, 0.036f, 0.038f, 0.036f, 0.03f}, 0, 1, 0, 10, 1f,
+                FoeModels.flat(rgb(170, 170, 170)), 3f, 0.12f);
+        b.colorf(0.85f, 0.85f, 0.85f);
+        b.ellipsoid(0, 1.2f, 0.245f, 0.072f, 0.055f, 0.055f, 10, 6);
+        Mesh m = b.build(Img.NM_TURBAN, false, true);
         m.spec = 0.08f; m.shine = 14f;
         return m;
     }
 
-    /** Lunghezza e quanto si alzano i lembi dello scialle (gli sprite 2D li accorciano per non uscire dal riquadro). */
+    /** Il giro grosso della sciarpa attorno al collo, fin sotto la visiera, e il nodo dietro: lana a righe (trama nm_scarf). */
+    private static Mesh buildScarfWrap() {
+        MeshBuilder b = new MeshBuilder();
+        float[][] c = {{0, 0.8f, 0}, {0, 0.818f, 0.01f}, {0, 0.865f, 0.015f}, {0, 0.925f, 0.01f}, {0, 0.97f, 0.005f}, {0, 0.99f, 0}};
+        FoeModels.loft(b, c, new float[] {0.22f, 0.285f, 0.31f, 0.3f, 0.252f, 0.18f}, new float[] {0.2f, 0.265f, 0.29f, 0.28f, 0.236f, 0.17f}, 0, 0, 1, 28, 1f,
+                new FoeModels.Paint() {
+                    @Override void col(float t, float a, float x, float y, float z, float[] o) {
+                        float k = 0.82f + 0.18f * (float) Math.sin(a * 9f + y * 40f);     // pieghe della lana avvolta
+                        o[0] = k; o[1] = k; o[2] = k;
+                    }
+                }, 3f, 5.5f);
+        b.colorf(1f, 0.42f, 0.36f);
+        b.ellipsoid(0, 0.87f, -0.31f, 0.105f, 0.082f, 0.072f, 12, 8);                // nodo dietro il collo
+        Mesh m = b.build(Img.NM_SCARF, false, true);
+        m.spec = 0.06f; m.shine = 12f;
+        return m;
+    }
+
+    /** Manica lunga: dal gomito al polso, larga e un po' svasata (bianca: prende la tinta della veste). Si piega con l'avambraccio. */
+    private static Mesh buildSleeveLow() {
+        MeshBuilder b = new MeshBuilder();
+        final float[] lt = rgb(250, 250, 250), dk = rgb(190, 190, 190);
+        float[][] c = {{0, -0.17f, 0}, {0, -0.215f, 0.004f}, {0, -0.26f, 0.006f}, {0, -0.3f, 0.006f}, {0, -0.315f, 0.006f}};
+        float[] r = {0.086f, 0.074f, 0.07f, 0.078f, 0.076f};
+        FoeModels.loft(b, c, r, r, 0, 0, 1, 12, 1f, new FoeModels.Paint() {
+            @Override void col(float t, float a, float x, float y, float z, float[] o) {
+                FoeModels.mix(dk, lt, 0.75f + 0.25f * (float) Math.cos(a * 5f + y * 40f), o);
+            }
+        }, 2f, 2f);
+        Mesh m = b.build(Img.R3_CLOTH, false, true);
+        m.spec = 0.03f; m.shine = 8f;
+        return m;
+    }
+
+    /** Guanto grande di cuoio, come gli scarponcini: risvolto svasato più chiaro con la fibbia d'ottone, manopola e pollice. */
+    private static Mesh buildGlove() {
+        MeshBuilder b = new MeshBuilder();
+        final float[] hide = rgb(112, 70, 40), hideLt = rgb(150, 104, 62), brass = rgb(178, 142, 70);
+        float[][] c = {{0, -0.25f, 0}, {0, -0.27f, 0}, {0, -0.3f, 0}, {0, -0.322f, 0}, {0, -0.335f, 0}};
+        float[] r = {0.1f, 0.112f, 0.098f, 0.074f, 0.066f};
+        FoeModels.loft(b, c, r, r, 0, 0, 1, 12, 1f, new FoeModels.Paint() {
+            @Override void col(float t, float a, float x, float y, float z, float[] o) { FoeModels.mix(hide, hideLt, y > -0.31f ? 1f : 0f, o); }
+        }, 2f, 1f);
+        FoeModels.ballY(b, 0, -0.38f, 0.012f, 0.084f, 0.08f, 0.07f, 12, 8, FoeModels.ud(hide, hideLt), 1.5f, 1.5f);   // manopola
+        FoeModels.ballZ(b, 0, -0.43f, 0.03f, 0.074f, 0.04f, 0.06f, 10, 6, FoeModels.flat(hide), 1f, 1f);              // nocche
+        FoeModels.tube(b, 0.06f, -0.35f, 0.025f, 0.092f, -0.4f, 0.052f, 0.032f, 0.027f, 8, FoeModels.flat(hide));        // pollice
+        b.colorf(brass[0], brass[1], brass[2]);
+        b.roundBox(0, -0.275f, 0.11f, 0.05f, 0.034f, 0.016f, 0.006f);                                                // fibbia
+        Mesh m = b.build(Img.HERO_LEATHER, false, true);
+        m.spec = 0.14f; m.shine = 18f;
+        return m;
+    }
+
+    /** Pantaloni larghi (bianchi: prendono la tinta del costume): coscia [0] e gamba fino dentro lo scarponcino [1]. */
+    private static Mesh[] buildPants() {
+        MeshBuilder a = new MeshBuilder(), b = new MeshBuilder();
+        final float[] lt = rgb(250, 250, 250), dk = rgb(180, 180, 185);
+        FoeModels.Paint folds = new FoeModels.Paint() {
+            @Override void col(float t, float an, float x, float y, float z, float[] o) { FoeModels.mix(dk, lt, 0.7f + 0.3f * (float) Math.cos(an * 4f + y * 50f), o); }
+        };
+        FoeModels.loft(a, new float[][] {{0, 0.04f, 0}, {0, -0.04f, 0}, {0, -0.13f, 0.005f}}, new float[] {0.082f, 0.086f, 0.08f},
+                new float[] {0.082f, 0.086f, 0.08f}, 0, 0, 1, 12, 1f, folds, 2f, 1f);
+        FoeModels.loft(b, new float[][] {{0, -0.1f, 0.006f}, {0, -0.15f, 0.004f}, {0, -0.2f, 0}, {0, -0.215f, 0}}, new float[] {0.08f, 0.077f, 0.074f, 0.07f},
+                new float[] {0.08f, 0.077f, 0.074f, 0.07f}, 0, 0, 1, 12, 1f, folds, 2f, 1f);
+        Mesh t = a.build(Img.R3_CLOTH, false, true), s = b.build(Img.R3_CLOTH, false, true);
+        t.spec = 0.03f; t.shine = 8f; s.spec = 0.03f; s.shine = 8f;
+        return new Mesh[] {t, s};
+    }
+
+    /** Antenna sulla testa (solo il robot con lo zaino: il nomade ha il turbante). */
+    private static Mesh buildAntenna() {
+        MeshBuilder mt = new MeshBuilder();
+        final float[] steel = rgb(126, 130, 138);
+        FoeModels.tube(mt, 0, hy(1.3f), 0, 0, hy(1.47f), 0, 0.012f, 0.008f, 6, FoeModels.flat(steel));
+        FoeModels.ballY(mt, 0, hy(1.325f), 0, 0.036f, 0.02f, 0.036f, 10, 5, FoeModels.flat(steel), 1f, 1f);
+        Mesh m = mt.build(Img.HERO_METAL, false, true);
+        m.spec = 0.5f; m.shine = 46f;
+        return m;
+    }
+
+    /** Lunghezza e quanto si alzano i lembi della sciarpa (gli sprite 2D li accorciano per non uscire dal riquadro). */
     public float shawlLen = 1f, shawlLift = 1f;
 
     private final float[][][] sp = new float[2][SN + 1][3], sw = new float[2][SN + 1][3];
 
     /**
-     * I due lembi dello scialle: partono dal nodo e vanno all'indietro, tanto più alti quanto più si corre (stessa spinta del mantello), con
+     * I due lembi della sciarpa: partono dal nodo e vanno all'indietro, tanto più alti quanto più si corre (stessa spinta del mantello), con
      * un'onda che scorre verso la punta, un ondeggio di lato e la stoffa che si torce. Da fermo pendono e si muovono appena.
      */
-    private void updateShawl() {
+    private void updateScarf() {
         float t = pTime, run = Math.min(1.3f, lift) * shawlLift;
         for (int k = 0; k < 2; k++) {
-            float sd = k == 0 ? -1f : 1f, ph = k * 1.7f, seg = SHAWL_LEN * shawlLen * (k == 0 ? 1f : 0.86f) / SN;
-            float x = sd * 0.045f, y = 0.88f, z = -0.25f;
+            float[] r = TAILS[k];
+            float sd = r[5], ph = r[6], seg = r[3] * shawlLen / SN, halfW = r[4] * 0.5f;
+            float x = r[0], y = r[1], z = r[2];
             for (int i = 0; i <= SN; i++) {
                 float s = i / (float) SN;
                 float wave = (float) Math.sin(t * 9f - s * 6.5f + ph) + 0.4f * (float) Math.sin(t * 15f - s * 11f + ph * 2f);
                 float roll = (0.25f + 0.55f * run) * (float) Math.sin(t * 7f - s * 5f + ph) * s;
-                // larghezza del lembo: di traverso, con la torsione
-                float wx = (float) Math.cos(roll), wy = (float) Math.sin(roll);
                 sp[k][i][0] = x; sp[k][i][1] = y; sp[k][i][2] = z;
-                sw[k][i][0] = wx * SHAWL_W * 0.5f; sw[k][i][1] = wy * SHAWL_W * 0.5f; sw[k][i][2] = 0;
+                sw[k][i][0] = (float) Math.cos(roll) * halfW; sw[k][i][1] = (float) Math.sin(roll) * halfW; sw[k][i][2] = 0;
                 if (i == SN) break;
-                // angolo dalla verticale verso dietro: col vento della corsa il lembo si alza quasi in orizzontale
-                float th = 0.2f + 0.9f * run + (0.12f + 0.2f * run) * wave * (0.3f + s);
+                float th = 0.2f + 0.95f * run + (0.12f + 0.2f * run) * wave * (0.3f + s);
                 float dx = sd * (0.05f + 0.12f * run * s) + 0.12f * (float) Math.sin(t * 5f - s * 4f + ph) * s;
                 float dy = -(float) Math.cos(th), dz = -(float) Math.sin(th);
                 float nl = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
                 x += dx / nl * seg; y += dy / nl * seg; z += dz / nl * seg;
             }
         }
-        float[] v = shawl.v;
+        float[] v = scarf.v;
         int o = 0;
         int[] oi = {0, 1, 1, 0, 1, 0}, os = {-1, -1, 1, -1, 1, 1};
         for (int k = 0; k < 2; k++) {
-            for (int side = 0; side < 2; side++) {                // due facce: rosso fuori, più scuro dentro
+            float len = TAILS[k][3] * shawlLen;
+            for (int side = 0; side < 2; side++) {                // due facce: fuori la lana piena, dentro un po' più scura
                 for (int i = 0; i < SN; i++) {
                     float[] a = sp[k][i], b = sp[k][i + 1];
                     float tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2];
@@ -119,18 +234,18 @@ public final class HeroModel {
                     for (int q = 0; q < 6; q++) {
                         int ii = i + oi[q];
                         float[] p = sp[k][ii], w = sw[k][ii];
-                        float e = side == 0 ? os[q] : -os[q];
-                        float[] col = ii >= SN - 1 ? SHAWL_GOLD : side == 0 ? SHAWL : SHAWL_DK;   // frangia dorata in punta
+                        float e = side == 0 ? os[q] : -os[q], c = side == 0 ? 1f : 0.72f;
+                        if (ii == SN) c *= 1.15f;                                  // la frangia in punta, più chiara
                         v[o] = p[0] + w[0] * e + nx * 0.002f; v[o + 1] = p[1] + w[1] * e + ny * 0.002f; v[o + 2] = p[2] + w[2] * e + nz * 0.002f;
                         v[o + 3] = nx; v[o + 4] = ny; v[o + 5] = nz;
-                        v[o + 6] = (e + 1f) * 0.5f; v[o + 7] = ii / (float) SN * 6f;
-                        v[o + 8] = col[0]; v[o + 9] = col[1]; v[o + 10] = col[2]; v[o + 11] = 0;
+                        v[o + 6] = (e + 1f) * 0.5f; v[o + 7] = ii / (float) SN * len * 2.2f;   // le righe corrono lungo il lembo
+                        v[o + 8] = c; v[o + 9] = c; v[o + 10] = c; v[o + 11] = 0;
                         o += Mesh.STRIDE;
                     }
                 }
             }
         }
-        shawl.version++;
+        scarf.version++;
     }
 
     private static float[] rgb(int r, int g, int b) {
@@ -224,8 +339,6 @@ public final class HeroModel {
         }
         gl.colorf(dark[0], dark[1], dark[2]);
         gl.roundBox(0, hy(1.08f), -0.262f * HS, 0.24f * HS, 0.17f * HS, 0.08f * HS, 0.03f * HS);   // pannello dietro la testa
-        FoeModels.tube(mt, 0, hy(1.3f), 0, 0, hy(1.47f), 0, 0.012f, 0.008f, 6, FoeModels.flat(steel)); // antenna
-        FoeModels.ballY(mt, 0, hy(1.325f), 0, 0.036f, 0.02f, 0.036f, 10, 5, FoeModels.flat(steel), 1f, 1f);
 
         // cintura di cuoio con fibbia d'ottone e borsello
         float[][] bc = {{0, 0.455f, 0}, {0, 0.465f, 0}, {0, 0.505f, 0}, {0, 0.515f, 0}};
@@ -284,11 +397,11 @@ public final class HeroModel {
         b.bipyramid(0, 0.885f, 0.166f, 0.03f, 0.04f, 6);
         b.box(-0.06f * HS, hy(1.08f), -0.304f * HS, 0.05f * HS, 0.03f * HS, 0.01f);
         b.box(0.06f * HS, hy(1.08f), -0.304f * HS, 0.05f * HS, 0.03f * HS, 0.01f);
-        b.color(255, 70, 60);
-        b.ellipsoid(0, hy(1.49f), 0, 0.03f, 0.03f, 0.03f, 8, 5);
+        MeshBuilder tb = new MeshBuilder().color(255, 70, 60);                     // punta dell'antenna
+        tb.ellipsoid(0, hy(1.49f), 0, 0.03f, 0.03f, 0.03f, 8, 5);
         MeshBuilder lb = new MeshBuilder().color(255, 214, 110);                  // vetro della lanterna, appesa allo zaino
         lb.box(-0.262f, 0.495f, -0.4f, 0.04f, 0.066f, 0.04f);
-        return new Mesh[] {b.build(-1, false, true), lb.build(-1, false, true)};
+        return new Mesh[] {b.build(-1, false, true), lb.build(-1, false, true), tb.build(-1, false, true)};
     }
 
     /**
@@ -367,7 +480,7 @@ public final class HeroModel {
         float k = first ? 1f : Math.min(1f, dt * 9f);
         lift += (tLift - lift) * k;
         flare += (tFlare - flare) * k;
-        float t = pTime, wave = 0.08f + 0.24f * Math.min(1f, lift), seg = CAPE_LEN / CR;
+        float t = pTime, wave = 0.08f + 0.24f * Math.min(1f, lift), seg = CAPE_LEN * (nomad ? 1.25f : 1f) / CR;
         for (int j = 0; j <= CC; j++) {
             float u = j / (float) CC * 2f - 1f, phi = u * 1.95f;
             float sx = (float) Math.sin(phi), cz = -(float) Math.cos(phi);
@@ -409,12 +522,22 @@ public final class HeroModel {
             float sg = layer == 0 ? 1f : -1f, off = layer == 0 ? 0f : -0.007f;
             for (int i = 0; i < CR; i++) {
                 for (int j = 0; j < CC; j++) {
+                    int cut = nomad ? TATTER[j] : 0;
+                    if (i >= CR - cut) {                              // orlo sfilacciato del nomade: strisce di lunghezza diversa
+                        java.util.Arrays.fill(v, o, o + 6 * Mesh.STRIDE, 0f);
+                        o += 6 * Mesh.STRIDE;
+                        continue;
+                    }
                     for (int q = 0; q < 6; q++) {
                         int ii = i + oi[q], jj = j + oj[q];
                         float[] p = cp[ii][jj], n = cn[ii][jj];
                         float fold = 0.5f + 0.5f * (float) Math.sin(jj * 2.4f + ii * 0.35f);
                         float r, g, b;
-                        if (layer == 1) { r = 0.24f; g = 0.36f; b = 0.52f; }
+                        if (nomad) {                                      // lana grezza a chiazze, più scura in basso, con una toppa
+                            float[] cc = layer == 1 ? NM_LINING : i == CR - 1 - cut ? NM_HEM : (i == 4 || i == 5) && j == 5 ? NM_PATCH : NM_CAPE;
+                            float sh = (1f - 0.18f * fold) * (1f - 0.045f * ii) * (0.92f + 0.08f * (float) Math.sin(jj * 2.1f + ii * 1.3f));
+                            r = cc[0] * sh; g = cc[1] * sh; b = cc[2] * sh;
+                        } else if (layer == 1) { r = 0.24f; g = 0.36f; b = 0.52f; }
                         else if (i == CR - 1) { r = 0.59f; g = 0.455f; b = 0.2f; }
                         else { r = 0.81f - 0.16f * fold; g = 0.785f - 0.15f * fold; b = 0.73f - 0.12f * fold; }
                         v[o] = p[0] + n[0] * off; v[o + 1] = p[1] + n[1] * off; v[o + 2] = p[2] + n[2] * off;
@@ -449,6 +572,7 @@ public final class HeroModel {
     public boolean still;
     /** Skin (vedi Skin): -1 = quella scelta dal menu. */
     public int skin = -1;
+    private boolean nomad;
 
     /** Stile del passo (vedi Gait): -1 = quello scelto dal menu per il 3D. */
     public int style = -1;
@@ -463,6 +587,7 @@ public final class HeroModel {
 
     public void draw(Gfx3D g, float[] base, float time, float vx, float vy, float vz, boolean onGround, boolean spinning, float djTime, float runPhase) {
         pTime = time; pVx = vx; pVy = vy; pVz = vz; pGround = onGround; pSpin = spinning; pDj = djTime; pPhase = runPhase;
+        nomad = (skin >= 0 ? skin : com.valeriodipaolo.platformgame.core.Skin.hero) == 1;
         updateCape();
         boolean first = animT < 0 || pTime < animT;
         float dt = first ? 1f : Math.min(0.1f, pTime - animT);
@@ -576,18 +701,21 @@ public final class HeroModel {
         Mat4.rotateZ(mt, roll);
         Mat4.translate(mt, 0, -0.4f, 0);
 
-        boolean packOn = (skin >= 0 ? skin : com.valeriodipaolo.platformgame.core.Skin.hero) == 0;
-        g.draw(robe, mt, 1, 1, 1, 1, 0);
+        tint = nomad ? NM_ROBE : WHITE;
+        g.draw(robe, mt, tint[0], tint[1], tint[2], 1, 0);
         for (Mesh gm : gear) g.draw(gm, mt, 1, 1, 1, 1, 0);
         if (glow != null) g.draw(glow, mt, 1, 1, 1, 1, 1);
-        if (packOn) {
+        if (!nomad) {                                         // il robot viandante: zaino con coperta e lanterna, antenna
             g.draw(packRoll, mt, 1, 1, 1, 1, 0);
             for (Mesh pm : pack) g.draw(pm, mt, 1, 1, 1, 1, 0);
             g.draw(packGlow, mt, 1, 1, 1, 1, 1);
-        } else {                                              // senza zaino: lo scialle al vento
-            updateShawl();
-            g.draw(shawlWrap, mt, 1, 1, 1, 1, 0);
-            g.draw(shawl, mt, 1, 1, 1, 1, 0);
+            g.draw(antenna, mt, 1, 1, 1, 1, 0);
+            g.draw(antennaTip, mt, 1, 1, 1, 1, 1);
+        } else {                                              // il nomade: turbante, sciarpa con i lembi al vento
+            updateScarf();
+            g.draw(turban, mt, 1, 1, 1, 1, 0);
+            g.draw(scarfWrap, mt, 1, 1, 1, 1, 0);
+            g.draw(scarf, mt, 1, 1, 1, 1, 0);
         }
         if (cape != null) g.draw(cape, mt, 1, 1, 1, 1, 0);
         // gambe: la gamba che avanza si solleva, quella che spinge resta a terra
@@ -644,13 +772,18 @@ public final class HeroModel {
     }
 
     /** Stinco e stivale della gamba appena disegnata (m2), piegati al ginocchio e alla caviglia. */
+    private static final float[] WHITE = {1f, 1f, 1f};
+    private float[] tint = WHITE;
+
     private void lowerLeg(Gfx3D g, float knee, float ank) {
+        if (nomad) g.draw(pantThigh, m2, NM_PANTS[0], NM_PANTS[1], NM_PANTS[2], 1, 0);   // m2 è ancora la coscia
         if (Math.abs(knee) > 0.002f) {
             Mat4.translate(m2, 0, KNEE_Y, 0);
             Mat4.rotateX(m2, knee);
             Mat4.translate(m2, 0, -KNEE_Y, 0);
         }
         for (Mesh lm : shin) g.draw(lm, m2, 1, 1, 1, 1, 0);
+        if (nomad) g.draw(pantShin, m2, NM_PANTS[0], NM_PANTS[1], NM_PANTS[2], 1, 0);
         if (Math.abs(ank) > 0.002f) {
             Mat4.translate(m2, 0, ANKLE_Y, 0);
             Mat4.rotateX(m2, ank);
@@ -667,6 +800,10 @@ public final class HeroModel {
             Mat4.translate(m2, 0, -ELBOW_Y, 0);
         }
         for (Mesh lm : fore) g.draw(lm, m2, 1, 1, 1, 1, 0);
+        if (nomad) {                                          // manica lunga fino al polso e guanto di cuoio
+            g.draw(sleeveLow, m2, tint[0], tint[1], tint[2], 1, 0);
+            g.draw(glove, m2, 1, 1, 1, 1, 0);
+        }
     }
 
     private void limb(Gfx3D g, float[] base, Mesh[] mesh, float x, float y, float z, float rz, float rx) {
@@ -674,6 +811,9 @@ public final class HeroModel {
         Mat4.translate(m2, x, y, z);
         if (rz != 0) Mat4.rotateZ(m2, rz);
         if (rx != 0) Mat4.rotateX(m2, rx);
-        for (Mesh lm : mesh) g.draw(lm, m2, 1, 1, 1, 1, 0);
+        for (Mesh lm : mesh) {
+            if (lm == arm[0]) g.draw(lm, m2, tint[0], tint[1], tint[2], 1, 0);    // la manica prende la tinta della veste
+            else g.draw(lm, m2, 1, 1, 1, 1, 0);
+        }
     }
 }
