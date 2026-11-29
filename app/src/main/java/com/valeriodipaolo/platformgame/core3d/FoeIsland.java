@@ -8,7 +8,8 @@ package com.valeriodipaolo.platformgame.core3d;
 final class FoeIsland {
     private final float[] a = new float[16], b2 = new float[16];
     private Mesh scorpBody, scorpLeg, scorpTail, vultBody, vultWing, robotBody, robotWheel, robotEye, droneBody, droneRotor, droneBlur, droneEye, batBody, batWing, rock;
-    private final Mesh crabBody, crabEyes, crabLeg, crabClaw, tikiBody, tikiFace, tikiLeaves, fishBody, fishFin, fishTeeth, coconut;
+    private final Mesh crabBody, crabEyes, crabLeg, crabClaw, coconut;
+    private Mesh tikiBody, tikiFace, tikiLeaves, fishBody, fishFin, fishTeeth;
     private static final float PI = (float) Math.PI;
 
     FoeIsland() {
@@ -104,6 +105,11 @@ final class FoeIsland {
         }
         fishTeeth = done(b, 0.6f, 30f);
 
+        // totem e piranha rifatti dal vero (FoeIsland2)
+        Mesh[] tk = FoeIsland2.tiki();
+        tikiBody = tk[0]; tikiFace = tk[1]; tikiLeaves = tk[2];
+        fishBody = FoeIsland2.piranhaBody(); fishTeeth = FoeIsland2.piranhaTeeth(); fishFin = FoeIsland2.piranhaFins();
+
         b = new MeshBuilder();                                       // noce di cocco
         b.colorf(0.42f, 0.27f, 0.13f);
         b.ellipsoid(0, 0, 0, 0.19f, 0.2f, 0.19f, 12, 8);
@@ -124,20 +130,8 @@ final class FoeIsland {
         MeshBuilder b;
 
         // ---- robottino da fabbrica: cubo giallo su ruote con un occhio rosso
-        b = new MeshBuilder();
-        b.colorf(0.95f, 0.75f, 0.15f);
-        b.roundBox(0, 0.42f, 0, 0.6f, 0.46f, 0.56f, 0.08f);
-        b.colorf(0.25f, 0.27f, 0.3f);
-        b.box(0, 0.72f, 0, 0.3f, 0.12f, 0.3f);
-        b.cylinder(0, 0.78f, 1.0f, 0, 0.02f, 0.02f, 5, false, false);
-        robotBody = done(b, 0.6f, 40f);
-        b = new MeshBuilder().color(30, 30, 34);
-        b.ellipsoid(0, 0, 0, 0.06f, 0.14f, 0.14f, 10, 6);
-        robotWheel = done(b, 0.3f, 20f);
-        b = new MeshBuilder().color(255, 60, 40);
-        b.ellipsoid(0, 0.5f, 0.28f, 0.12f, 0.08f, 0.04f, 10, 6);
-        b.ellipsoid(0, 1.02f, 0, 0.05f, 0.05f, 0.05f, 6, 4);
-        robotEye = done(b, 0.9f, 60f);
+        Mesh[] rb = FoeIsland2.robot();
+        robotBody = rb[0]; robotWheel = rb[1]; robotEye = rb[2];
 
         // ---- drone: quadricottero arancione ben visibile (FoeDesert)
         droneBody = FoeDesert.droneBody();
@@ -145,26 +139,10 @@ final class FoeIsland {
         droneBlur = FoeDesert.droneBlur();
         droneEye = FoeDesert.droneEye();
 
-        // ---- pipistrello: corpo peloso, orecchie a punta, ali membranose
-        b = new MeshBuilder();
-        b.colorf(0.22f, 0.18f, 0.24f);
-        b.ellipsoid(0, 0, 0, 0.16f, 0.2f, 0.16f, 12, 8);
-        cone(b, -0.07f, 0.16f, 0.02f, 0.05f, 0.14f, 6);
-        cone(b, 0.07f, 0.16f, 0.02f, 0.05f, 0.14f, 6);
-        b.colorf(1f, 0.85f, 0.3f);
-        b.ellipsoid(-0.06f, 0.06f, 0.14f, 0.03f, 0.03f, 0.02f, 6, 4);
-        b.ellipsoid(0.06f, 0.06f, 0.14f, 0.03f, 0.03f, 0.02f, 6, 4);
-        batBody = done(b, 0.2f, 12f);
-        b = new MeshBuilder().color(70, 50, 76);
-        b.quad(0, 0.05f, 0.08f, 0.62f, 0.2f, 0f, 0.54f, -0.08f, -0.06f, 0, -0.06f, -0.06f, 0, 1, 0, 0, 0, 1, 1);
-        batWing = done(b, 0.1f, 8f);
-
-        // ---- stalattite che si stacca: cono di roccia
-        b = new MeshBuilder().color(110, 96, 84);
-        cone(b, 0, 0.5f, 0, 0.28f, -0.9f, 8);
-        b.colorf(0.38f, 0.33f, 0.3f);
-        b.ellipsoid(0, 0.5f, 0, 0.3f, 0.1f, 0.3f, 10, 5);
-        rock = done(b, 0.1f, 10f);
+        // ---- pipistrello e stalattite (FoeIsland2)
+        batBody = FoeIsland2.batBody();
+        batWing = FoeIsland2.batWing();
+        rock = FoeIsland2.stalactite();
     }
 
     /** Cono con la base a quota y e la punta a y + h (h negativo: punta in giù). */
@@ -263,7 +241,7 @@ final class FoeIsland {
                 g.draw(robotEye, a, 1, 1, 1, 1, 0.6f + 0.4f * (float) Math.sin(an * 8f));
                 for (int i = 0; i < 4; i++) {
                     System.arraycopy(a, 0, b2, 0, 16);
-                    Mat4.translate(b2, (i < 2 ? -1 : 1) * 0.32f, 0.15f, (i % 2 == 0 ? 0.18f : -0.18f));
+                    Mat4.translate(b2, (i < 2 ? -1 : 1) * 0.36f, 0.15f, (i % 2 == 0 ? 0.18f : -0.18f));
                     Mat4.rotateX(b2, an * 9f);
                     g.draw(robotWheel, b2, 1, 1, 1, 1, 0);
                 }

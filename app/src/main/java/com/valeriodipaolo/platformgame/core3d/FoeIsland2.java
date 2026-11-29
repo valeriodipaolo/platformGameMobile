@@ -1,0 +1,344 @@
+package com.valeriodipaolo.platformgame.core3d;
+
+/**
+ * Modelli rifatti di cinque nemici dell'isola, del deserto, della fabbrica e della miniera: totem tiki intagliato, robottino industriale,
+ * pipistrello con le ali a dita, stalattite di roccia, piranha dal vero. Stesse parti e stessi punti d'attacco dei modelli di prima, così
+ * le animazioni di FoeIsland restano quelle.
+ */
+final class FoeIsland2 {
+    private FoeIsland2() {}
+
+    private static final float PI = (float) Math.PI;
+
+    private static Mesh done(MeshBuilder b, float spec, float shine) {
+        Mesh m = b.build(-1, false, true);
+        m.spec = spec; m.shine = shine;
+        return m;
+    }
+
+    private static float hash(float x, float y, float z) {
+        float h = (float) Math.sin(x * 127.1f + y * 311.7f + z * 74.7f) * 43758.5f;
+        return h - (float) Math.floor(h);
+    }
+
+    // ------------------------------------------------------------------ totem tiki
+
+    /** Venatura del legno: fasce che seguono il tronco, più scure nei solchi dell'intaglio. */
+    private static FoeModels.Paint woodGrain(final float[] lt, final float[] dk) {
+        return new FoeModels.Paint() {
+            @Override void col(float t, float a, float x, float y, float z, float[] o) {
+                float g = 0.5f + 0.5f * (float) Math.sin(a * 9f + (float) Math.sin(y * 7f + a * 2f) * 1.6f);
+                float k = 0.55f + 0.35f * g + 0.1f * hash(a * 3f, y * 20f, 0);
+                FoeModels.mix(dk, lt, k, o);
+            }
+        };
+    }
+
+    /** Tronco intagliato: base, due facce sovrapposte (sopra quella grande e arrabbiata), sopracciglia sporgenti, ciuffo di fronde. */
+    static Mesh[] tiki() {
+        final float[] wood = FoeModels.rgb(156, 104, 60), woodD = FoeModels.rgb(84, 50, 26), woodL = FoeModels.rgb(196, 146, 92);
+        MeshBuilder b = new MeshBuilder();
+        // tronco: un po' irregolare, più largo alla base, con due anelli incisi tra le facce
+        float[] ys = {0f, 0.06f, 0.2f, 0.42f, 0.5f, 0.56f, 0.8f, 1.05f, 1.22f, 1.3f};
+        float[] rr = {0.38f, 0.36f, 0.33f, 0.32f, 0.27f, 0.32f, 0.33f, 0.32f, 0.3f, 0.2f};
+        float[][] c = new float[ys.length][];
+        for (int i = 0; i < ys.length; i++) c[i] = new float[] {0, ys[i], 0};
+        FoeModels.loft(b, c, rr, rr, 0, 0, 1, 20, 1f, woodGrain(wood, woodD), 0, 0);
+        // faccia piccola in basso: occhi a fessura e bocca stretta incise
+        b.colorf(woodD[0] * 0.7f, woodD[1] * 0.7f, woodD[2] * 0.7f);
+        for (int s = -1; s <= 1; s += 2) b.roundBox(s * 0.12f, 0.34f, 0.3f, 0.12f, 0.035f, 0.06f, 0.015f);
+        b.roundBox(0, 0.18f, 0.31f, 0.2f, 0.04f, 0.06f, 0.015f);
+        // faccia grande: arcata sopraccigliare sporgente, naso largo con le narici
+        FoeModels.tube(b, new float[][] {{-0.28f, 1.12f, 0.24f}, {-0.12f, 1.18f, 0.33f}, {0f, 1.13f, 0.35f}, {0.12f, 1.18f, 0.33f}, {0.28f, 1.12f, 0.24f}},
+                new float[] {0.035f, 0.05f, 0.045f, 0.05f, 0.035f}, 8, FoeModels.flat(woodL));
+        FoeModels.ballZ(b, 0, 0.94f, 0.33f, 0.1f, 0.13f, 0.09f, 12, 8, FoeModels.ud(wood, woodL), 0, 0);
+        b.colorf(woodD[0] * 0.5f, woodD[1] * 0.5f, woodD[2] * 0.5f);
+        for (int s = -1; s <= 1; s += 2) b.ellipsoid(s * 0.05f, 0.86f, 0.4f, 0.03f, 0.022f, 0.02f, 8, 5);
+        // incavi degli occhi, scuri
+        for (int s = -1; s <= 1; s += 2) b.ellipsoid(s * 0.135f, 1.05f, 0.29f, 0.095f, 0.075f, 0.05f, 12, 7);
+        Mesh body = done(b, 0.12f, 12f);
+
+        b = new MeshBuilder();
+        // occhi di conchiglia con la pupilla rossa accesa, bocca spalancata con i denti e la lingua
+        for (int s = -1; s <= 1; s += 2) {
+            b.colorf(0.96f, 0.92f, 0.8f);
+            b.ellipsoid(s * 0.135f, 1.05f, 0.315f, 0.07f, 0.055f, 0.035f, 12, 7);
+            b.colorf(0.95f, 0.2f, 0.08f);
+            b.ellipsoid(s * 0.13f, 1.05f, 0.345f, 0.03f, 0.03f, 0.015f, 8, 5);
+        }
+        b.colorf(0.12f, 0.05f, 0.03f);
+        b.ellipsoid(0, 0.7f, 0.3f, 0.22f, 0.1f, 0.06f, 16, 8);
+        b.colorf(0.62f, 0.16f, 0.12f);
+        b.ellipsoid(0, 0.66f, 0.33f, 0.12f, 0.04f, 0.03f, 10, 5);
+        b.colorf(0.98f, 0.95f, 0.85f);
+        for (int i = -3; i <= 3; i++) {
+            float x = i * 0.055f, yt = 0.775f - Math.abs(i) * 0.008f;
+            b.bipyramid(x, yt - 0.025f, 0.335f, 0.022f, 0.03f, 4);              // denti di sopra
+            if (i > -3 && i < 3) b.bipyramid(x, 0.625f + Math.abs(i) * 0.006f, 0.33f, 0.02f, 0.025f, 4);
+        }
+        Mesh face = done(b, 0.45f, 26f);
+
+        b = new MeshBuilder();
+        // corona di fronde di palma, curve verso il basso, con la nervatura centrale chiara
+        final float[] leaf = FoeModels.rgb(58, 146, 52), leafD = FoeModels.rgb(28, 88, 30);
+        for (int i = 0; i < 9; i++) {
+            float an = i * 2 * PI / 9 + 0.2f * (i & 1), ca = (float) Math.cos(an), sa = (float) Math.sin(an), len = 0.55f + 0.12f * (i % 3);
+            FoeModels.plume(b, 0, 1.28f, 0, ca * len, 0.18f + 0.06f * (i & 1), sa * len, 0.09f, -0.35f, leafD, leaf);
+        }
+        b.colorf(0.86f, 0.2f, 0.1f);                                               // un fiore rosso infilato tra le fronde
+        b.ellipsoid(0.12f, 1.36f, 0.12f, 0.06f, 0.04f, 0.06f, 8, 5);
+        Mesh leaves = done(b, 0.25f, 14f);
+        return new Mesh[] {body, face, leaves};
+    }
+
+    // ------------------------------------------------------------------ robottino della fabbrica
+
+    /** Carrozzeria a pannelli smaltati con le giunture, paraurti a strisce gialle e nere, testa-telecamera sul collo, braccini a pinza. */
+    static Mesh[] robot() {
+        final float[] yel = FoeModels.rgb(236, 178, 30), yelD = FoeModels.rgb(170, 118, 16), steel = FoeModels.rgb(120, 126, 134), dark = FoeModels.rgb(40, 42, 48);
+        MeshBuilder b = new MeshBuilder();
+        // telaio basso d'acciaio tra le ruote
+        b.colorf(steel[0] * 0.7f, steel[1] * 0.7f, steel[2] * 0.7f);
+        b.roundBox(0, 0.17f, 0, 0.56f, 0.1f, 0.5f, 0.03f);
+        // carrozzeria: due pannelli con una giuntura scura in mezzo, spigoli smussati
+        b.colorf(yel[0], yel[1], yel[2]);
+        b.roundBox(0, 0.42f, 0.03f, 0.58f, 0.38f, 0.5f, 0.07f, 63, 2);
+        b.colorf(dark[0], dark[1], dark[2]);
+        b.box(0, 0.42f, 0.03f, 0.6f, 0.012f, 0.52f);
+        b.box(0, 0.42f, 0.03f, 0.012f, 0.4f, 0.52f);
+        // griglia di ventilazione sul fianco e bulloni agli angoli
+        for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 4; k++) b.box(s * 0.293f, 0.33f + k * 0.04f, -0.08f, 0.01f, 0.015f, 0.18f);
+        b.colorf(steel[0], steel[1], steel[2]);
+        for (int sx = -1; sx <= 1; sx += 2) for (int sy = -1; sy <= 1; sy += 2) b.ellipsoid(sx * 0.24f, 0.42f + sy * 0.15f, 0.285f, 0.018f, 0.018f, 0.01f, 6, 4);
+        // paraurti davanti a strisce di pericolo
+        for (int i = -4; i <= 4; i++) {
+            if ((i & 1) == 0) b.colorf(0.95f, 0.8f, 0.1f); else b.colorf(0.08f, 0.08f, 0.09f);
+            b.box(i * 0.062f, 0.2f, 0.29f, 0.062f, 0.07f, 0.04f);
+        }
+        // collo snodato e testa a telecamera
+        b.colorf(steel[0], steel[1], steel[2]);
+        b.cylinder(0, 0.6f, 0.72f, 0.02f, 0.045f, 0.04f, 10, false, false);
+        b.colorf(dark[0] * 1.4f, dark[1] * 1.4f, dark[2] * 1.4f);
+        b.ellipsoid(0, 0.72f, 0.02f, 0.06f, 0.035f, 0.06f, 10, 5);
+        b.colorf(yelD[0], yelD[1], yelD[2]);
+        b.roundBox(0, 0.8f, 0.04f, 0.26f, 0.15f, 0.2f, 0.04f);
+        b.colorf(dark[0], dark[1], dark[2]);
+        FoeModels.tube(b, 0, 0.8f, 0.14f, 0, 0.8f, 0.2f, 0.06f, 0.055f, 14, FoeModels.flat(dark));   // obiettivo
+        // antenna con la lucina
+        b.colorf(steel[0], steel[1], steel[2]);
+        b.cylinder(0.09f, 0.87f, 1.02f, -0.02f, 0.008f, 0.006f, 5, false, false);
+        // braccini a pinza ai lati
+        for (int s = -1; s <= 1; s += 2) {
+            FoeModels.tube(b, new float[][] {{s * 0.3f, 0.5f, 0.05f}, {s * 0.38f, 0.42f, 0.14f}, {s * 0.34f, 0.36f, 0.26f}}, new float[] {0.03f, 0.026f, 0.024f}, 8, FoeModels.flat(steel));
+            b.colorf(dark[0], dark[1], dark[2]);
+            b.ellipsoid(s * 0.38f, 0.42f, 0.14f, 0.035f, 0.035f, 0.035f, 8, 5);
+            for (int f = -1; f <= 1; f += 2)
+                FoeModels.tube(b, s * 0.34f, 0.36f, 0.26f, s * 0.34f + f * 0.03f, 0.33f, 0.33f, 0.014f, 0.008f, 5, FoeModels.flat(steel));
+        }
+        Mesh body = done(b, 0.55f, 38f);
+
+        b = new MeshBuilder();
+        // ruota: gomma con i tasselli, cerchione d'acciaio e mozzo
+        final float[] tyre = FoeModels.rgb(28, 28, 30);
+        float[][] wc = {{-0.075f, 0, 0}, {-0.07f, 0, 0}, {-0.05f, 0, 0}, {0.05f, 0, 0}, {0.07f, 0, 0}, {0.075f, 0, 0}};
+        FoeModels.loft(b, wc, new float[] {0.09f, 0.13f, 0.15f, 0.15f, 0.13f, 0.09f}, new float[] {0.09f, 0.13f, 0.15f, 0.15f, 0.13f, 0.09f}, 0, 1, 0, 16, 1f,
+                new FoeModels.Paint() {
+                    @Override void col(float t, float a, float x, float y, float z, float[] o) {
+                        float k = ((int) (a * 16f / 6.2832f) & 1) == 0 ? 1f : 0.65f;     // tasselli
+                        o[0] = tyre[0] * k; o[1] = tyre[1] * k; o[2] = tyre[2] * k;
+                    }
+                }, 0, 0);
+        for (int s = -1; s <= 1; s += 2) {
+            FoeModels.ballZ(b, s * 0.072f, 0, 0, 0.012f, 0.085f, 0.085f, 14, 6, FoeModels.flat(steel), 0, 0);
+            b.colorf(yel[0], yel[1], yel[2]);
+            b.ellipsoid(s * 0.082f, 0, 0, 0.012f, 0.03f, 0.03f, 8, 4);
+        }
+        Mesh wheel = done(b, 0.3f, 20f);
+
+        b = new MeshBuilder();
+        // la lente rossa della telecamera e la lucina dell'antenna
+        b.colorf(1f, 0.2f, 0.12f);
+        b.ellipsoid(0, 0.8f, 0.205f, 0.042f, 0.042f, 0.012f, 12, 6);
+        b.colorf(1f, 0.85f, 0.75f);
+        b.ellipsoid(0.012f, 0.812f, 0.215f, 0.012f, 0.012f, 0.004f, 6, 3);
+        b.colorf(1f, 0.25f, 0.1f);
+        b.ellipsoid(0.09f, 1.03f, -0.02f, 0.025f, 0.025f, 0.025f, 8, 5);
+        Mesh eye = done(b, 0.9f, 60f);
+        return new Mesh[] {body, wheel, eye};
+    }
+
+    // ------------------------------------------------------------------ pipistrello
+
+    /** Corpo peloso a chiazze, muso con il naso a foglia, orecchie grandi con l'interno rosato, occhietti e zanne. */
+    static Mesh batBody() {
+        final float[] fur = FoeModels.rgb(70, 52, 44), furD = FoeModels.rgb(38, 28, 26), pink = FoeModels.rgb(170, 104, 104);
+        MeshBuilder b = new MeshBuilder();
+        FoeModels.ballY(b, 0, -0.02f, 0, 0.15f, 0.2f, 0.14f, 14, 10, new FoeModels.Paint() {
+            @Override void col(float t, float a, float x, float y, float z, float[] o) {
+                FoeModels.mix(furD, fur, 0.45f + 0.4f * (float) Math.sin(a * 11f + y * 30f) * 0.5f + 0.3f * hash(a, y * 8f, 1f), o);
+            }
+        }, 0, 0);
+        FoeModels.ballY(b, 0, 0.15f, 0.04f, 0.11f, 0.1f, 0.1f, 12, 8, FoeModels.flat(fur), 0, 0);   // testa
+        b.colorf(furD[0], furD[1], furD[2]);
+        b.ellipsoid(0, 0.12f, 0.13f, 0.05f, 0.04f, 0.045f, 10, 6);                                  // muso
+        b.colorf(pink[0] * 0.8f, pink[1] * 0.8f, pink[2] * 0.8f);
+        b.bipyramid(0, 0.16f, 0.17f, 0.022f, 0.02f, 4);                                           // naso a foglia
+        for (int s = -1; s <= 1; s += 2) {
+            FoeModels.plume(b, s * 0.05f, 0.22f, 0.02f, s * 0.07f, 0.17f, 0.0f, 0.045f, 0.4f, furD, fur);   // orecchie
+            b.colorf(pink[0], pink[1], pink[2]);
+            b.ellipsoid(s * 0.075f, 0.3f, 0.035f, 0.022f, 0.05f, 0.008f, 8, 5);
+            b.colorf(1f, 0.82f, 0.25f);
+            b.ellipsoid(s * 0.04f, 0.18f, 0.115f, 0.018f, 0.018f, 0.012f, 6, 4);                    // occhi
+            b.colorf(0.98f, 0.96f, 0.9f);
+            b.bipyramid(s * 0.018f, 0.085f, 0.16f, 0.007f, 0.018f, 4);                            // zanne
+        }
+        return done(b, 0.15f, 10f);
+    }
+
+    /**
+     * Ala: avambraccio e quattro dita ossute a ventaglio, la membrana tesa tra un dito e l'altro con il bordo a festoni, scura con le
+     * venature più chiare. Origine alla spalla, si apre verso x positivo (il disegno la specchia per l'altro lato).
+     */
+    static Mesh batWing() {
+        final float[] bone = FoeModels.rgb(58, 42, 40), mem = FoeModels.rgb(86, 58, 64), memL = FoeModels.rgb(128, 90, 92);
+        MeshBuilder b = new MeshBuilder();
+        float wx = 0.26f, wy = 0.1f, wz = 0.0f;                                      // il polso
+        FoeModels.tube(b, 0, 0, 0, wx, wy, wz, 0.022f, 0.016f, 6, FoeModels.flat(bone));
+        float[][] tips = {{0.58f, 0.2f, -0.02f}, {0.66f, 0.02f, -0.06f}, {0.56f, -0.16f, -0.08f}, {0.34f, -0.22f, -0.07f}};
+        for (float[] t : tips) FoeModels.tube(b, wx, wy, wz, t[0], t[1], t[2], 0.012f, 0.005f, 5, FoeModels.flat(bone));
+        b.colorf(bone[0], bone[1], bone[2]);
+        b.bipyramid(wx + 0.02f, wy + 0.05f, wz, 0.012f, 0.03f, 4);                    // il pollice con l'unghia
+        // membrana: ventaglio di settori dal polso, chiuso verso il corpo; bordo a festoni tra le punte
+        float[][] pts = {{0.0f, -0.02f, 0}, tips[3], tips[2], tips[1], tips[0]};
+        int N = 8;
+        for (int k = 0; k < pts.length - 1; k++) {
+            float[] p = pts[k], q = pts[k + 1];
+            for (int i = 0; i < N; i++) {
+                float u0 = i / (float) N, u1 = (i + 1) / (float) N;
+                float sag0 = (float) Math.sin(u0 * PI) * 0.06f, sag1 = (float) Math.sin(u1 * PI) * 0.06f;     // il bordo rientra tra due dita
+                float ax = p[0] + (q[0] - p[0]) * u0, ay = p[1] + (q[1] - p[1]) * u0 - sag0 * 0.3f, az = p[2] + (q[2] - p[2]) * u0;
+                float bx = p[0] + (q[0] - p[0]) * u1, by = p[1] + (q[1] - p[1]) * u1 - sag1 * 0.3f, bz = p[2] + (q[2] - p[2]) * u1;
+                float cxa = wx + (ax - wx) * (1f - sag0 * 2.2f), cya = wy + (ay - wy) * (1f - sag0 * 2.2f);
+                float cxb = wx + (bx - wx) * (1f - sag1 * 2.2f), cyb = wy + (by - wy) * (1f - sag1 * 2.2f);
+                float vein = (i == 0 || i == N - 1) ? 1f : 0f;
+                float[] cl = vein > 0 ? memL : mem;
+                b.colorf(cl[0], cl[1], cl[2]);
+                b.vert(wx, wy, wz, 0, 0, 1, 0, 0);
+                b.vert(cxa, cya, az, 0, 0, 1, 0, 0);
+                b.vert(cxb, cyb, bz, 0, 0, 1, 0, 0);
+            }
+        }
+        // la parte di membrana tra il braccio e il fianco
+        b.colorf(mem[0] * 0.85f, mem[1] * 0.85f, mem[2] * 0.85f);
+        b.vert(0, 0.02f, 0, 0, 0, 1, 0, 0);
+        b.vert(wx, wy, wz, 0, 0, 1, 0, 0);
+        b.vert(0.0f, -0.12f, -0.04f, 0, 0, 1, 0, 0);
+        return done(b, 0.25f, 16f);
+    }
+
+    // ------------------------------------------------------------------ stalattite della miniera
+
+    /** Stalattite: roccia a strati di minerale, attaccata al soffitto con un tappo largo e spezzato, punta bagnata e lucida. */
+    static Mesh stalactite() {
+        MeshBuilder b = new MeshBuilder();
+        final float[] rockL = FoeModels.rgb(150, 128, 104), rockD = FoeModels.rgb(84, 70, 60), ore = FoeModels.rgb(190, 150, 90);
+        float[] ys = {0.56f, 0.5f, 0.38f, 0.22f, 0.05f, -0.12f, -0.28f, -0.42f, -0.52f};
+        float[] rr = {0.34f, 0.36f, 0.3f, 0.24f, 0.18f, 0.13f, 0.085f, 0.04f, 0.006f};
+        float[][] c = new float[ys.length][];
+        for (int i = 0; i < ys.length; i++) c[i] = new float[] {0.02f * (float) Math.sin(i * 1.7f), ys[i], 0.02f * (float) Math.cos(i * 1.3f)};
+        int mk = b.mark();
+        FoeModels.loft(b, c, rr, rr, 0, 0, 1, 14, 1f, new FoeModels.Paint() {
+            @Override void col(float t, float a, float x, float y, float z, float[] o) {
+                float band = 0.5f + 0.5f * (float) Math.sin(y * 34f + (float) Math.sin(a * 3f) * 1.5f);   // strati di calcare
+                FoeModels.mix(rockD, rockL, 0.35f + 0.5f * band + 0.15f * hash(a, y * 5f, 2f), o);
+                if (band > 0.93f && y > -0.2f) FoeModels.mix(o, ore, 0.6f, o);                     // venature di minerale
+                if (y < -0.3f) FoeModels.mix(o, FoeModels.rgb(70, 64, 60), FoeModels.sm((-0.3f - y) / 0.2f) * 0.6f, o);   // punta bagnata, più scura
+            }
+        }, 0, 0);
+        b.rough(mk, 0.035f, 2.4f, 77);
+        // il tappo spezzato in alto: sassi irregolari
+        b.colorf(rockD[0], rockD[1], rockD[2]);
+        b.rock(0.0f, 0.58f, 0.0f, 0.36f, 0.09f, 0.34f, 5, 10, 6);
+        b.colorf(rockL[0] * 0.9f, rockL[1] * 0.9f, rockL[2] * 0.9f);
+        b.rock(0.18f, 0.6f, 0.1f, 0.12f, 0.07f, 0.12f, 9, 8, 5);
+        b.rock(-0.16f, 0.6f, -0.12f, 0.1f, 0.06f, 0.11f, 13, 8, 5);
+        // goccia d'acqua appesa alla punta
+        b.colorf(0.75f, 0.85f, 0.95f);
+        b.ellipsoid(0, -0.56f, 0, 0.018f, 0.026f, 0.018f, 8, 5);
+        return done(b, 0.35f, 30f);
+    }
+
+    // ------------------------------------------------------------------ piranha
+
+    /** Corpo alto e stretto: dorso grigio-oliva a scaglie, fianchi argento con le macchie scure, gola e pancia rosso-arancio, occhio dorato. */
+    static Mesh piranhaBody() {
+        final float[] back = FoeModels.rgb(70, 82, 80), silver = FoeModels.rgb(176, 184, 186), red = FoeModels.rgb(214, 62, 34);
+        MeshBuilder b = new MeshBuilder();
+        float[] zs = {-0.36f, -0.3f, -0.18f, -0.02f, 0.14f, 0.27f, 0.36f, 0.42f};
+        float[] w = {0.03f, 0.06f, 0.11f, 0.14f, 0.14f, 0.12f, 0.09f, 0.04f};      // spessore (stretto)
+        float[] h = {0.06f, 0.11f, 0.21f, 0.28f, 0.29f, 0.25f, 0.18f, 0.08f};       // altezza (alto)
+        float[][] c = new float[zs.length][];
+        for (int i = 0; i < zs.length; i++) c[i] = new float[] {0, -0.02f * i * 0.3f, zs[i]};
+        FoeModels.loft(b, c, w, h, 0, 1, 0, 18, 1f, new FoeModels.Paint() {
+            @Override void col(float t, float a, float x, float y, float z, float[] o) {
+                float up = y + 0.02f;
+                float scale = 0.85f + 0.15f * (float) Math.sin(z * 90f + y * 60f) * (float) Math.sin(z * 60f - y * 80f);   // scaglie
+                if (up > 0.08f) FoeModels.mix(silver, back, FoeModels.sm((up - 0.08f) / 0.14f), o);
+                else if (up > -0.08f) { o[0] = silver[0]; o[1] = silver[1]; o[2] = silver[2]; }
+                else FoeModels.mix(silver, red, FoeModels.sm((-0.08f - up) / 0.1f), o);
+                if (z > 0.22f && up < 0.02f) FoeModels.mix(o, red, 0.7f, o);                    // la gola rossa
+                if (hash((float) Math.floor(z * 30f), (float) Math.floor(y * 30f), 3f) > 0.86f && up > -0.06f) { o[0] *= 0.45f; o[1] *= 0.45f; o[2] *= 0.45f; }
+                o[0] *= scale; o[1] *= scale; o[2] *= scale;
+            }
+        }, 0, 0);
+        // mandibola sporgente sotto il muso (il morso a "underbite")
+        FoeModels.ballZ(b, 0, -0.1f, 0.34f, 0.085f, 0.06f, 0.1f, 12, 7, FoeModels.flat(red), 0, 0);
+        for (int s = -1; s <= 1; s += 2) {
+            b.colorf(0.95f, 0.7f, 0.15f);
+            b.ellipsoid(s * 0.085f, 0.06f, 0.29f, 0.045f, 0.045f, 0.03f, 10, 6);           // occhio dorato
+            b.colorf(0.03f, 0.03f, 0.03f);
+            b.ellipsoid(s * 0.1f, 0.062f, 0.3f, 0.022f, 0.025f, 0.015f, 8, 5);
+            b.colorf(0.9f, 0.9f, 0.85f);
+            b.ellipsoid(s * 0.108f, 0.072f, 0.305f, 0.007f, 0.007f, 0.004f, 4, 3);
+        }
+        return done(b, 0.65f, 40f);
+    }
+
+    /** Denti: due file di triangoli aguzzi, quella di sotto più grande e avanti. */
+    static Mesh piranhaTeeth() {
+        MeshBuilder b = new MeshBuilder();
+        b.colorf(1f, 0.99f, 0.94f);
+        for (int i = -3; i <= 3; i++) {
+            float x = i * 0.024f, zz = 0.42f - Math.abs(i) * 0.012f;
+            b.bipyramid(x, -0.06f, zz, 0.011f, 0.03f, 3);
+            b.bipyramid(x * 0.85f, -0.01f, zz - 0.02f, 0.009f, 0.022f, 3);
+        }
+        return done(b, 0.7f, 40f);
+    }
+
+    /** Pinne: coda a forbice, dorsale alta, anale e le due pettorali, trasparenti verso il bordo (più chiare). */
+    static Mesh piranhaFins() {
+        final float[] fin = FoeModels.rgb(60, 66, 66), finL = FoeModels.rgb(120, 116, 104), redF = FoeModels.rgb(190, 70, 40);
+        MeshBuilder b = new MeshBuilder();
+        // coda: due lobi
+        fan(b, 0, 0, -0.34f, new float[][] {{0, 0.24f, -0.6f}, {0, 0.12f, -0.56f}, {0, 0.02f, -0.48f}, {0, -0.08f, -0.56f}, {0, -0.2f, -0.6f}}, fin, finL);
+        // dorsale e anale
+        fan(b, 0, 0.3f, 0.02f, new float[][] {{0, 0.3f, 0.14f}, {0, 0.44f, 0.02f}, {0, 0.4f, -0.08f}, {0, 0.28f, -0.14f}}, fin, finL);
+        fan(b, 0, -0.26f, -0.04f, new float[][] {{0, -0.26f, 0.08f}, {0, -0.38f, -0.02f}, {0, -0.34f, -0.12f}, {0, -0.24f, -0.18f}}, redF, finL);
+        // pettorali
+        for (int s = -1; s <= 1; s += 2) fan(b, s * 0.1f, -0.06f, 0.18f, new float[][] {{s * 0.16f, -0.08f, 0.12f}, {s * 0.2f, -0.14f, 0.06f}, {s * 0.14f, -0.16f, 0.04f}}, redF, finL);
+        return done(b, 0.3f, 14f);
+    }
+
+    /** Ventaglio di triangoli da (x,y,z) ai punti dati: più scuro alla base, più chiaro al bordo. */
+    private static void fan(MeshBuilder b, float x, float y, float z, float[][] p, float[] base, float[] edge) {
+        for (int i = 0; i + 1 < p.length; i++) {
+            float nx = 1, ny = 0, nz = 0;
+            b.colorf(base[0], base[1], base[2]);
+            b.vert(x, y, z, nx, ny, nz, 0, 0);
+            b.colorf(edge[0], edge[1], edge[2]);
+            b.vert(p[i][0], p[i][1], p[i][2], nx, ny, nz, 0, 0);
+            b.vert(p[i + 1][0], p[i + 1][1], p[i + 1][2], nx, ny, nz, 0, 0);
+        }
+    }
+}

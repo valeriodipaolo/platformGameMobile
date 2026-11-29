@@ -239,7 +239,7 @@ final class FoeModels4 {
     }
 
     // ================================================================== nuvola temporalesca
-    private Mesh cloud, cloudDark;
+    private Mesh cloud, cloudDark, cloudFace, cloudGlow;
 
     private void buildCloud() {
         final float[] base = rgb(34, 38, 50), mid = rgb(78, 84, 100), top = rgb(150, 154, 168);
@@ -268,6 +268,25 @@ final class FoeModels4 {
             b.quad(-cx, -0.9f, -cz, cx, -0.9f, cz, cx, 0.05f, cz, -cx, 0.05f, -cz, cz, 0, -cx, 0, 0, 1, 1);
         }
         cloudDark = b.build(Img.HV_BOLT, true, true);
+        // faccia arrabbiata sul davanti: occhi incavati con la pupilla gialla elettrica, sopracciglia a V, bocca storta
+        b = new MeshBuilder();
+        for (int s = -1; s <= 1; s += 2) {
+            b.colorf(0.12f, 0.13f, 0.18f);
+            b.ellipsoid(s * 0.17f, 0.5f, 0.66f, 0.11f, 0.09f, 0.05f, 12, 7);
+            b.colorf(0.96f, 0.97f, 1f);
+            b.ellipsoid(s * 0.17f, 0.49f, 0.69f, 0.085f, 0.06f, 0.03f, 12, 7);
+            b.colorf(1f, 0.9f, 0.25f);
+            b.ellipsoid(s * 0.15f, 0.48f, 0.715f, 0.035f, 0.035f, 0.012f, 8, 5);
+            FoeModels.tube(b, s * 0.3f, 0.66f, 0.62f, s * 0.06f, 0.57f, 0.72f, 0.03f, 0.025f, 6, FoeModels.flat(rgb(40, 42, 56)));   // sopracciglio
+        }
+        FoeModels.tube(b, new float[][] {{-0.16f, 0.29f, 0.68f}, {-0.06f, 0.33f, 0.72f}, {0.05f, 0.31f, 0.72f}, {0.17f, 0.26f, 0.67f}}, new float[] {0.02f, 0.026f, 0.026f, 0.02f}, 6,
+                FoeModels.flat(rgb(30, 30, 42)));
+        cloudFace = fin(b, -1, 0.5f, 30f);
+        // bagliore dei lampi dentro la nuvola: nucleo azzurro-bianco visto attraverso i cumuli
+        b = new MeshBuilder();
+        b.colorf(0.75f, 0.85f, 1f);
+        b.ellipsoid(0, 0.45f, 0, 0.62f, 0.32f, 0.48f, 14, 8);
+        cloudGlow = b.build(-1, true, true);
     }
 
     /** ph 0 vaga, 1 si carica (lampi dentro la nuvola), 2 scarica (il fulmine lo disegna chi chiama). */
@@ -280,6 +299,9 @@ final class FoeModels4 {
         if (ph == 1) flash = Math.max(0f, (float) Math.sin(e.anim * 37f) * (float) Math.sin(e.anim * 11f)) * 0.6f;
         if (ph == 2) flash = 0.5f;
         g.draw(cloud, a, 1f + flash * 0.4f, 1f + flash * 0.45f, 1f + flash * 0.6f, 1, flash * 0.5f);
+        g.draw(cloudFace, a, 1, 1, 1, 1, 0.25f + flash);
+        if (flash > 0.05f) g.draw(cloudGlow, a, 1, 1, 1, flash * 0.5f, 1f);
+        if (ph >= 1) g.draw(cloudDark, a, 1, 1, 1, ph == 2 ? 0.45f : 0.22f, 0.3f);
     }
 
     // ================================================================== tromba d'aria
@@ -354,7 +376,7 @@ final class FoeModels4 {
     }
 
     // ================================================================== meteora
-    private Mesh meteor, trail;
+    private Mesh meteor, trail, sparks;
 
     private void buildMeteor() {
         MeshBuilder b = new MeshBuilder();
@@ -366,9 +388,14 @@ final class FoeModels4 {
                 FoeModels.mix(rock, rock2, nz(x * 14f, y * 14f, z * 14f, 5), o);
                 FoeModels.mix(o, hot, FoeModels.sm(z / 0.2f + 0.6f), o);
                 FoeModels.mix(o, white, FoeModels.sm(z / 0.15f - 0.2f), o);
+                float crack = Math.abs(nz(x * 9f, y * 9f, z * 9f, 7) - 0.5f);           // crepe di magma che si aprono nella roccia
+                if (crack < 0.035f) FoeModels.mix(o, hot, 0.9f, o);
             }
         }, 1f, 1f);
-        b.rough(m0, 0.04f, 9f, 3);
+        b.rough(m0, 0.05f, 9f, 3);
+        int m1 = b.mark();                                                       // schegge staccate che lo accompagnano
+        for (int k = 0; k < 3; k++) { b.colorf(0.25f, 0.2f, 0.18f); b.rock(0.18f * (k - 1), 0.12f * ((k & 1) * 2 - 1), -0.25f - 0.12f * k, 0.05f, 0.045f, 0.05f, 30 + k, 7, 5); }
+        b.rough(m1, 0.01f, 20f, 4);
         meteor = fin(b, -1, 0.1f, 10f);
         // scia di fuoco: cono lungo dietro, dal giallo-bianco al rosso
         b = new MeshBuilder();
@@ -380,6 +407,14 @@ final class FoeModels4 {
                     }
                 }, 0, 0);
         trail = b.build(-1, true, true);
+        b = new MeshBuilder();                                                   // scintille e lapilli lungo la scia
+        java.util.Random rs = new java.util.Random(23);
+        for (int k = 0; k < 26; k++) {
+            float zz = -0.2f - rs.nextFloat() * 1.5f, rad = 0.05f + 0.25f * rs.nextFloat() * (0.4f - zz * 0.4f), an = rs.nextFloat() * 6.283f, sz = 0.012f + 0.02f * rs.nextFloat();
+            if ((k & 1) == 0) b.colorf(1f, 0.9f, 0.5f); else b.colorf(1f, 0.45f, 0.1f);
+            b.ellipsoid((float) Math.cos(an) * rad, (float) Math.sin(an) * rad, zz, sz, sz, sz * 2.5f, 5, 3);
+        }
+        sparks = b.build(-1, false, true);
     }
 
     void drawMeteor(Gfx3D g, float[] m, Enemy3 e) {
@@ -387,7 +422,12 @@ final class FoeModels4 {
         float vx = e.lo != 0 ? e.lo : 3.2f, vy = e.hi != 0 ? e.hi : -4.6f;
         System.arraycopy(m, 0, a, 0, 16);
         Mat4.rotateX(a, -(float) Math.atan2(vy, vx));                        // il muso nella direzione del volo
+        Mat4.scale(a, 1.3f, 1.3f, 1.3f);                                     // più grande: si vede arrivare
         g.draw(meteor, a, 1, 1, 1, 1, 0.6f);
+        System.arraycopy(a, 0, b2, 0, 16);
+        Mat4.rotateZ(b2, e.anim * 6f);
+        Mat4.translate(b2, 0, 0, 0.15f * (float) Math.sin(e.anim * 13f));
+        g.draw(sparks, b2, 1, 1, 1, 1, 1f);
         float f = 1f + 0.12f * (float) Math.sin(e.anim * 40f);
         System.arraycopy(a, 0, b2, 0, 16);
         Mat4.scale(b2, f, f, 1f + 0.15f * (float) Math.sin(e.anim * 27f));
@@ -432,7 +472,8 @@ final class FoeModels4 {
     void drawOrb(Gfx3D g, float[] m, Enemy3 e) {
         if (orbCore == null) buildOrb();
         System.arraycopy(m, 0, a, 0, 16);
-        Mat4.translate(a, 0, 0.3f, 0);
+        Mat4.translate(a, 0, 0.35f, 0);
+        Mat4.scale(a, 1.7f, 1.7f, 1.7f);                                     // grande abbastanza da vederlo bene
         float p = 1f + 0.1f * (float) Math.sin(e.anim * 33f) + 0.05f * (float) Math.sin(e.anim * 71f);
         System.arraycopy(a, 0, b2, 0, 16);
         Mat4.scale(b2, p, p, p);
@@ -445,6 +486,16 @@ final class FoeModels4 {
         Mat4.rotateY(b2, e.anim * 5f);
         Mat4.rotateX(b2, e.anim * 3f);
         g.draw(arcs[v], b2, 1, 1, 1, 1, 1f);
+        System.arraycopy(a, 0, b2, 0, 16);                                   // una seconda raffica di scariche, più larga e sfasata
+        Mat4.rotateY(b2, -e.anim * 4f + 1.3f);
+        Mat4.rotateZ(b2, e.anim * 2.5f);
+        Mat4.scale(b2, 1.35f, 1.35f, 1.35f);
+        g.draw(arcs[(v + 1) % 3], b2, 0.8f, 0.9f, 1f, 1, 1f);
+        System.arraycopy(a, 0, b2, 0, 16);                                   // anello di plasma che gira inclinato
+        Mat4.rotateX(b2, 1.2f + 0.3f * (float) Math.sin(e.anim * 2f));
+        Mat4.rotateY(b2, e.anim * 7f);
+        Mat4.scale(b2, 1.4f, 0.12f, 1.4f);
+        g.draw(orbHalo, b2, 0.7f, 0.85f, 1f, 0.45f, 1f);
     }
 
     // ================================================================== rovo in fiore (primavera)

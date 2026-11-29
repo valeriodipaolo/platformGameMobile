@@ -345,13 +345,17 @@ final class FoeModels2 {
     /** Pinguino di Adelia: dorso e testa nero-bluastri, petto bianco che sale fino al becco, anello bianco attorno all'occhio, piedi rosa. */
     private void buildPenguin() {
         MeshBuilder b = new MeshBuilder();
-        final float[] back = rgb(22, 26, 36), white = rgb(236, 238, 242);
+        final float[] back = rgb(22, 26, 36), white = rgb(236, 238, 242), gold = rgb(244, 178, 52), slate = rgb(70, 82, 104);
         FoeModels.Paint coat = new FoeModels.Paint() {
             @Override void col(float t, float an, float x, float y, float z, float[] o) {
                 // bianco davanti (verso +z), con il confine che sale sul collo e lascia la testa nera
                 float front = z / (0.05f + (float) Math.sqrt(x * x + z * z));
                 float lim = y > 0.7f ? 2f : 0.45f - 0.15f * (float) Math.sin(t * 3.14f);
                 FoeModels.mix(back, white, FoeModels.sm((front - lim) * 6f), o);
+                // pinguino imperatore: petto che sfuma nel giallo sotto il collo, macchie dorate sulle guance, dorso grigio-ardesia
+                if (front > lim && y > 0.56f && y < 0.78f) FoeModels.mix(o, gold, 0.55f * FoeModels.sm((y - 0.56f) / 0.12f) * (1f - FoeModels.sm((y - 0.72f) / 0.06f)), o);
+                if (Math.abs(x) > 0.07f && y > 0.74f && y < 0.86f && z > -0.04f && z < 0.08f) FoeModels.mix(o, gold, 0.85f, o);
+                if (front < lim - 0.3f && y < 0.74f) FoeModels.mix(o, slate, 0.35f + 0.15f * (float) Math.sin(y * 40f + an * 3f), o);
                 float fe = 0.95f + 0.05f * (float) Math.sin(y * 120f + x * 40f);   // piumino fitto
                 o[0] *= fe; o[1] *= fe; o[2] *= fe;
             }
@@ -377,6 +381,10 @@ final class FoeModels2 {
             b.colorf(0.05f, 0.04f, 0.04f); b.ellipsoid(sd * 0.092f, 0.84f, 0.095f, 0.018f, 0.018f, 0.012f, 8, 5);
         }
         FoeModels.tube(b, new float[][] {{0, 0.82f, 0.12f}, {0, 0.81f, 0.18f}, {0, 0.795f, 0.22f}}, new float[] {0.03f, 0.018f, 0.004f}, 8, FoeModels.along(rgb(40, 34, 30), rgb(120, 60, 40)));
+        for (int sd = -1; sd <= 1; sd += 2) {                              // la striscia arancio-rosa sul becco
+            b.colorf(0.95f, 0.52f, 0.36f);
+            b.ellipsoid(sd * 0.016f, 0.808f, 0.16f, 0.006f, 0.008f, 0.035f, 6, 4);
+        }
         pengBelly = fin(b, 0.6f, 50f);
         b = new MeshBuilder(); pengBits = fin(b, 0f, 8f);
         b = new MeshBuilder();                                             // pinna: lama piatta nera sopra, chiara sotto
@@ -398,14 +406,29 @@ final class FoeModels2 {
      */
     private void buildSnowman() {
         MeshBuilder b = new MeshBuilder();
-        b.colorf(0.95f, 0.97f, 1f);
+        // neve opaca e granulosa: bianco caldo con chiazze appena azzurrine, grumi e qualche cristallo che brilla
+        final float[] snowW = rgb(250, 250, 246), snowB = rgb(214, 226, 240), sparkle = rgb(255, 255, 255);
+        FoeModels.Paint snowP = new FoeModels.Paint() {
+            @Override void col(float t, float an, float x, float y, float z, float[] o) {
+                float n = (float) Math.sin(x * 37f + y * 23f) * (float) Math.sin(z * 31f - y * 17f), g = (float) Math.sin(x * 211f + y * 157f + z * 193f);
+                FoeModels.mix(snowB, snowW, 0.55f + 0.35f * n + 0.1f * g, o);
+                if (g > 0.985f) { o[0] = sparkle[0] * 1.15f; o[1] = sparkle[1] * 1.15f; o[2] = sparkle[2] * 1.15f; }
+            }
+        };
         int mk = b.mark();
-        b.ellipsoid(0, 0.36f, 0, 0.4f, 0.36f, 0.4f, 26, 16);
-        b.ellipsoid(0, 0.86f, 0, 0.29f, 0.27f, 0.29f, 22, 14);
-        b.ellipsoid(0, 1.25f, 0, 0.21f, 0.2f, 0.21f, 20, 12);
-        b.rough(mk, 0.025f, 6f, 41, false);                                        // neve pressata a mano: bozze e avvallamenti
-        b.shadeByRelief(0.86f, 1.06f);
-        snowBody = fin(b, 0.25f, 14f);
+        FoeModels.ballY(b, 0, 0.36f, 0, 0.4f, 0.36f, 0.4f, 28, 18, snowP, 0, 0);
+        FoeModels.ballY(b, 0, 0.86f, 0, 0.29f, 0.27f, 0.29f, 24, 15, snowP, 0, 0);
+        FoeModels.ballY(b, 0, 1.25f, 0, 0.21f, 0.2f, 0.21f, 22, 13, snowP, 0, 0);
+        b.rough(mk, 0.03f, 7f, 41, false);                                         // neve pressata a mano: bozze e avvallamenti
+        // (niente shadeByRelief: metterebbe un velo di muschio verde nelle conche, e la neve diventava verde-azzurra)
+        int mp = b.mark();                                                         // mucchietto di neve smossa alla base, con qualche zolla
+        FoeModels.ballY(b, 0, 0.02f, 0, 0.55f, 0.08f, 0.55f, 20, 6, snowP, 0, 0);
+        for (int k = 0; k < 6; k++) {
+            float an = k * 1.05f + 0.3f;
+            FoeModels.ballY(b, (float) Math.cos(an) * 0.5f, 0.04f, (float) Math.sin(an) * 0.5f, 0.09f, 0.06f, 0.08f, 8, 5, snowP, 0, 0);
+        }
+        b.rough(mp, 0.02f, 9f, 47, false);
+        snowBody = fin(b, 0.06f, 6f);
         b = new MeshBuilder();
         b.colorf(0.08f, 0.08f, 0.08f);
         for (int sd = -1; sd <= 1; sd += 2) {                             // occhi di carbone
@@ -829,7 +852,7 @@ final class FoeModels2 {
                 System.arraycopy(m, 0, a, 0, 16);
                 boolean wind = e.mode == 1;
                 if (wind) Mat4.rotateZ(a, 0.03f * (float) Math.sin(an * 30f));
-                g.draw(snowBody, a, 1, 1, 1, 1, 0);
+                g.draw(snowBody, a, 1.0f, 0.99f, 0.95f, 1, 0.15f);               // neve bianca anche sotto la luce azzurra dell'aurora
                 g.draw(snowBits, a, 1, 1, 1, 1, 0);
                 System.arraycopy(a, 0, b2, 0, 16);
                 Mat4.translate(b2, -0.24f, 0.9f, 0);
