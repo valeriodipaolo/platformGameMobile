@@ -8,7 +8,7 @@ public final class Gait {
     private Gait() {}
 
     public static final int COUNT = 2;
-    public static final String[] NAMES = {"Originale", "Corsa"};
+    public static final String[] NAMES = {"Originale", "Gambe più basse"};
 
     /** Stile scelto per i livelli 2D e per quelli 3D. */
     public static volatile int style2D, style3D;
@@ -22,7 +22,7 @@ public final class Gait {
     public static final float[][] P = {
             //  cad   leg   arm   lag    off    bob   smooth lean  roll  twist lift  spread cycle
             {1.00f, 1.00f, 1.00f, 0.00f, 0.00f, 1.00f, 0.0f, 1.00f, 1.00f, 1.00f, 1.0f, 1.0f, 0f},   // originale
-            {1.70f, 1.00f, 1.00f, 0.00f, 0.00f, 0.15f, 0.5f, 0.85f, 0.40f, 0.50f, 0.0f, 0.8f, 1f},   // corsa: ciclo da animatore, ritmo quasi doppio
+            {1.00f, 0.60f, 1.00f, 0.00f, 0.00f, 1.00f, 0.0f, 1.00f, 1.00f, 1.00f, 0.5f, 1.0f, 0f},   // gambe più basse: come l'originale, gambe al 60% e piede alzato la metà
     };
 
     public static final int CAD = 0, LEG = 1, ARM = 2, LAG = 3, OFF = 4, BOB = 5, SMOOTH = 6, LEAN = 7, ROLL = 8, TWIST = 9, LIFT = 10, SPREAD = 11, CYCLE = 12;

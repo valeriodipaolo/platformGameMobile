@@ -8,7 +8,9 @@ import javax.imageio.ImageIO;
 /**
  * Strumento da PC: fotogrammi di un video del protagonista che corre di profilo alla velocità reale del livello 3D (7 al secondo), su un
  * terreno a strisce che scorre, per giudicare ritmo e scivolamento del piede. Due righe: in alto lo stile 0, in basso lo stile scelto.
- * Uso: HeroRunVideo res outDir stile [secondi]   (poi: ffmpeg -r 30 -i outDir/f%03d.png video.mp4)
+ * Con "passo" come quinto argomento il terreno scorre alla velocità che corrisponde alla falcata di ogni stile (il piede a terra non
+ * scivola), mentre il ritmo dei passi resta quello del gioco.
+ * Uso: HeroRunVideo res outDir stile [secondi] [passo]   (poi: ffmpeg -r 30 -i outDir/f%03d.png video.mp4)
  */
 public class HeroRunVideo {
     static final int W = 640, H = 300, FPS = 30;
@@ -24,7 +26,17 @@ public class HeroRunVideo {
             float z0 = i * 0.5f, z1 = z0 + 0.5f;
             gb.quad(-1.5f, 0, z0, 1.5f, 0, z0, 1.5f, 0, z1, -1.5f, 0, z1, 0, 1, 0, 0, 0, 1, 1);
         }
-        Mesh ground = gb.build(-1, false, true);
+        final Mesh gmesh = gb.build(-1, false, true);
+        boolean match = a.length > 4 && a[4].equals("passo");
+        float[] ground = {speed, speed};
+        if (match) for (int r = 0; r < 2; r++) {
+            // gamba rigida lunga 0.365 che oscilla di A radianti: in ogni appoggio il piede va da +L sin A a -L sin A, due appoggi per ciclo
+            float[] gp = Gait.P[r == 0 ? 0 : st];
+            float amp = 1.55f * 1.3f * 0.95f * gp[Gait.LEG], reach = 0.365f * (float) Math.sin(Math.min(amp, Math.PI / 2));
+            float cycle = 2f * (float) Math.PI / (2.1f * HeroModel.phaseScale() * HeroModel.RUN_CADENCE * gp[Gait.CAD]);   // metri per ciclo
+            ground[r] = speed * 4f * reach / cycle;
+            System.out.println("riga " + r + ": terreno a " + ground[r] + " al secondo");
+        }
         HeroModel[] hm = {new HeroModel(), new HeroModel()};
         hm[0].style = 0; hm[1].style = st;
         World3D w = new World3D(new MemorySave());
@@ -42,9 +54,9 @@ public class HeroRunVideo {
                 Mat4.perspective(proj, 14f, W / (float) H, 0.2f, 60f);
                 g.begin(view, proj, 0.82f, 0.86f, 0.9f, 1000f, 2000f, 0f);
                 float[] gm = Mat4.identity();
-                float scroll = (w.time * speed) % 1f;
+                float scroll = (w.time * ground[row]) % 1f;
                 Mat4.translate(gm, 0, 0, -scroll);
-                g.draw(ground, gm, 1, 1, 1, 1, 0);
+                g.draw(gmesh, gm, 1, 1, 1, 1, 0);
                 float[] m = Mat4.identity();
                 hm[row].draw(g, m, w);
                 g.end();
