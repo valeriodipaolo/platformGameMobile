@@ -222,7 +222,7 @@ class Replay:
         gl.glUniform1f(u["uCut"], f(1 if m["cut"] else 0))
         gl.glUniform2f(u["uSpec"], f(m["spec"]), f(m["shine"]))
         if fog:
-            gl.glUniform3f(u["uFog"], f(self.fog[3]), f(1.0 / (self.fog[4] - self.fog[3])), f(self.fog[5]))
+            gl.glUniform3f(u["uFog"], f(self.fog[3]), f(1.0 / (self.fog[4] - self.fog[3])), f(self.fog[5] * (1.0 if fog == 1 else fog / 100.0)))
         else:
             gl.glUniform3f(u["uFog"], f(0), f(0), f(0))
         gl.glDrawArrays(GL_TRIANGLES, 0, m["count"])

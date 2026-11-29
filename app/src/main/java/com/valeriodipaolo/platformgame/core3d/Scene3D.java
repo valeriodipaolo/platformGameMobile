@@ -530,6 +530,7 @@ public final class Scene3D {
             b = new MeshBuilder();
             b.quad(-HALF, 0, z0, HALF, 0, z0, HALF, 0, z1, -HALF, 0, z1, 0, 1, 0, 0.3f, 0.2f, 2.0f, zl * 1.3f);
             pitWater = b.build(jungle ? Img.R3J_WATER : Img.R3D_WATER, true, true);
+            if (jungle) { pitWater.spec = 0.9f; pitWater.shine = 70f; }        // riflessi del sole sull'acqua
         }
 
         // ---- lati: un'unica superficie continua dal bordo del sentiero al bosco. Il prato sfuma nel sottobosco:
@@ -790,9 +791,7 @@ public final class Scene3D {
                 float px = side * (HALF - 0.3f + 0.5f * r.nextFloat()), pz = z + r.nextFloat();
                 MeshBuilder p = mb(K_PROP, (int) pz);
                 lightAt(px, pz, 1f);
-                float sh = 0.9f + 0.1f * r.nextFloat();
-                p.colorf(lt[0] * sh, lt[1] * sh, lt[2] * sh * 1.04f);
-                p.ellipsoid(px, -pitD + 0.1f, pz, rad * 1.3f, rad * 0.8f, rad * 1.1f, 10, 7);
+                cloudCluster(p, px, -pitD + 0.1f, pz, rad * 1.3f, rad * 0.8f, rad * 1.1f, 3, r, lt);
             }
         }
         for (int side = -1; side <= 1; side += 2) {
@@ -804,16 +803,49 @@ public final class Scene3D {
                 float py = groundAt(px, pz) - 0.12f + rad * 0.2f;
                 MeshBuilder p = mb(K_PROP, zi);
                 lightAt(px, pz, 1f);
-                p.colorf(lt[0] * 1.12f, lt[1] * 1.12f, lt[2] * 1.12f);
-                p.ellipsoid(px, py, pz, rad * 1.2f, rad * 0.8f, rad, 8, 6);
+                cloudCluster(p, px, py, pz, rad * 1.2f, rad * 0.8f, rad, 1, r, lt);
             }
             for (float z = z0; z < z1; z += 7f + 6f * r.nextFloat()) {  // nuvole lontane, tanti metri più in basso
                 float rad = 5f + 8f * r.nextFloat();
                 float px = side * (HALF + 14f + 70f * r.nextFloat() * r.nextFloat()), pz = z + 4f * r.nextFloat();
                 MeshBuilder p = mb(K_PROP, (int) pz);
-                p.colorf(0.96f, 0.98f, 1f);
-                p.ellipsoid(px, -22f - 40f * r.nextFloat(), pz, rad * 1.5f, rad * 0.55f, rad, 12, 8);
+                cloudCluster(p, px, -22f - 40f * r.nextFloat(), pz, rad * 1.5f, rad * 0.7f, rad, 7, r, null);
             }
+        }
+    }
+
+    /**
+     * Cumulo: n batuffoli sferici accavallati (uno grande al centro, gli altri attorno e più in alto), colorati vertice per vertice come
+     * una nuvola vera: sommità calde e luminose, fianchi azzurrini, base piatta grigio-azzurra in ombra. lt = luce del posto (null = piena).
+     */
+    private static void cloudCluster(MeshBuilder p, float cx, float cy, float cz, float rx, float ry, float rz, int n, Random r, float[] lt) {
+        float lr = lt == null ? 1f : lt[0] * 1.1f, lg = lt == null ? 1f : lt[1] * 1.1f, lb = lt == null ? 1f : lt[2] * 1.1f;
+        for (int k = 0; k < n; k++) {
+            float a = r.nextFloat() * 6.283f, d = k == 0 ? 0f : 0.45f + 0.35f * r.nextFloat(), s = k == 0 ? 1f : 0.45f + 0.35f * r.nextFloat();
+            float bx = cx + (float) Math.cos(a) * d * rx, bz = cz + (float) Math.sin(a) * d * rz, by = cy + (k == 0 ? 0f : (0.1f + 0.35f * r.nextFloat()) * ry);
+            puff(p, bx, by, bz, rx * s, ry * s * 1.15f, rz * s, cy - ry * 0.55f, lr, lg, lb);
+        }
+    }
+
+    /** Un batuffolo: sfera colorata per altezza e orientamento, schiacciata sotto la quota base (la pancia piatta del cumulo). */
+    private static void puff(MeshBuilder p, float cx, float cy, float cz, float rx, float ry, float rz, float base, float lr, float lg, float lb) {
+        final int SEG = 14, RING = 9;
+        float[][][] P = new float[RING + 1][SEG + 1][];
+        for (int i = 0; i <= RING; i++) for (int j = 0; j <= SEG; j++) {
+            double th = Math.PI * i / RING, ph = 2 * Math.PI * j / SEG;
+            float nx = (float) (Math.sin(th) * Math.cos(ph)), ny = (float) Math.cos(th), nz = (float) (Math.sin(th) * Math.sin(ph));
+            float y = Math.max(base, cy + ny * ry);
+            float sun = Math.max(0f, nx * -0.35f + ny * 0.8f + nz * -0.3f), top = 0.5f + 0.5f * ny;
+            float k = 0.62f + 0.38f * Math.min(1f, 0.55f * top + 0.6f * sun);
+            float cr = (0.78f + 0.24f * k) * k, cg = (0.82f + 0.18f * k) * k, cb = (0.95f + 0.05f * k) * k;
+            if (y <= base + 0.001f) { cr *= 0.82f; cg *= 0.86f; cb *= 0.95f; ny = -1f; nx = 0; nz = 0; }
+            P[i][j] = new float[] {cx + nx * rx, y, cz + nz * rz, nx, ny, nz, cr * lr, cg * lg, cb * lb};
+        }
+        int[][] q = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
+        for (int i = 0; i < RING; i++) for (int j = 0; j < SEG; j++) for (int[] t : q) {
+            float[] v = P[i + t[0]][j + t[1]];
+            p.colorf(v[6], v[7], v[8]);
+            p.vert(v[0], v[1], v[2], v[3], v[4], v[5], 0, 0);
         }
     }
 
@@ -1521,8 +1553,8 @@ public final class Scene3D {
         leaf.cutout = true;
         b = new MeshBuilder();
         b.roundBox(0, 0.5f, 0, 0.96f, 0.96f, 0.96f, 0.07f, 63, 3);              // spigoli smussati come una cassa vera
-        crate = b.build(Img.BONUS, false, true);
-        crate.spec = 0.1f; crate.shine = 20f;
+        crate = b.build(Img.R3J_CRATE, false, true);                           // legno vero: assi, venature, chiodi (tools/gen_crate_wood.py)
+        crate.spec = 0.15f; crate.shine = 18f;
         if ((autumn && !spring && !jungle) || aurora) buildPumpkin();
         buildCrates();
         if (jungle || dry != 0) buildIsland();
@@ -1652,8 +1684,9 @@ public final class Scene3D {
                     float cx = x + sw / 2;
                     boolean door = Math.abs(cx) < 1.3f + sw / 2 - 0.05f && y < gy + 3.7f && y + sh > gy + 0.05f;              // vano del portone
                     if (!door) {
-                        float t = 0.82f + 0.24f * rg.nextFloat();
-                        b.colorf(t, t * (0.96f + 0.06f * rg.nextFloat()), t * (0.92f + 0.06f * rg.nextFloat()));
+                        float t = (y < 7f ? 0.7f : 0.6f) + 0.22f * rg.nextFloat();             // pietre di toni diversi, più scure in alto (in ombra)
+                        float warm = rg.nextFloat();
+                        b.colorf(t * (0.98f + 0.06f * warm), t * (0.93f + 0.05f * rg.nextFloat()), t * (0.84f + 0.08f * rg.nextFloat()));
                         int mk = b.mark();
                         float d = 0.9f + 0.4f * rg.nextFloat();
                         if (y < 7f && Math.abs(cx) < 8f) b.roundBox(cx, y + sh / 2, 0.15f * rg.nextFloat(), sw * 0.97f, sh * 0.96f, d, Math.min(sw, sh) * 0.18f, 63, 1);
@@ -1683,6 +1716,7 @@ public final class Scene3D {
         }
         gateStone = b.build(Img.R3_ROCK, false, true);
         gateStone.castShadow = false;
+        gateStone.fogK = 0.3f;                 // da lontano resta una muraglia di pietra velata, non un rettangolo bianco
         b = new MeshBuilder().color(255, 248, 230);                          // la luce in fondo al corridoio
         b.quad(-1.3f, 0, 6.3f, 1.3f, 0, 6.3f, 1.3f, 3.6f, 6.3f, -1.3f, 3.6f, 6.3f, 0, 0, -1, 0, 0, 1, 1);
         gateLight = b.build(-1, false, false);
@@ -1861,7 +1895,7 @@ public final class Scene3D {
         boolean dark = isle == 18 || dry == 24;
         g.begin(view, proj, fogR, fogG, fogB, dark ? 14f : 30f, dark ? 62f : 115f, dark ? 0.97f : 0.9f);
         g.grade(1.04f, 0.95f, 0.86f);                                   // estate: verde meno acido, luce più calda
-        if (heaven) g.grade(1.08f, 1.04f, 0.98f);
+        if (heaven) g.grade(0.84f, 0.88f, 0.98f);                        // cielo: niente bianco bruciato, così le nuvole mostrano il loro volume
         else if (spring) g.grade(1.04f, 0.97f, 0.90f);
         else if (autumn) g.grade(1.07f, 0.96f, 0.82f);
         if (aurora) g.grade(0.34f, 0.52f, 0.88f);
@@ -1896,11 +1930,11 @@ public final class Scene3D {
         g.draw(mountains, m, 1, 1, 1, 1, aurora ? 0.35f : isle == 18 || dry == 24 ? 0.15f : 1);
         // (le montagne sono già ritoccate nella texture)
 
-        if (!heaven) g.draw(pitFloor, ident, 1, 1, 1, 1, isle == 18 ? 0.1f : spring || jungle ? 0.45f : 1);
+        if (!heaven) g.draw(pitFloor, ident, 1, 1, 1, 1, isle == 18 ? 0.1f : jungle ? 0.2f : spring ? 0.45f : 1);
         if (spring || jungle) {
             Mat4.setIdentity(m);
             Mat4.translate(m, 0.18f * (float) Math.sin(w.time * 0.7f), -0.7f + 0.03f * (float) Math.sin(w.time * 1.9f), 0.25f * (float) Math.sin(w.time * 0.5f));
-            g.draw(pitWater, m, 1, 1, 1, 0.5f, isle == 18 ? 0.2f : 0.7f);
+            g.draw(pitWater, m, 1, 1, 1, jungle ? 0.62f : 0.5f, isle == 18 ? 0.12f : jungle ? 0.22f : 0.7f);
         }
         float vz0 = back ? camZ - 105f : camZ - 10f, vz1 = back ? camZ + 14f : camZ + 105f;
         for (int c = 0; c < nChunks; c++) {
@@ -1910,7 +1944,10 @@ public final class Scene3D {
             for (int k = 0; k < K_N; k++) {
                 if (farChunk && (k == K_TUFT || k == K_FERN || k == K_FLOWER || k == K_PROP || k == K_GLOW)) continue;
                 if (ski && (k == K_TUFT || k == K_FERN || k == K_FLOWER || k == K_GLOW)) continue;      // pista battuta: solo neve
-                if (k != K_RAY && k != K_TRAIL && land[k][c] != null) g.draw(land[k][c], ident, 1, 1, 1, 1, k == K_GLOW ? 0.6f : fire && k == K_DIRT ? 0.45f : 0);
+                if (k != K_RAY && k != K_TRAIL && land[k][c] != null) {
+                    float tk = heaven && k != K_GLOW ? 0.8f : 1f;             // nuvole: un po' meno luce, così si vedono i batuffoli in ombra
+                    g.draw(land[k][c], ident, tk, tk, tk * 1.05f, 1, k == K_GLOW ? 0.6f : fire && k == K_DIRT ? 0.45f : 0);
+                }
             }
         }
 
@@ -1926,7 +1963,7 @@ public final class Scene3D {
                 Mat4.setIdentity(m);
                 Mat4.translate(m, x - HALF + 0.5f, bumpAt(x - HALF + 0.5f, z + 0.5f) - 0.03f, z + 0.5f);
                 if (w.crateKind != null) { drawIslandCrate(w, g, z * W + x); continue; }
-                g.draw(crate, m, 1, 1, 1, 1, fire ? 0.3f : spring || heaven ? 0.1f : autumn ? 0 : aurora ? 0.12f : 0.15f);
+                g.draw(crate, m, 1, 1, 1, 1, fire ? 0.12f : spring || heaven ? 0.1f : autumn ? 0 : aurora ? 0.08f : 0.06f);
                 if (crateStar != null) g.draw(crateStar, m, 1, 1, 1, 1, 0.92f);
             }
         }
@@ -3218,6 +3255,7 @@ public final class Scene3D {
         b = new MeshBuilder();
         cactusAt(b, 0, 0, 0, 1f, new Random(5));
         cactus = b.build(-1, false, true);
+        cactus.spec = 0.25f; cactus.shine = 22f;                               // la pelle cerosa del cactus
         b = new MeshBuilder().color(236, 210, 160);
         b.ellipsoid(0, 0, 0, 1, 1, 1, 6, 4);
         dustMote = b.build(-1, true, false);
@@ -3230,17 +3268,70 @@ public final class Scene3D {
     private void buildFactory(World3D w, int z0, int z1, Random r) { stacks.clear(); DryDecor.factory(this, w, z0, z1, r, stacks); }
 
     /** Cactus a candelabro: fusto a coste e due bracci che salgono. */
+    /**
+     * Saguaro: fusto a costole profonde (scanalature scure, creste chiare punteggiate di spine), base un po' allargata, cima arrotondata con
+     * qualche fiore, braccia che escono di lato e salgono curvando dolcemente.
+     */
     private void cactusAt(MeshBuilder p, float x, float y, float z, float h, Random r) {
-        float[] green = {0.32f, 0.56f, 0.3f};
-        FoeModels.tube(p, new float[][] {{x, y, z}, {x, y + h * 0.5f, z}, {x, y + h, z}}, new float[] {0.22f * h, 0.2f * h, 0.17f * h}, 10, FoeModels.flat(green));
-        p.colorf(green[0], green[1], green[2]);
-        p.ellipsoid(x, y + h, z, 0.17f * h, 0.12f * h, 0.17f * h, 10, 5);
+        float tone = 0.9f + 0.2f * r.nextFloat();
+        ribbed(p, new float[][] {{x, y - 0.05f * h, z}, {x, y + 0.15f * h, z}, {x, y + 0.5f * h, z}, {x, y + 0.86f * h, z}, {x, y + h, z}},
+                new float[] {0.25f * h, 0.215f * h, 0.2f * h, 0.185f * h, 0.11f * h}, tone, r);
         for (int s2 = -1; s2 <= 1; s2 += 2) {
             if (r.nextFloat() < 0.25f) continue;
-            float hy = y + h * (0.35f + 0.2f * r.nextFloat()), ax = s2 * 0.42f * h;
-            FoeModels.tube(p, new float[][] {{x, hy, z}, {x + ax, hy + 0.05f * h, z}, {x + ax, hy + 0.45f * h, z}}, new float[] {0.11f * h, 0.11f * h, 0.1f * h}, 8, FoeModels.flat(green));
-            p.ellipsoid(x + ax, hy + 0.45f * h, z, 0.1f * h, 0.07f * h, 0.1f * h, 8, 4);
+            float hy = y + h * (0.32f + 0.2f * r.nextFloat()), ax = s2 * 0.4f * h, top = hy + (0.3f + 0.22f * r.nextFloat()) * h;
+            ribbed(p, new float[][] {{x + s2 * 0.1f * h, hy, z}, {x + ax * 0.6f, hy + 0.02f * h, z}, {x + ax * 0.95f, hy + 0.1f * h, z},
+                            {x + ax, hy + 0.25f * h, z}, {x + ax, top, z}, {x + ax, top + 0.07f * h, z}},
+                    new float[] {0.11f * h, 0.11f * h, 0.105f * h, 0.1f * h, 0.095f * h, 0.05f * h}, tone, r);
         }
+        if (r.nextFloat() < 0.6f) {                                    // fiori sulla cima
+            for (int k = 0; k < 3; k++) {
+                float a = r.nextFloat() * 6.28f;
+                p.colorf(1.0f, 0.86f, 0.55f);
+                p.ellipsoid(x + (float) Math.cos(a) * 0.07f * h, y + h * 0.99f, z + (float) Math.sin(a) * 0.07f * h, 0.035f * h, 0.022f * h, 0.035f * h, 6, 3);
+                p.colorf(0.95f, 0.75f, 0.2f);
+                p.ellipsoid(x + (float) Math.cos(a) * 0.07f * h, y + h * 1.005f, z + (float) Math.sin(a) * 0.07f * h, 0.012f * h, 0.012f * h, 0.012f * h, 4, 2);
+            }
+        }
+    }
+
+    /** Fusto a costole lungo una linea: raggio che ondeggia con l'angolo, colore scuro nelle scanalature e chiaro (spine) sulle creste. */
+    static void ribbed(MeshBuilder p, float[][] c, float[] rad, float tone, Random r) { ribbed(p, c, rad, tone, r, null); }
+
+    /** Come sopra; lt = tinta della luce della scena (null = nessuna). */
+    static void ribbed(MeshBuilder p, float[][] c, float[] rad, float tone, Random r, float[] lt) {
+        float lr = lt == null ? 1f : lt[0] * 1.55f, lg = lt == null ? 1f : lt[1] * 1.5f, lb = lt == null ? 1f : lt[2] * 1.5f;
+        final int SEG = 24, RIBS = 12, n = c.length;
+        float[][][] P = new float[n][SEG + 1][], N = new float[n][SEG + 1][];
+        for (int i = 0; i < n; i++) {
+            float[] a = c[Math.max(0, i - 1)], b = c[Math.min(n - 1, i + 1)];
+            float tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2], tl = (float) Math.sqrt(tx * tx + ty * ty + tz * tz);
+            tx /= tl; ty /= tl; tz /= tl;
+            float ux = 0, uz = 1, uy = 0;                                           // un asse perpendicolare: z, salvo se la linea va lungo z
+            float sx = ty * uz - tz * uy, sy = tz * ux - tx * uz, sz = tx * uy - ty * ux, sl = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+            sx /= sl; sy /= sl; sz /= sl;
+            float wx = ty * sz - tz * sy, wy = tz * sx - tx * sz, wz = tx * sy - ty * sx;
+            for (int j = 0; j <= SEG; j++) {
+                float an = 6.2832f * j / SEG, ca = (float) Math.cos(an), sa = (float) Math.sin(an);
+                float rr = rad[i] * (1f + 0.09f * (float) Math.cos(an * RIBS));
+                P[i][j] = new float[] {c[i][0] + (sx * ca + wx * sa) * rr, c[i][1] + (sy * ca + wy * sa) * rr, c[i][2] + (sz * ca + wz * sa) * rr, an};
+                float nb = 0.35f * (float) Math.sin(an * RIBS);                   // normale inclinata sui fianchi delle costole
+                float cn = (float) Math.cos(an + nb), sn = (float) Math.sin(an + nb);
+                N[i][j] = new float[] {sx * cn + wx * sn, sy * cn + wy * sn, sz * cn + wz * sn};
+            }
+        }
+        int[][] q = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
+        for (int i = 0; i < n - 1; i++) for (int j = 0; j < SEG; j++) for (int[] t : q) {
+            float[] v = P[i + t[0]][j + t[1]], nn = N[i + t[0]][j + t[1]];
+            float crest = 0.5f + 0.5f * (float) Math.cos(v[3] * RIBS);
+            float spine = crest > 0.93f && ((int) (v[1] * 23f + j) & 3) == 0 ? 1f : 0f;     // file di spine chiare sulle creste
+            float k = (0.55f + 0.45f * crest) * tone;
+            p.colorf((0.17f * k + 0.55f * spine) * lr, (0.36f * k + 0.45f * spine) * lg, (0.19f * k + 0.3f * spine) * lb);
+            p.vert(v[0], v[1], v[2], nn[0], nn[1], nn[2], 0, 0);
+        }
+        // calotta in cima
+        float[] tp = c[n - 1];
+        p.colorf(0.2f * tone * lr, 0.4f * tone * lg, 0.21f * tone * lb);
+        p.ellipsoid(tp[0], tp[1], tp[2], rad[n - 1] * 1.05f, rad[n - 1] * 0.7f, rad[n - 1] * 1.05f, 10, 5);
     }
 
     private void drawDryProps(World3D w, Gfx3D g) {

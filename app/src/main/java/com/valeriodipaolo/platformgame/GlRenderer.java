@@ -380,7 +380,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glUniform1f(uOpaque, m.blend ? 0f : 1f);
         GLES20.glUniform1f(uCut, m.cutout ? 1f : 0f);
         GLES20.glUniform2f(uSpec, m.spec, m.shine);
-        if (fog) GLES20.glUniform3f(uFog, fogStart, 1f / (fogEnd - fogStart), fogMax);
+        if (fog) GLES20.glUniform3f(uFog, fogStart, 1f / (fogEnd - fogStart), fogMax * m.fogK);
         else GLES20.glUniform3f(uFog, 0f, 0f, 0f);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, m.count);
     }

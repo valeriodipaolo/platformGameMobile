@@ -15,6 +15,8 @@ public final class Mesh {
     public final boolean blend;
     /** La foschia in lontananza si applica a questa mesh. */
     public final boolean fog;
+    /** Quanta nebbia al massimo (1 = come il resto): i fondali lontanissimi ne prendono meno, per non diventare un muro bianco. */
+    public float fogK = 1f;
     /** Materiale: forza e durezza del riflesso (spec 0 = opaco), e se i bordi trasparenti vengono scartati (fogliame). */
     public float spec = 0f, shine = 16f;
     public boolean cutout;

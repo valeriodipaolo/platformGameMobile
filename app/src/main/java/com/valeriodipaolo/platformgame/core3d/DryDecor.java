@@ -45,18 +45,21 @@ final class DryDecor {
         }
     }
 
-    /** Saguaro: fusto a coste (sezione stellata), bracci che escono di lato e salgono curvi, punte arrotondate, spine chiare. */
+    /** Saguaro: fusto a coste profonde e lisce, bracci che escono di lato e salgono curvando dolcemente, spine chiare sulle creste. */
     static void saguaro(MeshBuilder b, float[] lt, float x, float y, float z, float h, Random r) {
-        float rad = 0.17f + 0.05f * h / 3f;
-        ribbed(b, lt, x, y - 0.1f, z, x, y + h, z, rad, rad * 0.88f);
+        float rad = 0.17f + 0.05f * h / 3f, tone = 0.88f + 0.22f * r.nextFloat();
+        Scene3D.ribbed(b, new float[][] {{x, y - 0.1f, z}, {x, y + 0.12f * h, z}, {x, y + 0.5f * h, z}, {x, y + 0.9f * h, z}, {x, y + h, z}},
+                new float[] {rad * 1.15f, rad * 1.02f, rad, rad * 0.92f, rad * 0.55f}, tone, r, lt);
         int arms = r.nextFloat() < 0.2f ? 0 : 1 + r.nextInt(2);
         float a0 = r.nextFloat() * 6.283f;
         for (int i = 0; i < arms; i++) {
             float an = a0 + i * 3.1416f + (r.nextFloat() - 0.5f) * 0.8f, ca = (float) Math.cos(an), sa = (float) Math.sin(an);
             float hy = y + h * (0.35f + 0.25f * r.nextFloat()), out = 0.45f + 0.25f * r.nextFloat(), up = h * (0.3f + 0.25f * r.nextFloat());
-            float ar = rad * 0.7f;
-            ribbed(b, lt, x + ca * rad * 0.6f, hy, z + sa * rad * 0.6f, x + ca * out, hy + 0.12f, z + sa * out, ar, ar);
-            ribbed(b, lt, x + ca * out, hy + 0.05f, z + sa * out, x + ca * (out + 0.05f), hy + up, z + sa * (out + 0.05f), ar, ar * 0.85f);
+            float ar = rad * 0.68f;
+            float[][] c = {{x + ca * rad * 0.4f, hy, z + sa * rad * 0.4f}, {x + ca * out * 0.6f, hy + 0.03f, z + sa * out * 0.6f},
+                    {x + ca * out * 0.95f, hy + 0.14f, z + sa * out * 0.95f}, {x + ca * out, hy + 0.4f * up, z + sa * out},
+                    {x + ca * out, hy + up, z + sa * out}, {x + ca * out, hy + up + ar * 0.6f, z + sa * out}};
+            Scene3D.ribbed(b, c, new float[] {ar, ar, ar * 0.97f, ar * 0.95f, ar * 0.88f, ar * 0.5f}, tone, r, lt);
         }
     }
 
