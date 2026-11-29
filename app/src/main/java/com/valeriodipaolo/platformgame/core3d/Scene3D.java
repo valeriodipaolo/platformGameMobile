@@ -13,7 +13,7 @@ public final class Scene3D {
 
     // tipi di mesh a blocchi
     static final int K_GRASS = 0, K_DIRT = 1, K_STONE = 2, K_BANK = 3, K_FOREST = 4, K_TRUNK = 5, K_CROWN = 6,
-            K_TUFT = 7, K_FERN = 8, K_FLOWER = 9, K_ROCK = 10, K_RAY = 11, K_FIR = 12, K_BLOB = 13, K_PROP = 14, K_GLOW = 15, K_TRAIL = 16, K_N = 17;
+            K_TUFT = 7, K_FERN = 8, K_FLOWER = 9, K_ROCK = 10, K_RAY = 11, K_FIR = 12, K_BLOB = 13, K_PROP = 14, K_GLOW = 15, K_TRAIL = 16, K_FROND = 17, K_N = 18;
     /** Sentiero di terra battuta che serpeggia in mezzo al prato: mezza larghezza e posizione del centro. */
     static final float TRAIL_HW = 0.8f;
 
@@ -614,10 +614,10 @@ public final class Scene3D {
         for (int k = 0; k < K_N; k++) {
             for (int c = 0; c < nChunks; c++) {
                 if (mbs[k][c] == null) continue;
-                Mesh mesh = mbs[k][c].build(k == K_TRAIL ? Img.R3_TRAIL : k < ktex.length ? ktex[k] : -1, k == K_RAY || k == K_TRAIL, true);
+                Mesh mesh = mbs[k][c].build(k == K_TRAIL ? Img.R3_TRAIL : k == K_FROND ? Img.R3J_FROND : k < ktex.length ? ktex[k] : -1, k == K_RAY || k == K_TRAIL, true);
                 mbs[k][c] = null;                       // il builder non serve più: la memoria si libera subito, non a fine costruzione
                 mesh.releasable = true;
-                if (k == K_CROWN || k == K_TUFT || k == K_FERN || k == K_FLOWER || k == K_FIR) mesh.cutout = true;
+                if (k == K_CROWN || k == K_TUFT || k == K_FERN || k == K_FLOWER || k == K_FIR || k == K_FROND) mesh.cutout = true;
                 if (k == K_GRASS || k == K_DIRT || k == K_BANK || k == K_TUFT || k == K_FLOWER || k == K_RAY || k == K_TRAIL || k == K_GLOW) mesh.castShadow = false;
                 switch (k) {
                     case K_GRASS: case K_BANK: mesh.spec = 0.05f; mesh.shine = 10f; break;
@@ -795,7 +795,7 @@ public final class Scene3D {
             }
         }
         for (int side = -1; side <= 1; side += 2) {
-            for (float z = z0; z < z1; z += 0.9f) {                    // orlo di bolle lungo il bordo del sentiero, dove non c'è il vuoto
+            for (float z = z0; z < z1; z += 1.25f) {                   // orlo di bolle lungo il bordo del sentiero, dove non c'è il vuoto
                 int zi = (int) Math.floor(z);
                 if (vis(w, side < 0 ? 0 : W - 1, zi) == World3D.PIT) continue;
                 float rad = 0.4f + 0.25f * r.nextFloat();
@@ -870,29 +870,75 @@ public final class Scene3D {
         for (int k = 0; k < n; k++) {
             float a = r.nextFloat() * 6.283f, d = k == 0 ? 0f : 0.45f + 0.35f * r.nextFloat(), s = k == 0 ? 1f : 0.45f + 0.35f * r.nextFloat();
             float bx = cx + (float) Math.cos(a) * d * rx, bz = cz + (float) Math.sin(a) * d * rz, by = cy + (k == 0 ? 0f : (0.1f + 0.35f * r.nextFloat()) * ry);
-            puff(p, bx, by, bz, rx * s, ry * s * 1.15f, rz * s, cy - ry * 0.55f, lr, lg, lb);
+            float prx = rx * s, pry = ry * s * 1.15f, prz = rz * s, base = cy - ry * 0.55f;
+            puff(p, bx, by, bz, prx, pry, prz, base, lr, lg, lb, null, n == 3 ? 10 : 13);
+            // bolle secondarie sulla parte alta: il "cavolfiore" del cumulo, con le pieghe in ombra dove si attaccano
+            int nb = n == 1 ? 5 : n == 3 ? 1 : 2;
+            for (int q = 0; q < nb; q++) {
+                float ba = r.nextFloat() * 6.283f, bny = 0.25f + 0.6f * r.nextFloat(), bh = (float) Math.sqrt(1f - bny * bny);
+                float dx = (float) Math.cos(ba) * bh, dz = (float) Math.sin(ba) * bh, ss = 0.34f + 0.16f * r.nextFloat();
+                puff(p, bx + dx * prx * 0.8f, by + bny * pry * 0.8f, bz + dz * prz * 0.8f, prx * ss, pry * ss * 1.05f, prz * ss, base, lr, lg, lb,
+                        new float[] {dx, bny, dz}, 9);
+            }
         }
     }
 
-    /** Un batuffolo: sfera colorata per altezza e orientamento, schiacciata sotto la quota base (la pancia piatta del cumulo). */
-    private static void puff(MeshBuilder p, float cx, float cy, float cz, float rx, float ry, float rz, float base, float lr, float lg, float lb) {
-        final int SEG = 14, RING = 9;
+    /**
+     * Un batuffolo di cumulo dal vero: sfera deformata a "cavolfiore" (tre ottave di rumore a bolle, creste tonde e pieghe strette),
+     * le pieghe più scure come succede nelle nuvole vere (luce che non entra), sommità calde e luminose, fianchi in ombra grigio-azzurri,
+     * pancia piatta sotto la quota base. La risoluzione cresce con la grandezza, così le nuvole lontane e grandi restano piene di dettaglio.
+     */
+    private static void puff(MeshBuilder p, float cx, float cy, float cz, float rx, float ry, float rz, float base, float lr, float lg, float lb, float[] dir, int minSeg) {
+        float R = Math.max(rx, Math.max(ry, rz));
+        final int SEG = Math.max(minSeg, Math.min(18, Math.round(8f + R * 4f))), RING = Math.max(6, SEG * 3 / 5);
+        int seed = (int) (cx * 13.1f + cz * 7.3f) & 1023;
+        float f1 = 1.7f / R, f2 = 4.1f / R, f3 = 9.5f / R;
         float[][][] P = new float[RING + 1][SEG + 1][];
         for (int i = 0; i <= RING; i++) for (int j = 0; j <= SEG; j++) {
-            double th = Math.PI * i / RING, ph = 2 * Math.PI * j / SEG;
+            double th = Math.PI * i / RING, ph = 2 * Math.PI * (j % SEG) / SEG;
             float nx = (float) (Math.sin(th) * Math.cos(ph)), ny = (float) Math.cos(th), nz = (float) (Math.sin(th) * Math.sin(ph));
-            float y = Math.max(base, cy + ny * ry);
-            float sun = Math.max(0f, nx * -0.35f + ny * 0.8f + nz * -0.3f), top = 0.5f + 0.5f * ny;
-            float k = 0.62f + 0.38f * Math.min(1f, 0.55f * top + 0.6f * sun);
-            float cr = (0.78f + 0.24f * k) * k, cg = (0.82f + 0.18f * k) * k, cb = (0.95f + 0.05f * k) * k;
-            if (y <= base + 0.001f) { cr *= 0.82f; cg *= 0.86f; cb *= 0.95f; ny = -1f; nx = 0; nz = 0; }
-            P[i][j] = new float[] {cx + nx * rx, y, cz + nz * rz, nx, ny, nz, cr * lr, cg * lg, cb * lb};
+            float wx = cx + nx * rx, wy = cy + ny * ry, wz = cz + nz * rz;
+            float b1 = Math.abs(2f * MeshBuilder.noise3(wx * f1, wy * f1, wz * f1, seed) - 1f);
+            float b2 = Math.abs(2f * MeshBuilder.noise3(wx * f2, wy * f2, wz * f2, seed + 7) - 1f);
+            float b3 = Math.abs(2f * MeshBuilder.noise3(wx * f3, wy * f3, wz * f3, seed + 13) - 1f);
+            float bump = 0.55f * b1 + 0.3f * b2 + 0.15f * b3;                        // 0 = piega, 1 = cresta
+            float up = 0.45f + 0.55f * Math.max(0f, ny);                               // sotto la pancia resta liscia
+            float d = 1f + (bump - 0.4f) * 0.3f * up;
+            float x = cx + nx * rx * d, y = cy + ny * ry * d, z = cz + nz * rz * d;
+            boolean flat = y <= base;
+            if (flat) y = base;
+            P[i][j] = new float[] {x, y, z, nx, ny, nz, bump, flat ? 1 : 0};
+        }
+        // normali dalla superficie deformata (differenze sul reticolo), con il verso verso fuori
+        float[][][] N = new float[RING + 1][SEG + 1][];
+        for (int i = 0; i <= RING; i++) for (int j = 0; j <= SEG; j++) {
+            float[] v = P[i][j];
+            if (i == 0 || i == RING || v[7] > 0) { N[i][j] = v[7] > 0 ? new float[] {0, -1, 0} : new float[] {v[3], v[4], v[5]}; continue; }
+            float[] a = P[i + 1][j], b = P[i - 1][j], c = P[i][(j + 1) % SEG], e = P[i][(j + SEG - 1) % SEG];
+            float ux = a[0] - b[0], uy = a[1] - b[1], uz = a[2] - b[2], vx = c[0] - e[0], vy = c[1] - e[1], vz = c[2] - e[2];
+            float qx = uy * vz - uz * vy, qy = uz * vx - ux * vz, qz = ux * vy - uy * vx, l = (float) Math.sqrt(qx * qx + qy * qy + qz * qz);
+            if (l < 1e-9f) { N[i][j] = new float[] {v[3], v[4], v[5]}; continue; }
+            qx /= l; qy /= l; qz /= l;
+            if (qx * v[3] + qy * v[4] + qz * v[5] < 0) { qx = -qx; qy = -qy; qz = -qz; }
+            N[i][j] = new float[] {qx, qy, qz};
+        }
+        float[][][] C = new float[RING + 1][SEG + 1][];
+        for (int i = 0; i <= RING; i++) for (int j = 0; j <= SEG; j++) {
+            float[] v = P[i][j], n = N[i][j];
+            float sun = Math.max(0f, n[0] * -0.35f + n[1] * 0.8f + n[2] * -0.3f), top = 0.5f + 0.5f * v[4];
+            float ao = 0.62f + 0.38f * Math.min(1f, v[6] * 1.5f);                     // le pieghe del cavolfiore in ombra
+            if (dir != null) ao *= 0.5f + 0.5f * sm((v[3] * dir[0] + v[4] * dir[1] + v[5] * dir[2] + 0.5f) / 1.1f);   // dove la bolla si attacca
+            float k = Math.min(1f, 0.3f * top + 0.85f * sun) * ao;
+            float cr = 0.4f + 0.66f * k, cg = 0.47f + 0.58f * k, cb = 0.66f + 0.38f * k;   // dall'ombra grigio-azzurra al bianco caldo
+            if (v[7] > 0) { cr = 0.56f; cg = 0.62f; cb = 0.76f; }
+            C[i][j] = new float[] {Math.min(1.05f, cr) * lr, Math.min(1.05f, cg) * lg, Math.min(1.05f, cb) * lb};
         }
         int[][] q = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
         for (int i = 0; i < RING; i++) for (int j = 0; j < SEG; j++) for (int[] t : q) {
-            float[] v = P[i + t[0]][j + t[1]];
-            p.colorf(v[6], v[7], v[8]);
-            p.vert(v[0], v[1], v[2], v[3], v[4], v[5], 0, 0);
+            int ii = i + t[0], jj = j + t[1];
+            float[] v = P[ii][jj], n = N[ii][jj], c = C[ii][jj];
+            p.colorf(c[0], c[1], c[2]);
+            p.vert(v[0], v[1], v[2], n[0], n[1], n[2], 0, 0);
         }
     }
 
@@ -1010,9 +1056,11 @@ public final class Scene3D {
     }
 
     /** Abete con rami veri: tronco in vista in basso, poi livelli di rami che pendono. detailed = ogni ramo piegato in due falde. */
+    private static final float[] CHAR = {0.09f, 0.075f, 0.07f};
+
     private void fir(float x, float y0, float z, float h, float rad, float tint, boolean detailed, Random r) {
         MeshBuilder tb = mb(K_TRUNK, z), cb = mb(K_CROWN, z);
-        float k = 0.8f + 0.2f * tint;
+        float k = (0.8f + 0.2f * tint) * (fire ? 0.5f : 1f);                      // nel rogo il tronco è carbonizzato
         tb.colorf(k, k * 0.96f, k * 0.92f);
         float base = y0 - 0.3f, topY = y0 + h * 0.97f, r0 = 0.09f + 0.012f * h;
         int pieces = Math.max(1, (int) Math.ceil((topY - base) / 2.4f));
@@ -1032,6 +1080,11 @@ public final class Scene3D {
             float tone = tint * (0.86f + 0.2f * f);
             for (int q = 0; q < per; q++) {
                 float a = rot0 + q * 6.283f / per + (r.nextFloat() - 0.5f) * 0.7f;
+                if (fire && !top && r.nextFloat() < 0.55f) {                          // abete bruciato: tanti rami spogli, monconi neri
+                    float L = R * (0.4f + 0.5f * r.nextFloat()), ca = (float) Math.cos(a), sa = (float) Math.sin(a);
+                    FoeModels.tube(tb, x, yb, z, x + ca * L, yb - 0.12f * L + (r.nextFloat() - 0.4f) * 0.2f, z + sa * L, 0.035f + 0.01f * h * (1f - f), 0.006f, 4, FoeModels.flat(CHAR));
+                    continue;
+                }
                 if (top) bough(cb, x, yb, z, a, R * 0.9f + 0.2f, -1.7f, -1.7f, R * 0.3f + 0.08f, tone, swBase * 0.8f, false, r);
                 else bough(cb, x, yb + (r.nextFloat() - 0.5f) * 0.18f, z, a, R * (0.85f + 0.3f * r.nextFloat()),
                         0.10f + 0.12f * (1f - f), 0.55f + 0.3f * (1f - f), R * (detailed ? 0.25f : 0.3f), tone, swBase * (0.55f + 0.7f * f), detailed, r);
@@ -1180,6 +1233,7 @@ public final class Scene3D {
 
     private void buildTrees() {
         Random r = new Random(11);
+        if (jungle && trees.length > 0) jungleBackdrop();
         for (Tree t : trees) {
             if (t.row == 0) decor.roots(t.x, t.y, t.z, 0.1f + 0.014f * t.h, 3, r);
             if (autumn) {
@@ -1189,6 +1243,27 @@ public final class Scene3D {
             } else if (t.row == 0) fir(t.x, t.y, t.z, t.h, t.rad, t.tint, true, r);
             else if (t.row == 1) fir(t.x, t.y, t.z, t.h, t.rad, t.tint, false, r);
             else impostor(t.x, t.y, t.z, t.h, t.tint, r);
+        }
+    }
+
+    /**
+     * Fondo della giungla: dietro l'ultima fila d'alberi una cortina continua di sottobosco fitto (lo stesso mosaico di foglie
+     * delle chiome, molto scuro), così tra i tronchi non si vede più il cielo chiaro come un buco bianco.
+     */
+    private void jungleBackdrop() {
+        float z0 = trees[0].z - 10f, z1 = trees[trees.length - 1].z + 10f;
+        for (int side = -1; side <= 1; side += 2) {
+            for (float z = z0; z < z1; z += 4f) {
+                MeshBuilder b = mb(K_BLOB, z);
+                float x = side * (HALF + 19.5f), ya = groundAt(x, z), yb = groundAt(x, z + 4f);
+                float hA = 7f + 2.5f * vnoise(z * 0.2f, 1f, 9), hB = 7f + 2.5f * vnoise((z + 4f) * 0.2f, 1f, 9);
+                float[][] q = {{z, ya - 0.6f, 0}, {z + 4f, yb - 0.6f, 0}, {z + 4f, yb + hB, 1}, {z, ya - 0.6f, 0}, {z + 4f, yb + hB, 1}, {z, ya + hA, 1}};
+                for (float[] v : q) {
+                    float k = 0.22f + 0.2f * v[2];
+                    b.colorf(k * 0.9f, k * 1.05f, k * 0.85f);
+                    b.vert(x, v[1], v[0], -side, 0.2f, 0, v[0] / 2.6f, v[1] / 2.6f);
+                }
+            }
         }
     }
 
@@ -2601,29 +2676,49 @@ public final class Scene3D {
         float[] bark = {lt[0] * 1.15f, lt[1] * 1.0f, lt[2] * 0.8f};
         FoeModels.tube(tb, c, rad, 7, FoeModels.flat(bark));
         float[] top = c[n - 1];
-        int fronds = 7 + r.nextInt(3);
+        // chioma: fronde pennate vere (r3j_frond), ognuna una striscia curva lungo il rachide piegata a V verso il basso,
+        // le foglioline pendono dai due lati; quelle giovani in alto più dritte, le vecchie in basso ricadono e sono più scure
+        MeshBuilder pb = mb(K_FROND, z);
+        int fronds = 10 + r.nextInt(4);
         float rot = r.nextFloat() * 6.283f;
         for (int k = 0; k < fronds; k++) {
-            float az = rot + k * 6.283f / fronds, ca = (float) Math.cos(az), sa = (float) Math.sin(az);
-            float len = 1.6f + 0.6f * r.nextFloat(), up = 0.5f + 0.4f * r.nextFloat();
-            int seg = 8;
-            float tone = 0.8f + 0.35f * r.nextFloat();
+            float az = rot + k * 2.39996f, ca = (float) Math.cos(az), sa = (float) Math.sin(az);
+            float age = k / (float) fronds;                                // 0 = giovane, in alto; 1 = vecchia, ricade
+            float len = 2.0f + 0.7f * r.nextFloat(), up = 0.9f - 1.0f * age, droop = 0.9f + 1.1f * age;
+            float tone = (1.05f - 0.35f * age) * (0.9f + 0.2f * r.nextFloat());
+            int seg = 7;
+            float[][] P = new float[seg + 1][];
+            for (int i = 0; i <= seg; i++) {
+                float t = i / (float) seg;
+                P[i] = new float[] {top[0] + ca * len * t, top[1] + up * t * len * 0.6f - droop * t * t * len * 0.55f, top[2] + sa * len * t};
+            }
             for (int i = 0; i < seg; i++) {
                 float t0 = i / (float) seg, t1 = (i + 1) / (float) seg;
-                float x0 = top[0] + ca * len * t0, z0 = top[2] + sa * len * t0, y0 = top[1] + up * t0 - 1.5f * t0 * t0 * len * 0.5f;
-                float x1 = top[0] + ca * len * t1, z1 = top[2] + sa * len * t1, y1 = top[1] + up * t1 - 1.5f * t1 * t1 * len * 0.5f;
-                float wl = 0.5f * (1 - t0 * 0.7f);
-                for (int sgn = -1; sgn <= 1; sgn += 2) {                 // fogliolina pendente da ogni lato del rachide
-                    float px2 = (x0 + x1) / 2 - sa * sgn * wl, pz2 = (z0 + z1) / 2 + ca * sgn * wl, py2 = (y0 + y1) / 2 - wl * 0.7f;
-                    fb.colorf(0.32f * tone * lt[0] * 2.4f, 0.62f * tone * lt[1] * 2.0f, 0.24f * tone * lt[2] * 2.2f);
-                    fb.sway(0.25f + 0.7f * t0);
-                    fb.vert(x0, y0, z0, 0, 1, 0, 0.1f, 0.1f);
-                    fb.vert(x1, y1, z1, 0, 1, 0, 0.9f, 0.1f);
-                    fb.vert(px2, py2, pz2, 0, 1, 0, 0.5f, 0.9f);
+                float w0 = 0.55f * (1f - 0.55f * t0), w1 = 0.55f * (1f - 0.55f * t1);
+                for (int sgn = -1; sgn <= 1; sgn += 2) {                   // due falde: le foglioline scendono dal rachide (V rovesciata)
+                    float hx = -sa * sgn, hz = ca * sgn, fall = 0.55f;
+                    float[] a0 = P[i], a1 = P[i + 1];
+                    float[] b0 = {a0[0] + hx * w0, a0[1] - w0 * fall, a0[2] + hz * w0}, b1 = {a1[0] + hx * w1, a1[1] - w1 * fall, a1[2] + hz * w1};
+                    float vA = 0.5f, vB = sgn < 0 ? 0.02f : 0.98f;
+                    float nx = hx * 0.5f, ny = 0.85f, nz = hz * 0.5f;
+                    float l0 = tone * lt[0] * 1.55f, g0 = tone * lt[1] * 1.5f, bl0 = tone * lt[2] * 1.5f;
+                    float[][] q = {{a0[0], a0[1], a0[2], t0, vA, 1f}, {a1[0], a1[1], a1[2], t1, vA, 1f}, {b1[0], b1[1], b1[2], t1, vB, 0.78f},
+                                   {a0[0], a0[1], a0[2], t0, vA, 1f}, {b1[0], b1[1], b1[2], t1, vB, 0.78f}, {b0[0], b0[1], b0[2], t0, vB, 0.78f}};
+                    for (float[] v : q) {
+                        pb.colorf(l0 * v[5], g0 * v[5], bl0 * v[5]);
+                        pb.sway(0.25f + 0.75f * v[3]);
+                        pb.vert(v[0], v[1], v[2], nx, ny, nz, v[3], v[4]);
+                    }
                 }
             }
         }
-        fb.sway(0);
+        pb.sway(0);
+        // ciuffo di noci di cocco sotto la chioma
+        tb.colorf(0.45f, 0.36f, 0.18f);
+        for (int k = 0; k < 3; k++) {
+            float a = rot + k * 2.1f;
+            tb.ellipsoid(top[0] + (float) Math.cos(a) * 0.16f, top[1] - 0.12f, top[2] + (float) Math.sin(a) * 0.16f, 0.11f, 0.12f, 0.11f, 8, 6);
+        }
     }
 
     private void drawIslandCrate(World3D w, Gfx3D g, int k) {
