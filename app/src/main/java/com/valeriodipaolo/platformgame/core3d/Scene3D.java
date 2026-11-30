@@ -38,7 +38,7 @@ public final class Scene3D {
             Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3_ROCK, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE};
     private static final int[] K_TEX_FACTORY = {Img.R3F_FLOOR, Img.R3F_PANEL, Img.R3F_BLOCK, Img.R3F_PANEL, Img.R3F_PANEL, Img.R3_BARK,
             Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3F_PANEL, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE};
-    private static final int[] K_TEX_MINE = {Img.R3M_ROCK, Img.R3M_WALL, Img.R3M_BLOCK, Img.R3M_ROCK, Img.R3M_WALL, Img.R3_BARK,
+    private static final int[] K_TEX_MINE = {Img.R3M_ROCK, Img.R3M_WALL, Img.R3M_BLOCK, Img.R3M_ROCK, Img.R3M_WALL, Img.R3M_TIMBER,
             Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3M_WALL, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE};
     private static final int[] K_TEX_HEAVEN = {Img.R3H_CLOUD, Img.R3H_BODY, Img.R3H_MARBLE, Img.R3H_CLOUD, Img.R3H_SEA, Img.R3_BARK,
             Img.R3D_CROWN, Img.R3D_TUFT, Img.R3_FERN, Img.R3D_FLOWERS, Img.R3_ROCK, Img.R3_RAY, Img.R3D_TREE, Img.R3D_FOLIAGE};
@@ -307,7 +307,11 @@ public final class Scene3D {
         float d = Math.abs(x) - HALF, y = bumpAt(x, z);
         if (d <= 0) return y;
         if (heaven) return y - 4.5f * sm(d / 0.9f) + 0.7f * (vnoise(x * 0.09f + 3, z * 0.09f, 31) - 0.5f) * sm(d / 5f);
-        if (dry == 24) return y + 7.5f * sm((d - 1.6f) / 2.6f) + (1.2f * (vnoise(x * 0.4f, z * 0.3f, 41) - 0.5f) + 0.7f * (vnoise(x * 1.4f, z * 1.1f, 43) - 0.5f) + 0.25f * (vnoise(x * 3.7f, z * 3.1f, 47) - 0.5f)) * sm(d / 2f);     // la gola della miniera: pareti a picco
+        if (dry == 24) {                                                                     // la gola della miniera: pareti a picco
+            float rock = 1.0f * ridge(x * 0.85f, z * 0.6f, 51) + 0.45f * ridge(x * 2.1f, z * 1.7f, 53) + 0.18f * ridge(x * 5f, z * 4.3f, 55);   // spuntoni e scaglie di roccia
+            return y + 7.5f * sm((d - 1.6f) / 2.6f) + (1.2f * (vnoise(x * 0.4f, z * 0.3f, 41) - 0.5f) + 0.7f * (vnoise(x * 1.4f, z * 1.1f, 43) - 0.5f) + 0.25f * (vnoise(x * 3.7f, z * 3.1f, 47) - 0.5f)) * sm(d / 2f)
+                    + (rock - 0.8f) * sm((d - 1.3f) / 1.2f);
+        }
         if (dry == 22) return y + 0.5f * sm((d - 1.1f) / 0.25f);                                                                   // fabbrica: pavimento piano e marciapiede rialzato
         if (dry == 20) {                                                                                                             // dune: dorsali oblique, sopravento dolce e sottovento ripido
             float u = (x * 0.55f + z * 0.83f) * 0.085f + 1.2f * vnoise(x * 0.04f + 7, z * 0.04f, 44);
@@ -322,6 +326,11 @@ public final class Scene3D {
     }
 
     /** Vertice di terreno: altezza e normale dalla forma del terreno, colore = luce calcolata per tinta. */
+    /** Rumore a creste (1 - |2n-1|): spigoli vivi come la roccia spaccata. */
+    private static float ridge(float x, float z, int seed) {
+        return 1f - Math.abs(2f * vnoise(x, z, seed) - 1f);
+    }
+
     private void ground(MeshBuilder b, float x, float z, float u, float v, float tr, float tg, float tb) {
         float e = 0.25f;
         float nx = groundAt(x - e, z) - groundAt(x + e, z), nz = groundAt(x, z - e) - groundAt(x, z + e), ny = 2 * e;
@@ -535,7 +544,8 @@ public final class Scene3D {
 
         // ---- lati: un'unica superficie continua dal bordo del sentiero al bosco. Il prato sfuma nel sottobosco:
         //      le due texture si incontrano con lo stesso colore medio, così non si vede lo stacco.
-        float[] D = {0, 0.35f, 0.75f, 1.2f, 1.7f, 2.3f, SEAM, 4.6f, 6f, 8f, 11f, 15f, 20f, 27f, 36f};
+        float[] D = dry == 24 ? new float[] {0, 0.35f, 0.75f, 1.2f, 1.5f, 1.8f, 2.1f, 2.4f, 2.7f, 3.0f, SEAM, 3.7f, 4.0f, 4.4f, 4.8f, 6f, 8f, 11f, 15f, 20f, 27f, 36f}
+                : new float[] {0, 0.35f, 0.75f, 1.2f, 1.7f, 2.3f, SEAM, 4.6f, 6f, 8f, 11f, 15f, 20f, 27f, 36f};   // miniera: la parete fitta di vertici
         float[] seamG = autumn || aurora || fire || heaven ? new float[] {1f, 1f, 1f} : new float[] {1.214f, 1.064f, 1.073f};
         float[] seamF = autumn || aurora || fire || heaven ? new float[] {1f, 1f, 1f} : new float[] {0.850f, 0.943f, 0.936f};
         for (int z = z0; z < (heaven ? z0 : z1); z++) {                    // in cielo non c'è terreno ai lati: si vede solo il cielo
@@ -569,12 +579,18 @@ public final class Scene3D {
                     }
                     float[][] c = k == 0 ? new float[][] {{D[0], z}, {D[1], z}, {D[0], z + 0.5f}, {D[0], z + 0.5f}, {D[1], z}, {D[1], z + 1},
                             {D[0], z + 0.5f}, {D[1], z + 1}, {D[0], z + 1}}
+                            : dry == 24 ? new float[][] {{D[k], z}, {D[k + 1], z}, {D[k + 1], z + 0.5f}, {D[k], z}, {D[k + 1], z + 0.5f}, {D[k], z + 0.5f},
+                                    {D[k], z + 0.5f}, {D[k + 1], z + 0.5f}, {D[k + 1], z + 1}, {D[k], z + 0.5f}, {D[k + 1], z + 1}, {D[k], z + 1}}
                             : new float[][] {{D[k], z}, {D[k + 1], z}, {D[k + 1], z + 1}, {D[k], z}, {D[k + 1], z + 1}, {D[k], z + 1}};
                     for (int q = 0; q < c.length; q++) {
                         float d = c[q][0], x = side * (HALF + d), zz = c[q][1];
                         if (grassy) {
                             float t = d / SEAM, bs = 0.98f - 0.13f * t;
-                            ground(g, x, zz, x * 0.5f, zz * 0.5f, bs * (1 + (seamG[0] - 1) * t), bs * (1 + (seamG[1] - 1) * t), bs * (1 + (seamG[2] - 1) * t));
+                            if (dry == 24) ground(g, x, zz, zz * 0.5f, groundAt(x, zz) * 0.5f + d * 0.25f, bs, bs, bs);   // parete: la trama corre in verticale
+                            else ground(g, x, zz, x * 0.5f, zz * 0.5f, bs * (1 + (seamG[0] - 1) * t), bs * (1 + (seamG[1] - 1) * t), bs * (1 + (seamG[2] - 1) * t));
+                        } else if (dry == 24) {
+                            float t = Math.min(1f, (d - SEAM) / 4f), bs = 0.85f - 0.15f * t;
+                            ground(g, x, zz, zz * 0.34f, groundAt(x, zz) * 0.34f + d * 0.15f, bs, bs, bs);
                         } else {
                             float t = Math.min(1f, (d - SEAM) / 4f), bs = 0.85f - 0.15f * t;
                             ground(g, x, zz, x * 0.34f, zz * 0.34f, bs * (seamF[0] + (1 - seamF[0]) * t), bs * (seamF[1] + (1 - seamF[1]) * t), bs * (seamF[2] + (1 - seamF[2]) * t));
@@ -1366,6 +1382,7 @@ public final class Scene3D {
                 if (Math.abs(x - trailX(zz)) < TRAIL_HW * (0.5f + 0.35f * r.nextFloat())) continue;
                 float e = Math.abs(x) / HALF;
                 float size = 0.22f + 0.14f * r.nextFloat() + 0.2f * e * e * r.nextFloat();
+                if (aurora && r.nextFloat() < 0.82f) continue;                 // sulla neve spunta solo qualche ciuffo d'erba secca
                 tuft(K_TUFT, x, groundAt(x, zz), zz, size, 3, 0.35f, r);
                 if (r.nextFloat() < 0.07f) tuft(K_FLOWER, x, groundAt(x, zz), zz, 0.26f + 0.12f * r.nextFloat(), 3, 0.12f, r);
             }
@@ -1380,7 +1397,7 @@ public final class Scene3D {
                     boolean patch = vnoise(x * 0.45f + 9, z * 0.45f, 41) > 0.6f;
                     if (patch && q < 0.55f) tuft(K_FLOWER, x, y, z, 0.38f + r.nextFloat() * 0.3f, 3, 0.15f, r);
                     else if (d > 0.9f && q < 0.2f) fern(x, y, z, 0.5f + r.nextFloat() * 0.5f, r);
-                    else tuft(K_TUFT, x, y, z, 0.3f + r.nextFloat() * 0.45f + 0.03f * d, d < 2f ? 3 : 4, 0.32f, r);
+                    else if (!aurora || r.nextFloat() < 0.35f) tuft(K_TUFT, x, y, z, 0.3f + r.nextFloat() * 0.45f + 0.03f * d, d < 2f ? 3 : 4, 0.32f, r);
                 }
             }
             // abeti giovani
@@ -2038,9 +2055,10 @@ public final class Scene3D {
         farZ = back ? w.pz + 34f : w.pz + 120f;                       // tutto quello che c'è tra il robot e la camera va disegnato
         Mat4.perspective(proj, 58f, aspect, 0.3f, 400f);
         boolean dark = isle == 18 || dry == 24;
-        g.begin(view, proj, fogR, fogG, fogB, dry == 24 ? 20f : dark ? 14f : 30f, dry == 24 ? 85f : dark ? 62f : 115f, dark ? 0.97f : 0.9f);   // in miniera si vedono le pareti più lontano
+        g.begin(view, proj, fogR, fogG, fogB, dry == 24 ? 20f : dark ? 14f : heaven ? 45f : 30f, dry == 24 ? 85f : dark ? 62f : heaven ? 170f : 115f,
+                dark ? 0.97f : heaven ? 0.62f : 0.9f);                     // cielo: foschia più rada, sennò tutto sbianca   // in miniera si vedono le pareti più lontano
         g.grade(1.04f, 0.95f, 0.86f);                                   // estate: verde meno acido, luce più calda
-        if (heaven) g.grade(0.84f, 0.88f, 0.98f);                        // cielo: niente bianco bruciato, così le nuvole mostrano il loro volume
+        if (heaven) g.grade(0.76f, 0.8f, 0.9f);                          // cielo: niente bianco bruciato, così le nuvole mostrano il loro volume
         else if (spring) g.grade(1.04f, 0.97f, 0.90f);
         else if (autumn) g.grade(1.07f, 0.96f, 0.82f);
         if (aurora) g.grade(0.34f, 0.52f, 0.88f);
@@ -3188,7 +3206,7 @@ public final class Scene3D {
             for (int side = -1; side <= 1; side += 2) {                // ritti: tronchi squadrati, un po' storti
                 float x = side * hx, y = groundAt(x, z);
                 lightAt(x, z, 1f);
-                t.colorf(0.62f * lt[0] * k, 0.46f * lt[1] * k, 0.3f * lt[2] * k);
+                t.colorf(0.82f * lt[0] * k, 0.78f * lt[1] * k, 0.76f * lt[2] * k);             // il colore è nella trama del legno
                 int mk = t.mark();
                 t.roundBox(x, y + 3.05f, z, 0.34f, 6.1f + 0.1f * r.nextFloat(), 0.34f, 0.06f, 63, 2);
                 t.rough(mk, 0.035f, 2.5f, z * 3 + side);
@@ -3196,7 +3214,7 @@ public final class Scene3D {
                 beam(t, x, y + 5.05f, z, x - side * 0.9f, 6.0f, z, 0.11f);
                 t.rough(mk, 0.02f, 3f, z * 5 + side);
             }
-            t.colorf(0.56f * lt[0] * k, 0.42f * lt[1] * k, 0.28f * lt[2] * k);
+            t.colorf(0.76f * lt[0] * k, 0.72f * lt[1] * k, 0.7f * lt[2] * k);
             int mk = t.mark();
             t.roundBox(0, 6.2f, z, hx * 2 + 0.7f, 0.36f, 0.38f, 0.06f, 63, 3);    // cappello: alto, il carrello col doppio salto ci passa sotto
             t.rough(mk, 0.04f, 2f, z * 7);
@@ -3506,12 +3524,16 @@ public final class Scene3D {
             float crest = 0.5f + 0.5f * (float) Math.cos(v[3] * RIBS);
             float spine = crest > 0.93f && ((int) (v[1] * 23f + j) & 3) == 0 ? 1f : 0f;     // file di spine chiare sulle creste
             float k = (0.55f + 0.45f * crest) * tone;
-            p.colorf((0.17f * k + 0.55f * spine) * lr, (0.36f * k + 0.45f * spine) * lg, (0.19f * k + 0.3f * spine) * lb);
+            // verde salvia polveroso (non verde plastica), chiazzato; al piede la scorza grigio-bruna, legnosa e screpolata
+            float mot = 0.88f + 0.24f * vnoise(v[0] * 6f + v[2] * 4f, v[1] * 5f, 77);
+            float cork = Math.max(0f, Math.min(1f, 1f - (v[1] - c[0][1]) / 0.45f));
+            float gr = (0.21f + 0.06f * cork) * k * mot, gg = (0.3f - 0.04f * cork) * k * mot, gb = (0.2f + 0.02f * cork) * k * mot;
+            p.colorf((gr + 0.55f * spine) * lr, (gg + 0.45f * spine) * lg, (gb + 0.3f * spine) * lb);
             p.vert(v[0], v[1], v[2], nn[0], nn[1], nn[2], 0, 0);
         }
         // calotta in cima
         float[] tp = c[n - 1];
-        p.colorf(0.2f * tone * lr, 0.4f * tone * lg, 0.21f * tone * lb);
+        p.colorf(0.24f * tone * lr, 0.32f * tone * lg, 0.22f * tone * lb);
         p.ellipsoid(tp[0], tp[1], tp[2], rad[n - 1] * 1.05f, rad[n - 1] * 0.7f, rad[n - 1] * 1.05f, 10, 5);
     }
 

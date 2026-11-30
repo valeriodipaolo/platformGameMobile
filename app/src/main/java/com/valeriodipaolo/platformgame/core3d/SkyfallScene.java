@@ -10,7 +10,7 @@ import java.util.Random;
  * gemme e gettone; vicino all'isola il paracadute e l'atterraggio sul bersaglio.
  */
 final class SkyfallScene {
-    private Mesh sea, shallow, island, beach, target, palms, puff, streak, gem, coin, canopy, cords, rockTop;
+    private Mesh sea, swell, shallow, island, beach, target, palms, puff, streak, gem, coin, canopy, cords, rockTop;
     private Mesh[] rockMesh;
     private float[][][] cloudPuffs;
     private final HeroModel hero = new HeroModel();
@@ -28,6 +28,14 @@ final class SkyfallScene {
         sea = b.build(Img.R3J_WATER, false, true);
         sea.castShadow = false;
         sea.fogK = 0.5f;                                               // il mare si vede blu sotto la foschia, non un velo bianco
+        // mare aperto a grande scala sopra le increspature: onde lunghe, chiazze di vento, schiuma sulle creste (un riquadro ogni 1400 m)
+        b = new MeshBuilder();
+        b.colorf(1f, 1f, 1f);
+        b.quad(-r, 0.05f, -r, r, 0.05f, -r, r, 0.05f, r, -r, 0.05f, r, 0, 1, 0, -r / 1400, -r / 1400, r / 1400, r / 1400);
+        swell = b.build(Img.R3S_OCEAN, false, true);
+        swell.castShadow = false;
+        swell.fogK = 0.5f;
+        swell.spec = 0f;                                               // niente riflesso del sole: da lassù sbiancava tutto il mare
         // isole lontane all'orizzonte: colline verdi su un anello di sabbia, con la laguna chiara attorno
         b = new MeshBuilder();
         java.util.Random ri = new java.util.Random(57);
@@ -275,7 +283,8 @@ final class SkyfallScene {
         g.grade(1.04f, 1.02f, 0.98f);
         g.time(s.time);
         float[] id = Mat4.identity();
-        g.draw(sea, id, 1, 1, 1, 1, 0);
+        if (alt < 60f) g.draw(sea, id, 1, 1, 1, 1, 0);                // vicino all'acqua le increspature fini
+        else g.draw(swell, id, 1, 1, 1, 1, 0);                        // dall'alto le onde lunghe del mare aperto
         g.draw(farIsles, id, 1, 1, 1, 1, 0);
         g.draw(shallow, id, 1, 1, 1, 0.55f, 0.2f);
         g.draw(island, id, 1, 1, 1, 1, 0);

@@ -197,6 +197,11 @@ def save(name, rgb, al):
     print("scritto", name)
 
 
+import sys
+if "--summer" in sys.argv:
+    rgb, al, tw = build(901, "summer")
+    save("r3_branch", rgb, al)
+    sys.exit()
 rgb, al, tw = build(902, "snow")
 rgb, al = snow_on(rgb, al, tw, 77)
 save("r3b_branch", rgb, al)

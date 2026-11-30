@@ -87,7 +87,9 @@ public final class Img {
     /** Trame del costume Nomade (tools/gen_nomad.py): sciarpa a righe con rombi, cotone indaco del turbante con un giro ricamato. */
     public static final int NM_SCARF = HERO_NP + NP_COUNT, NM_TURBAN = NM_SCARF + 1;
     public static final int SC_CHAIN = NM_TURBAN + 1;
-    public static final int COUNT = SC_CHAIN + 1;
+    public static final int R3S_OCEAN = SC_CHAIN + 1;
+    public static final int R3M_TIMBER = R3S_OCEAN + 1;
+    public static final int COUNT = R3M_TIMBER + 1;
 
     /** L'immagine del protagonista img nella skin scelta: per la skin senza zaino, la stessa posa del gruppo HERO_NP. */
     public static int skin(int img, int skin) {
@@ -156,6 +158,6 @@ public final class Img {
         "s2_5_0", "s2_5_1", "s2_5_2", "s2_5_3", "s2_5_4", "s2_5_5", "s2_5_6", "s2_5_7", "s2_5_8", "s2_5_9",
         "s2_sn_0", "s2_sn_1", "s2_sn_2", "s2_sn_3", "s2_sn_4", "s2_sn_5",
         "crate2d", "crate2d_used", "crate2d_steel", "r3j_steel",
-        "sc_mountains", "sc_dry", "heronp_idle", "heronp_jump", "heronp_spin_0", "heronp_spin_1", "heronp_spin_2", "heronp_spin_3", "heronp_spin_4", "heronp_spin_5", "heronp_spin_6", "heronp_spin_7", "heronp_spin_8", "heronp_spin_9", "heronp_spin_10", "heronp_spin_11", "heronp_run_0", "heronp_run_1", "heronp_run_2", "heronp_run_3", "heronp_run_4", "heronp_run_5", "heronp_run_6", "heronp_run_7", "heronp_run_8", "heronp_run_9", "heronp_run_10", "heronp_run_11", "heronp_run_12", "heronp_run_13", "heronp_run_14", "heronp_run_15", "heronp_run_16", "heronp_run_17", "heronp_run_18", "heronp_run_19", "heronp_run_20", "heronp_run_21", "heronp_run_22", "heronp_run_23", "nm_scarf", "nm_turban", "sc_chain"
+        "sc_mountains", "sc_dry", "heronp_idle", "heronp_jump", "heronp_spin_0", "heronp_spin_1", "heronp_spin_2", "heronp_spin_3", "heronp_spin_4", "heronp_spin_5", "heronp_spin_6", "heronp_spin_7", "heronp_spin_8", "heronp_spin_9", "heronp_spin_10", "heronp_spin_11", "heronp_run_0", "heronp_run_1", "heronp_run_2", "heronp_run_3", "heronp_run_4", "heronp_run_5", "heronp_run_6", "heronp_run_7", "heronp_run_8", "heronp_run_9", "heronp_run_10", "heronp_run_11", "heronp_run_12", "heronp_run_13", "heronp_run_14", "heronp_run_15", "heronp_run_16", "heronp_run_17", "heronp_run_18", "heronp_run_19", "heronp_run_20", "heronp_run_21", "heronp_run_22", "heronp_run_23", "nm_scarf", "nm_turban", "sc_chain", "r3s_ocean", "r3m_timber"
     };
 }
