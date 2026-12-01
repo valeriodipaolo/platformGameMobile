@@ -111,19 +111,22 @@ public final class GlShaders {
             + "  vec3 sun = vec3(" + SUN_R + ", " + SUN_G + ", " + SUN_B + ");\n"
             + "  float sh = nl > 0.0 ? sunLight(nl) : 1.0;\n"
             + "  nl *= sh;\n"
-            + "  vec3 c = alb * (sun * (nl * 0.85) + amb * 1.6) * uGrade;\n"
+            + "  float lum = dot(srgb, vec3(0.299, 0.587, 0.114));\n"
+            + "  float cav = smoothstep(0.03, 0.4, lum);\n"                 // le parti scure della trama sono incavi: prendono meno luce dal cielo
+            + "  vec3 c = alb * (sun * (nl * 0.95) + amb * (1.6 * (0.62 + 0.38 * cav))) * uGrade;\n"
             + "  if (uCut > 0.5) c += alb * sun * 0.3 * max(-dot(n, uLightV), 0.0) * sunLight(0.5) * uGrade;\n"   // foglie in controluce
             + "  if (uSpec.x > 0.0) {\n"
             + "    vec3 h = normalize(uLightV + v);\n"
             + "    float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);\n"
-            + "    c += sun * uSpec.x * pow(max(dot(n, h), 0.0), uSpec.y) * nl;\n"
-            + "    c += vec3(" + SKY_R + ", " + SKY_G + ", " + SKY_B + ") * fres * uSpec.x * 1.4;\n"
+            + "    float gloss = smoothstep(0.1, 0.55, lum);\n"               // lucido solo dove la superficie è liscia e chiara, opaco nelle crepe
+            + "    c += sun * uSpec.x * gloss * pow(max(dot(n, h), 0.0), uSpec.y * (0.5 + gloss)) * nl;\n"
+            + "    c += vec3(" + SKY_R + ", " + SKY_G + ", " + SKY_B + ") * fres * gloss * 1.4 * max(0.0, uSpec.x - 0.35) / 0.65;\n"
             + "  }\n"
             + "  vec3 fogc = uFogColor * uFogColor;\n"
             + "  c = mix(c, fogc, vFog);\n"
             + "  c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);\n"
             + "  c = sqrt(clamp(c, 0.0, 1.0));\n"
-            + "  c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 1.0);\n"
+            + "  c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.9);\n"
             + "  c = mix(c, srgb, uEmissive);\n"
             + "  gl_FragColor = vec4(c, 1.0);\n"
             + "}\n";
