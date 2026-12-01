@@ -331,12 +331,27 @@ public final class Scene3D {
         return 1f - Math.abs(2f * vnoise(x, z, seed) - 1f);
     }
 
+    /** Ombra di contatto al piede dei tronchi: il terreno si scurisce dove il tronco lo tocca (la luce del cielo lì non arriva). */
+    private float trunkAO(float x, float z) {
+        if (trees == null || trees.length == 0) return 1f;
+        float ao = 1f;
+        for (int k = firstTree(z - 2f); k < trees.length; k++) {
+            Tree t = trees[k];
+            if (t.z > z + 2f) break;
+            float dx = x - t.x, dz = z - t.z, d = (float) Math.sqrt(dx * dx + dz * dz), r0 = 0.12f + 0.012f * t.h;
+            if (d > r0 + 1.6f) continue;
+            ao *= 1f - 0.55f * (float) Math.exp(-Math.max(0f, d - r0) / 0.4f);
+        }
+        return ao;
+    }
+
     private void ground(MeshBuilder b, float x, float z, float u, float v, float tr, float tg, float tb) {
         float e = 0.25f;
         float nx = groundAt(x - e, z) - groundAt(x + e, z), nz = groundAt(x, z - e) - groundAt(x, z + e), ny = 2 * e;
         float l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
         lightAt(x, z, 1f);
-        b.colorf(lt[0] * tr, lt[1] * tg, lt[2] * tb);
+        float ao = trunkAO(x, z);
+        b.colorf(lt[0] * tr * ao, lt[1] * tg * ao, lt[2] * tb * ao);
         b.vert(x, groundAt(x, z), z, nx / l, ny / l, nz / l, u, v);
     }
 

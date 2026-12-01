@@ -123,7 +123,7 @@ public class GlDump implements Gfx3D {
         DataOutputStream o = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(a[0]), 1 << 20));
         o.writeInt(0x474C4431);
         str(o, GlShaders.VERTEX);
-        str(o, GlShaders.FRAGMENT);
+        str(o, GlShaders.FRAGMENT_NM);
         for (String sh : new String[] {GlShaders.SHADOW_VERTEX, GlShaders.SHADOW_FRAGMENT, GlShaders.POST_VERTEX, GlShaders.BRIGHT_FRAGMENT, GlShaders.BLUR_FRAGMENT, GlShaders.COMPOSITE_FRAGMENT}) str(o, sh);
         o.writeInt(GlShaders.SHADOW_SIZE);
         o.writeFloat(GlShaders.SHADOW_RADIUS);

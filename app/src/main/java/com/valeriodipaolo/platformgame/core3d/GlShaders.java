@@ -101,6 +101,7 @@ public final class GlShaders {
             + "    return;\n"
             + "  }\n"
             + "  if (uCut > 0.5 && t.a < 0.45) discard;\n"
+            + "//NM\n"
             + "  vec3 tex = t.a > 0.001 ? t.rgb / t.a : t.rgb;\n"
             + "  vec3 srgb = min(tex * vCol, vec3(1.0));\n"
             + "  vec3 alb = srgb * srgb;\n"
@@ -130,6 +131,36 @@ public final class GlShaders {
             + "  c = mix(c, srgb, uEmissive);\n"
             + "  gl_FragColor = vec4(c, 1.0);\n"
             + "}\n";
+
+    /**
+     * Come FRAGMENT, con le mappe di rilievo: la normale si piega secondo la mappa della trama. Il riferimento tangente si ricava
+     * per ogni punto dalle derivate di posizione e coordinate texture (niente dati in più nei vertici), quindi va bene per qualunque
+     * modo di stendere la trama. Serve GL_OES_standard_derivatives: senza, si usa FRAGMENT. Il rilievo sfuma con la distanza.
+     */
+    public static final String FRAGMENT_NM = "#extension GL_OES_standard_derivatives : enable\n" + FRAGMENT
+            .replace("uniform sampler2D uShadow;\n", "uniform sampler2D uShadow;\nuniform sampler2D uNorm;\nuniform float uNM;\n")
+            .replace("varying vec3 vP;\n", "varying HP vec3 vP;\n")
+            // derivate piccolissime vicino alla camera: a mezza precisione (molti telefoni) i prodotti andrebbero a zero e la
+            // normale diventerebbe NaN (nero). Si riportano a grandezza 1 prima dei conti: il risultato non cambia
+            .replace("void main() {\n", "vec3 bumped(vec3 N, HP vec3 p, HP vec2 uv) {\n"
+                    + "  HP vec3 dp1 = dFdx(p), dp2 = dFdy(p);\n"
+                    + "  HP vec2 du1 = dFdx(uv), du2 = dFdy(uv);\n"
+                    + "  HP vec3 ap = max(abs(dp1), abs(dp2));\n"
+                    + "  HP vec2 au = max(abs(du1), abs(du2));\n"
+                    + "  HP float sp = max(max(ap.x, ap.y), ap.z), su = max(au.x, au.y);\n"
+                    + "  if (sp <= 0.0 || su <= 0.0) return N;\n"
+                    + "  vec3 e1 = vec3(dp1 / sp), e2 = vec3(dp2 / sp);\n"
+                    + "  vec2 w1 = vec2(du1 / su), w2 = vec2(du2 / su);\n"
+                    + "  vec3 q2 = cross(e2, N), q1 = cross(N, e1);\n"
+                    + "  vec3 T = q2 * w1.x + q1 * w2.x, B = q2 * w1.y + q1 * w2.y;\n"
+                    + "  float tb = max(dot(T, T), dot(B, B));\n"
+                    + "  if (tb < 1e-4) return N;\n"
+                    + "  float k = inversesqrt(tb);\n"
+                    + "  vec3 m = texture2D(uNorm, uv).xyz * 2.0 - 1.0;\n"
+                    + "  return normalize(T * (k * m.x) + B * (k * m.y) + N * m.z);\n"
+                    + "}\n"
+                    + "void main() {\n")
+            .replace("//NM\n", "  if (uNM > 0.5) n = normalize(mix(bumped(n, vP, vUV), n, smoothstep(18.0, 40.0, -vP.z)));\n");
 
 
     // ---- ombre: profondità vista dal sole, scritta in due canali (OpenGL ES 2 non garantisce le texture di profondità)

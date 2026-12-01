@@ -131,7 +131,7 @@ class Replay:
         self.prog = prog
         gl.glUseProgram(prog)
         self.u = {}
-        for n in "uMVP uMV uTint uFog uTime uTex uFogColor uLightV uUpV uSpec uOpaque uCut uEmissive uAlpha uGrade uLightMVP uShadow uShadowOn".split():
+        for n in "uMVP uMV uTint uFog uTime uTex uFogColor uLightV uUpV uSpec uOpaque uCut uEmissive uAlpha uGrade uLightMVP uShadow uShadowOn uNorm uNM".split():
             self.u[n] = gl.glGetUniformLocation(prog, n.encode())
         self.a = dict(ATTR)
         self.meshes, self.tex = {}, {}
@@ -196,6 +196,8 @@ class Replay:
         gl.glUniform3f(u["uFogColor"], *[ctypes.c_float(x) for x in fog[:3]])
         gl.glUniform3f(u["uGrade"], ctypes.c_float(1), ctypes.c_float(1), ctypes.c_float(1))
         gl.glUniform1i(u["uTex"], 0)
+        if u["uNorm"] >= 0:
+            gl.glUniform1i(u["uNorm"], 2)
         for n in self.a.values():
             if n >= 0:
                 gl.glEnableVertexAttribArray(n)
@@ -210,6 +212,13 @@ class Replay:
         for name, size, off in (("aPos", 3, 0), ("aNormal", 3, 12), ("aUV", 2, 24), ("aColor", 3, 32), ("aSway", 1, 44)):
             if self.a[name] >= 0:
                 gl.glVertexAttribPointer(self.a[name], size, GL_FLOAT, 0, st, vp_(off))
+        nm = m["tex"] and not m["blend"] and not m["cut"] and os.path.exists(os.path.join(RES, m["tex"] + "_n.png"))
+        if self.u["uNM"] >= 0:                                   # mappa di rilievo, come GlRenderer
+            gl.glUniform1f(self.u["uNM"], ctypes.c_float(1 if nm else 0))
+            if nm:
+                gl.glActiveTexture(0x84C2)
+                gl.glBindTexture(GL_TEXTURE_2D, self.texture(m["tex"] + "_n"))
+                gl.glActiveTexture(0x84C0)
         gl.glBindTexture(GL_TEXTURE_2D, self.white if not m["tex"] else self.texture(m["tex"]))
         u = self.u
         gl.glUniformMatrix4fv(u["uMVP"], 1, 0, np.ascontiguousarray(mvp.T, np.float32).ctypes.data_as(vp_))

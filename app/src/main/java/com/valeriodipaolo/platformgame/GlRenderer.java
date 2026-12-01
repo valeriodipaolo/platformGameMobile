@@ -36,7 +36,8 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
     private boolean highp, depth24;
     private final float[] light = new float[16], lmvp = new float[16];
     private float fogR, fogG, fogB, gradeR = 1, gradeG = 1, gradeB = 1, time;
-    private int uMVP, uMV, uTint, uAlpha, uEmissive, uFog, uFogColor, uOpaque, uCut, uTex, uLightV, uUpV, uSpec;
+    private int uMVP, uMV, uTint, uAlpha, uEmissive, uFog, uFogColor, uOpaque, uCut, uTex, uLightV, uUpV, uSpec, uNorm, uNM;
+    private boolean nmOn;
     private final int[] textures = new int[Img.COUNT];
     private final float[] view = new float[16], vp = new float[16], mvp = new float[16], mv = new float[16], ident = Mat4.identity();
     private float fogStart, fogEnd, fogMax, aspect = 2f;
@@ -54,7 +55,10 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         generation++;                                  // buffer e texture di prima non valgono più
         if (generation > 1) scene = new Scene3D();     // il terreno caricato ha buttato i vertici: si ricostruisce la scena
         java.util.Arrays.fill(textures, 0);
-        program = link(GlShaders.VERTEX, GlShaders.FRAGMENT);
+        // con le derivate nello shader si usano le mappe di rilievo; altrimenti (o se lo shader non compila) la versione semplice
+        nmOn = String.valueOf(GLES20.glGetString(GLES20.GL_EXTENSIONS)).contains("GL_OES_standard_derivatives");
+        program = nmOn ? link(GlShaders.VERTEX, GlShaders.FRAGMENT_NM) : 0;
+        if (program == 0) { nmOn = false; program = link(GlShaders.VERTEX, GlShaders.FRAGMENT); }
         if (program != 0) locate(program);
         shadowProg = link(GlShaders.SHADOW_VERTEX, GlShaders.SHADOW_FRAGMENT);
         brightProg = link(GlShaders.POST_VERTEX, GlShaders.BRIGHT_FRAGMENT);
@@ -231,6 +235,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glUniform1f(uTime, time);
         GLES20.glUniform1i(uTex, 0);
         GLES20.glUniform1i(uShadow, 1);
+        if (nmOn) GLES20.glUniform1i(uNorm, 2);
         GLES20.glUniform1f(uShadowOn, shadows ? 1f : 0f);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, shadows ? shadowTex : whiteTex);
@@ -371,6 +376,15 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glVertexAttribPointer(A_UV, 2, GLES20.GL_FLOAT, false, stride, 24);
         GLES20.glVertexAttribPointer(A_COLOR, 3, GLES20.GL_FLOAT, false, stride, 32);
         GLES20.glVertexAttribPointer(A_SWAY, 1, GLES20.GL_FLOAT, false, stride, 44);
+        if (nmOn) {                                                   // mappa di rilievo della trama, se ne ha una
+            int nt = m.blend || m.cutout ? -1 : Img.normalOf(m.tex);
+            GLES20.glUniform1f(uNM, nt >= 0 ? 1f : 0f);
+            if (nt >= 0) {
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE2);
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture(nt));
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+            }
+        }
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, m.tex < 0 ? whiteTex : texture(m.tex));
         GLES20.glUniformMatrix4fv(uMVP, 1, false, mvpM, 0);
         GLES20.glUniformMatrix4fv(uMV, 1, false, mv, 0);
@@ -516,6 +530,8 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         uFogColor = GLES20.glGetUniformLocation(p, "uFogColor");
         uOpaque = GLES20.glGetUniformLocation(p, "uOpaque");
         uTex = GLES20.glGetUniformLocation(p, "uTex");
+        uNorm = GLES20.glGetUniformLocation(p, "uNorm");
+        uNM = GLES20.glGetUniformLocation(p, "uNM");
     }
 
     private int compile(int type, String src) {
