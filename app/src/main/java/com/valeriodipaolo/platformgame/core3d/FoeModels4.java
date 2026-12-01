@@ -111,12 +111,15 @@ final class FoeModels4 {
 
     void drawSquirrel(Gfx3D g, float[] m, Enemy3 e) {
         if (sqBody == null) buildSquirrel();
-        float air = Math.max(0f, Math.min(1f, (e.y - e.baseY) / 0.6f));
-        float crouch = air > 0.02f ? 0 : 0.5f + 0.5f * (float) Math.sin(e.anim * 9f);
+        float air = Math.max(0f, Math.min(1f, (e.y - e.baseY) / 0.25f));
+        float ph = e.hopT % Enemy3.SQ_CYCLE;
+        // fermo dopo la corsa: si alza ritto sulle zampe dietro (e torna giù prima di ripartire), il muso che fiuta
+        float sit = ph < Enemy3.SQ_RUN ? 0f : Math.min(1f, (ph - Enemy3.SQ_RUN) / 0.15f) * Math.min(1f, (Enemy3.SQ_CYCLE - ph) / 0.15f);
+        float crouch = air > 0.02f || sit > 0 ? 0 : 0.5f;
         System.arraycopy(m, 0, a, 0, 16);
         Mat4.scale(a, 1.5f, 1.5f, 1.5f);
-        Mat4.translate(a, 0, 0.02f * air - 0.015f * crouch, 0);
-        Mat4.rotateX(a, -0.3f * air + 0.06f * crouch);                     // in salto il muso punta in avanti, la coda si stende
+        Mat4.translate(a, 0, 0.02f * air - 0.015f * crouch, -0.1f * sit);
+        Mat4.rotateX(a, -0.3f * air + 0.06f * crouch - 0.75f * sit + 0.04f * sit * (float) Math.sin(e.anim * 14f));   // ritto: il muso in su
         g.draw(sqBody, a, 1, 1, 1, 1, 0);
         g.draw(sqEyes, a, 1, 1, 1, 1, 0.05f);
         System.arraycopy(a, 0, b2, 0, 16);
@@ -127,11 +130,11 @@ final class FoeModels4 {
         for (int s = -1; s <= 1; s += 2) {
             System.arraycopy(a, 0, b2, 0, 16);
             Mat4.translate(b2, s * 0.075f, 0.19f, -0.1f);
-            Mat4.rotateX(b2, 1.2f * air);                                   // le zampe dietro spingono e si allungano indietro
+            Mat4.rotateX(b2, 1.2f * air + 0.8f * sit);                      // le zampe dietro spingono e si allungano indietro; ritto, piatte a terra
             g.draw(sqHind, b2, 1, 1, 1, 1, 0);
             System.arraycopy(a, 0, b2, 0, 16);
-            Mat4.translate(b2, s * 0.045f, 0.14f, 0.13f);
-            Mat4.rotateX(b2, -0.9f * air + 0.2f * crouch);                  // quelle davanti si tendono verso l'atterraggio
+            Mat4.translate(b2, s * 0.045f, 0.14f - 0.03f * sit, 0.13f - 0.04f * sit);
+            Mat4.rotateX(b2, -0.9f * air + 0.2f * crouch - 0.9f * sit);     // quelle davanti si tendono verso l'atterraggio; ritto, le zampine raccolte al petto
             g.draw(sqFore, b2, 1, 1, 1, 1, 0);
         }
     }

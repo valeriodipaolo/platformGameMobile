@@ -160,6 +160,8 @@ public final class World3D {
     public float groundY;
 
     private float joyX, joyY, acc, jumpBuffer, coyote, cpX, cpZ;
+    /** Fine dell'ultimo tratto in carrello già percorso: sceso dal carrello non si torna indietro (si risalirebbe a bordo). */
+    float cartWall = -1e9f;
     private boolean jump, jumpWas, spin, spinWas, spinActive;
     private int airJumps;
 
@@ -322,6 +324,8 @@ public final class World3D {
     private void place() {
         px = cpX;
         pz = cpZ;
+        cartWall = -1e9f;
+        for (float[] c : carts) if (cpZ >= c[1]) cartWall = Math.max(cartWall, c[1]);
         py = Math.max(0, topAt(px, pz)) + 0.01f;
         vx = vy = vz = 0;
         yaw = 0;
@@ -654,7 +658,7 @@ public final class World3D {
     }
 
     public boolean inCart() {
-        for (float[] c : carts) if (pz >= c[0] && pz < c[1]) return true;
+        for (float[] c : carts) if (pz >= c[0] && pz < c[1] && c[1] > cartWall) return true;
         return false;
     }
 
@@ -934,6 +938,8 @@ public final class World3D {
         else if (Math.abs(vx) > 0.5f && !cart) { float d = slide(nx, pz, false, dt); if (d != 0) pz += d; else vx = 0; }
         else vx = 0;
         float nz = pz + (vz + ez) * dt;
+        if (!cart) for (float[] c : carts) if (pz >= c[1]) cartWall = Math.max(cartWall, c[1]);
+        if (nz < pz && nz < cartWall + 0.35f && pz >= cartWall) { nz = pz; vz = 0; }   // muro invisibile alle spalle
         if (!blocked(px, nz, py)) pz = nz;
         else if (Math.abs(vz) > 0.5f && !cart) { float d = slide(px, nz, true, dt); if (d != 0) px += d; else vz = 0; }
         else vz = 0;
@@ -1061,7 +1067,18 @@ public final class World3D {
                     : e.type == Enemy3.STORM ? ENEMY_SPEED * 0.7f : e.type == Enemy3.SNAIL ? (e.mode == 1 ? 0f : ENEMY_SPEED * (e.mode == 2 ? 0.65f : 0.4f)) : e.type == Enemy3.PENGUIN ? (e.alongZ ? ENEMY_SPEED * 0.6f : ENEMY_SPEED * 2.3f)
                     : e.type == Enemy3.SALAMANDER ? (e.mode == 0 ? ENEMY_SPEED * 0.8f : 0f) : e.skin == Enemy3.SKIN_CRAB ? ENEMY_SPEED * 1.8f : ENEMY_SPEED;
             if (e.type >= Enemy3.MOLE && stepNew3(e, dt)) continue;
-            if (e.type == Enemy3.ACORN) {                       // la ghianda aspetta ferma, poi balza in avanti
+            if (e.type == Enemy3.ACORN && e.skin == 0) {        // scoiattolo dal vero: una raffica di balzi bassi e svelti, poi si ferma ritto a guardarsi intorno
+                e.hopT += dt;
+                float t = e.hopT % Enemy3.SQ_CYCLE;
+                if (t < Enemy3.SQ_RUN) {
+                    float u = (t % 0.3f) / 0.3f;
+                    e.y = e.baseY + 0.28f * 4f * u * (1f - u);
+                    speed = ENEMY_SPEED * 1.7f;
+                } else {
+                    e.y = e.baseY;
+                    speed = 0;
+                }
+            } else if (e.type == Enemy3.ACORN) {                // rana, cavalletta, lepre, brace: aspettano ferme, poi balzano in avanti
                 e.hopT += dt;
                 float t = e.hopT % 0.85f;                       // balzi ravvicinati e rapidi
                 if (t < 0.25f) {
@@ -1104,6 +1121,7 @@ public final class World3D {
             if (state != PLAYING) continue;
             boolean snail = e.type == Enemy3.SNAIL;
             if (e.grace > 0) e.grace -= dt;
+            if (e.hitT > 0) e.hitT -= dt;
             float ax = Math.abs(e.x - px), az = Math.abs(e.z - pz);
             boolean big = e.skin == Enemy3.SKIN_TORTOISE;                // la tartaruga è grossa: più alta, e più facile da prendere dall'alto
             boolean vertical = py < e.y + (big ? 0.9f : 0.6f) && py + PLAYER_H > e.y;
@@ -1119,12 +1137,12 @@ public final class World3D {
                 e.vy = 8f;
                 score += 100;
             } else if (big && ax < 1.0f && az < 1.0f && vertical && vy < 0 && py > e.y + 0.4f && stompable3(e)) {
-                if (e.mode < 2) { e.mode = 1; e.t = 4f; } else e.flatTime = 0.45f;   // sul guscio grande si atterra anche di striscio
+                if (e.mode < 2) { e.mode = 1; e.t = 4f; e.hitT = 0.7f; } else e.flatTime = 0.45f;   // sul guscio grande si atterra anche di striscio
                 vy = JUMP_V;
                 airJumps = 1;
             } else if (ax < (big ? 0.85f : 0.75f) && az < (big ? 0.85f : 0.75f) && vertical) {
                 if (stompable3(e) && vy < 0 && py > e.y + 0.25f) {     // schiacciato dall'alto (il riccio punge)
-                    if (snail && e.mode < 2) { e.mode = 1; e.t = 4f; } else e.flatTime = 0.45f;
+                    if (snail && e.mode < 2) { e.mode = 1; e.t = 4f; e.hitT = 0.7f; } else e.flatTime = 0.45f;
                     vy = JUMP_V;                               // rimbalzo come un salto singolo (più alto tenendo premuto)
                     airJumps = 1;
                     score += snail && e.mode == 1 ? 0 : 100;

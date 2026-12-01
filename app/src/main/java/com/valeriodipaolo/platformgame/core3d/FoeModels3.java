@@ -322,24 +322,87 @@ final class FoeModels3 {
         tortLeg = fin(b, Img.FOE_FROG, 0.1f, 12f);
     }
 
+    private Mesh hitRing, hitStar;
+
+    /** Anello d'urto (bianco, trasparente) e stellina a cinque punte gialla e luminosa per il feedback del colpo. */
+    private void buildHitFx() {
+        MeshBuilder b = new MeshBuilder().color(255, 255, 255);
+        b.ring(0, 0, 0, 0.8f, 1f, 32);
+        hitRing = b.build(-1, true, true);
+        b = new MeshBuilder();
+        b.colorf(1f, 0.86f, 0.25f);
+        for (int k = 0; k < 5; k++) {                                       // cinque punte, spessore per vederla da ogni lato
+            double a0 = k * 2 * Math.PI / 5, a1 = a0 + Math.PI / 5, am = a0 - Math.PI / 5;
+            float ox = (float) Math.sin(a0) * 0.12f, oy = (float) Math.cos(a0) * 0.12f;
+            float ix = (float) Math.sin(a1) * 0.05f, iy = (float) Math.cos(a1) * 0.05f, jx = (float) Math.sin(am) * 0.05f, jy = (float) Math.cos(am) * 0.05f;
+            for (int sd = -1; sd <= 1; sd += 2) {
+                b.vert(0, 0, sd * 0.025f, 0, 0, sd, 0, 0); b.vert(jx, jy, 0, 0, 0, sd, 0, 0); b.vert(ox, oy, 0, 0, 0, sd, 0, 0);
+                b.vert(0, 0, sd * 0.025f, 0, 0, sd, 0, 0); b.vert(ox, oy, 0, 0, 0, sd, 0, 0); b.vert(ix, iy, 0, 0, 0, sd, 0, 0);
+            }
+        }
+        hitStar = b.build(-1, false, false);
+    }
+
     void drawTortoise(Gfx3D g, float[] m, Enemy3 e) {
         if (tortShell == null) buildTortoise();
+        if (hitRing == null) buildHitFx();
         boolean hide = e.mode == 1, flip = e.mode == 2;
+        float h = Math.max(0f, e.hitT) / 0.7f, since = 0.7f - Math.max(0f, e.hitT);   // h: 1 appena colpita -> 0
         System.arraycopy(m, 0, a, 0, 16);
-        Mat4.scale(a, 2.0f, 2.0f, 2.0f);                         // grossa: si vede bene e ci si salta sopra senza fatica
+        // colpo: il guscio si schiaccia di colpo e rimbalza come una molla; poi, chiusa, dondola; prima di riaprirsi trema
+        float sq = 1f, st = 1f;
+        if (h > 0) { float w = (float) Math.exp(-since * 6f) * (float) Math.cos(since * 26f); if (w < 0) w *= 0.35f; sq = 1f - 0.45f * w; st = 1f + 0.25f * w; }
+        Mat4.scale(a, 2.0f * st, 2.0f * sq, 2.0f * st);                  // grossa: si vede bene e ci si salta sopra senza fatica
+        if (hide) {
+            float rock = 0.12f * (float) Math.sin(e.anim * 5f) * Math.min(1f, since * 2f);
+            if (e.t < 1.2f) rock = 0.06f * (float) Math.sin(e.anim * 40f);  // sta per uscire: trema
+            Mat4.rotateZ(a, rock);
+        }
         if (flip) { Mat4.translate(a, 0, 0.33f, 0); Mat4.rotateZ(a, (float) Math.PI); }   // rovesciata sul guscio
-        g.draw(tortShell, a, 1, 1, 1, 1, 0);
-        float out = hide ? 0.3f : 1f;
+        float flash = h > 0.75f ? 1f : 0f;                                 // lampo bianco nei primi istanti
+        g.draw(tortShell, a, 1 + 2f * flash, 1 + 2f * flash, 1 + 2f * flash, 1, 0.6f * flash);
         float walk = e.anim * 6f;
-        System.arraycopy(a, 0, b2, 0, 16);
-        Mat4.translate(b2, 0, 0, (out - 1f) * 0.2f + 0.01f * (float) Math.sin(walk));
-        if (!hide) g.draw(tortHead, b2, 1, 1, 1, 1, 0);
-        float[][] legs = {{0.2f, 0.18f}, {-0.2f, 0.18f}, {0.19f, -0.18f}, {-0.19f, -0.18f}};
-        for (int i = 0; i < 4; i++) {
+        if (!hide || e.t < 1.2f) {                                           // chiusa: testa e zampe spariscono nel guscio (al risveglio la testa fa capolino)
+            float out = hide ? 0.45f : 1f;
             System.arraycopy(a, 0, b2, 0, 16);
-            Mat4.translate(b2, legs[i][0] * (hide ? 0.7f : 1f), hide ? 0.06f : 0f, legs[i][1] + (hide ? 0 : 0.03f * (float) Math.sin(walk + i * 1.6f)));
-            if (hide) Mat4.scale(b2, 0.6f, 0.6f, 0.6f);
-            g.draw(tortLeg, b2, 1, 1, 1, 1, 0);
+            Mat4.translate(b2, 0, 0, (out - 1f) * 0.2f + 0.01f * (float) Math.sin(walk));
+            g.draw(tortHead, b2, 1, 1, 1, 1, 0);
+            if (!hide) {
+                float[][] legs = {{0.2f, 0.18f}, {-0.2f, 0.18f}, {0.19f, -0.18f}, {-0.19f, -0.18f}};
+                for (int i = 0; i < 4; i++) {
+                    System.arraycopy(a, 0, b2, 0, 16);
+                    Mat4.translate(b2, legs[i][0], 0f, legs[i][1] + 0.03f * (float) Math.sin(walk + i * 1.6f));
+                    g.draw(tortLeg, b2, 1, 1, 1, 1, 0);
+                }
+            }
+        }
+        if (h > 0) {
+            // anello d'urto che si allarga sul terreno e svanisce
+            System.arraycopy(m, 0, b2, 0, 16);
+            Mat4.translate(b2, 0, 0.05f, 0);
+            float rr = 0.5f + since * 3.2f;
+            Mat4.scale(b2, rr, 1, rr);
+            g.draw(hitRing, b2, 1, 1, 1, 0.8f * h, 1f);
+            // raggiera di stelline che schizzano fuori dal guscio
+            for (int k = 0; k < 7; k++) {
+                float an = k * 0.8976f + 0.3f, d = 0.3f + since * 2.4f, up = 0.9f + since * 2.5f - since * since * 5f;
+                System.arraycopy(m, 0, b2, 0, 16);
+                Mat4.translate(b2, (float) Math.cos(an) * d, up, (float) Math.sin(an) * d);
+                Mat4.rotateY(b2, e.anim * 3f + k);
+                Mat4.rotateZ(b2, since * 12f + k);
+                float sc = 1.6f * (0.4f + 0.6f * h);
+                Mat4.scale(b2, sc, sc, sc);
+                g.draw(hitStar, b2, 1, 1, 1, 1, 1f);
+            }
+        }
+        if (hide) {                                                          // stordita: tre stelline girano sopra il guscio finché resta chiusa
+            for (int k = 0; k < 3; k++) {
+                float an = e.anim * 4f + k * 2.094f;
+                System.arraycopy(m, 0, b2, 0, 16);
+                Mat4.translate(b2, (float) Math.cos(an) * 0.5f, 1.05f + 0.06f * (float) Math.sin(an * 2f), (float) Math.sin(an) * 0.5f);
+                Mat4.rotateY(b2, -an);
+                g.draw(hitStar, b2, 1, 1, 1, 1, 1f);
+            }
         }
     }
 

@@ -38,6 +38,10 @@ public final class Enemy3 {
     public float yaw, pitch, bank, sx, sy, sz, ex, ey, ez;
     /** Lumaca appena uscita dal guscio: per un attimo non subisce né fa danno. */
     public float grace;
+    /** Colpo appena ricevuto dall'alto (s che restano dell'effetto): schiacciamento, lampo, anello e stelline. */
+    public float hitT;
+    /** Scoiattolo: durata del ciclo e della raffica di balzi bassi che lo apre (poi resta fermo, ritto). */
+    public static final float SQ_CYCLE = 2.6f, SQ_RUN = 1.5f;
     public float x0, y0, z0, t;
     /** Quota del suolo su cui cammina (fissata alla prima mossa): niente salti nel vuoto né attraversamenti di blocchi. */
     public float floor = Float.NaN;

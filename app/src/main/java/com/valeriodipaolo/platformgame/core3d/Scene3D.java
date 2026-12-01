@@ -1825,38 +1825,54 @@ public final class Scene3D {
             int row = 0;
             while (y < 12.4f) {                                                   // muraglia da castello: più alta del bosco ma non una torre fino al cielo
                 float sh = y < 6f ? 0.8f + 0.25f * rg.nextFloat() : 1.0f + 0.35f * rg.nextFloat();
-                float x = -16f - rg.nextFloat() * 1.2f;
-                while (x < 16f) {
+                float x = -26f - rg.nextFloat() * 1.2f;
+                while (x < 26f) {                                                 // larga oltre il bosco: dai lati non si vede oltre
                     float sw = sh * (1.1f + 0.9f * rg.nextFloat());
                     float cx = x + sw / 2;
-                    boolean door = Math.abs(cx) < 1.3f + sw / 2 - 0.05f && y < gy + 3.7f && y + sh > gy + 0.05f;              // vano del portone
-                    if (!door) {
+                    boolean inDoorRows = y < gy + 3.7f && y + sh > gy + 0.05f;
+                    // una pietra che invade il vano del portone si taglia al bordo del vano, invece di sparire lasciando un buco
+                    float[][] parts = !inDoorRows || x >= 1.3f || x + sw <= -1.3f ? new float[][] {{x, sw}}
+                            : new float[][] {{x, -1.3f - x}, {1.3f, x + sw - 1.3f}};
+                    for (float[] pt : parts) {
+                    if (pt[1] < 0.12f) continue;
+                    float pcx = pt[0] + pt[1] / 2, psw = pt[1];
+                    {
                         float t = (y < 7f ? 0.7f : 0.6f) + 0.22f * rg.nextFloat();             // pietre di toni diversi, più scure in alto (in ombra)
                         float warm = rg.nextFloat();
                         b.colorf(t * (0.98f + 0.06f * warm), t * (0.93f + 0.05f * rg.nextFloat()), t * (0.84f + 0.08f * rg.nextFloat()));
                         int mk = b.mark();
                         float d = 0.9f + 0.4f * rg.nextFloat();
-                        if (y < 7f && Math.abs(cx) < 8f) b.roundBox(cx, y + sh / 2, 0.15f * rg.nextFloat(), sw * 0.97f, sh * 0.96f, d, Math.min(sw, sh) * 0.18f, 63, 1);
-                        else b.box(cx, y + sh / 2, 0.2f * rg.nextFloat(), sw * 0.97f, sh * 0.96f, d);
-                        b.rough(mk, Math.min(sw, sh) * 0.09f, 1.3f, 300 + row);
+                        if (y < 7f && Math.abs(pcx) < 8f) b.roundBox(pcx, y + sh / 2, 0.15f * rg.nextFloat(), psw * 0.97f, sh * 0.96f, d, Math.min(psw, sh) * 0.18f, 63, 1);
+                        else b.box(pcx, y + sh / 2, 0.2f * rg.nextFloat(), psw * 0.97f, sh * 0.96f, d);
+                        b.rough(mk, Math.min(psw, sh) * 0.09f, 1.3f, 300 + row);
+                    }
                     }
                     x += sw;
                 }
                 y += sh;
                 row++;
             }
-            // malta scura dietro le pietre (niente buchi verso il cielo)
+            // malta scura dietro le pietre, continua fin sul bordo del vano del portone (prima tra pilastro e malta restava
+            // una fessura da cui si vedeva il cielo), e un secondo muro pieno più indietro: nessun buco verso l'esterno
+            float top0 = y;
             b.colorf(0.42f, 0.4f, 0.37f);
-            b.box(-9.3f, 6.3f, 0.55f, 13.4f, 13.8f, 0.4f);
-            b.box(9.3f, 6.3f, 0.55f, 13.4f, 13.8f, 0.4f);
-            b.box(0, 8.6f, 0.55f, 5.2f, 9.6f, 0.4f);
+            float hb = top0 + 1.2f;
+            b.box(-14.15f, hb / 2 - 0.7f, 0.55f, 25.7f, hb + 0.6f, 0.4f);                        // da x -27 a -1.3
+            b.box(14.15f, hb / 2 - 0.7f, 0.55f, 25.7f, hb + 0.6f, 0.4f);
+            b.box(0, (gy + 3.6f + hb) / 2, 0.55f, 2.7f, hb - gy - 3.6f, 0.4f);                  // sopra il vano
+            b.box(0, (gy - 1.0f) / 2, 0.55f, 2.7f, gy + 1.0f, 0.4f);                             // sotto la soglia
+            b.colorf(0.2f, 0.19f, 0.18f);
+            b.box(-14.6f, hb / 2 - 0.7f, 7.0f, 26.8f, hb + 0.6f, 0.4f);                          // muro di fondo, dietro il corridoio
+            b.box(14.6f, hb / 2 - 0.7f, 7.0f, 26.8f, hb + 0.6f, 0.4f);
+            b.box(0, (gy + 3.6f + hb) / 2, 7.0f, 2.4f, hb - gy - 3.6f, 0.4f);
+            for (int sd = -1; sd <= 1; sd += 2) b.box(sd * 27.2f, hb / 2 - 0.7f, 3.8f, 0.4f, hb + 0.6f, 6.8f);   // fianchi chiusi
             // cornice sporgente e merli in cima, con le feritoie: si legge come le mura di un castello, non come una lastra
             float top = y;
             b.colorf(0.74f, 0.71f, 0.65f);
-            { int mk = b.mark(); b.box(0, top + 0.18f, -0.15f, 33f, 0.36f, 1.5f); b.rough(mk, 0.05f, 1.5f, 501); }
+            { int mk = b.mark(); b.box(0, top + 0.18f, -0.15f, 54f, 0.36f, 1.5f); b.rough(mk, 0.05f, 1.5f, 501); }
             b.colorf(0.62f, 0.6f, 0.55f);
-            { int mk = b.mark(); b.box(0, top + 0.75f, 0.35f, 33f, 0.8f, 1.0f); b.rough(mk, 0.06f, 1.5f, 502); }       // parapetto dietro i merli
-            for (float mx = -16f; mx < 16.2f; mx += 1.8f) {
+            { int mk = b.mark(); b.box(0, top + 0.75f, 0.35f, 54f, 0.8f, 1.0f); b.rough(mk, 0.06f, 1.5f, 502); }       // parapetto dietro i merli
+            for (float mx = -26.2f; mx < 26.4f; mx += 1.8f) {
                 float t = 0.66f + 0.18f * rg.nextFloat();
                 b.colorf(t, t * 0.96f, t * 0.88f);
                 int mk = b.mark();
@@ -1884,7 +1900,7 @@ public final class Scene3D {
         gateLight = b.build(-1, false, false);
         gateStone.spec = 0.07f; gateStone.shine = 14f;
         b = new MeshBuilder();                                                // battente: cardine sull'origine, si estende verso x positivo
-        b.box(0.65f, 1.65f, 0, 1.3f, 3.6f, 0.12f);
+        b.box(0.64f, 1.8f, 0, 1.4f, 3.9f, 0.12f);           // un po' più largo e alto del vano: i battenti si sovrappongono, niente fessure
         gateDoor = b.build(Img.R3_WOOD, false, true);
         gateDoor.spec = 0.12f; gateDoor.shine = 18f;
 
