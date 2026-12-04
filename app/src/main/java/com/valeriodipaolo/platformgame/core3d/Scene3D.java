@@ -395,33 +395,31 @@ public final class Scene3D {
             }
             if (h[4] == World3D.FX_SPIN) {
                 int lv = com.valeriodipaolo.platformgame.core.Fx.spin;
-                float q = com.valeriodipaolo.platformgame.core.Fx.k(lv);
-                if (t > 0.42f) continue;
-                if (t < 0.2f) {                                                // il colpo: scintilla grande che si apre e si chiude
-                    float f = t / 0.2f, sc = 3.4f * q * (float) Math.sin(f * Math.PI) * (1f - 0.3f * f);
+                float q = com.valeriodipaolo.platformgame.core.Fx.kSpin(lv), life = 0.5f;
+                if (t > life) continue;
+                if (t < 0.3f) {                                                // il colpo: pieno subito (si vede anche nel fermo-immagine), poi si spegne
+                    float f = t / 0.3f, sc = 2.6f * q * (float) Math.pow(1f - f, 0.6f) * (1f + 0.12f * (float) Math.sin(t * 60f));
                     Mat4.setIdentity(m);
                     Mat4.translate(m, h[0], h[1], h[2] - 0.1f);
-                    Mat4.rotateZ(m, 0.4f + f * 0.5f);
+                    Mat4.rotateZ(m, 0.4f + f * 0.7f);
                     Mat4.scale(m, sc, sc, sc);
-                    g.draw(fxTwinkle, m, 1.5f, 1.5f, 1.5f, 1, 1f);
-                    if (lv >= 1) {
-                        Mat4.scale(m, 0.55f, 0.55f, 0.55f);                   // cuore più acceso
-                        Mat4.rotateZ(m, 0.785f);
-                        g.draw(fxTwinkle, m, 1.6f, 1.5f, 1.2f, 1, 1f);
-                    }
+                    g.draw(fxTwinkle, m, 1.5f, 1.2f, 0.55f, 1, 1f);         // alone dorato
+                    Mat4.scale(m, 0.5f, 0.5f, 0.5f);
+                    Mat4.rotateZ(m, 0.785f);
+                    g.draw(fxTwinkle, m, 1.7f, 1.7f, 1.7f, 1, 1f);          // cuore bianco
                 }
                 float dx = h[6], dz = h[7];
-                int n = com.valeriodipaolo.platformgame.core.Fx.count(6, lv);
-                for (int i = 0; i < n; i++) {                                  // scintille piccole a ventaglio nella direzione del colpo
-                    float off = (i - (n - 1) / 2f) * (1.6f / n) * (0.7f + 0.3f * q), ca = (float) Math.cos(off), sa = (float) Math.sin(off);
+                int n = com.valeriodipaolo.platformgame.core.Fx.count(8, lv);
+                for (int i = 0; i < n; i++) {                                  // scintille a ventaglio nella direzione del colpo, veloci e lunghe
+                    float off = (i - (n - 1) / 2f) * (2.2f / n), ca = (float) Math.cos(off), sa = (float) Math.sin(off);
                     float ddx = dx * ca - dz * sa, ddz = dx * sa + dz * ca;
-                    float sp = 1.7f + 0.5f * ((i * 7) % 3), u = t / 0.42f, d = sp * (1f - (1f - u) * (1f - u)) * 0.55f * (0.6f + 0.4f * q);
+                    float sp = 2.2f + 0.6f * ((i * 7) % 3), u = t / life, d = sp * (1f - (1f - u) * (1f - u)) * 0.5f * (0.6f + 0.4f * q);
                     Mat4.setIdentity(m);
-                    Mat4.translate(m, h[0] + ddx * d, h[1] + 0.25f * (float) Math.sin(i * 2.3f) * u + 0.15f * u, h[2] + ddz * d - 0.1f);
+                    Mat4.translate(m, h[0] + ddx * d, h[1] + 0.3f * (float) Math.sin(i * 2.3f) * u + 0.2f * u, h[2] + ddz * d - 0.1f);
                     Mat4.rotateZ(m, i + t * 6f);
-                    float sc = 0.9f * (0.6f + 0.4f * q) * (1f - u * u) * (0.7f + 0.3f * (float) Math.sin(t * 40f + i));
+                    float sc = 0.75f * (0.6f + 0.4f * q) * (1f - u * u) * (0.7f + 0.3f * (float) Math.sin(t * 40f + i));
                     Mat4.scale(m, sc, sc, sc);
-                    g.draw(fxTwinkle, m, 1.4f, 1.3f, 1.0f, 1, 1f);
+                    g.draw(fxTwinkle, m, 1.5f, 1.3f, 0.8f, 1, 1f);
                 }
                 continue;
             }

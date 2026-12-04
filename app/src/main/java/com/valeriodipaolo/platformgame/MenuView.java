@@ -27,7 +27,7 @@ final class MenuView extends View {
         ctrl = Math.max(0, Math.min(2, prefs.getInt("ctrlmode", 0)));
         com.valeriodipaolo.platformgame.core.Debug.on = prefs.getBoolean("debug", false);
         com.valeriodipaolo.platformgame.core.Skin.hero = Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Skin.COUNT - 1, prefs.getInt("skin", 0)));
-        com.valeriodipaolo.platformgame.core.Fx.jump = Math.max(0, Math.min(4, prefs.getInt("fxjump", 2)));
+        com.valeriodipaolo.platformgame.core.Fx.jump = Math.max(0, Math.min(4, prefs.getInt("fxjump", 1)));
         com.valeriodipaolo.platformgame.core.Fx.spin = Math.max(0, Math.min(4, prefs.getInt("fxspin", 2)));
         com.valeriodipaolo.platformgame.core.Fx.pick = Math.max(0, Math.min(4, prefs.getInt("fxpick", 2)));
         painter = new AndroidPainter(ctx);

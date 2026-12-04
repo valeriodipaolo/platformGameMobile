@@ -46,6 +46,7 @@ public final class Game {
 
     private void fx(float x, float y, int kind) {
         hits.add(new float[] {x, y, 0, kind, facing});
+        if (kind == FX_SPIN) hitStop = Math.max(hitStop, Fx.hitStop(Fx.spin));
     }
     /** Gettone d'oro ancora da prendere in un punto del livello {x, y}, oppure null; coinFoe = il nemico che lo porta addosso. */
     public float[] coin;
@@ -210,7 +211,11 @@ public final class Game {
         return spinActive;
     }
 
+    /** Fermo-immagine dopo un colpo di giravolta (si scala prima di tutto il resto). */
+    float hitStop;
+
     public void update(float dt) {
+        if (hitStop > 0) { hitStop -= Math.min(dt, 0.05f); return; }
         acc += Math.min(dt, 0.05f);
         while (acc >= STEP) {
             step(STEP);

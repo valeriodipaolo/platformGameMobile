@@ -447,19 +447,20 @@ public final class Renderer {
             }
             if (h[3] == Game.FX_SPIN) {
                 int lv = Fx.spin;
-                float q = Fx.k(lv);
-                if (t > 0.42f) continue;
-                if (t < 0.2f) {
-                    float f = t / 0.2f, sz = 2.6f * q * (float) Math.sin(f * Math.PI) * (1f - 0.3f * f) * s;
+                float q = Fx.kSpin(lv), life = 0.5f;
+                if (t > life) continue;
+                if (t < 0.3f) {                                    // pieno subito (si vede anche nel fermo-immagine), poi si spegne
+                    float f = t / 0.3f, sz = 2.0f * q * (float) Math.pow(1f - f, 0.6f) * s;
+                    p.image(Img.HIT_STAR + (int) (f * 3.9f), x - sz * 0.35f, y - sz * 0.35f, sz * 0.7f, sz * 0.7f, false, 0.85f);   // alone dorato
                     p.image(Img.HIT_TWINKLE, x - sz / 2, y - sz / 2, sz, sz, false, 1f);
-                    if (lv >= 1) p.image(Img.HIT_TWINKLE, x - sz * 0.3f, y - sz * 0.3f, sz * 0.6f, sz * 0.6f, false, 1f);   // cuore più acceso
+                    p.image(Img.HIT_TWINKLE, x - sz * 0.3f, y - sz * 0.3f, sz * 0.6f, sz * 0.6f, false, 1f);
                 }
-                float u = t / 0.42f;
-                int n = Fx.count(6, lv);
+                float u = t / life;
+                int n = Fx.count(8, lv);
                 for (int i = 0; i < n; i++) {
-                    float an = (i - (n - 1) / 2f) * (1.6f / n) * (0.7f + 0.3f * q), sp = (1.2f + 0.35f * ((i * 7) % 3)) * (0.6f + 0.4f * q), d = sp * (1f - (1f - u) * (1f - u));
-                    float px = x + h[4] * (float) Math.cos(an) * d * s, py = y + (float) Math.sin(an) * d * s - 0.2f * u * s;
-                    float sz = 0.8f * (0.6f + 0.4f * q) * (1f - u * u) * (0.7f + 0.3f * (float) Math.sin(t * 40f + i)) * s;
+                    float an = (i - (n - 1) / 2f) * (2.2f / n), sp = (1.6f + 0.45f * ((i * 7) % 3)) * (0.6f + 0.4f * q), d = sp * (1f - (1f - u) * (1f - u));
+                    float px = x + h[4] * (float) Math.cos(an) * d * s, py = y + (float) Math.sin(an) * d * s - 0.25f * u * s;
+                    float sz = 0.7f * (0.6f + 0.4f * q) * (1f - u * u) * (0.7f + 0.3f * (float) Math.sin(t * 40f + i)) * s;
                     p.image(Img.HIT_TWINKLE, px - sz / 2, py - sz / 2, sz, sz, false, 1f);
                 }
                 continue;

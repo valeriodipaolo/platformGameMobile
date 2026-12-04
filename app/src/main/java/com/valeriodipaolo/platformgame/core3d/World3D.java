@@ -127,6 +127,11 @@ public final class World3D {
         float dx = x - px, dz = z - pz, l = (float) Math.sqrt(dx * dx + dz * dz);
         if (l < 1e-3f) { dx = (float) Math.sin(yaw); dz = (float) Math.cos(yaw); l = 1; }
         hits.add(new float[] {x, y, z, 0, kind, ground, dx / l, dz / l});     // direzione del colpo (dal robot verso il bersaglio)
+        if (kind == FX_SPIN) {
+            int lv = com.valeriodipaolo.platformgame.core.Fx.spin;
+            hitStop = Math.max(hitStop, com.valeriodipaolo.platformgame.core.Fx.hitStop(lv));
+            shake = Math.max(shake, com.valeriodipaolo.platformgame.core.Fx.shake(lv));
+        }
     }
     /**
      * Gettone d'oro segreto, uno per livello: in un punto nascosto o difficile {x, y, z} (coin), dentro una cassa qualunque
@@ -567,7 +572,11 @@ public final class World3D {
     /** Il masso si è incagliato: la camera può tornare dietro al robot. */
     public boolean boulderStuck() { return cineT >= 0; }
 
+    /** Fermo-immagine dopo un colpo di giravolta (si scala prima di tutto il resto). */
+    float hitStop;
+
     public void update(float dt) {
+        if (hitStop > 0) { hitStop -= Math.min(dt, 0.05f); return; }
         acc += Math.min(dt, 0.05f);
         while (acc >= STEP) {
             step(STEP);
@@ -1724,7 +1733,6 @@ public final class World3D {
             if (d < bd) { bd = d; best = k; }
         }
         if (best < 0) return;
-        if (crateKind[best] != C_NITRO) fx(best % W - HALF + 0.5f, py, best / W + 0.5f, FX_STOMP, py - 0.02f);   // il colpo sulla cassa (la nitro scoppia e basta)
         switch (crateKind[best]) {
             case C_STEEL:                                  // rinforzata: regge come un blocco, saltandoci sopra non si apre
                 return;
@@ -1739,6 +1747,7 @@ public final class World3D {
                 explode(best);
                 return;
             default:
+                fx(best % W - HALF + 0.5f, py, best / W + 0.5f, FX_STOMP, py - 0.02f);   // effetto solo se la cassa si rompe davvero
                 breakCrate(best);
                 vy = JUMP_V;                                 // rimbalzo come un salto singolo
                 break;
