@@ -91,7 +91,9 @@ public final class Img {
     public static final int R3M_TIMBER = R3S_OCEAN + 1;
     /** Mappe di rilievo (tools/gen_normals.py): una per trama opaca del 3D, stesso nome con "_n". */
     public static final int NORM_BASE = R3M_TIMBER + 1, NORM_COUNT = 61;
-    public static final int COUNT = NORM_BASE + NORM_COUNT;
+    /** Effetti dei colpi (tools/gen_fx.py): stellina in 4 rotazioni, anello d'urto, scintilla della giravolta. */
+    public static final int HIT_STAR = NORM_BASE + NORM_COUNT, HIT_RING = HIT_STAR + 4, HIT_TWINKLE = HIT_RING + 1;
+    public static final int COUNT = HIT_TWINKLE + 1;
     private static int[] normalOf;
 
     /** La mappa di rilievo della trama img, o -1 se non ne ha. */
@@ -99,7 +101,7 @@ public final class Img {
         if (normalOf == null) {
             int[] t = new int[COUNT];
             java.util.Arrays.fill(t, -1);
-            for (int i = NORM_BASE; i < COUNT; i++) {
+            for (int i = NORM_BASE; i < NORM_BASE + NORM_COUNT; i++) {
                 String base = NAMES[i].substring(0, NAMES[i].length() - 2);
                 for (int j = 0; j < NORM_BASE; j++) if (NAMES[j].equals(base)) { t[j] = i; break; }
             }
@@ -176,6 +178,6 @@ public final class Img {
         "s2_sn_0", "s2_sn_1", "s2_sn_2", "s2_sn_3", "s2_sn_4", "s2_sn_5",
         "crate2d", "crate2d_used", "crate2d_steel", "r3j_steel",
         "sc_mountains", "sc_dry", "heronp_idle", "heronp_jump", "heronp_spin_0", "heronp_spin_1", "heronp_spin_2", "heronp_spin_3", "heronp_spin_4", "heronp_spin_5", "heronp_spin_6", "heronp_spin_7", "heronp_spin_8", "heronp_spin_9", "heronp_spin_10", "heronp_spin_11", "heronp_run_0", "heronp_run_1", "heronp_run_2", "heronp_run_3", "heronp_run_4", "heronp_run_5", "heronp_run_6", "heronp_run_7", "heronp_run_8", "heronp_run_9", "heronp_run_10", "heronp_run_11", "heronp_run_12", "heronp_run_13", "heronp_run_14", "heronp_run_15", "heronp_run_16", "heronp_run_17", "heronp_run_18", "heronp_run_19", "heronp_run_20", "heronp_run_21", "heronp_run_22", "heronp_run_23", "nm_scarf", "nm_turban", "sc_chain", "r3s_ocean", "r3m_timber",
-        "r3_rock_n", "r3_bark_n", "r3_wood_n", "r3h_marble_n", "r3j_temple_n", "r3j_crate_n", "r3j_tnt_n", "r3j_nitro_n", "r3j_bounce_n", "r3j_check_n", "r3s_stone_n", "r3f_floor_n", "r3f_panel_n", "r3f_block_n", "r3m_rock_n", "r3m_wall_n", "r3m_block_n", "r3m_timber_n", "r3j_steel_n", "r3_grass_n", "r3_forest_n", "r3_dirt_n", "r3a_grass_n", "r3a_forest_n", "r3a_foliage_n", "r3b_grass_n", "r3b_forest_n", "r3b_ice_n", "r3c_grass_n", "r3c_forest_n", "r3d_grass_n", "r3d_forest_n", "r3d_foliage_n", "r3j_grass_n", "r3j_forest_n", "r3j_foliage_n", "r3j_sand_n", "r3s_sand_n", "r3s_dune_n", "r3s_quick_n", "r3f_belt_n", "sc_dry_n", "r3h_cloud_n", "foe_fur_n", "foe_plume_n", "foe_nut_n", "foe_cap_n", "foe_chitin_n", "foe_skin_n", "foe_scale_n", "foe_shell_n", "foe_snow_n", "foe_down_n", "foe_petal_n", "foe_mahogany_n", "foe_owl_n", "foe_owlwing_n", "foe_pengfur_n", "foe_frog_n", "foe_trap_n", "r3h_body_n"
+        "r3_rock_n", "r3_bark_n", "r3_wood_n", "r3h_marble_n", "r3j_temple_n", "r3j_crate_n", "r3j_tnt_n", "r3j_nitro_n", "r3j_bounce_n", "r3j_check_n", "r3s_stone_n", "r3f_floor_n", "r3f_panel_n", "r3f_block_n", "r3m_rock_n", "r3m_wall_n", "r3m_block_n", "r3m_timber_n", "r3j_steel_n", "r3_grass_n", "r3_forest_n", "r3_dirt_n", "r3a_grass_n", "r3a_forest_n", "r3a_foliage_n", "r3b_grass_n", "r3b_forest_n", "r3b_ice_n", "r3c_grass_n", "r3c_forest_n", "r3d_grass_n", "r3d_forest_n", "r3d_foliage_n", "r3j_grass_n", "r3j_forest_n", "r3j_foliage_n", "r3j_sand_n", "r3s_sand_n", "r3s_dune_n", "r3s_quick_n", "r3f_belt_n", "sc_dry_n", "r3h_cloud_n", "foe_fur_n", "foe_plume_n", "foe_nut_n", "foe_cap_n", "foe_chitin_n", "foe_skin_n", "foe_scale_n", "foe_shell_n", "foe_snow_n", "foe_down_n", "foe_petal_n", "foe_mahogany_n", "foe_owl_n", "foe_owlwing_n", "foe_pengfur_n", "foe_frog_n", "foe_trap_n", "r3h_body_n", "hit_star0", "hit_star1", "hit_star2", "hit_star3", "hit_ring", "hit_twinkle"
     };
 }

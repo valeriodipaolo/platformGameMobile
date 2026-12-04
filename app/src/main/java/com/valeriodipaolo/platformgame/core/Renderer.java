@@ -316,6 +316,9 @@ public final class Renderer {
             }
         }
 
+        // ---- effetto dei colpi a segno (lo stesso del 3D)
+        drawHits(g, p, s, cam);
+
         // ---- punteggio e collezionabili
         float m = 0.06f * sw, ts = 0.5f * s, base = 0.95f * s;
         p.image(Img.GEM + 3, m, 0.34f * s, 0.78f * s, 0.78f * s, false, 1);
@@ -412,6 +415,46 @@ public final class Renderer {
         float x = -(scroll % w);
         for (; x < sw; x += w) {
             p.image(img, (float) Math.floor(x), y, w + 1, h, false, 1);
+        }
+    }
+
+    /**
+     * Salto su nemici, casse e fiori-molla (e capocciata sotto le casse): lampo a stella nel punto dell'urto, anello d'urto che si allarga
+     * e stelline che schizzano in su e ricadono. Giravolta: una scintilla bianca che si accende e si spegne in un lampo, e qualche
+     * scintilla piccola che vola via nella direzione del colpo.
+     */
+    private static void drawHits(Game g, Painter p, float s, float cam) {
+        for (float[] h : g.hits) {
+            float t = h[2], k = 1f - t / Game.FX_LIFE;
+            float x = (h[0] - cam) * s, y = h[1] * s;
+            if (h[3] == Game.FX_SPIN) {
+                if (t > 0.42f) continue;
+                if (t < 0.2f) {
+                    float f = t / 0.2f, sz = 2.6f * (float) Math.sin(f * Math.PI) * (1f - 0.3f * f) * s;
+                    p.image(Img.HIT_TWINKLE, x - sz / 2, y - sz / 2, sz, sz, false, 1f);
+                    p.image(Img.HIT_TWINKLE, x - sz * 0.3f, y - sz * 0.3f, sz * 0.6f, sz * 0.6f, false, 1f);   // cuore più acceso
+                }
+                float u = t / 0.42f;
+                for (int i = 0; i < 6; i++) {
+                    float an = (i - 2.5f) * 0.32f, sp = 1.2f + 0.35f * ((i * 7) % 3), d = sp * (1f - (1f - u) * (1f - u));
+                    float px = x + h[4] * (float) Math.cos(an) * d * s, py = y + (float) Math.sin(an) * d * s - 0.2f * u * s;
+                    float sz = 0.8f * (1f - u * u) * (0.7f + 0.3f * (float) Math.sin(t * 40f + i)) * s;
+                    p.image(Img.HIT_TWINKLE, px - sz / 2, py - sz / 2, sz, sz, false, 1f);
+                }
+                continue;
+            }
+            if (t < 0.16f) {                                       // lampo
+                float f = t / 0.16f, sz = 1.6f * (float) Math.sin(f * Math.PI) * s;
+                p.image(Img.HIT_STAR + (int) (f * 3), x - sz / 2, y - sz / 2, sz, sz, false, 1f);
+            }
+            float rw = (1.0f + t * 6.8f) * s;                      // anello d'urto, schiacciato in prospettiva
+            p.image(Img.HIT_RING, x - rw / 2, y - rw / 8, rw, rw / 4, false, 0.8f * k);
+            for (int i = 0; i < 7; i++) {                          // stelline a raggiera che salgono e ricadono
+                float an = i * 0.8976f + 0.3f, d = 0.3f + t * 2.4f, up = 0.25f + t * 2.6f - t * t * 5f;
+                float px = x + (float) Math.cos(an) * d * s, py = y - up * s + (float) Math.sin(an) * 0.25f * d * s;
+                float sz = 0.42f * (0.4f + 0.6f * k) * s;
+                p.image(Img.HIT_STAR + ((int) (t * 30f) + i) % 4, px - sz / 2, py - sz / 2, sz, sz, false, 1f);
+            }
         }
     }
 }

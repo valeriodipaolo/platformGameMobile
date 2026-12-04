@@ -102,7 +102,7 @@ public class GlDump implements Gfx3D {
             String[] f = fxp.split(":");
             float d = f.length > 2 ? Float.parseFloat(f[2]) : 1.5f;
             int kind = Integer.parseInt(f[0]);
-            w.hits.add(new float[] {w.px, w.py + (kind == 1 ? 0.6f : 0.9f), w.pz + d, Float.parseFloat(f[1]), kind, w.py});
+            w.hits.add(new float[] {w.px, w.py + (kind == 1 ? 0.6f : 0.9f), w.pz + d, Float.parseFloat(f[1]), kind, w.py, 0.7f, 0.7f});
         }
         // calcetto, per le anteprime delle pose: -Dkpose=stato:tempo:vx forza il portiere delle scimmie in uno stato
         String kp = System.getProperty("kpose");

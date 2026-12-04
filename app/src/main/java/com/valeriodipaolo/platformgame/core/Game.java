@@ -39,6 +39,14 @@ public final class Game {
     public final List<float[]> shards = new ArrayList<float[]>();
     /** Oggetti che schizzano fuori dalle casse: {x, y, vy, età, tipo (0 gemma, 1 gettone d'oro)}. */
     public final List<float[]> pops = new ArrayList<float[]>();
+    /** Colpi a segno, per l'effetto visivo (come nel 3D): {x, y, età, tipo (FX_STOMP dall'alto o da sotto, FX_SPIN giravolta), direzione x}. */
+    public final List<float[]> hits = new ArrayList<float[]>();
+    public static final int FX_STOMP = 0, FX_SPIN = 1;
+    public static final float FX_LIFE = 0.7f;
+
+    private void fx(float x, float y, int kind) {
+        hits.add(new float[] {x, y, 0, kind, facing});
+    }
     /** Gettone d'oro ancora da prendere in un punto del livello {x, y}, oppure null; coinFoe = il nemico che lo porta addosso. */
     public float[] coin;
     public Enemy coinFoe;
@@ -135,6 +143,7 @@ public final class Game {
         coinFoe = level.coinFoe >= 0 && level.coinFoe < enemies.size() ? enemies.get(level.coinFoe) : null;
         coinOwned = gemOwned = false;      // ricominciando il livello si riparte da zero
         pops.clear();
+        hits.clear();
         toast = null;
         toastTime = 0;
         bumpTx = bumpTy = -1;
@@ -218,6 +227,11 @@ public final class Game {
         if (bumpTx >= 0) {
             bumpAge += dt;
             if (bumpAge >= BUMP_TIME) bumpTx = bumpTy = -1;
+        }
+        for (int i = hits.size() - 1; i >= 0; i--) {
+            float[] h = hits.get(i);
+            h[2] += dt;
+            if (h[2] > FX_LIFE) hits.remove(i);
         }
         for (int i = pops.size() - 1; i >= 0; i--) {
             float[] p = pops.get(i);
@@ -381,13 +395,13 @@ public final class Game {
         boolean wasGround = p.onGround;
         float fallV = p.vy;
         p.move(level, dt);
-        if (p.headTx >= 0) hitBlock(p.headTx, p.headTy);
+        if (p.headTx >= 0 && hitBlock(p.headTx, p.headTy)) fx(p.headTx + 0.5f, p.headTy + 1f, FX_STOMP);    // capocciata: il colpo sotto la cassa
         if (p.onGround && !wasGround && fallV > 2f) {                 // atterrando sopra una cassa la si apre e si rimbalza
             int fy = (int) Math.floor(p.y + p.h + 0.02f);
             boolean opened = false;
             for (int tx = (int) Math.floor(p.x); tx <= (int) Math.floor(p.x + p.w - 0.001f); tx++) {
                 char c = level.get(tx, fy);
-                if (c == Level.BONUS || (c == Level.STEEL && spinActive)) { hitBlock(tx, fy); opened = true; }
+                if (c == Level.BONUS || (c == Level.STEEL && spinActive)) { hitBlock(tx, fy); opened = true; fx(tx + 0.5f, fy, FX_STOMP); }
                 else if (c == Level.STEEL) hitBlock(tx, fy);                     // rinforzata: resta chiusa (e compare l'avviso)
             }
             if (opened) { p.vy = -JUMP_V; p.onGround = false; airJumps = 1; coyote = 0; }     // rimbalzo come un salto singolo (più alto tenendo premuto)
@@ -396,7 +410,7 @@ public final class Game {
             for (int ty = (int) Math.floor(p.y - SPIN_REACH); ty <= (int) Math.floor(p.y + p.h + SPIN_REACH); ty++)
                 for (int tx = (int) Math.floor(p.x - SPIN_REACH); tx <= (int) Math.floor(p.x + p.w + SPIN_REACH); tx++) {
                     char c = level.get(tx, ty);
-                    if (c == Level.STEEL || c == Level.BONUS || c == Level.SECRET) hitBlock(tx, ty);     // anche il mattoncino col gettone
+                    if ((c == Level.STEEL || c == Level.BONUS || c == Level.SECRET) && hitBlock(tx, ty)) fx(tx + 0.5f, ty + 0.5f, FX_SPIN);     // anche il mattoncino col gettone
                 }
         }
         if (springBoost > 0) springBoost -= dt;
@@ -414,6 +428,7 @@ public final class Game {
                 springTx = tx;
                 springTy = fy;
                 springAge = 0;
+                fx(tx + 0.5f, fy, FX_STOMP);
                 break;
             }
         }
@@ -479,10 +494,11 @@ public final class Game {
     }
 
     /** Casella colpita da sotto con la testa. */
-    public void hitBlock(int tx, int ty) {
+    /** Colpisce la casella; true se si è aperta (cassa, rinforzata o mattoncino col gettone). */
+    public boolean hitBlock(int tx, int ty) {
         char c = level.get(tx, ty);
-        if (c != Level.BONUS && c != Level.BRICK && c != Level.SECRET && c != Level.STEEL) return;
-        if (c == Level.STEEL && !spinActive) return;   // rinforzata: la capocciata non basta (sta a chi gioca capire come aprirla)
+        if (c != Level.BONUS && c != Level.BRICK && c != Level.SECRET && c != Level.STEEL) return false;
+        if (c == Level.STEEL && !spinActive) return false;   // rinforzata: la capocciata non basta (sta a chi gioca capire come aprirla)
         if (c != Level.BRICK) {                        // saltella solo la casella che si apre; i mattoncini restano fermi
             bumpTx = tx;
             bumpTy = ty;
@@ -508,6 +524,7 @@ public final class Game {
                 score += 100;
             }
         }
+        return c != Level.BRICK;
     }
 
     private void stepEnemies(float dt) {
@@ -573,6 +590,7 @@ public final class Game {
             if (spinHit) {                             // saltata in testa e poi travolta nel guscio: muore con due colpi                      // la trottola travolge i nemici
                 if (e.grace <= 0) {
                     e.flung = true;
+                    fx(e.x + e.w / 2, e.y + e.h * 0.4f, FX_SPIN);
                     e.vy = -11f;
                     e.vx = facing * 5f;
                     score += 100;
@@ -580,6 +598,7 @@ public final class Game {
             } else if (player.overlaps(e)) {
                 if (stompable(e) && player.vy > 0 && player.y + player.h - e.y < 0.75f) {
                     if (snail && e.mode < 2) { e.mode = 1; e.t = 4f; } else e.flatTime = 0.45f;     // la lumaca si chiude nel guscio
+                    fx(e.x + e.w / 2, e.y, FX_STOMP);
                     player.vy = -JUMP_V;                // rimbalzo come un salto singolo (più alto tenendo premuto)
                     airJumps = 1;                       // rimbalzando su un nemico si può rifare il doppio salto
                     score += snail && e.mode == 1 ? 0 : 100;

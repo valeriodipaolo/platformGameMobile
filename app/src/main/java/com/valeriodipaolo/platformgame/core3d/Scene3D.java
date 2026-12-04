@@ -331,9 +331,9 @@ public final class Scene3D {
         return 1f - Math.abs(2f * vnoise(x, z, seed) - 1f);
     }
 
-    private Mesh fxRing, fxStar, fxSpark;
+    private Mesh fxRing, fxStar, fxTwinkle;
 
-    /** Anello d'urto, stellina a cinque punte e scintilla allungata: gli stessi dell'effetto sulla tartaruga, per ogni colpo a segno. */
+    /** Anello d'urto e stellina a cinque punte (gli stessi dell'effetto sulla tartaruga), scintilla a quattro raggi per la giravolta. */
     private void buildFx() {
         MeshBuilder b = new MeshBuilder().color(255, 255, 255);
         b.ring(0, 0, 0, 0.8f, 1f, 32);
@@ -350,60 +350,68 @@ public final class Scene3D {
             }
         }
         fxStar = b.build(-1, false, false);
-        b = new MeshBuilder();
-        b.colorf(1f, 0.9f, 0.6f);
-        b.bipyramid(0, 0, 0.12f, 0.025f, 0.12f, 4);                         // scintilla: punta lunga verso l'esterno
-        fxSpark = b.build(-1, false, false);
+        b = new MeshBuilder().color(255, 255, 255);                          // scintilla: quadrato con la trama hit_twinkle, rivolto alla camera
+        b.quad(-0.5f, -0.5f, 0, 0.5f, -0.5f, 0, 0.5f, 0.5f, 0, -0.5f, 0.5f, 0, 0, 0, -1, 0, 1, 1, 0);
+        fxTwinkle = b.build(Img.HIT_TWINKLE, true, false);
+        fxTwinkle.castShadow = false;
     }
 
     /**
      * Effetto di ogni colpo a segno. Dall'alto (nemico, cassa, fiore-molla): lampo a stella nel punto dell'urto, anello che si allarga
-     * sul suolo e raggiera di stelline che schizzano in su. Giravolta: lampo, anello orizzontale all'altezza del colpo che si apre
-     * come un'onda d'urto e scintille che volano via di piatto, tutto intorno.
+     * sul suolo e raggiera di stelline che schizzano in su. Giravolta: niente anello, un effetto più fine: una scintilla bianca e netta
+     * nel punto del colpo che si accende e si spegne in un lampo, e qualche scintilla piccola che schizza via nella direzione del colpo.
      */
     private void drawHits(World3D w, Gfx3D g) {
         if (w.hits.isEmpty()) return;
         if (fxRing == null) buildFx();
         for (float[] h : w.hits) {
             float t = h[3], k = 1f - t / World3D.FX_LIFE;
-            boolean spin = h[4] == World3D.FX_SPIN;
-            // lampo: una stella grande che esplode e si spegne in un attimo
-            if (t < 0.16f) {
-                float f = t / 0.16f, sc = (spin ? 5f : 4f) * (float) Math.sin(f * Math.PI);
+            if (h[4] == World3D.FX_SPIN) {
+                if (t > 0.42f) continue;
+                if (t < 0.2f) {                                                // il colpo: scintilla grande che si apre e si chiude
+                    float f = t / 0.2f, sc = 2.6f * (float) Math.sin(f * Math.PI) * (1f - 0.3f * f);
+                    Mat4.setIdentity(m);
+                    Mat4.translate(m, h[0], h[1], h[2] - 0.1f);
+                    Mat4.rotateZ(m, 0.4f + f * 0.5f);
+                    Mat4.scale(m, sc, sc, sc);
+                    g.draw(fxTwinkle, m, 1.5f, 1.5f, 1.5f, 1, 1f);
+                }
+                float dx = h[6], dz = h[7];
+                for (int i = 0; i < 6; i++) {                                  // scintille piccole a ventaglio nella direzione del colpo
+                    float off = (i - 2.5f) * 0.32f, ca = (float) Math.cos(off), sa = (float) Math.sin(off);
+                    float ddx = dx * ca - dz * sa, ddz = dx * sa + dz * ca;
+                    float sp = 1.7f + 0.5f * ((i * 7) % 3), u = t / 0.42f, d = sp * (1f - (1f - u) * (1f - u)) * 0.55f;   // rallentano
+                    Mat4.setIdentity(m);
+                    Mat4.translate(m, h[0] + ddx * d, h[1] + 0.25f * (float) Math.sin(i * 2.3f) * u + 0.15f * u, h[2] + ddz * d - 0.1f);
+                    Mat4.rotateZ(m, i + t * 6f);
+                    float sc = 0.7f * (1f - u * u) * (0.7f + 0.3f * (float) Math.sin(t * 40f + i));    // tremolano mentre si spengono
+                    Mat4.scale(m, sc, sc, sc);
+                    g.draw(fxTwinkle, m, 1.4f, 1.3f, 1.0f, 1, 1f);
+                }
+                continue;
+            }
+            if (t < 0.16f) {                                                   // lampo: una stella grande che esplode e si spegne in un attimo
+                float f = t / 0.16f, sc = 4f * (float) Math.sin(f * Math.PI);
                 Mat4.setIdentity(m);
                 Mat4.translate(m, h[0], h[1], h[2]);
                 Mat4.rotateZ(m, f * 0.8f);
                 Mat4.scale(m, sc, sc, sc);
                 g.draw(fxStar, m, 1.6f, 1.6f, 1.6f, 1, 1f);
             }
-            // anello d'urto
-            Mat4.setIdentity(m);
-            Mat4.translate(m, h[0], spin ? h[1] : h[5] + 0.05f, h[2]);
-            float rr = (spin ? 0.6f : 0.5f) + t * (spin ? 4.2f : 3.4f);
+            Mat4.setIdentity(m);                                               // anello d'urto sul suolo
+            Mat4.translate(m, h[0], h[5] + 0.05f, h[2]);
+            float rr = 0.5f + t * 3.4f;
             Mat4.scale(m, rr, 1, rr);
-            g.draw(fxRing, m, 1, spin ? 0.95f : 1f, spin ? 0.8f : 1f, 0.8f * k, 1f);
-            if (spin) {                                                        // scintille di piatto, tutto intorno
-                for (int i = 0; i < 10; i++) {
-                    float an = i * 0.6283f + 0.2f, d = 0.35f + t * 4.5f;
-                    Mat4.setIdentity(m);
-                    Mat4.translate(m, h[0] + (float) Math.cos(an) * d, h[1] + 0.15f * (float) Math.sin(i * 1.7f) - t * t * 2f, h[2] + (float) Math.sin(an) * d);
-                    Mat4.rotateY(m, (float) Math.atan2(Math.cos(an), Math.sin(an)));
-                    float sc = 1.8f * k;
-                    Mat4.scale(m, sc, sc, sc * (1.2f + 2f * k));
-                    Mat4.rotateX(m, (float) Math.PI / 2);                     // la punta della scintilla lungo la direzione di volo
-                    g.draw(fxSpark, m, 1, 1, 1, 1, 1f);
-                }
-            } else {                                                           // raggiera di stelline che schizzano in su e ricadono
-                for (int i = 0; i < 7; i++) {
-                    float an = i * 0.8976f + 0.3f, d = 0.3f + t * 2.4f, up = 0.25f + t * 2.6f - t * t * 5f;
-                    Mat4.setIdentity(m);
-                    Mat4.translate(m, h[0] + (float) Math.cos(an) * d, h[1] + up, h[2] + (float) Math.sin(an) * d);
-                    Mat4.rotateY(m, w.time * 3f + i);
-                    Mat4.rotateZ(m, t * 12f + i);
-                    float sc = 1.6f * (0.4f + 0.6f * k);
-                    Mat4.scale(m, sc, sc, sc);
-                    g.draw(fxStar, m, 1, 1, 1, 1, 1f);
-                }
+            g.draw(fxRing, m, 1, 1, 1, 0.8f * k, 1f);
+            for (int i = 0; i < 7; i++) {                                      // raggiera di stelline che schizzano in su e ricadono
+                float an = i * 0.8976f + 0.3f, d = 0.3f + t * 2.4f, up = 0.25f + t * 2.6f - t * t * 5f;
+                Mat4.setIdentity(m);
+                Mat4.translate(m, h[0] + (float) Math.cos(an) * d, h[1] + up, h[2] + (float) Math.sin(an) * d);
+                Mat4.rotateY(m, w.time * 3f + i);
+                Mat4.rotateZ(m, t * 12f + i);
+                float sc = 1.6f * (0.4f + 0.6f * k);
+                Mat4.scale(m, sc, sc, sc);
+                g.draw(fxStar, m, 1, 1, 1, 1, 1f);
             }
         }
     }

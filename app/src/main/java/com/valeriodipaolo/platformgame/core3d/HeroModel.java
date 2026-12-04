@@ -197,7 +197,8 @@ public final class HeroModel {
      * un'onda che scorre verso la punta, un ondeggio di lato e la stoffa che si torce. Da fermo pendono e si muovono appena.
      */
     private void updateScarf() {
-        float t = pTime, run = Math.min(1.3f, lift) * shawlLift;
+        float t = pTime, run = still ? 1.3f : Math.min(1.3f, lift) * shawlLift;     // nel carrello il vento della corsa li tiene tesi
+        float upTilt = still ? 0.45f : 0f;                                          // e sollevati sopra il bordo della vasca
         for (int k = 0; k < 2; k++) {
             float[] r = TAILS[k];
             float sd = r[5], ph = r[6], seg = r[3] * shawlLen / SN, halfW = r[4] * 0.5f;
@@ -209,7 +210,7 @@ public final class HeroModel {
                 sp[k][i][0] = x; sp[k][i][1] = y; sp[k][i][2] = z;
                 sw[k][i][0] = (float) Math.cos(roll) * halfW; sw[k][i][1] = (float) Math.sin(roll) * halfW; sw[k][i][2] = 0;
                 if (i == SN) break;
-                float th = 0.2f + 0.95f * run + (0.12f + 0.2f * run) * wave * (0.3f + s);
+                float th = 0.2f + 0.95f * run + upTilt + (0.12f + 0.2f * run) * wave * (0.3f + s);
                 float dx = sd * (0.05f + 0.12f * run * s) + 0.12f * (float) Math.sin(t * 5f - s * 4f + ph) * s;
                 float dy = -(float) Math.cos(th), dz = -(float) Math.sin(th);
                 float nl = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -657,6 +658,10 @@ public final class HeroModel {
                 tElbA = -cyc(CYC_ELBOW, u) * (0.35f + 0.65f * amp); tElbB = -cyc(CYC_ELBOW, uB) * (0.35f + 0.65f * amp);
                 tSpread = 0.1f;
             }
+        }
+        if (still && !spin) {                                 // nel carrello: le mani si aggrappano al bordo davanti, braccia raccolte dentro la vasca
+            tArmA = tArmB = -1.05f; tElbA = tElbB = -0.9f; tSpread = 0.05f;
+            tLegA = tLegB = 0f; tKneeA = tKneeB = 0f;
         }
         float k = first ? 1f : Math.min(1f, dt * (air || spin ? 28f : gp[12] > 0 ? 60f : 32f));   // il ciclo reale segue le pose senza ritardo
         sLegA = lerp(sLegA, tLegA, k); sLegB = lerp(sLegB, tLegB, k);

@@ -118,13 +118,15 @@ public final class World3D {
     public final List<Enemy3> enemies = new ArrayList<Enemy3>();
     /** Gemme che escono dalle casse rotte: {x, y, z, età}. */
     public final List<float[]> pops = new ArrayList<float[]>();
-    /** Colpi a segno, per l'effetto visivo: {x, y, z, età, tipo (FX_STOMP dall'alto, FX_SPIN giravolta), quota del suolo}. */
+    /** Colpi a segno, per l'effetto visivo: {x, y, z, età, tipo (FX_STOMP dall'alto, FX_SPIN giravolta), quota del suolo, dx, dz}. */
     public final List<float[]> hits = new ArrayList<float[]>();
     public static final int FX_STOMP = 0, FX_SPIN = 1;
     public static final float FX_LIFE = 0.7f;
 
     private void fx(float x, float y, float z, int kind, float ground) {
-        hits.add(new float[] {x, y, z, 0, kind, ground});
+        float dx = x - px, dz = z - pz, l = (float) Math.sqrt(dx * dx + dz * dz);
+        if (l < 1e-3f) { dx = (float) Math.sin(yaw); dz = (float) Math.cos(yaw); l = 1; }
+        hits.add(new float[] {x, y, z, 0, kind, ground, dx / l, dz / l});     // direzione del colpo (dal robot verso il bersaglio)
     }
     /**
      * Gettone d'oro segreto, uno per livello: in un punto nascosto o difficile {x, y, z} (coin), dentro una cassa qualunque
