@@ -331,6 +331,83 @@ public final class Scene3D {
         return 1f - Math.abs(2f * vnoise(x, z, seed) - 1f);
     }
 
+    private Mesh fxRing, fxStar, fxSpark;
+
+    /** Anello d'urto, stellina a cinque punte e scintilla allungata: gli stessi dell'effetto sulla tartaruga, per ogni colpo a segno. */
+    private void buildFx() {
+        MeshBuilder b = new MeshBuilder().color(255, 255, 255);
+        b.ring(0, 0, 0, 0.8f, 1f, 32);
+        fxRing = b.build(-1, true, true);
+        b = new MeshBuilder();
+        b.colorf(1f, 0.86f, 0.25f);
+        for (int k = 0; k < 5; k++) {
+            double a0 = k * 2 * Math.PI / 5, a1 = a0 + Math.PI / 5, am = a0 - Math.PI / 5;
+            float ox = (float) Math.sin(a0) * 0.12f, oy = (float) Math.cos(a0) * 0.12f;
+            float ix = (float) Math.sin(a1) * 0.05f, iy = (float) Math.cos(a1) * 0.05f, jx = (float) Math.sin(am) * 0.05f, jy = (float) Math.cos(am) * 0.05f;
+            for (int sd = -1; sd <= 1; sd += 2) {
+                b.vert(0, 0, sd * 0.025f, 0, 0, sd, 0, 0); b.vert(jx, jy, 0, 0, 0, sd, 0, 0); b.vert(ox, oy, 0, 0, 0, sd, 0, 0);
+                b.vert(0, 0, sd * 0.025f, 0, 0, sd, 0, 0); b.vert(ox, oy, 0, 0, 0, sd, 0, 0); b.vert(ix, iy, 0, 0, 0, sd, 0, 0);
+            }
+        }
+        fxStar = b.build(-1, false, false);
+        b = new MeshBuilder();
+        b.colorf(1f, 0.9f, 0.6f);
+        b.bipyramid(0, 0, 0.12f, 0.025f, 0.12f, 4);                         // scintilla: punta lunga verso l'esterno
+        fxSpark = b.build(-1, false, false);
+    }
+
+    /**
+     * Effetto di ogni colpo a segno. Dall'alto (nemico, cassa, fiore-molla): lampo a stella nel punto dell'urto, anello che si allarga
+     * sul suolo e raggiera di stelline che schizzano in su. Giravolta: lampo, anello orizzontale all'altezza del colpo che si apre
+     * come un'onda d'urto e scintille che volano via di piatto, tutto intorno.
+     */
+    private void drawHits(World3D w, Gfx3D g) {
+        if (w.hits.isEmpty()) return;
+        if (fxRing == null) buildFx();
+        for (float[] h : w.hits) {
+            float t = h[3], k = 1f - t / World3D.FX_LIFE;
+            boolean spin = h[4] == World3D.FX_SPIN;
+            // lampo: una stella grande che esplode e si spegne in un attimo
+            if (t < 0.16f) {
+                float f = t / 0.16f, sc = (spin ? 5f : 4f) * (float) Math.sin(f * Math.PI);
+                Mat4.setIdentity(m);
+                Mat4.translate(m, h[0], h[1], h[2]);
+                Mat4.rotateZ(m, f * 0.8f);
+                Mat4.scale(m, sc, sc, sc);
+                g.draw(fxStar, m, 1.6f, 1.6f, 1.6f, 1, 1f);
+            }
+            // anello d'urto
+            Mat4.setIdentity(m);
+            Mat4.translate(m, h[0], spin ? h[1] : h[5] + 0.05f, h[2]);
+            float rr = (spin ? 0.6f : 0.5f) + t * (spin ? 4.2f : 3.4f);
+            Mat4.scale(m, rr, 1, rr);
+            g.draw(fxRing, m, 1, spin ? 0.95f : 1f, spin ? 0.8f : 1f, 0.8f * k, 1f);
+            if (spin) {                                                        // scintille di piatto, tutto intorno
+                for (int i = 0; i < 10; i++) {
+                    float an = i * 0.6283f + 0.2f, d = 0.35f + t * 4.5f;
+                    Mat4.setIdentity(m);
+                    Mat4.translate(m, h[0] + (float) Math.cos(an) * d, h[1] + 0.15f * (float) Math.sin(i * 1.7f) - t * t * 2f, h[2] + (float) Math.sin(an) * d);
+                    Mat4.rotateY(m, (float) Math.atan2(Math.cos(an), Math.sin(an)));
+                    float sc = 1.8f * k;
+                    Mat4.scale(m, sc, sc, sc * (1.2f + 2f * k));
+                    Mat4.rotateX(m, (float) Math.PI / 2);                     // la punta della scintilla lungo la direzione di volo
+                    g.draw(fxSpark, m, 1, 1, 1, 1, 1f);
+                }
+            } else {                                                           // raggiera di stelline che schizzano in su e ricadono
+                for (int i = 0; i < 7; i++) {
+                    float an = i * 0.8976f + 0.3f, d = 0.3f + t * 2.4f, up = 0.25f + t * 2.6f - t * t * 5f;
+                    Mat4.setIdentity(m);
+                    Mat4.translate(m, h[0] + (float) Math.cos(an) * d, h[1] + up, h[2] + (float) Math.sin(an) * d);
+                    Mat4.rotateY(m, w.time * 3f + i);
+                    Mat4.rotateZ(m, t * 12f + i);
+                    float sc = 1.6f * (0.4f + 0.6f * k);
+                    Mat4.scale(m, sc, sc, sc);
+                    g.draw(fxStar, m, 1, 1, 1, 1, 1f);
+                }
+            }
+        }
+    }
+
     /** Ombra di contatto al piede dei tronchi: il terreno si scurisce dove il tronco lo tocca (la luce del cielo lì non arriva). */
     private float trunkAO(float x, float z) {
         if (trees == null || trees.length == 0) return 1f;
@@ -2198,6 +2275,7 @@ public final class Scene3D {
             Mat4.rotateY(m, w.time * 2.4f + c[2]);
             g.draw(gem, m, 1, 1, 1, 1, 0.45f);
         }
+        drawHits(w, g);
         for (float[] c : w.pops) {
             Mat4.setIdentity(m);
             Mat4.translate(m, c[0], c[1], c[2]);

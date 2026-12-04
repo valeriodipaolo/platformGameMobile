@@ -118,6 +118,14 @@ public final class World3D {
     public final List<Enemy3> enemies = new ArrayList<Enemy3>();
     /** Gemme che escono dalle casse rotte: {x, y, z, età}. */
     public final List<float[]> pops = new ArrayList<float[]>();
+    /** Colpi a segno, per l'effetto visivo: {x, y, z, età, tipo (FX_STOMP dall'alto, FX_SPIN giravolta), quota del suolo}. */
+    public final List<float[]> hits = new ArrayList<float[]>();
+    public static final int FX_STOMP = 0, FX_SPIN = 1;
+    public static final float FX_LIFE = 0.7f;
+
+    private void fx(float x, float y, float z, int kind, float ground) {
+        hits.add(new float[] {x, y, z, 0, kind, ground});
+    }
     /**
      * Gettone d'oro segreto, uno per livello: in un punto nascosto o difficile {x, y, z} (coin), dentro una cassa qualunque
      * (coinCrate = indice della casella, -1 nessuna) oppure addosso a un nemico (coinFoeIdx = indice in enemies, al caricamento coinFoe).
@@ -217,6 +225,7 @@ public final class World3D {
         if (crateKind != null) crateT = new float[crate.length];
         coinOwned = gemOwned = false;
         pops.clear();
+        hits.clear();
         toast = null;
         toastTime = 0;
         cpX = 0;
@@ -575,6 +584,11 @@ public final class World3D {
             p[1] += 2.2f * dt;
             p[3] += dt;
             if (p[3] > 0.6f) pops.remove(i);
+        }
+        for (int i = hits.size() - 1; i >= 0; i--) {
+            float[] h = hits.get(i);
+            h[3] += dt;
+            if (h[3] > FX_LIFE) hits.remove(i);
         }
         if (sky != null) {
             stepFall(dt);
@@ -981,6 +995,7 @@ public final class World3D {
                 coyote = jumpBuffer = 0;
                 airJumps = 1;
                 springBoost = 1.2f;
+                fx(px, py, pz, FX_STOMP, py);
                 springIdx = i;
                 springAt = time;
                 break;
@@ -1131,18 +1146,20 @@ public final class World3D {
             if (spinNear && !(snail && e.mode == 0)) {   // la lumaca col guscio è invulnerabile; chiusa nel guscio la giravolta la uccide
                 if (e.grace > 0) continue;
                 e.flung = true;                       // la giravolta lo fa volare via
+                fx(e.x, Math.max(e.y, py) + 0.45f, e.z, FX_SPIN, py);
                 float l = Math.max(0.01f, (float) Math.sqrt((e.x - px) * (e.x - px) + (e.z - pz) * (e.z - pz)));
                 e.vx = (e.x - px) / l * 6f;
                 e.vz = (e.z - pz) / l * 6f + 3f;
                 e.vy = 8f;
                 score += 100;
             } else if (big && ax < 1.0f && az < 1.0f && vertical && vy < 0 && py > e.y + 0.4f && stompable3(e)) {
-                if (e.mode < 2) { e.mode = 1; e.t = 4f; e.hitT = 0.7f; } else e.flatTime = 0.45f;   // sul guscio grande si atterra anche di striscio
+                if (e.mode < 2) { e.mode = 1; e.t = 4f; e.hitT = 0.7f; } else { e.flatTime = 0.45f; fx(e.x, py, e.z, FX_STOMP, e.y); }   // sul guscio grande si atterra anche di striscio
                 vy = JUMP_V;
                 airJumps = 1;
             } else if (ax < (big ? 0.85f : 0.75f) && az < (big ? 0.85f : 0.75f) && vertical) {
                 if (stompable3(e) && vy < 0 && py > e.y + 0.25f) {     // schiacciato dall'alto (il riccio punge)
                     if (snail && e.mode < 2) { e.mode = 1; e.t = 4f; e.hitT = 0.7f; } else e.flatTime = 0.45f;
+                    if (!big) fx(e.x, py, e.z, FX_STOMP, e.y);       // la tartaruga ha già il suo effetto
                     vy = JUMP_V;                               // rimbalzo come un salto singolo (più alto tenendo premuto)
                     airJumps = 1;
                     score += snail && e.mode == 1 ? 0 : 100;
@@ -1150,7 +1167,8 @@ public final class World3D {
                     hurt();
                 }
             } else if (e.type == Enemy3.STORM && Enemy3.stormPhase(e.hopT) == 2 && ax < 0.55f && az < 0.55f && py < e.y) {
-                hurt();                                  // il fulmine colpisce tutta la colonna sotto la nuvola            } else if (e.type == Enemy3.SALAMANDER && e.mode == 2 && flameHits(e)) {
+                hurt();                                  // il fulmine colpisce tutta la colonna sotto la nuvola
+            } else if (e.type == Enemy3.SALAMANDER && e.mode == 2 && flameHits(e)) {
                 hurt();                                  // il getto di fuoco davanti alla salamandra
             }
         }
@@ -1181,6 +1199,7 @@ public final class World3D {
         boolean vertical = py < e.y + 1.5f && py + PLAYER_H > e.y;
         if (spinActive && ax < 0.75f + SPIN_REACH && az < 0.75f + SPIN_REACH && vertical) {
             e.flung = true;
+            fx(e.x, Math.max(e.y, py) + 0.45f, e.z, FX_SPIN, py);
             float l = Math.max(0.01f, (float) Math.sqrt((e.x - px) * (e.x - px) + (e.z - pz) * (e.z - pz)));
             e.vx = (e.x - px) / l * 6f;
             e.vz = (e.z - pz) / l * 6f + 3f;
@@ -1188,6 +1207,7 @@ public final class World3D {
             score += 100;
         } else if (ax < 0.7f && az < 0.7f && vy < 0 && py > e.y + 1.2f && py < e.y + 1.9f) {
             e.flatTime = 0.45f;
+            fx(e.x, py, e.z, FX_STOMP, e.y);
             vy = JUMP_V;                               // rimbalzo come un salto singolo (più alto tenendo premuto)
             airJumps = 1;
             score += 100;
@@ -1199,6 +1219,7 @@ public final class World3D {
         boolean vertical = py < e.y + 0.6f && py + PLAYER_H > e.y;
         if (spinActive && ax < 0.75f + SPIN_REACH && az < 0.75f + SPIN_REACH && vertical) {
             e.flung = true;
+            fx(e.x, Math.max(e.y, py) + 0.45f, e.z, FX_SPIN, py);
             float l = Math.max(0.01f, (float) Math.sqrt((e.x - px) * (e.x - px) + (e.z - pz) * (e.z - pz)));
             e.vx = (e.x - px) / l * 6f;
             e.vz = (e.z - pz) / l * 6f + 3f;
@@ -1207,6 +1228,7 @@ public final class World3D {
         } else if (ax < 0.75f && az < 0.75f && vertical) {
             if (stompable && vy < 0 && py > e.y + 0.25f) {
                 e.flatTime = 0.45f;
+                fx(e.x, py, e.z, FX_STOMP, e.y);
                 vy = JUMP_V;                               // rimbalzo come un salto singolo (più alto tenendo premuto)
                 airJumps = 1;
                 score += 100;
@@ -1627,6 +1649,7 @@ public final class World3D {
                         byte kind = crateKind == null ? C_WOOD : crateKind[k];
                         if (kind == C_BOUNCE && k != coinCrate) continue;      // la cassa a molla non si rompe, tranne quella del gettone
                         if (kind == C_TNT || kind == C_NITRO) { explode(k); continue; }    // la giravolta su una cassa esplosiva: scoppia subito
+                        fx(k % W - HALF + 0.5f, 0.5f, k / W + 0.5f, FX_SPIN, 0);
                         breakCrate(k);
                     }
                 }
@@ -1697,6 +1720,7 @@ public final class World3D {
             if (d < bd) { bd = d; best = k; }
         }
         if (best < 0) return;
+        if (crateKind[best] != C_NITRO) fx(best % W - HALF + 0.5f, py, best / W + 0.5f, FX_STOMP, py - 0.02f);   // il colpo sulla cassa (la nitro scoppia e basta)
         switch (crateKind[best]) {
             case C_STEEL:                                  // rinforzata: regge come un blocco, saltandoci sopra non si apre
                 return;
