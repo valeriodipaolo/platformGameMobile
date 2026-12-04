@@ -244,7 +244,11 @@ class Replay:
             gl.glEnable(GL_BLEND)
             gl.glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
             gl.glDepthMask(0)
+        if m["blend"] == 2:                                  # in sovrimpressione: niente test di profondità (effetti dei colpi)
+            gl.glDisable(0x0B71)
         self.submit(m, self.vp @ M, self.view @ M, rgba, rgba[3], em, m["fog"])
+        if m["blend"] == 2:
+            gl.glEnable(0x0B71)
         if m["blend"]:
             gl.glDisable(GL_BLEND)
             gl.glDepthMask(1)

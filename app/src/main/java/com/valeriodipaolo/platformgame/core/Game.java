@@ -41,7 +41,7 @@ public final class Game {
     public final List<float[]> pops = new ArrayList<float[]>();
     /** Colpi a segno, per l'effetto visivo (come nel 3D): {x, y, età, tipo (FX_STOMP dall'alto o da sotto, FX_SPIN giravolta), direzione x}. */
     public final List<float[]> hits = new ArrayList<float[]>();
-    public static final int FX_STOMP = 0, FX_SPIN = 1;
+    public static final int FX_STOMP = 0, FX_SPIN = 1, FX_GEM = 2, FX_COIN = 3;
     public static final float FX_LIFE = 0.7f;
 
     private void fx(float x, float y, int kind) {
@@ -804,6 +804,7 @@ public final class Game {
             float[] c = shards.get(i);
             if (p.x < c[0] + 0.8f && p.x + p.w > c[0] + 0.2f && p.y < c[1] + 0.8f && p.y + p.h > c[1] + 0.2f) {
                 shards.remove(i);
+                fx(c[0] + 0.5f, c[1] + 0.5f, FX_GEM);
                 gems++;
                 score += 50;
                 checkGem();
@@ -811,6 +812,7 @@ public final class Game {
         }
         if (coin != null && p.x < coin[0] + 0.85f && p.x + p.w > coin[0] + 0.15f && p.y < coin[1] + 0.85f && p.y + p.h > coin[1] + 0.15f) {
             pops.add(new float[] {coin[0], coin[1], -9f, 0, 1});
+            fx(coin[0] + 0.5f, coin[1] + 0.5f, FX_COIN);
             coin = null;
             gotCoin();
         }

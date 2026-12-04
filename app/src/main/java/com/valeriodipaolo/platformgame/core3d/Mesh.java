@@ -20,6 +20,8 @@ public final class Mesh {
     /** Materiale: forza e durezza del riflesso (spec 0 = opaco), e se i bordi trasparenti vengono scartati (fogliame). */
     public float spec = 0f, shine = 16f;
     public boolean cutout;
+    /** Trasparente disegnato sopra a tutto, senza test di profondità (gli effetti dei colpi: niente li deve coprire). */
+    public boolean overlay;
     /** Getta un'ombra vera (il terreno, l'erba e i fiori no: non servono e costano). */
     public boolean castShadow = true;
     /** Sfera che contiene la mesh (nelle sue coordinate): serve a saltare nelle ombre quello che è lontano. */

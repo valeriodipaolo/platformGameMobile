@@ -427,32 +427,60 @@ public final class Renderer {
         for (float[] h : g.hits) {
             float t = h[2], k = 1f - t / Game.FX_LIFE;
             float x = (h[0] - cam) * s, y = h[1] * s;
+            if (h[3] == Game.FX_GEM || h[3] == Game.FX_COIN) {    // raccolta: corona di scintille (stelline d'oro per il gettone) che si apre e sale
+                int lv = Fx.pick;
+                float q = Fx.k(lv), life = 0.55f, u = t / life;
+                if (t > life) continue;
+                boolean gold = h[3] == Game.FX_COIN;
+                if (t < 0.18f) {
+                    float f = t / 0.18f, sz = 1.6f * q * (float) Math.sin(f * Math.PI) * (gold ? 1.3f : 1f) * s;
+                    p.image(Img.HIT_TWINKLE, x - sz / 2, y - sz / 2, sz, sz, false, 1f);
+                }
+                int n = Fx.count(gold ? 10 : 7, lv);
+                for (int i = 0; i < n; i++) {
+                    float an = i * 6.2832f / n + t * 2f, rr = (0.15f + 0.85f * (1f - (1f - u) * (1f - u))) * (0.6f + 0.4f * q);
+                    float px = x + (float) Math.cos(an) * rr * s, py = y + (float) Math.sin(an) * rr * s - 0.7f * u * s;
+                    float sz = (gold ? 0.42f : 0.6f) * (0.6f + 0.4f * q) * (1f - u) * (0.75f + 0.25f * (float) Math.sin(t * 45f + i * 1.7f)) * s;
+                    p.image(gold ? Img.HIT_STAR + (i + (int) (t * 20f)) % 4 : Img.HIT_TWINKLE, px - sz / 2, py - sz / 2, sz, sz, false, 1f);
+                }
+                continue;
+            }
             if (h[3] == Game.FX_SPIN) {
+                int lv = Fx.spin;
+                float q = Fx.k(lv);
                 if (t > 0.42f) continue;
                 if (t < 0.2f) {
-                    float f = t / 0.2f, sz = 2.6f * (float) Math.sin(f * Math.PI) * (1f - 0.3f * f) * s;
+                    float f = t / 0.2f, sz = 2.6f * q * (float) Math.sin(f * Math.PI) * (1f - 0.3f * f) * s;
                     p.image(Img.HIT_TWINKLE, x - sz / 2, y - sz / 2, sz, sz, false, 1f);
-                    p.image(Img.HIT_TWINKLE, x - sz * 0.3f, y - sz * 0.3f, sz * 0.6f, sz * 0.6f, false, 1f);   // cuore più acceso
+                    if (lv >= 1) p.image(Img.HIT_TWINKLE, x - sz * 0.3f, y - sz * 0.3f, sz * 0.6f, sz * 0.6f, false, 1f);   // cuore più acceso
                 }
                 float u = t / 0.42f;
-                for (int i = 0; i < 6; i++) {
-                    float an = (i - 2.5f) * 0.32f, sp = 1.2f + 0.35f * ((i * 7) % 3), d = sp * (1f - (1f - u) * (1f - u));
+                int n = Fx.count(6, lv);
+                for (int i = 0; i < n; i++) {
+                    float an = (i - (n - 1) / 2f) * (1.6f / n) * (0.7f + 0.3f * q), sp = (1.2f + 0.35f * ((i * 7) % 3)) * (0.6f + 0.4f * q), d = sp * (1f - (1f - u) * (1f - u));
                     float px = x + h[4] * (float) Math.cos(an) * d * s, py = y + (float) Math.sin(an) * d * s - 0.2f * u * s;
-                    float sz = 0.8f * (1f - u * u) * (0.7f + 0.3f * (float) Math.sin(t * 40f + i)) * s;
+                    float sz = 0.8f * (0.6f + 0.4f * q) * (1f - u * u) * (0.7f + 0.3f * (float) Math.sin(t * 40f + i)) * s;
                     p.image(Img.HIT_TWINKLE, px - sz / 2, py - sz / 2, sz, sz, false, 1f);
                 }
                 continue;
             }
+            int lv = Fx.jump;
+            float q = Fx.k(lv);
             if (t < 0.16f) {                                       // lampo
-                float f = t / 0.16f, sz = 1.6f * (float) Math.sin(f * Math.PI) * s;
+                float f = t / 0.16f, sz = 1.6f * q * (float) Math.sin(f * Math.PI) * s;
                 p.image(Img.HIT_STAR + (int) (f * 3), x - sz / 2, y - sz / 2, sz, sz, false, 1f);
             }
-            float rw = (1.0f + t * 6.8f) * s;                      // anello d'urto, schiacciato in prospettiva
-            p.image(Img.HIT_RING, x - rw / 2, y - rw / 8, rw, rw / 4, false, 0.8f * k);
-            for (int i = 0; i < 7; i++) {                          // stelline a raggiera che salgono e ricadono
-                float an = i * 0.8976f + 0.3f, d = 0.3f + t * 2.4f, up = 0.25f + t * 2.6f - t * t * 5f;
+            if (lv >= 1) for (int r = 0; r < (lv >= 4 ? 2 : 1); r++) {     // anello d'urto, schiacciato in prospettiva (dal livello 2; al 5 sono due)
+                float tr = t - r * 0.1f;
+                if (tr < 0) continue;
+                float rw = (1.0f + tr * 6.8f * q) * s;
+                p.image(Img.HIT_RING, x - rw / 2, y - rw / 8, rw, rw / 4, false, 0.8f * (1f - tr / Game.FX_LIFE));
+            }
+            int n = Fx.count(7, lv);
+            for (int i = 0; i < n; i++) {                          // stelline a raggiera che salgono e ricadono
+                float an = i * 6.2832f / n + 0.3f, sc = 0.6f + 0.4f * q, d = 0.3f + t * 2.4f * sc, up = 0.25f + (t * 2.6f - t * t * 5f) * sc;
                 float px = x + (float) Math.cos(an) * d * s, py = y - up * s + (float) Math.sin(an) * 0.25f * d * s;
-                float sz = 0.42f * (0.4f + 0.6f * k) * s;
+                float sz = 0.42f * sc * (0.4f + 0.6f * k) * s;
                 p.image(Img.HIT_STAR + ((int) (t * 30f) + i) % 4, px - sz / 2, py - sz / 2, sz, sz, false, 1f);
             }
         }

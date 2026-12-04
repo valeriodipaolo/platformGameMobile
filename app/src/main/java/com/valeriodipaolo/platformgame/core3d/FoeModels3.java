@@ -384,13 +384,14 @@ final class FoeModels3 {
             Mat4.scale(b2, rr, 1, rr);
             g.draw(hitRing, b2, 1, 1, 1, 0.8f * h, 1f);
             // raggiera di stelline che schizzano fuori dal guscio
-            for (int k = 0; k < 7; k++) {
-                float an = k * 0.8976f + 0.3f, d = 0.3f + since * 2.4f, up = 0.9f + since * 2.5f - since * since * 5f;
+            int nst = com.valeriodipaolo.platformgame.core.Fx.count(7, com.valeriodipaolo.platformgame.core.Fx.jump);
+            for (int k = 0; k < nst; k++) {
+                float an = k * 6.2832f / nst + 0.3f, d = 0.3f + since * 2.4f, up = 0.9f + since * 2.5f - since * since * 5f;
                 System.arraycopy(m, 0, b2, 0, 16);
                 Mat4.translate(b2, (float) Math.cos(an) * d, up, (float) Math.sin(an) * d);
                 Mat4.rotateY(b2, e.anim * 3f + k);
                 Mat4.rotateZ(b2, since * 12f + k);
-                float sc = 1.6f * (0.4f + 0.6f * h);
+                float sc = 1.6f * (0.6f + 0.4f * com.valeriodipaolo.platformgame.core.Fx.k(com.valeriodipaolo.platformgame.core.Fx.jump)) * (0.4f + 0.6f * h);
                 Mat4.scale(b2, sc, sc, sc);
                 g.draw(hitStar, b2, 1, 1, 1, 1, 1f);
             }

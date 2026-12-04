@@ -120,7 +120,7 @@ public final class World3D {
     public final List<float[]> pops = new ArrayList<float[]>();
     /** Colpi a segno, per l'effetto visivo: {x, y, z, età, tipo (FX_STOMP dall'alto, FX_SPIN giravolta), quota del suolo, dx, dz}. */
     public final List<float[]> hits = new ArrayList<float[]>();
-    public static final int FX_STOMP = 0, FX_SPIN = 1;
+    public static final int FX_STOMP = 0, FX_SPIN = 1, FX_GEM = 2, FX_COIN = 3;
     public static final float FX_LIFE = 0.7f;
 
     private void fx(float x, float y, float z, int kind, float ground) {
@@ -1148,7 +1148,7 @@ public final class World3D {
             if (spinNear && !(snail && e.mode == 0)) {   // la lumaca col guscio è invulnerabile; chiusa nel guscio la giravolta la uccide
                 if (e.grace > 0) continue;
                 e.flung = true;                       // la giravolta lo fa volare via
-                fx(e.x, Math.max(e.y, py) + 0.45f, e.z, FX_SPIN, py);
+                fx(e.x, Math.max(e.y, py) + 0.7f, e.z, FX_SPIN, py);
                 float l = Math.max(0.01f, (float) Math.sqrt((e.x - px) * (e.x - px) + (e.z - pz) * (e.z - pz)));
                 e.vx = (e.x - px) / l * 6f;
                 e.vz = (e.z - pz) / l * 6f + 3f;
@@ -1201,7 +1201,7 @@ public final class World3D {
         boolean vertical = py < e.y + 1.5f && py + PLAYER_H > e.y;
         if (spinActive && ax < 0.75f + SPIN_REACH && az < 0.75f + SPIN_REACH && vertical) {
             e.flung = true;
-            fx(e.x, Math.max(e.y, py) + 0.45f, e.z, FX_SPIN, py);
+            fx(e.x, Math.max(e.y, py) + 0.7f, e.z, FX_SPIN, py);
             float l = Math.max(0.01f, (float) Math.sqrt((e.x - px) * (e.x - px) + (e.z - pz) * (e.z - pz)));
             e.vx = (e.x - px) / l * 6f;
             e.vz = (e.z - pz) / l * 6f + 3f;
@@ -1221,7 +1221,7 @@ public final class World3D {
         boolean vertical = py < e.y + 0.6f && py + PLAYER_H > e.y;
         if (spinActive && ax < 0.75f + SPIN_REACH && az < 0.75f + SPIN_REACH && vertical) {
             e.flung = true;
-            fx(e.x, Math.max(e.y, py) + 0.45f, e.z, FX_SPIN, py);
+            fx(e.x, Math.max(e.y, py) + 0.7f, e.z, FX_SPIN, py);
             float l = Math.max(0.01f, (float) Math.sqrt((e.x - px) * (e.x - px) + (e.z - pz) * (e.z - pz)));
             e.vx = (e.x - px) / l * 6f;
             e.vz = (e.z - pz) / l * 6f + 3f;
@@ -1627,6 +1627,7 @@ public final class World3D {
             float[] g = gemsList.get(i);
             if (Math.abs(g[0] - px) < 0.65f && Math.abs(g[2] - pz) < 0.65f && g[1] > py - 0.4f && g[1] < py + PLAYER_H + 0.3f) {
                 gemsList.remove(i);
+                fx(g[0], g[1] + 0.35f, g[2], FX_GEM, g[1]);
                 gems++;
                 score += 50;
                 checkGem();
@@ -1651,7 +1652,7 @@ public final class World3D {
                         byte kind = crateKind == null ? C_WOOD : crateKind[k];
                         if (kind == C_BOUNCE && k != coinCrate) continue;      // la cassa a molla non si rompe, tranne quella del gettone
                         if (kind == C_TNT || kind == C_NITRO) { explode(k); continue; }    // la giravolta su una cassa esplosiva: scoppia subito
-                        fx(k % W - HALF + 0.5f, 0.5f, k / W + 0.5f, FX_SPIN, 0);
+                        fx(k % W - HALF + 0.5f, 0.7f, k / W + 0.5f, FX_SPIN, 0);
                         breakCrate(k);
                     }
                 }
@@ -1664,6 +1665,7 @@ public final class World3D {
     /** Gettone d'oro trovato: schizza in alto e vale per il record anche se poi si ricomincia. */
     private void gotCoin(float x, float y, float z) {
         coinPop = new float[] {x, y, z, 0};
+        fx(x, y + 0.2f, z, FX_COIN, y);
         if (coinOwned) return;
         coinOwned = true;
         save.set(id + "_coin");

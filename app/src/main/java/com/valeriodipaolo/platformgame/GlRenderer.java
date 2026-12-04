@@ -263,7 +263,9 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
                 GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
                 GLES20.glDepthMask(false);
             }
+            if (m.overlay) GLES20.glDisable(GLES20.GL_DEPTH_TEST);
             submit(m, mvp, o.model, o.r, o.g, o.b, o.a, o.em, m.fog);
+            if (m.overlay) GLES20.glEnable(GLES20.GL_DEPTH_TEST);
             if (m.blend) {
                 GLES20.glDisable(GLES20.GL_BLEND);
                 GLES20.glDepthMask(true);

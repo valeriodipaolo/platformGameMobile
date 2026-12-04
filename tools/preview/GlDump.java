@@ -31,7 +31,7 @@ public class GlDump implements Gfx3D {
             out.writeInt(id);
             out.writeInt(m.count);
             str(out, m.tex < 0 ? "" : Img.NAMES[m.tex]);
-            out.writeByte(m.blend ? 1 : 0);
+            out.writeByte(m.blend ? (m.overlay ? 2 : 1) : 0);
             out.writeByte(m.cutout ? 1 : 0);
             out.writeByte(m.fog ? Math.max(1, Math.round(m.fogK * 100)) : 0);   // nebbia: 0 = no, altrimenti percentuale
             out.writeByte(m.castShadow ? 1 : 0);
@@ -97,12 +97,14 @@ public class GlDump implements Gfx3D {
         float fw = Float.parseFloat(System.getProperty("fwd", "0.6"));
         for (int i = 0; i < upd; i++) { w.setInput(0, i > 25 ? fw : 0f, false, false); w.hp = 99; w.update(1f / 60f); }
         // anteprima dell'effetto di un colpo: -Dfx=tipo:età:distanza (0 dall'alto, 1 giravolta) davanti al robot
+        int fxl = Integer.getInteger("fxl", 2);
+        com.valeriodipaolo.platformgame.core.Fx.jump = com.valeriodipaolo.platformgame.core.Fx.spin = com.valeriodipaolo.platformgame.core.Fx.pick = fxl;
         String fxp = System.getProperty("fx");
         if (fxp != null) {
             String[] f = fxp.split(":");
             float d = f.length > 2 ? Float.parseFloat(f[2]) : 1.5f;
             int kind = Integer.parseInt(f[0]);
-            w.hits.add(new float[] {w.px, w.py + (kind == 1 ? 0.6f : 0.9f), w.pz + d, Float.parseFloat(f[1]), kind, w.py, 0.7f, 0.7f});
+            w.hits.add(new float[] {w.px, w.py + (kind == 1 ? 0.7f : 0.9f), w.pz + d, Float.parseFloat(f[1]), kind, w.py, 0.7f, 0.7f});
         }
         // calcetto, per le anteprime delle pose: -Dkpose=stato:tempo:vx forza il portiere delle scimmie in uno stato
         String kp = System.getProperty("kpose");

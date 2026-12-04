@@ -354,6 +354,7 @@ public final class Scene3D {
         b.quad(-0.5f, -0.5f, 0, 0.5f, -0.5f, 0, 0.5f, 0.5f, 0, -0.5f, 0.5f, 0, 0, 0, -1, 0, 1, 1, 0);
         fxTwinkle = b.build(Img.HIT_TWINKLE, true, false);
         fxTwinkle.castShadow = false;
+        fxTwinkle.overlay = true;                                            // la giravolta: il robot che gira davanti non la deve coprire
     }
 
     /**
@@ -366,50 +367,93 @@ public final class Scene3D {
         if (fxRing == null) buildFx();
         for (float[] h : w.hits) {
             float t = h[3], k = 1f - t / World3D.FX_LIFE;
+            if (h[4] == World3D.FX_GEM || h[4] == World3D.FX_COIN) {         // raccolta: corona di scintille che si apre e sale, lampo al centro
+                int lv = com.valeriodipaolo.platformgame.core.Fx.pick;
+                float q = com.valeriodipaolo.platformgame.core.Fx.k(lv), life = 0.55f;
+                if (t > life) continue;
+                boolean gold = h[4] == World3D.FX_COIN;
+                float cr = gold ? 1.5f : 0.75f, cg = gold ? 1.2f : 1.35f, cb = gold ? 0.45f : 1.55f, u = t / life;
+                if (t < 0.18f) {
+                    float f = t / 0.18f, sc = 1.9f * q * (float) Math.sin(f * Math.PI) * (gold ? 1.3f : 1f);
+                    Mat4.setIdentity(m);
+                    Mat4.translate(m, h[0], h[1], h[2]);
+                    Mat4.rotateZ(m, f * 0.6f);
+                    Mat4.scale(m, sc, sc, sc);
+                    g.draw(fxTwinkle, m, 1.6f, 1.6f, 1.6f, 1, 1f);
+                }
+                int n = com.valeriodipaolo.platformgame.core.Fx.count(gold ? 10 : 7, lv);
+                for (int i = 0; i < n; i++) {
+                    float an = i * 6.2832f / n + t * 2f, rr = (0.15f + 0.75f * (1f - (1f - u) * (1f - u))) * (0.6f + 0.4f * q);
+                    Mat4.setIdentity(m);
+                    Mat4.translate(m, h[0] + (float) Math.cos(an) * rr, h[1] + 0.9f * u * (0.6f + 0.4f * q) + 0.12f * (float) Math.sin(an * 2f), h[2] + (float) Math.sin(an) * rr);
+                    Mat4.rotateZ(m, i + t * 8f);
+                    float sc = 0.6f * (0.6f + 0.4f * q) * (1f - u) * (0.75f + 0.25f * (float) Math.sin(t * 45f + i * 1.7f));
+                    Mat4.scale(m, sc, sc, sc);
+                    g.draw(fxTwinkle, m, cr, cg, cb, 1, 1f);
+                }
+                continue;
+            }
             if (h[4] == World3D.FX_SPIN) {
+                int lv = com.valeriodipaolo.platformgame.core.Fx.spin;
+                float q = com.valeriodipaolo.platformgame.core.Fx.k(lv);
                 if (t > 0.42f) continue;
                 if (t < 0.2f) {                                                // il colpo: scintilla grande che si apre e si chiude
-                    float f = t / 0.2f, sc = 2.6f * (float) Math.sin(f * Math.PI) * (1f - 0.3f * f);
+                    float f = t / 0.2f, sc = 3.4f * q * (float) Math.sin(f * Math.PI) * (1f - 0.3f * f);
                     Mat4.setIdentity(m);
                     Mat4.translate(m, h[0], h[1], h[2] - 0.1f);
                     Mat4.rotateZ(m, 0.4f + f * 0.5f);
                     Mat4.scale(m, sc, sc, sc);
                     g.draw(fxTwinkle, m, 1.5f, 1.5f, 1.5f, 1, 1f);
+                    if (lv >= 1) {
+                        Mat4.scale(m, 0.55f, 0.55f, 0.55f);                   // cuore più acceso
+                        Mat4.rotateZ(m, 0.785f);
+                        g.draw(fxTwinkle, m, 1.6f, 1.5f, 1.2f, 1, 1f);
+                    }
                 }
                 float dx = h[6], dz = h[7];
-                for (int i = 0; i < 6; i++) {                                  // scintille piccole a ventaglio nella direzione del colpo
-                    float off = (i - 2.5f) * 0.32f, ca = (float) Math.cos(off), sa = (float) Math.sin(off);
+                int n = com.valeriodipaolo.platformgame.core.Fx.count(6, lv);
+                for (int i = 0; i < n; i++) {                                  // scintille piccole a ventaglio nella direzione del colpo
+                    float off = (i - (n - 1) / 2f) * (1.6f / n) * (0.7f + 0.3f * q), ca = (float) Math.cos(off), sa = (float) Math.sin(off);
                     float ddx = dx * ca - dz * sa, ddz = dx * sa + dz * ca;
-                    float sp = 1.7f + 0.5f * ((i * 7) % 3), u = t / 0.42f, d = sp * (1f - (1f - u) * (1f - u)) * 0.55f;   // rallentano
+                    float sp = 1.7f + 0.5f * ((i * 7) % 3), u = t / 0.42f, d = sp * (1f - (1f - u) * (1f - u)) * 0.55f * (0.6f + 0.4f * q);
                     Mat4.setIdentity(m);
                     Mat4.translate(m, h[0] + ddx * d, h[1] + 0.25f * (float) Math.sin(i * 2.3f) * u + 0.15f * u, h[2] + ddz * d - 0.1f);
                     Mat4.rotateZ(m, i + t * 6f);
-                    float sc = 0.7f * (1f - u * u) * (0.7f + 0.3f * (float) Math.sin(t * 40f + i));    // tremolano mentre si spengono
+                    float sc = 0.9f * (0.6f + 0.4f * q) * (1f - u * u) * (0.7f + 0.3f * (float) Math.sin(t * 40f + i));
                     Mat4.scale(m, sc, sc, sc);
                     g.draw(fxTwinkle, m, 1.4f, 1.3f, 1.0f, 1, 1f);
                 }
                 continue;
             }
+            int lv = com.valeriodipaolo.platformgame.core.Fx.jump;
+            float q = com.valeriodipaolo.platformgame.core.Fx.k(lv);
             if (t < 0.16f) {                                                   // lampo: una stella grande che esplode e si spegne in un attimo
-                float f = t / 0.16f, sc = 4f * (float) Math.sin(f * Math.PI);
+                float f = t / 0.16f, sc = 4f * q * (float) Math.sin(f * Math.PI);
                 Mat4.setIdentity(m);
                 Mat4.translate(m, h[0], h[1], h[2]);
                 Mat4.rotateZ(m, f * 0.8f);
                 Mat4.scale(m, sc, sc, sc);
                 g.draw(fxStar, m, 1.6f, 1.6f, 1.6f, 1, 1f);
             }
-            Mat4.setIdentity(m);                                               // anello d'urto sul suolo
-            Mat4.translate(m, h[0], h[5] + 0.05f, h[2]);
-            float rr = 0.5f + t * 3.4f;
-            Mat4.scale(m, rr, 1, rr);
-            g.draw(fxRing, m, 1, 1, 1, 0.8f * k, 1f);
-            for (int i = 0; i < 7; i++) {                                      // raggiera di stelline che schizzano in su e ricadono
-                float an = i * 0.8976f + 0.3f, d = 0.3f + t * 2.4f, up = 0.25f + t * 2.6f - t * t * 5f;
+            if (lv >= 1) {                                                     // anello d'urto sul suolo (dal livello 2; al 5 sono due)
+                for (int r = 0; r < (lv >= 4 ? 2 : 1); r++) {
+                    float tr = t - r * 0.1f;
+                    if (tr < 0) continue;
+                    Mat4.setIdentity(m);
+                    Mat4.translate(m, h[0], h[5] + 0.05f, h[2]);
+                    float rr = 0.5f + tr * 3.4f * q;
+                    Mat4.scale(m, rr, 1, rr);
+                    g.draw(fxRing, m, 1, 1, 1, 0.8f * (1f - tr / World3D.FX_LIFE) * Math.min(1f, 0.6f + 0.3f * q), 1f);
+                }
+            }
+            int n = com.valeriodipaolo.platformgame.core.Fx.count(7, lv);
+            for (int i = 0; i < n; i++) {                                      // raggiera di stelline che schizzano in su e ricadono
+                float an = i * 6.2832f / n + 0.3f, d = 0.3f + t * 2.4f * (0.6f + 0.4f * q), up = 0.25f + (t * 2.6f - t * t * 5f) * (0.6f + 0.4f * q);
                 Mat4.setIdentity(m);
                 Mat4.translate(m, h[0] + (float) Math.cos(an) * d, h[1] + up, h[2] + (float) Math.sin(an) * d);
                 Mat4.rotateY(m, w.time * 3f + i);
                 Mat4.rotateZ(m, t * 12f + i);
-                float sc = 1.6f * (0.4f + 0.6f * k);
+                float sc = 1.6f * (0.6f + 0.4f * q) * (0.4f + 0.6f * k);
                 Mat4.scale(m, sc, sc, sc);
                 g.draw(fxStar, m, 1, 1, 1, 1, 1f);
             }
@@ -2283,7 +2327,6 @@ public final class Scene3D {
             Mat4.rotateY(m, w.time * 2.4f + c[2]);
             g.draw(gem, m, 1, 1, 1, 1, 0.45f);
         }
-        drawHits(w, g);
         for (float[] c : w.pops) {
             Mat4.setIdentity(m);
             Mat4.translate(m, c[0], c[1], c[2]);
@@ -2408,6 +2451,7 @@ public final class Scene3D {
             Mat4.scale(m, k, 1, k);
             g.draw(ring, m, 1, 1, 1, f * 0.9f, 1);
         }
+        drawHits(w, g);                                // per ultimi: la scintilla della giravolta va sopra a tutto
         g.end();
     }
 
