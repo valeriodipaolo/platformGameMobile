@@ -88,7 +88,7 @@ public final class World3D {
     private int[] raftIdx;
     /** La camera guarda il robot da davanti (fuga dal masso) finché pz < camBackUntil. */
     public float camBackUntil = -1f;
-    private float bounceBoost;
+    private float bounceBoost;      // dopo un rimbalzo (molla, cassa, nemico): sale come un salto tenuto premuto, alto quanto un salto vero
     // ---- deserto, fabbrica, miniera (livelli 38-40)
     /** Nastri trasportatori: direzione per casella (0 nessuno, 1 verso destra, 2 sinistra, 3 avanti, 4 indietro). */
     public byte[] belt;
@@ -1167,7 +1167,16 @@ public final class World3D {
                 }
                 continue;
             }
-            if (snail && e.mode == 1 && !spinNear) continue;      // chiusa nel guscio è innocua
+            if (snail && e.mode == 1 && !spinNear) {              // chiusa nel guscio è innocua, ma ci si può rimbalzare sopra quante volte si vuole
+                float reach = big ? 1.0f : 0.75f;
+                if (ax < reach && az < reach && vertical && vy < 0 && py > e.y + (big ? 0.4f : 0.25f)) {
+                    e.t = 4f; e.hitT = 0.7f;                         // resta chiusa ancora un po', e lo si vede (l'effetto del colpo sul guscio)
+                    if (!big) fx(e.x, py, e.z, FX_STOMP, e.y);
+                    vy = JUMP_V; bounceBoost = 0.6f;
+                    airJumps = 1;
+                }
+                continue;
+            }
             if (spinNear && !(snail && e.mode == 0)) {   // la lumaca col guscio è invulnerabile; chiusa nel guscio la giravolta la uccide
                 if (e.grace > 0) continue;
                 e.flung = true;                       // la giravolta lo fa volare via
@@ -1179,13 +1188,13 @@ public final class World3D {
                 score += 100;
             } else if (big && ax < 1.0f && az < 1.0f && vertical && vy < 0 && py > e.y + 0.4f && stompable3(e)) {
                 if (e.mode < 2) { e.mode = 1; e.t = 4f; e.hitT = 0.7f; } else { e.flatTime = 0.45f; fx(e.x, py, e.z, FX_STOMP, e.y); }   // sul guscio grande si atterra anche di striscio
-                vy = JUMP_V;
+                vy = JUMP_V; bounceBoost = 0.6f;
                 airJumps = 1;
             } else if (ax < (big ? 0.85f : 0.75f) && az < (big ? 0.85f : 0.75f) && vertical) {
                 if (stompable3(e) && vy < 0 && py > e.y + 0.25f) {     // schiacciato dall'alto (il riccio punge)
                     if (snail && e.mode < 2) { e.mode = 1; e.t = 4f; e.hitT = 0.7f; } else e.flatTime = 0.45f;
                     if (!big) fx(e.x, py, e.z, FX_STOMP, e.y);       // la tartaruga ha già il suo effetto
-                    vy = JUMP_V;                               // rimbalzo come un salto singolo (più alto tenendo premuto)
+                    vy = JUMP_V; bounceBoost = 0.6f;                               // rimbalzo come un salto singolo (più alto tenendo premuto)
                     airJumps = 1;
                     score += snail && e.mode == 1 ? 0 : 100;
                 } else if (!(snail && e.grace > 0)) {
@@ -1233,7 +1242,7 @@ public final class World3D {
         } else if (ax < 0.7f && az < 0.7f && vy < 0 && py > e.y + 1.2f && py < e.y + 1.9f) {
             e.flatTime = 0.45f;
             fx(e.x, py, e.z, FX_STOMP, e.y);
-            vy = JUMP_V;                               // rimbalzo come un salto singolo (più alto tenendo premuto)
+            vy = JUMP_V; bounceBoost = 0.6f;                               // rimbalzo come un salto singolo (più alto tenendo premuto)
             airJumps = 1;
             score += 100;
         }
@@ -1254,7 +1263,7 @@ public final class World3D {
             if (stompable && vy < 0 && py > e.y + 0.25f) {
                 e.flatTime = 0.45f;
                 fx(e.x, py, e.z, FX_STOMP, e.y);
-                vy = JUMP_V;                               // rimbalzo come un salto singolo (più alto tenendo premuto)
+                vy = JUMP_V; bounceBoost = 0.6f;                               // rimbalzo come un salto singolo (più alto tenendo premuto)
                 airJumps = 1;
                 score += 100;
             } else {
@@ -1758,7 +1767,7 @@ public final class World3D {
                 break;
             case C_TNT:
                 if (crateT[best] <= 0) crateT[best] = 0.001f;
-                vy = JUMP_V;
+                vy = JUMP_V; bounceBoost = 0.6f;
                 break;
             case C_NITRO:
                 explode(best);
@@ -1766,7 +1775,7 @@ public final class World3D {
             default:
                 fx(best % W - HALF + 0.5f, py, best / W + 0.5f, FX_STOMP, py - 0.02f);   // effetto solo se la cassa si rompe davvero
                 breakCrate(best);
-                vy = JUMP_V;                                 // rimbalzo come un salto singolo
+                vy = JUMP_V; bounceBoost = 0.6f;                                 // rimbalzo come un salto singolo
                 break;
         }
         onGround = false;
