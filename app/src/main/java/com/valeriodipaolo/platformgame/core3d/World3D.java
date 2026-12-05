@@ -1172,7 +1172,7 @@ public final class World3D {
                 if (ax < reach && az < reach && vertical && vy < 0 && py > e.y + (big ? 0.4f : 0.25f)) {
                     e.t = 4f; e.hitT = 0.7f;                         // resta chiusa ancora un po', e lo si vede (l'effetto del colpo sul guscio)
                     if (!big) fx(e.x, py, e.z, FX_STOMP, e.y);
-                    vy = JUMP_V; bounceBoost = 0.6f;
+                    vy = JUMP_V; bounceBoost = com.valeriodipaolo.platformgame.core.Fx.bounce3D();
                     airJumps = 1;
                 }
                 continue;
@@ -1188,13 +1188,13 @@ public final class World3D {
                 score += 100;
             } else if (big && ax < 1.0f && az < 1.0f && vertical && vy < 0 && py > e.y + 0.4f && stompable3(e)) {
                 if (e.mode < 2) { e.mode = 1; e.t = 4f; e.hitT = 0.7f; } else { e.flatTime = 0.45f; fx(e.x, py, e.z, FX_STOMP, e.y); }   // sul guscio grande si atterra anche di striscio
-                vy = JUMP_V; bounceBoost = 0.6f;
+                vy = JUMP_V; bounceBoost = com.valeriodipaolo.platformgame.core.Fx.bounce3D();
                 airJumps = 1;
             } else if (ax < (big ? 0.85f : 0.75f) && az < (big ? 0.85f : 0.75f) && vertical) {
                 if (stompable3(e) && vy < 0 && py > e.y + 0.25f) {     // schiacciato dall'alto (il riccio punge)
                     if (snail && e.mode < 2) { e.mode = 1; e.t = 4f; e.hitT = 0.7f; } else e.flatTime = 0.45f;
                     if (!big) fx(e.x, py, e.z, FX_STOMP, e.y);       // la tartaruga ha già il suo effetto
-                    vy = JUMP_V; bounceBoost = 0.6f;                               // rimbalzo come un salto singolo (più alto tenendo premuto)
+                    vy = JUMP_V; bounceBoost = com.valeriodipaolo.platformgame.core.Fx.bounce3D();                               // rimbalzo come un salto singolo (più alto tenendo premuto)
                     airJumps = 1;
                     score += snail && e.mode == 1 ? 0 : 100;
                 } else if (!(snail && e.grace > 0)) {
@@ -1242,7 +1242,7 @@ public final class World3D {
         } else if (ax < 0.7f && az < 0.7f && vy < 0 && py > e.y + 1.2f && py < e.y + 1.9f) {
             e.flatTime = 0.45f;
             fx(e.x, py, e.z, FX_STOMP, e.y);
-            vy = JUMP_V; bounceBoost = 0.6f;                               // rimbalzo come un salto singolo (più alto tenendo premuto)
+            vy = JUMP_V; bounceBoost = com.valeriodipaolo.platformgame.core.Fx.bounce3D();                               // rimbalzo come un salto singolo (più alto tenendo premuto)
             airJumps = 1;
             score += 100;
         }
@@ -1263,7 +1263,7 @@ public final class World3D {
             if (stompable && vy < 0 && py > e.y + 0.25f) {
                 e.flatTime = 0.45f;
                 fx(e.x, py, e.z, FX_STOMP, e.y);
-                vy = JUMP_V; bounceBoost = 0.6f;                               // rimbalzo come un salto singolo (più alto tenendo premuto)
+                vy = JUMP_V; bounceBoost = com.valeriodipaolo.platformgame.core.Fx.bounce3D();                               // rimbalzo come un salto singolo (più alto tenendo premuto)
                 airJumps = 1;
                 score += 100;
             } else {
@@ -1767,7 +1767,7 @@ public final class World3D {
                 break;
             case C_TNT:
                 if (crateT[best] <= 0) crateT[best] = 0.001f;
-                vy = JUMP_V; bounceBoost = 0.6f;
+                vy = JUMP_V; bounceBoost = com.valeriodipaolo.platformgame.core.Fx.bounce3D();
                 break;
             case C_NITRO:
                 explode(best);
@@ -1775,7 +1775,7 @@ public final class World3D {
             default:
                 fx(best % W - HALF + 0.5f, py, best / W + 0.5f, FX_STOMP, py - 0.02f);   // effetto solo se la cassa si rompe davvero
                 breakCrate(best);
-                vy = JUMP_V; bounceBoost = 0.6f;                                 // rimbalzo come un salto singolo
+                vy = JUMP_V; bounceBoost = com.valeriodipaolo.platformgame.core.Fx.bounce3D();                                 // rimbalzo come un salto singolo
                 break;
         }
         onGround = false;

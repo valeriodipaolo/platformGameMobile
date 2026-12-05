@@ -27,6 +27,7 @@ final class MenuView extends View {
         ctrl = Math.max(0, Math.min(2, prefs.getInt("ctrlmode", 0)));
         com.valeriodipaolo.platformgame.core.Debug.on = prefs.getBoolean("debug", false);
         com.valeriodipaolo.platformgame.core.Skin.hero = Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Skin.COUNT - 1, prefs.getInt("skin", 0)));
+        com.valeriodipaolo.platformgame.core.Fx.bounce = Math.max(0, Math.min(4, prefs.getInt("fxbounce", 4)));
         painter = new AndroidPainter(ctx);
     }
 
@@ -56,6 +57,9 @@ final class MenuView extends View {
     /** Selettore di debug, in basso a destra: gemme saltate, gettone saltato e bagliore sul gettone. */
     private float dbgW() { return getWidth() * 0.1f; }
     private float dbgX() { return getWidth() * 0.97f - dbgW(); }
+    /** Selettore dell'altezza del rimbalzo su casse e nemici (cinque livelli, un tocco = il successivo), accanto ad ASPETTO. */
+    private float bounceX() { return gaitX(1); }
+
     private static final String[] CTRL_HINT = {"più spingi, più corri", "levetta a otto direzioni, sempre a piena velocità", "croce direzionale, sempre a piena velocità"};
 
     @Override
@@ -91,6 +95,12 @@ final class MenuView extends View {
             painter.text("ASPETTO", gaitX(0) + gaitW() / 2, gy + heroW() * 0.28f, 0.22f * s, Painter.ALIGN_CENTER, 0xFFB39DDB);
             painter.text(com.valeriodipaolo.platformgame.core.Skin.NAMES[com.valeriodipaolo.platformgame.core.Skin.hero], gaitX(0) + gaitW() / 2, gy + heroW() * 0.58f, 0.27f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
         }
+        {
+            float gy = ctrlY();
+            painter.rect(bounceX(), gy, gaitW(), heroW() * 0.7f, 0xCC4A3A14);
+            painter.text("RIMBALZO", bounceX() + gaitW() / 2, gy + heroW() * 0.28f, 0.22f * s, Painter.ALIGN_CENTER, 0xFFFFD54F);
+            painter.text(com.valeriodipaolo.platformgame.core.Fx.NAMES[com.valeriodipaolo.platformgame.core.Fx.bounce], bounceX() + gaitW() / 2, gy + heroW() * 0.58f, 0.25f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
+        }
         for (int i = 0; i < 3; i++) {
             boolean on = i == ctrl;
             painter.rect(ctrlX(i), ctrlY(), ctrlW(), heroW() * 0.7f, on ? 0xFF4FC3F7 : 0xCC14324A);
@@ -111,6 +121,12 @@ final class MenuView extends View {
             if (e.getX() >= gaitX(0) && e.getX() <= gaitX(0) + gaitW() && e.getY() >= ctrlY() - heroW() * 0.1f && e.getY() <= ctrlY() + heroW() * 0.8f) {
                 com.valeriodipaolo.platformgame.core.Skin.hero = (com.valeriodipaolo.platformgame.core.Skin.hero + 1) % com.valeriodipaolo.platformgame.core.Skin.COUNT;
                 prefs.edit().putInt("skin", com.valeriodipaolo.platformgame.core.Skin.hero).apply();
+                invalidate();
+                return true;
+            }
+            if (e.getX() >= bounceX() && e.getX() <= bounceX() + gaitW() && e.getY() >= ctrlY() - heroW() * 0.1f && e.getY() <= ctrlY() + heroW() * 0.8f) {
+                com.valeriodipaolo.platformgame.core.Fx.bounce = (com.valeriodipaolo.platformgame.core.Fx.bounce + 1) % com.valeriodipaolo.platformgame.core.Fx.LEVELS;
+                prefs.edit().putInt("fxbounce", com.valeriodipaolo.platformgame.core.Fx.bounce).apply();
                 invalidate();
                 return true;
             }

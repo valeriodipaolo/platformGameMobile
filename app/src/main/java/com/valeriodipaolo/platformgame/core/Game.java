@@ -419,7 +419,7 @@ public final class Game {
                 if (c == Level.BONUS || (c == Level.STEEL && spinActive)) { hitBlock(tx, fy); opened = true; fx(tx + 0.5f, fy, FX_STOMP); }
                 else if (c == Level.STEEL && !steel && fallV > 5f) { hitBlock(tx, fy); fx(p.x + p.w / 2, fy, FX_DUD); steel = true; }     // rinforzata: resta chiusa, scintille (il robot ci resta sopra)
             }
-            if (opened) { p.vy = -JUMP_V; bounceBoost = 0.55f; p.onGround = false; airJumps = 1; coyote = 0; }     // rimbalzo alto quanto un salto vero
+            if (opened) { p.vy = -JUMP_V; bounceBoost = Fx.bounce2D(); p.onGround = false; airJumps = 1; coyote = 0; }     // rimbalzo alto quanto un salto vero
         }
         if (spinActive) {                                           // la giravolta apre le casse che tocca, anche le rinforzate e il mattoncino segreto
             for (int ty = (int) Math.floor(p.y - SPIN_REACH); ty <= (int) Math.floor(p.y + p.h + SPIN_REACH); ty++)
@@ -636,7 +636,7 @@ public final class Game {
                 if (stompable(e) && player.vy > 0 && player.y + player.h - e.y < 0.75f) {
                     if (snail && e.mode < 2) { e.mode = 1; e.t = 4f; } else e.flatTime = 0.45f;     // la lumaca si chiude nel guscio
                     fx(e.x + e.w / 2, e.y, FX_STOMP);
-                    player.vy = -JUMP_V; bounceBoost = 0.55f;   // rimbalzo alto quanto un salto vero, anche senza tenere premuto
+                    player.vy = -JUMP_V; bounceBoost = Fx.bounce2D();   // rimbalzo alto quanto un salto vero, anche senza tenere premuto
                     airJumps = 1;                       // rimbalzando su un nemico si può rifare il doppio salto
                     score += snail && e.mode == 1 ? 0 : 100;
                 } else if (!(snail && (e.mode == 1 || e.grace > 0))) {
