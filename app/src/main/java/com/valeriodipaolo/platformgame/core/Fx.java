@@ -37,11 +37,11 @@ public final class Fx {
     public static float hurtShake(int level) { return HSHAKE[Math.max(0, Math.min(LEVELS - 1, level))]; }
 
     /**
-     * Altezza del rimbalzo su casse e nemici senza tenere premuto il salto (selettore del menu, livello 5 di partenza).
+     * Altezza del rimbalzo su casse e nemici senza tenere premuto il salto: fissa al livello 2.
      * Livello 1: come un salto appena accennato; livello 5: alto quanto un salto pieno. Tenendo premuto si arriva sempre al pieno.
      * Il valore è per quanto tempo, dopo il rimbalzo, si sale come col salto tenuto premuto: in mezzo le altezze crescono a passi regolari.
      */
-    public static volatile int bounce = 4;
+    public static volatile int bounce = 1;
     private static final float[] BOUNCE3 = {0f, 0.06f, 0.125f, 0.205f, 0.6f}, BOUNCE2 = {0f, 0.07f, 0.146f, 0.24f, 0.55f};
     public static float bounce3D() { return BOUNCE3[Math.max(0, Math.min(LEVELS - 1, bounce))]; }
     public static float bounce2D() { return BOUNCE2[Math.max(0, Math.min(LEVELS - 1, bounce))]; }
