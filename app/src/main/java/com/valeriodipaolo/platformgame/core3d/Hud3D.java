@@ -22,10 +22,6 @@ public final class Hud3D {
      */
     public void draw(World3D w, Painter p, float sw, float sh, boolean joyActive, float joyCx, float joyCy,
                      float joyDx, float joyDy, String error) {
-        if (w.hurtT < 0.6f) {                                // colpo subito: bordo rosso dello schermo che si spegne
-            float a = com.valeriodipaolo.platformgame.core.Fx.vignette(com.valeriodipaolo.platformgame.core.Fx.hurt) * (1f - w.hurtT / 0.6f);
-            p.image(com.valeriodipaolo.platformgame.core.Img.HIT_VIGNETTE, 0, 0, sw, sh, false, a);
-        }
         float s = sh / 12f;
         float fd = w.fade();                        // dissolvenza nel buio del portone
         if (fd > 0) p.rect(0, 0, sw, sh, ((int) (fd * 255) << 24));

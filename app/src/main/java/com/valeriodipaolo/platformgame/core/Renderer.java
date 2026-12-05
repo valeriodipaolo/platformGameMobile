@@ -318,7 +318,7 @@ public final class Renderer {
 
         // ---- effetto dei colpi a segno (lo stesso del 3D)
         drawHits(g, p, s, cam);
-        if (g.hurtT < 0.6f) p.image(Img.HIT_VIGNETTE, 0, 0, sw, sh, false, Fx.vignette(Fx.hurt) * (1f - g.hurtT / 0.6f));   // colpo subito: bordo rosso
+        drawHurt(g, p, s, cam);
 
         // ---- punteggio e collezionabili
         float m = 0.06f * sw, ts = 0.5f * s, base = 0.95f * s;
@@ -424,43 +424,70 @@ public final class Renderer {
      * e stelline che schizzano in su e ricadono. Giravolta: una scintilla bianca che si accende e si spegne in un lampo, e qualche
      * scintilla piccola che vola via nella direzione del colpo.
      */
+    private static float hr(int a, int b) {
+        int h = a * 374761393 + b * 668265263;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return ((h ^ (h >>> 16)) & 0xffff) / 65536f;
+    }
+
+    /** Colpo subito: il robot va in corto. Scariche elettriche che guizzano sul corpo e sbuffi di fumo che salgono dalla testa. */
+    private static void drawHurt(Game g, Painter p, float s, float cam) {
+        float t = g.hurtT;
+        if (t > 1.3f || g.state != Game.PLAYING) return;
+        int lv = Fx.hurt;
+        float q = Fx.k(lv), cx = (g.player.x + g.player.w / 2 - cam) * s, top = g.player.y * s, bot = (g.player.y + g.player.h) * s;
+        float arcLife = 0.32f + 0.08f * lv;
+        if (t < arcLife) {
+            int fr = (int) (t * 26f), nA = 1 + lv;
+            float fade = Math.min(1f, (arcLife - t) / 0.1f);
+            for (int j = 0; j < nA; j++) {
+                if (hr(fr, j) < 0.25f) continue;
+                float w = (0.9f + 0.6f * hr(fr + 23, j)) * (0.75f + 0.25f * q) * s, hh = w * 0.31f;
+                float ax = cx + (hr(fr + 7, j) - 0.5f) * 0.7f * s, ay = top + (bot - top) * (0.15f + 0.7f * hr(fr + 13, j));
+                p.image(Img.HIT_ARC + ((fr + j) & 1), ax - w / 2, ay - hh / 2, w, hh, hr(fr + 29, j) < 0.5f, fade);
+            }
+        }
+        int nP = 2 + lv;
+        for (int k = 0; k < nP; k++) {
+            float a = t - 0.06f - k * 0.1f;
+            if (a < 0 || a > 0.95f) continue;
+            float u = a / 0.95f, sz = (0.45f + 1.1f * u) * (0.7f + 0.3f * q) * s;
+            float px = cx - g.player.vx * a * 0.8f * s + (hr(k, 3) - 0.5f) * 0.3f * s, py = top - 0.1f * s - 1.2f * u * s;
+            p.image(Img.HIT_SMOKE, px - sz / 2, py - sz / 2, sz, sz, hr(k, 9) < 0.5f, 0.6f * (1f - u) * Math.min(1f, a / 0.06f));
+        }
+    }
+
     private static void drawHits(Game g, Painter p, float s, float cam) {
         for (float[] h : g.hits) {
             float t = h[2], k = 1f - t / Game.FX_LIFE;
             float x = (h[0] - cam) * s, y = h[1] * s;
-            if (h[3] == Game.FX_HURT) {                           // colpo subito: scoppio sul robot (le stelline del lampo, e scintille)
-                int lv = Fx.hurt;
-                float q = Fx.k(lv), life = 0.5f, u = t / life;
-                if (t > life) continue;
-                if (t < 0.22f) {
-                    float f = t / 0.22f, sz = 2.2f * q * (float) Math.pow(1f - f, 0.6f) * s;
-                    p.image(Img.HIT_STAR + (int) (f * 3.9f), x - sz / 2, y - sz / 2, sz, sz, false, 0.9f);
-                }
-                int n = lv == 0 ? 0 : Fx.count(8, lv);
-                for (int i = 0; i < n; i++) {
-                    float an = i * 6.2832f / n + 0.4f, d = (0.25f + 1.3f * (1f - (1f - u) * (1f - u))) * (0.6f + 0.4f * q);
-                    float sz = 0.6f * (0.6f + 0.4f * q) * (1f - u) * s;
-                    p.image(Img.HIT_TWINKLE, x + (float) Math.cos(an) * d * s - sz / 2, y + (float) Math.sin(an) * d * s - sz / 2, sz, sz, false, 1f);
+            if (h[3] == Game.FX_HURT) {                           // colpo subito: qui solo il lampo bianco dell'urto, il resto lo fa drawHurt
+                if (t < 0.09f) {
+                    float sz = 1.6f * Fx.k(Fx.hurt) * (1f - t / 0.09f) * s;
+                    p.image(Img.HIT_TWINKLE, x - sz / 2, y - sz / 2, sz, sz, false, 1f);
                 }
                 continue;
             }
-            if (h[3] == Game.FX_DUD) {                            // colpo a vuoto: tintinnio d'acciaio, scintille che ricadono, crocetta
+            if (h[3] == Game.FX_DUD) {                            // colpo a vuoto: l'acciaio (o il guscio) respinge il colpo e sprizza scintille
                 int lv = Fx.dud;
-                float q = Fx.k(lv), life = 0.6f, u = t / life;
-                if (t > life) continue;
-                if (t < 0.2f) {
-                    float f = t / 0.2f, sz = 1.8f * q * (float) Math.pow(1f - f, 0.7f) * s;
-                    p.image(Img.HIT_CLINK, x - sz / 2, y - sz / 2, sz, sz, false, 1f);
+                float q = Fx.k(lv);
+                if (t > 0.6f) continue;
+                if (t < 0.07f) {
+                    float sz = 1.1f * q * (1f - (t / 0.07f) * (t / 0.07f)) * s;
+                    p.image(Img.HIT_TWINKLE, x - sz / 2, y - sz / 2, sz, sz, false, 1f);
                 }
-                int n = Fx.count(5, lv);
+                int n = Fx.count(10, lv), seed = (int) (h[0] * 131f + h[1] * 71f);
                 for (int i = 0; i < n; i++) {
-                    float dir = (i - (n - 1) / 2f) / Math.max(1f, n - 1f) * 2f, d = (0.2f + 0.8f * u) * (0.6f + 0.4f * q), up = 1.2f * u - 3f * u * u;
-                    float sz = 0.55f * (0.6f + 0.4f * q) * (1f - u) * s;
-                    p.image(Img.HIT_CLINK, x + dir * d * s - sz / 2, y - up * s - sz / 2, sz, sz, false, 1f);
-                }
-                if (lv >= 2) {
-                    float sz = (0.6f + 0.4f * q) * Math.min(1f, t / 0.08f) * s;
-                    p.image(Img.HIT_NO, x - sz / 2, y - (0.6f + 0.6f * u) * s - sz / 2, sz, sz, false, Math.min(1f, (1f - u) * 1.6f));
+                    float r1 = hr(seed, i), r2 = hr(seed + 17, i), life = 0.28f + 0.3f * hr(seed + 31, i);
+                    if (t > life) continue;
+                    float an = -(float) Math.PI * (0.08f + 0.84f * (i + 0.6f * r1) / n), sp = (3.5f + 4f * r2) * (0.75f + 0.25f * q);   // ventaglio verso l'alto
+                    float vx = (float) Math.cos(an) * sp, vy = (float) Math.sin(an) * sp, u = t / life;
+                    for (int tr = 0; tr < 3; tr++) {                 // la testa e due puntini di scia: sembra una striscia in volo
+                        float tt = Math.max(0f, t - tr * 0.022f);
+                        float ex = x + vx * tt * s, ey = y + (vy * tt + 4.9f * tt * tt) * s;
+                        float sz = (0.44f - 0.1f * tr) * (0.7f + 0.3f * q) * s;
+                        p.image(Img.HIT_EMBER, ex - sz / 2, ey - sz / 2, sz, sz, false, (float) Math.pow(1f - u, 0.6f) * (1f - 0.3f * tr));
+                    }
                 }
                 continue;
             }

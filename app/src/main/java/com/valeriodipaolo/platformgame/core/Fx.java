@@ -30,12 +30,11 @@ public final class Fx {
     /** Scossa della camera al colpo della giravolta (3D). */
     public static float shake(int level) { return SHAKE[Math.max(0, Math.min(LEVELS - 1, level))]; }
 
-    private static final float[] HSTOP = {0f, 0f, 0.05f, 0.08f, 0.12f}, HSHAKE = {0f, 0.15f, 0.25f, 0.38f, 0.55f}, VIGN = {0.3f, 0.45f, 0.6f, 0.75f, 0.9f};
+    private static final float[] HSTOP = {0f, 0.03f, 0.05f, 0.08f, 0.12f}, HSHAKE = {0f, 0.15f, 0.25f, 0.38f, 0.55f};
 
-    /** Colpo subito: fermo-immagine, scossa della camera (3D), intensità del bordo rosso dello schermo. */
+    /** Colpo subito: fermo-immagine e scossa della camera (3D). */
     public static float hurtStop(int level) { return HSTOP[Math.max(0, Math.min(LEVELS - 1, level))]; }
     public static float hurtShake(int level) { return HSHAKE[Math.max(0, Math.min(LEVELS - 1, level))]; }
-    public static float vignette(int level) { return VIGN[Math.max(0, Math.min(LEVELS - 1, level))]; }
 
     /** Quante particelle, partendo da quante ce ne sono al livello 3. */
     public static int count(int base, int level) { return Math.max(2, Math.round(base * (0.35f + 0.65f * k(level)))); }

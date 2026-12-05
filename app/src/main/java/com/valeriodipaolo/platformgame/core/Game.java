@@ -410,12 +410,13 @@ public final class Game {
         }
         if (p.onGround && !wasGround && fallV > 2f) {                 // atterrando sopra una cassa la si apre e si rimbalza
             int fy = (int) Math.floor(p.y + p.h + 0.02f);
-            boolean opened = false;
+            boolean opened = false, steel = false;
             for (int tx = (int) Math.floor(p.x); tx <= (int) Math.floor(p.x + p.w - 0.001f); tx++) {
                 char c = level.get(tx, fy);
                 if (c == Level.BONUS || (c == Level.STEEL && spinActive)) { hitBlock(tx, fy); opened = true; fx(tx + 0.5f, fy, FX_STOMP); }
-                else if (c == Level.STEEL) { hitBlock(tx, fy); fx(tx + 0.5f, fy, FX_DUD); }     // rinforzata: resta chiusa (colpo a vuoto, e compare l'avviso)
+                else if (c == Level.STEEL && !steel && fallV > 5f) { hitBlock(tx, fy); fx(p.x + p.w / 2, fy, FX_DUD); steel = true; }     // rinforzata: resta chiusa, scintille e rimbalzo
             }
+            if (steel && !opened) { p.vy = -Math.min(8f, fallV * 0.42f); p.onGround = false; }    // il robot rimbalza sull'acciaio
             if (opened) { p.vy = -JUMP_V; p.onGround = false; airJumps = 1; coyote = 0; }     // rimbalzo come un salto singolo (più alto tenendo premuto)
         }
         if (spinActive) {                                           // la giravolta apre le casse che tocca, anche le rinforzate e il mattoncino segreto
@@ -464,7 +465,7 @@ public final class Game {
     /** Colpo subito da un nemico: toglie un punto vita; a zero si perde una vita. */
     private void hurt() {
         if (invuln > 0 || state != PLAYING || entering) return;
-        hurtT = 0;                                          // colpo subito: bordo rosso, scoppio sul robot, fermo-immagine
+        hurtT = 0;                                          // colpo subito: il robot va in corto (scariche, fumo), fermo-immagine
         fx(player.x + player.w / 2, player.y + player.h * 0.45f, FX_HURT);
         hitStop = Math.max(hitStop, Fx.hurtStop(Fx.hurt));
         hp--;
@@ -602,7 +603,13 @@ public final class Game {
             if (e.dudT > 0) e.dudT -= dt;
             // la lumaca col guscio è invulnerabile alla giravolta; chiusa nel guscio (dopo il salto in testa) la giravolta la uccide
             if (snail && e.mode == 0 && spinActive && touches(player, e, SPIN_REACH) && !(player.vy > 0 && player.y + player.h - e.y < 0.75f)) {      // la giravolta contro il guscio non fa male né a lei né al robot
-                if (e.dudT <= 0) { fx(e.x + e.w / 2, e.y + e.h * 0.4f, FX_DUD); e.dudT = 0.6f; }     // colpo a vuoto
+                if (e.dudT <= 0) {                                  // colpo a vuoto: scintille sul guscio e il robot rimbalza indietro
+                    float side = player.x + player.w / 2 < e.x + e.w / 2 ? -1f : 1f;
+                    fx(e.x + e.w / 2 + side * e.w * 0.45f, e.y + e.h * 0.45f, FX_DUD);
+                    player.vx = side * 7f;
+                    if (player.onGround) { player.vy = -6f; player.onGround = false; }
+                    e.dudT = 0.6f;
+                }
                 continue;
             }
             boolean spinHit = spinActive && spinnable(e) && !(snail && e.mode == 0) && (touches(player, e, SPIN_REACH) || plantBiteTouch(e));

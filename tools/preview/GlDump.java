@@ -49,11 +49,13 @@ public class GlDump implements Gfx3D {
 
     /** Camera ravvicinata facoltativa (-Dcam=ex,ey,ez,tx,ty,tz): per guardare da vicino un nemico o un oggetto. */
     static float[] CAM;
+    static Scene3D SCENE;          // per alzare la camera ravvicinata sui dossi del terreno, come tutto il resto
 
     @Override public void begin(float[] view, float[] proj, float fr, float fg, float fb, float fs, float fe, float fm) {
         if (CAM != null) {
             view = new float[16]; proj = new float[16];
-            Mat4.lookAt(view, CAM[0], CAM[1], CAM[2], CAM[3], CAM[4], CAM[5]);
+            float be = SCENE != null ? SCENE.bendAt(CAM[2]) : 0f, bt = SCENE != null ? SCENE.bendAt(CAM[5]) : 0f;
+            Mat4.lookAt(view, CAM[0], CAM[1] + be, CAM[2], CAM[3], CAM[4] + bt, CAM[5]);
             Mat4.perspective(proj, 28f, 1280f / 576f, 0.1f, 400f);
         }
         try { out.writeByte(2); floats(view); floats(proj); out.writeFloat(fr); out.writeFloat(fg); out.writeFloat(fb); out.writeFloat(fs); out.writeFloat(fe); out.writeFloat(fm);
@@ -94,6 +96,7 @@ public class GlDump implements Gfx3D {
         if (cam != null) { String[] p = cam.split(","); CAM = new float[6]; for (int i = 0; i < 6; i++) CAM[i] = Float.parseFloat(p[i]); }
         World3D w = new World3D(new MemorySave(), id);
         Scene3D sc = new Scene3D();
+        SCENE = sc;
         w.px = x; w.pz = z; w.py = Math.max(0, w.topAt(x, z)) + 0.01f;
         int upd = Integer.getInteger("upd", 40);
         com.valeriodipaolo.platformgame.core.Debug.on = Boolean.getBoolean("debug");
@@ -108,8 +111,10 @@ public class GlDump implements Gfx3D {
             String[] f = fxp.split(":");
             float d = f.length > 2 ? Float.parseFloat(f[2]) : 1.5f;
             int kind = Integer.parseInt(f[0]);
-            w.hits.add(new float[] {w.px, w.py + (kind == 1 ? 0.7f : 0.9f), w.pz + d, Float.parseFloat(f[1]), kind, w.py, 0.7f, 0.7f});
+            boolean top = f.length > 3 && f[3].equals("top");          // colpo a vuoto sopra la cassa: all'altezza dei piedi
+            w.hits.add(new float[] {w.px, top ? w.py + 0.02f : w.py + (kind == 1 ? 0.7f : 0.9f), w.pz + d, Float.parseFloat(f[1]), kind, w.py, 0.7f, 0.7f});
         }
+        if (System.getProperty("hurt") != null) { w.hurtT = Float.parseFloat(System.getProperty("hurt")); w.vz = -4f; }   // robot colpito da tanto
         // calcetto, per le anteprime delle pose: -Dkpose=stato:tempo:vx forza il portiere delle scimmie in uno stato
         String kp = System.getProperty("kpose");
         if (kp != null && w.soccer != null) {

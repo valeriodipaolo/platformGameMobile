@@ -571,6 +571,9 @@ public final class HeroModel {
     /** base = posizione e orientamento del robot nel mondo. */
     /** Il robot è seduto nel carrello: niente animazione di corsa, sta fermo (si inclina col carrello). */
     public boolean still;
+    /** Lampo bianco del colpo subito (0..1): il robot si accende tutto per un istante. */
+    public float flash;
+    private float fl = 1f;
     /** Skin (vedi Skin): -1 = quella scelta dal menu. */
     public int skin = -1;
     private boolean nomad;
@@ -588,6 +591,7 @@ public final class HeroModel {
 
     public void draw(Gfx3D g, float[] base, float time, float vx, float vy, float vz, boolean onGround, boolean spinning, float djTime, float runPhase) {
         pTime = time; pVx = vx; pVy = vy; pVz = vz; pGround = onGround; pSpin = spinning; pDj = djTime; pPhase = runPhase;
+        fl = 1f + 1.6f * flash;
         nomad = (skin >= 0 ? skin : com.valeriodipaolo.platformgame.core.Skin.hero) == 1;
         updateCape();
         boolean first = animT < 0 || pTime < animT;
@@ -707,22 +711,22 @@ public final class HeroModel {
         Mat4.translate(mt, 0, -0.4f, 0);
 
         tint = nomad ? NM_ROBE : WHITE;
-        g.draw(robe, mt, tint[0], tint[1], tint[2], 1, 0);
-        for (Mesh gm : gear) g.draw(gm, mt, 1, 1, 1, 1, 0);
+        g.draw(robe, mt, tint[0] * fl, tint[1] * fl, tint[2] * fl, 1, flash);
+        for (Mesh gm : gear) g.draw(gm, mt, fl, fl, fl, 1, flash);
         if (glow != null) g.draw(glow, mt, 1, 1, 1, 1, 1);
         if (!nomad) {                                         // il robot viandante: zaino con coperta e lanterna, antenna
-            g.draw(packRoll, mt, 1, 1, 1, 1, 0);
-            for (Mesh pm : pack) g.draw(pm, mt, 1, 1, 1, 1, 0);
+            g.draw(packRoll, mt, fl, fl, fl, 1, flash);
+            for (Mesh pm : pack) g.draw(pm, mt, fl, fl, fl, 1, flash);
             g.draw(packGlow, mt, 1, 1, 1, 1, 1);
-            g.draw(antenna, mt, 1, 1, 1, 1, 0);
+            g.draw(antenna, mt, fl, fl, fl, 1, flash);
             g.draw(antennaTip, mt, 1, 1, 1, 1, 1);
         } else {                                              // il nomade: turbante, sciarpa con i lembi al vento
             updateScarf();
-            g.draw(turban, mt, 1, 1, 1, 1, 0);
-            g.draw(scarfWrap, mt, 1, 1, 1, 1, 0);
-            g.draw(scarf, mt, 1, 1, 1, 1, 0);
+            g.draw(turban, mt, fl, fl, fl, 1, flash);
+            g.draw(scarfWrap, mt, fl, fl, fl, 1, flash);
+            g.draw(scarf, mt, fl, fl, fl, 1, flash);
         }
-        if (cape != null) g.draw(cape, mt, 1, 1, 1, 1, 0);
+        if (cape != null) g.draw(cape, mt, fl, fl, fl, 1, flash);
         // gambe: la gamba che avanza si solleva, quella che spinge resta a terra
         float liftA = (!air && !spin) ? Math.max(0f, (float) Math.cos(ph)) * 0.05f * liftK * R_LIFT * amp * gp[10] : 0f;
         float liftB = (!air && !spin) ? Math.max(0f, -(float) Math.cos(ph)) * 0.05f * liftK * R_LIFT * amp * gp[10] : 0f;
@@ -781,20 +785,20 @@ public final class HeroModel {
     private float[] tint = WHITE;
 
     private void lowerLeg(Gfx3D g, float knee, float ank) {
-        if (nomad) g.draw(pantThigh, m2, NM_PANTS[0], NM_PANTS[1], NM_PANTS[2], 1, 0);   // m2 è ancora la coscia
+        if (nomad) g.draw(pantThigh, m2, NM_PANTS[0] * fl, NM_PANTS[1] * fl, NM_PANTS[2] * fl, 1, flash);   // m2 è ancora la coscia
         if (Math.abs(knee) > 0.002f) {
             Mat4.translate(m2, 0, KNEE_Y, 0);
             Mat4.rotateX(m2, knee);
             Mat4.translate(m2, 0, -KNEE_Y, 0);
         }
-        for (Mesh lm : shin) g.draw(lm, m2, 1, 1, 1, 1, 0);
-        if (nomad) g.draw(pantShin, m2, NM_PANTS[0], NM_PANTS[1], NM_PANTS[2], 1, 0);
+        for (Mesh lm : shin) g.draw(lm, m2, fl, fl, fl, 1, flash);
+        if (nomad) g.draw(pantShin, m2, NM_PANTS[0] * fl, NM_PANTS[1] * fl, NM_PANTS[2] * fl, 1, flash);
         if (Math.abs(ank) > 0.002f) {
             Mat4.translate(m2, 0, ANKLE_Y, 0);
             Mat4.rotateX(m2, ank);
             Mat4.translate(m2, 0, -ANKLE_Y, 0);
         }
-        for (Mesh lm : boot) g.draw(lm, m2, 1, 1, 1, 1, 0);
+        for (Mesh lm : boot) g.draw(lm, m2, fl, fl, fl, 1, flash);
     }
 
     /** Avambraccio e mano del braccio appena disegnato (m2), piegati al gomito. */
@@ -804,10 +808,10 @@ public final class HeroModel {
             Mat4.rotateX(m2, elb);
             Mat4.translate(m2, 0, -ELBOW_Y, 0);
         }
-        for (Mesh lm : fore) g.draw(lm, m2, 1, 1, 1, 1, 0);
+        for (Mesh lm : fore) g.draw(lm, m2, fl, fl, fl, 1, flash);
         if (nomad) {                                          // manica lunga fino al polso e guanto di cuoio
-            g.draw(sleeveLow, m2, tint[0], tint[1], tint[2], 1, 0);
-            g.draw(glove, m2, 1, 1, 1, 1, 0);
+            g.draw(sleeveLow, m2, tint[0] * fl, tint[1] * fl, tint[2] * fl, 1, flash);
+            g.draw(glove, m2, fl, fl, fl, 1, flash);
         }
     }
 
@@ -817,8 +821,8 @@ public final class HeroModel {
         if (rz != 0) Mat4.rotateZ(m2, rz);
         if (rx != 0) Mat4.rotateX(m2, rx);
         for (Mesh lm : mesh) {
-            if (lm == arm[0]) g.draw(lm, m2, tint[0], tint[1], tint[2], 1, 0);    // la manica prende la tinta della veste
-            else g.draw(lm, m2, 1, 1, 1, 1, 0);
+            if (lm == arm[0]) g.draw(lm, m2, tint[0] * fl, tint[1] * fl, tint[2] * fl, 1, flash);    // la manica prende la tinta della veste
+            else g.draw(lm, m2, fl, fl, fl, 1, flash);
         }
     }
 }

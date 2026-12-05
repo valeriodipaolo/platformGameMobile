@@ -977,6 +977,7 @@ public final class World3D {
         boolean wasGround = onGround;
         onGround = false;
         if (wasGround && vy <= 0 && py > g && py - g < 0.12f) py = g;     // in discesa sulla rampa i piedi restano attaccati
+        float vyIn = vy;
         if (py <= g && vy <= 0 && py > g - 0.6f) {
             py = g;
             vy = 0;
@@ -988,7 +989,7 @@ public final class World3D {
         if (springBoost > 0) springBoost -= dt;
         if (bounceBoost > 0) bounceBoost -= dt;
         if (onGround) {                                  // fiore a molla: rimbalzo alto
-            if (crateKind != null && g >= 1f && g < 1.5f) landCrate();
+            if (crateKind != null && g >= 1f && g < 1.5f) landCrate(!wasGround, vyIn);
             if (quick != null) {
                 if (quickAt(px, pz)) { if ((sinkT += dt) > SINK_TIME) { sinkT = 0; die(); return; } }
                 else sinkT = Math.max(0, sinkT - dt * 3f);
@@ -1157,7 +1158,13 @@ public final class World3D {
             boolean vertical = py < e.y + (big ? 0.9f : 0.6f) && py + PLAYER_H > e.y;
             boolean spinNear = spinActive && ax < 0.75f + SPIN_REACH && az < 0.75f + SPIN_REACH && vertical;
             if (spinNear && snail && e.mode == 0 && !(vy < 0 && py > e.y + 0.25f)) {      // la giravolta contro il guscio non fa male né a lei né al robot
-                if (e.dudT <= 0) { fx(e.x, Math.max(e.y, py) + 0.7f, e.z, FX_DUD, py); e.dudT = 0.6f; }   // e lo fa vedere: colpo a vuoto
+                if (e.dudT <= 0) {                                    // e lo fa vedere: colpo a vuoto, il robot rimbalza indietro dal guscio
+                    float dx = px - e.x, dz = pz - e.z, l = Math.max(0.01f, (float) Math.sqrt(dx * dx + dz * dz));
+                    fx(e.x + dx / l * 0.55f, Math.max(e.y, py) + 0.55f, e.z + dz / l * 0.55f, FX_DUD, py);
+                    vx = dx / l * 6.5f; vz = dz / l * 6.5f;
+                    if (onGround) { vy = 4f; onGround = false; }
+                    e.dudT = 0.6f;
+                }
                 continue;
             }
             if (snail && e.mode == 1 && !spinNear) continue;      // chiusa nel guscio è innocua
@@ -1730,7 +1737,7 @@ public final class World3D {
     }
 
     /** Il robot è atterrato sopra una cassa: la rompe (legno, ripartenza), ci rimbalza (molla), la accende (TNT) o la fa scoppiare. */
-    private void landCrate() {
+    private void landCrate(boolean landed, float vyIn) {
         int best = -1; float bd = 9;
         for (int cz = zi(pz - R); cz <= zi(pz + R); cz++) for (int cx = xi(px - R); cx <= xi(px + R); cx++) {
             if (cx < 0 || cx >= W || cz < 0 || cz >= length) continue;
@@ -1742,7 +1749,11 @@ public final class World3D {
         if (best < 0) return;
         switch (crateKind[best]) {
             case C_STEEL:                                  // rinforzata: regge come un blocco, saltandoci sopra non si apre
-                fx(best % W - HALF + 0.5f, py, best / W + 0.5f, FX_DUD, py - 0.02f);   // colpo a vuoto
+                if (!landed || vyIn > -5f) return;         // ci si sta sopra o ci si posa piano: niente
+                fx(px, py + 0.02f, pz, FX_DUD, py - 0.02f);   // colpo a vuoto: scintille sotto i piedi, la cassa vibra
+                crateT[best] = time;
+                vy = Math.min(5f, -vyIn * 0.42f);           // e il robot rimbalza sull'acciaio, senza aprirla
+                onGround = false;
                 return;
             case C_BOUNCE:
                 vy = 12.5f; crateT[best] = time; bounceBoost = 0.6f;     // stessa altezza che si tenga premuto il salto o no
@@ -1823,7 +1834,7 @@ public final class World3D {
 
     private void hurt() {
         if (invuln > 0 || state != PLAYING) return;
-        hurtT = 0;                                          // colpo subito: bordo rosso, scoppio sul robot, scossa e fermo-immagine
+        hurtT = 0;                                          // colpo subito: il robot lampeggia bianco e va in corto (scariche, fumo), scossa e fermo-immagine
         fx(px, py + 0.75f, pz, FX_HURT, py);
         int hl = com.valeriodipaolo.platformgame.core.Fx.hurt;
         hitStop = Math.max(hitStop, com.valeriodipaolo.platformgame.core.Fx.hurtStop(hl));

@@ -5,6 +5,8 @@
   ripete ogni 72, così 4 fotogrammi bastano per farla girare)
 - hit_ring: anello d'urto visto di sbieco (ellisse bianca sfumata), si stende sul suolo e si allarga
 - hit_twinkle: scintilla a quattro raggi lunghi e sottili, bianca col cuore caldo: il colpo della giravolta
+- hit_arc0..1: scarica elettrica azzurra (colpo subito: il robot va in corto); hit_smoke: sbuffo di fumo
+- hit_streak, hit_ember: scintille di metallo roventi (colpo a vuoto: l'attacco rimbalza sull'acciaio o sul guscio)
 
 Uso: python3 tools/gen_fx.py
 """
@@ -71,27 +73,77 @@ def clink():
     return Image.fromarray((np.dstack([np.clip(rgb, 0, 1), a[..., 3]]) * 255).astype(np.uint8), "RGBA")
 
 
-def nomark():
-    """Crocetta morbida grigio-bianca con il bordo scuro: «non ha effetto»."""
-    N = 64 * SS
-    im = Image.new("RGBA", (N, N), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    m, w = 14 * SS, 9 * SS
-    for col, ww in (((40, 46, 60, 200), w + 5 * SS), ((236, 240, 248, 255), w)):
-        d.line([(m, m), (N - m, N - m)], fill=col, width=ww)
-        d.line([(N - m, m), (m, N - m)], fill=col, width=ww)
-    return im.filter(ImageFilter.GaussianBlur(0.6 * SS)).resize((64, 64), Image.LANCZOS)
+def arc(seed):
+    """Scarica elettrica (il robot colpito va in corto): saetta a zig-zag orizzontale, cuore bianco e alone azzurro, che si ramifica."""
+    W, H = 128 * SS, 40 * SS
+    rng = np.random.default_rng(seed)
+    core = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(core)
+    def bolt(x0, y0, x1, y1, n, amp, width):
+        pts = [(x0, y0)]
+        for k in range(1, n):
+            t = k / n
+            pts.append((x0 + (x1 - x0) * t + rng.uniform(-0.3, 0.3) * (x1 - x0) / n, y0 + (y1 - y0) * t + rng.uniform(-amp, amp)))
+        pts.append((x1, y1))
+        d.line(pts, fill=255, width=width, joint="curve")
+        return pts
+    main = bolt(4 * SS, H / 2, W - 4 * SS, H / 2 + rng.uniform(-6, 6) * SS, 9, 9 * SS, int(2.2 * SS))
+    for _ in range(2):                                    # due rametti che si staccano dalla saetta
+        k = rng.integers(2, 7)
+        x0, y0 = main[k]
+        bolt(x0, y0, x0 + rng.uniform(14, 26) * SS, y0 + rng.choice([-1, 1]) * rng.uniform(8, 13) * SS, 4, 3 * SS, int(1.3 * SS))
+    c = np.asarray(core).astype(float) / 255.0
+    g1 = np.asarray(core.filter(ImageFilter.GaussianBlur(3 * SS))).astype(float) / 255.0
+    g2 = np.asarray(core.filter(ImageFilter.GaussianBlur(8 * SS))).astype(float) / 255.0
+    glow = np.clip(g1 * 2.2 + g2 * 1.4, 0, 1)
+    a = np.clip(c + glow, 0, 1)
+    w = np.clip(c + g1 * 0.6, 0, 1)                       # bianco al centro, azzurro elettrico nell'alone
+    rgb = np.dstack([0.45 + 0.55 * w, 0.78 + 0.22 * w, np.ones_like(w)])
+    img = np.dstack([rgb, a])
+    return Image.fromarray((img * 255).astype(np.uint8), "RGBA").resize((128, 40), Image.LANCZOS)
 
 
-def vignette():
-    """Bordo rosso dello schermo quando il robot è colpito: trasparente al centro, rosso ai lati."""
-    W, H = 256, 144
-    y, x = np.mgrid[0:H, 0:W]
-    dx, dy = (x - W / 2) / (W / 2), (y - H / 2) / (H / 2)
-    r = np.sqrt(dx ** 2 * 0.9 + dy ** 2 * 1.1)
-    a = np.clip((r - 0.55) / 0.6, 0, 1) ** 1.6
-    img = np.dstack([np.full_like(a, 0.85), np.full_like(a, 0.06), np.full_like(a, 0.04), a])
+def smoke():
+    """Sbuffo di fumo grigio morbido, irregolare (esce dal robot in corto)."""
+    N = 64
+    rng = np.random.default_rng(5)
+    y, x = np.mgrid[0:N, 0:N]
+    a = np.zeros((N, N))
+    for _ in range(7):                                    # più batuffoli sovrapposti: il bordo non è un cerchio
+        cx, cy, r = rng.uniform(22, 42), rng.uniform(24, 40), rng.uniform(13, 19)
+        a = np.maximum(a, np.clip(1 - ((x - cx) ** 2 + (y - cy) ** 2) / r ** 2, 0, 1) ** 1.3)
+    n = np.asarray(Image.fromarray((rng.random((16, 16)) * 255).astype(np.uint8)).resize((N, N), Image.BICUBIC)).astype(float) / 255.0
+    a = np.clip(a * (0.8 + 0.4 * n), 0, 1) ** 0.8 * 0.85
+    shade = np.clip(0.55 + 0.35 * (1 - y / N) + 0.1 * n, 0, 1)    # più chiaro in alto, dove prende luce
+    img = np.dstack([shade * 0.92, shade * 0.92, shade * 0.95, a])
     return Image.fromarray((img * 255).astype(np.uint8), "RGBA")
+
+
+def streak():
+    """Scintilla di metallo in volo: striscia orizzontale con la testa bianca rovente a destra e la coda arancio che sfuma."""
+    W, H = 64 * SS, 12 * SS
+    y, x = np.mgrid[0:H, 0:W]
+    u = x / (W - 1)                                       # 0 coda, 1 testa
+    dy = (y - (H - 1) / 2) / (H / 2)
+    width = 0.12 + 0.4 * u ** 2
+    a = np.exp(-(dy / width) ** 2) * np.clip(u * 1.15, 0, 1) ** 1.5 * np.clip((1 - u) * 14, 0, 1)
+    halo = np.exp(-(dy / (width * 2.6)) ** 2) * u ** 2 * 0.35 * np.clip((1 - u) * 10, 0, 1)
+    a = np.clip(a + halo, 0, 1)
+    hot = np.clip((u - 0.55) / 0.4, 0, 1)
+    rgb = np.dstack([np.ones_like(u), 0.55 + 0.45 * hot, 0.15 + 0.85 * hot ** 1.5])
+    img = np.dstack([rgb, a])
+    return Image.fromarray((img * 255).astype(np.uint8), "RGBA").resize((64, 12), Image.LANCZOS)
+
+
+def ember():
+    """Scintilla tonda rovente (2D: senza rotazioni, la scia la fanno più puntini di fila)."""
+    N = 32
+    y, x = np.mgrid[0:N, 0:N]
+    r = np.sqrt((x - 15.5) ** 2 + (y - 15.5) ** 2) / 16
+    core = np.exp(-(r / 0.22) ** 2)
+    a = np.clip(core + np.exp(-(r / 0.55) ** 2) * 0.45, 0, 1)
+    rgb = np.dstack([np.ones_like(r), 0.7 + 0.3 * core, 0.3 + 0.7 * core])
+    return Image.fromarray((np.dstack([rgb, a]) * 255).astype(np.uint8), "RGBA")
 
 
 for i in range(4):
@@ -99,6 +151,9 @@ for i in range(4):
 ring().save(os.path.join(OUT, "hit_ring.png"))
 twinkle().save(os.path.join(OUT, "hit_twinkle.png"))
 clink().save(os.path.join(OUT, "hit_clink.png"))
-nomark().save(os.path.join(OUT, "hit_no.png"))
-vignette().save(os.path.join(OUT, "hit_vignette.png"))
-print("scritti hit_star0..3, hit_ring, hit_twinkle, hit_clink, hit_no, hit_vignette")
+arc(3).save(os.path.join(OUT, "hit_arc0.png"))
+arc(11).save(os.path.join(OUT, "hit_arc1.png"))
+smoke().save(os.path.join(OUT, "hit_smoke.png"))
+streak().save(os.path.join(OUT, "hit_streak.png"))
+ember().save(os.path.join(OUT, "hit_ember.png"))
+print("scritti hit_star0..3, hit_ring, hit_twinkle, hit_clink, hit_arc0..1, hit_smoke, hit_streak, hit_ember")
