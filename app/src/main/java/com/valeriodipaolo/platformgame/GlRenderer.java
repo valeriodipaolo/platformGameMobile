@@ -37,6 +37,10 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
     private final float[] light = new float[16], lmvp = new float[16];
     private float fogR, fogG, fogB, gradeR = 1, gradeG = 1, gradeB = 1, time;
     private int uMVP, uMV, uTint, uAlpha, uEmissive, uFog, uFogColor, uOpaque, uCut, uTex, uLightV, uUpV, uSpec, uNorm, uNM;
+    private int uBend, uHill, uHillK, uMy, uMz, uUpClip, uUpVv, uZV;
+    private final float[] hill = new float[128];
+    private float hillZ0, hillK;
+    private boolean bendOn;
     private boolean nmOn;
     private final int[] textures = new int[Img.COUNT];
     private final float[] view = new float[16], vp = new float[16], mvp = new float[16], mv = new float[16], ident = Mat4.identity();
@@ -138,6 +142,15 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         this.fogEnd = fogEnd;
         this.fogMax = fogMax;
         gradeR = gradeG = gradeB = 1f;
+        bendOn = false;
+    }
+
+    @Override
+    public void bend(float[] h, float z0, float k) {
+        System.arraycopy(h, 0, hill, 0, 128);
+        hillZ0 = z0;
+        hillK = k;
+        bendOn = true;
     }
 
     @Override
@@ -230,6 +243,11 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         // sole e "alto" nello spazio della camera (parte rotatoria della matrice di vista)
         GLES20.glUniform3f(uLightV, v[0] * LX + v[4] * LY + v[8] * LZ, v[1] * LX + v[5] * LY + v[9] * LZ, v[2] * LX + v[6] * LY + v[10] * LZ);
         GLES20.glUniform3f(uUpV, v[4], v[5], v[6]);
+        GLES20.glUniform3f(uUpVv, v[4], v[5], v[6]);
+        GLES20.glUniform3f(uZV, v[8], v[9], v[10]);                   // il +z del mondo in coordinate di vista
+        GLES20.glUniform4f(uUpClip, vp[4], vp[5], vp[6], vp[7]);       // e l'alto del mondo in coordinate di clip
+        GLES20.glUniform4fv(uHill, 32, hill, 0);
+        GLES20.glUniform3f(uHillK, hillZ0, hillK, 0f);
         GLES20.glUniform3f(uFogColor, fogR, fogG, fogB);
         GLES20.glUniform3f(uGrade, gradeR, gradeG, gradeB);
         GLES20.glUniform1f(uTime, time);
@@ -390,6 +408,12 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, m.tex < 0 ? whiteTex : texture(m.tex));
         GLES20.glUniformMatrix4fv(uMVP, 1, false, mvpM, 0);
         GLES20.glUniformMatrix4fv(uMV, 1, false, mv, 0);
+        boolean bd = bendOn && !m.noBend && model != ident;          // lo sfondo a tutto schermo non si piega
+        GLES20.glUniform1f(uBend, bd ? 1f : 0f);
+        if (bd) {
+            GLES20.glUniform4f(uMy, model[1], model[5], model[9], model[13]);
+            GLES20.glUniform4f(uMz, model[2], model[6], model[10], model[14]);
+        }
         GLES20.glUniform4f(uTint, r, g, b, 1f);
         GLES20.glUniform1f(uAlpha, a);
         GLES20.glUniform1f(uEmissive, emissive);
@@ -533,6 +557,14 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         uOpaque = GLES20.glGetUniformLocation(p, "uOpaque");
         uTex = GLES20.glGetUniformLocation(p, "uTex");
         uNorm = GLES20.glGetUniformLocation(p, "uNorm");
+        uBend = GLES20.glGetUniformLocation(p, "uBend");
+        uHill = GLES20.glGetUniformLocation(p, "uHill");
+        uHillK = GLES20.glGetUniformLocation(p, "uHillK");
+        uMy = GLES20.glGetUniformLocation(p, "uMy");
+        uMz = GLES20.glGetUniformLocation(p, "uMz");
+        uUpClip = GLES20.glGetUniformLocation(p, "uUpClip");
+        uUpVv = GLES20.glGetUniformLocation(p, "uUpVv");
+        uZV = GLES20.glGetUniformLocation(p, "uZV");
         uNM = GLES20.glGetUniformLocation(p, "uNM");
     }
 

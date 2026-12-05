@@ -22,6 +22,8 @@ public final class Mesh {
     public boolean cutout;
     /** Trasparente disegnato sopra a tutto, senza test di profondità (gli effetti dei colpi: niente li deve coprire). */
     public boolean overlay;
+    /** Lontano e legato alla camera (montagne, aurora): non segue i dossi del terreno. */
+    public boolean noBend;
     /** Getta un'ombra vera (il terreno, l'erba e i fiori no: non servono e costano). */
     public boolean castShadow = true;
     /** Sfera che contiene la mesh (nelle sue coordinate): serve a saltare nelle ombre quello che è lontano. */

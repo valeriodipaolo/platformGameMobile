@@ -24,5 +24,11 @@ public interface Gfx3D {
     /** Colore con cui si moltiplica la luce di tutto il paesaggio (1,1,1 = nessuna correzione). */
     void grade(float r, float g, float b);
 
+    /**
+     * Dossi del terreno: tutta la scena (tranne gli sfondi) si alza e si abbassa con la quota h(z), interpolata tra 128 campioni
+     * a passo costante a partire da z0 (k = campioni per metro). Solo grafica: il gioco resta in piano.
+     */
+    void bend(float[] hill, float z0, float k);
+
     void end();
 }

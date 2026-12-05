@@ -37,17 +37,46 @@ public final class GlShaders {
             + "varying float vFog;\n"
             + "uniform mat4 uLightMVP;\n"
             + "varying highp vec3 vSh;\n"
+            // dossi del terreno: quota h(z) dalla tabella uHill (Catmull-Rom), aggiunta in verticale; la normale si piega con la pendenza
+            + "uniform float uBend;\n"
+            + "uniform vec4 uHill[32];\n"
+            + "uniform vec3 uHillK;\n"                    // z0, campioni per metro
+            + "uniform vec4 uMy;\n"                       // righe y e z della matrice del modello
+            + "uniform vec4 uMz;\n"
+            + "uniform vec4 uUpClip;\n"                   // l'alto del mondo in coordinate di clip e di vista
+            + "uniform vec3 uUpVv;\n"
+            + "uniform vec3 uZV;\n"
+            + "float hs(int i) {\n"
+            + "  int j = int(clamp(float(i), 0.0, 127.0));\n"
+            + "  int q = j / 4;\n"
+            + "  int r = j - q * 4;\n"
+            + "  vec4 c = uHill[q];\n"
+            + "  return r == 0 ? c.x : r == 1 ? c.y : r == 2 ? c.z : c.w;\n"
+            + "}\n"
             + "void main() {\n"
             + "  vec3 p = aPos;\n"
             + SWAY
             + "  vec4 vp = uMV * vec4(p, 1.0);\n"
+            + "  vec3 nv = (uMV * vec4(aNormal, 0.0)).xyz;\n"
+            + "  vec4 clip = uMVP * vec4(p, 1.0);\n"
+            + "  if (uBend > 0.5) {\n"
+            + "    float s = (dot(uMz, vec4(p, 1.0)) - uHillK.x) * uHillK.y;\n"
+            + "    float fi = floor(s), t = s - fi;\n"
+            + "    int i = int(fi);\n"
+            + "    float a = hs(i - 1), b = hs(i), c = hs(i + 1), d = hs(i + 2);\n"
+            + "    float h = b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a)));\n"
+            + "    float dh = 0.5 * (c - a + t * (2.0 * (2.0 * a - 5.0 * b + 4.0 * c - d) + 3.0 * t * (3.0 * (b - c) + d - a))) * uHillK.y;\n"
+            + "    vp.xyz += uUpVv * h;\n"
+            + "    clip += uUpClip * h;\n"
+            + "    nv -= uZV * (dh * dot(uMy.xyz, aNormal));\n"
+            + "  }\n"
             + "  vP = vp.xyz;\n"
-            + "  vN = (uMV * vec4(aNormal, 0.0)).xyz;\n"
+            + "  vN = nv;\n"
             + "  vCol = aColor * uTint.rgb;\n"
             + "  vFog = clamp((-vp.z - uFog.x) * uFog.y, 0.0, uFog.z);\n"
             + "  vUV = aUV;\n"
             + "  vSh = (uLightMVP * vec4(p + aNormal * 0.06, 1.0)).xyz * 0.5 + 0.5;\n"   // spostato lungo la normale: niente acne
-            + "  gl_Position = uMVP * vec4(p, 1.0);\n"
+            + "  gl_Position = clip;\n"
             + "}\n";
 
     // Le texture arrivano da Android con il colore già moltiplicato per la trasparenza.

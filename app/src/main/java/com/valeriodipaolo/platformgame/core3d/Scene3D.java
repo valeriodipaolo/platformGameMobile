@@ -520,6 +520,51 @@ public final class Scene3D {
         }
     }
 
+    // ---- dossi del terreno: il livello sale e scende su colline dolci. Solo grafica (il gioco resta in piano): la scena intera,
+    //      robot, nemici e camera compresi, si alza della stessa quota h(z), così tutto resta coerente.
+    private final float[] hill = new float[128];
+    private float hillZ0, hillK;
+    private boolean hillsOn;
+
+    private void buildHills(World3D w) {
+        float amp = heaven || dry == 22 || dry == 24 || Levels3W.isSki(w.levelNo) ? 0f
+                : dry == 20 ? 2.2f : jungle ? 2.0f : aurora ? 2.8f : fire ? 2.4f : autumn ? 3.0f : spring ? 2.6f : 3.0f;
+        hillsOn = amp > 0;
+        hillZ0 = -30f;
+        float span = w.length + 90f;
+        hillK = 127f / span;
+        float sd = w.levelNo * 1.37f, ph1 = sd * 1.7f, ph2 = sd * 2.9f + 1f, ph3 = sd * 0.6f + 2f;
+        for (int i = 0; i < 128; i++) {
+            float z = hillZ0 + i / hillK;
+            // due ondulazioni lunghe e una corta, irregolari; all'inizio il terreno parte piano e sale piano piano
+            float h = 0.5f * (float) Math.sin(z * 0.09f + ph1) + 0.3f * (float) Math.sin(z * 0.23f + ph2) + 0.12f * (float) Math.sin(z * 0.53f + ph3)
+                    + 0.4f * (vnoise(z * 0.06f, 3f, 77) - 0.5f);
+            float env = sm((z - 4f) / 18f);
+            hill[i] = amp * h * env;
+        }
+    }
+
+    /** Piano orizzontale lungo z diviso a strisce di 2 m (con u, v interpolati), così nello shader può seguire i dossi. */
+    private static void stripZ(MeshBuilder b, float x0, float x1, float y, float z0, float z1, float u0, float v0, float u1, float v1) {
+        int n = Math.max(1, (int) Math.ceil((z1 - z0) / 2f));
+        for (int i = 0; i < n; i++) {
+            float za = z0 + (z1 - z0) * i / n, zb = z0 + (z1 - z0) * (i + 1) / n;
+            float va = v1 + (v0 - v1) * i / n, vb = v1 + (v0 - v1) * (i + 1) / n;     // come quad(): il lato in z0 ha v1, quello in z1 ha v0
+            b.quad(x0, y, za, x1, y, za, x1, y, zb, x0, y, zb, 0, 1, 0, u0, vb, u1, va);
+        }
+    }
+
+    /** Quota dei dossi in z (la stessa interpolazione dello shader). */
+    float bendAt(float z) {
+        if (!hillsOn) return 0f;
+        float sIdx = (z - hillZ0) * hillK;
+        int i = (int) Math.floor(sIdx);
+        float t = sIdx - i, a = hs(i - 1), b = hs(i), c = hs(i + 1), d = hs(i + 2);
+        return b + 0.5f * t * (c - a + t * (2f * a - 5f * b + 4f * c - d + t * (3f * (b - c) + d - a)));
+    }
+
+    private float hs(int i) { return hill[Math.max(0, Math.min(127, i))]; }
+
     /** Ombra di contatto al piede dei tronchi: il terreno si scurisce dove il tronco lo tocca (la luce del cielo lì non arriva). */
     private float trunkAO(float x, float z) {
         if (trees == null || trees.length == 0) return 1f;
@@ -623,10 +668,13 @@ public final class Scene3D {
 
         b = new MeshBuilder();                                         // montagne lontane
         b.quad(-330, -4, 0, 330, -4, 0, 330, 78, 0, -330, 78, 0, 0, 0, -1, 0, 0, 2, 1);
+        buildHills(w);
         mountains = b.build(dry == 20 ? Img.R3S_MOUNTAINS : dry == 22 ? Img.R3F_MOUNTAINS : dry == 24 ? Img.R3M_MOUNTAINS : jungle ? Img.R3J_MOUNTAINS : heaven ? Img.R3H_MOUNTAINS : spring ? Img.R3D_MOUNTAINS : fire ? Img.R3C_MOUNTAINS : aurora ? Img.R3B_MOUNTAINS : autumn ? Img.R3A_MOUNTAINS : Img.R3_MOUNTAINS, true, false);
+        mountains.noBend = true;                                 // lontane e legate alla camera: non seguono i dossi
         b = new MeshBuilder();                                         // tenda d'aurora, molto alta e lontana
         b.quad(-350, 0, 0, 350, 0, 0, 350, 105, 0, -350, 105, 0, 0, 0, -1, 0, 0, 2.4f, 1);
         curtain = b.build(Img.R3B_AURORA, true, false);
+        curtain.noBend = true;
 
         int[] order = {0, 1, 2, 0, 2, 3};
         // ---- corridoio: prato ondulato a quadrati di mezzo metro, pietra e pareti di terra
@@ -721,8 +769,7 @@ public final class Scene3D {
         // più largo del corridoio: il vuoto frastagliato entra nei lati; nei livelli bui (miniera, notte) arriva fin sotto le pareti,
         // così da una fessura tra due superfici si vede il fondo scuro e non il cielo chiaro
         float fw = dry == 24 || isle == 18 ? 30f : HALF + 1.4f;
-        b.quad(-fw, -PIT_DEPTH, z0, fw, -PIT_DEPTH, z0, fw, -PIT_DEPTH, z1, -fw, -PIT_DEPTH, z1,
-               0, 1, 0, 0.5f, 0.5f, 0.5f, 0.5f);
+        stripZ(b, -fw, fw, -PIT_DEPTH, z0, z1, 0.5f, 0.5f, 0.5f, 0.5f);   // a strisce: segue i dossi del terreno
         pitFloor = b.build(-1, false, true);
         if (heaven) {                                              // sotto le nuvole: un mare di nuvole lontano
             float zl = (z1 - z0) / 6f;
@@ -738,10 +785,10 @@ public final class Scene3D {
             float wy = -0.75f, zl = (z1 - z0) / 3f;
             b = new MeshBuilder();
             float ww = HALF + 1.4f;
-            b.quad(-ww, wy, z0, ww, wy, z0, ww, wy, z1, -ww, wy, z1, 0, 1, 0, 0, 0, 2.2f, zl);
+            stripZ(b, -ww, ww, wy, z0, z1, 0, 0, 2.2f, zl);
             pitFloor = b.build(jungle ? Img.R3J_WATER : Img.R3D_WATER, false, true);
             b = new MeshBuilder();
-            b.quad(-HALF, 0, z0, HALF, 0, z0, HALF, 0, z1, -HALF, 0, z1, 0, 1, 0, 0.3f, 0.2f, 2.0f, zl * 1.3f);
+            stripZ(b, -HALF, HALF, 0, z0, z1, 0.3f, 0.2f, 2.0f, zl * 1.3f);
             pitWater = b.build(jungle ? Img.R3J_WATER : Img.R3D_WATER, true, true);
             if (jungle || spring) { pitWater.spec = 0.9f; pitWater.shine = 70f; }   // riflessi del sole sull'acqua
         }
@@ -2260,7 +2307,10 @@ public final class Scene3D {
         // nella fuga la camera sta lontana e alta davanti al robot: gli ostacoli verso cui corre si vedono con 2-3 secondi d'anticipo
         float shk = w.shake * 0.1f * (float) Math.sin(w.time * 53f), shx = w.shake * 0.07f * (float) Math.sin(w.time * 41f + 1f);   // il masso che sfonda fa tremare la camera
         float skiUp = Levels3W.isSki(w.levelNo) ? 2.4f : 0f;           // discesa sugli sci: camera più alta e un poco più indietro
-        Mat4.lookAt(view, camX * (1 - 0.6f * bk) + shx, eyeY + lift + shk + 5.2f * bk + skiUp, camZ - 6.0f - skiUp * 0.4f + 3.6f * mazeK + 21f * bk, camX * (0.9f + 0.1f * mazeK) * (1 - 0.6f * bk), camY + 1.0f + lift - 0.3f * bk - mazeK, camZ + 5f - 2.6f * mazeK - 2.5f * bk);
+        float eyeZ = camZ - 6.0f - skiUp * 0.4f + 3.6f * mazeK + 21f * bk, lookZ = camZ + 5f - 2.6f * mazeK - 2.5f * bk;
+        // la camera segue i dossi del terreno come tutto il resto (occhio e punto guardato, ognuno alla sua quota)
+        Mat4.lookAt(view, camX * (1 - 0.6f * bk) + shx, eyeY + lift + shk + 5.2f * bk + skiUp + bendAt(eyeZ), eyeZ,
+                camX * (0.9f + 0.1f * mazeK) * (1 - 0.6f * bk), camY + 1.0f + lift - 0.3f * bk - mazeK + bendAt(lookZ), lookZ);
         ski = Levels3W.isSki(w.levelNo);
         if (ski) {                                                    // discesa: il mondo si inclina attorno al robot, davanti la pista scende
             Mat4.translate(view, w.px, w.py, w.pz);
@@ -2280,6 +2330,7 @@ public final class Scene3D {
         g.grade(1.04f, 0.95f, 0.86f);                                   // estate: verde meno acido, luce più calda
         if (heaven) g.grade(0.76f, 0.8f, 0.9f);                          // cielo: niente bianco bruciato, così le nuvole mostrano il loro volume
         else if (spring) g.grade(1.04f, 0.97f, 0.90f);
+        if (hillsOn) g.bend(hill, hillZ0, hillK);
         else if (autumn) g.grade(1.07f, 0.96f, 0.82f);
         if (aurora) g.grade(0.34f, 0.52f, 0.88f);
         if (fire) g.grade(1.0f, 0.74f, 0.58f);

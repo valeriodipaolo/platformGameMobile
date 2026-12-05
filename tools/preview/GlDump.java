@@ -31,7 +31,7 @@ public class GlDump implements Gfx3D {
             out.writeInt(id);
             out.writeInt(m.count);
             str(out, m.tex < 0 ? "" : Img.NAMES[m.tex]);
-            out.writeByte(m.blend ? (m.overlay ? 2 : 1) : 0);
+            out.writeByte((m.blend ? (m.overlay ? 2 : 1) : 0) | (m.noBend ? 4 : 0));
             out.writeByte(m.cutout ? 1 : 0);
             out.writeByte(m.fog ? Math.max(1, Math.round(m.fogK * 100)) : 0);   // nebbia: 0 = no, altrimenti percentuale
             out.writeByte(m.castShadow ? 1 : 0);
@@ -77,6 +77,10 @@ public class GlDump implements Gfx3D {
 
     @Override public void grade(float r, float g, float b) {
         try { out.writeByte(6); out.writeFloat(r); out.writeFloat(g); out.writeFloat(b); } catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    @Override public void bend(float[] h, float z0, float k) {
+        try { out.writeByte(10); out.writeFloat(z0); out.writeFloat(k); for (int i = 0; i < 128; i++) out.writeFloat(h[i]); } catch (IOException e) { throw new RuntimeException(e); }
     }
 
     @Override public void end() { try { out.writeByte(7); } catch (IOException e) { throw new RuntimeException(e); } }

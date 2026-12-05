@@ -276,4 +276,5 @@ public class Soft3D implements Gfx3D {
         b.setRGB(0, 0, W, H, color, 0, W);
         return b;
     }
+    @Override public void bend(float[] h, float z0, float k) {}
 }

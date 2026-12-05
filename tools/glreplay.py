@@ -131,7 +131,7 @@ class Replay:
         self.prog = prog
         gl.glUseProgram(prog)
         self.u = {}
-        for n in "uMVP uMV uTint uFog uTime uTex uFogColor uLightV uUpV uSpec uOpaque uCut uEmissive uAlpha uGrade uLightMVP uShadow uShadowOn uNorm uNM".split():
+        for n in "uMVP uMV uTint uFog uTime uTex uFogColor uLightV uUpV uSpec uOpaque uCut uEmissive uAlpha uGrade uLightMVP uShadow uShadowOn uNorm uNM uBend uHill uHillK uMy uMz uUpClip uUpVv uZV".split():
             self.u[n] = gl.glGetUniformLocation(prog, n.encode())
         self.a = dict(ATTR)
         self.meshes, self.tex = {}, {}
@@ -179,7 +179,7 @@ class Replay:
             a2[:, 6:8] = a2[:, 6:8].astype(np.float16).astype(np.float32)
             arr = a2.reshape(-1)
         gl.glBufferData(GL_ARRAY_BUFFER, arr.nbytes, arr.ctypes.data_as(vp_), GL_STATIC_DRAW)
-        self.meshes[mid] = dict(buf=buf.value, count=count, tex=tex, blend=blend, cut=cut, fog=fog, cast=cast, spec=spec, shine=shine)
+        self.meshes[mid] = dict(buf=buf.value, count=count, tex=tex, blend=blend & 3, nobend=bool(blend & 4), cut=cut, fog=fog, cast=cast, spec=spec, shine=shine)
 
     def begin(self, view, proj, fog):
         self.view = np.array(view, np.float32).reshape(4, 4).T
@@ -193,6 +193,15 @@ class Replay:
         gl.glUniform3f(u["uLightV"], ctypes.c_float(v[0] * L[0] + v[4] * L[1] + v[8] * L[2]), ctypes.c_float(v[1] * L[0] + v[5] * L[1] + v[9] * L[2]),
                        ctypes.c_float(v[2] * L[0] + v[6] * L[1] + v[10] * L[2]))
         gl.glUniform3f(u["uUpV"], ctypes.c_float(v[4]), ctypes.c_float(v[5]), ctypes.c_float(v[6]))
+        if u["uUpVv"] >= 0:                                  # dossi del terreno (come GlRenderer)
+            gl.glUniform3f(u["uUpVv"], ctypes.c_float(v[4]), ctypes.c_float(v[5]), ctypes.c_float(v[6]))
+            gl.glUniform3f(u["uZV"], ctypes.c_float(v[8]), ctypes.c_float(v[9]), ctypes.c_float(v[10]))
+            up = self.vp[:, 1]
+            gl.glUniform4f(u["uUpClip"], *[ctypes.c_float(float(x)) for x in up])
+            hl = getattr(self, "hill", None)
+            arr = np.ascontiguousarray(np.array(hl[2] if hl else [0.0] * 128, np.float32))
+            gl.glUniform4fv(u["uHill"], 32, arr.ctypes.data_as(vp_))
+            gl.glUniform3f(u["uHillK"], ctypes.c_float(hl[0] if hl else 0), ctypes.c_float(hl[1] if hl else 0), ctypes.c_float(0))
         gl.glUniform3f(u["uFogColor"], *[ctypes.c_float(x) for x in fog[:3]])
         gl.glUniform3f(u["uGrade"], ctypes.c_float(1), ctypes.c_float(1), ctypes.c_float(1))
         gl.glUniform1i(u["uTex"], 0)
@@ -204,9 +213,15 @@ class Replay:
         gl.glDisable(GL_BLEND)
         gl.glDepthMask(1)
 
-    def submit(self, m, mvp, mv, tint, alpha, em, fog):
+    def submit(self, m, mvp, mv, tint, alpha, em, fog, M=None):
         if m["count"] == 0:
             return
+        if self.u["uBend"] >= 0:
+            bd = M is not None and getattr(self, "hill", None) is not None and not m.get("nobend")
+            gl.glUniform1f(self.u["uBend"], ctypes.c_float(1 if bd else 0))
+            if bd:
+                gl.glUniform4f(self.u["uMy"], *[ctypes.c_float(float(x)) for x in M[1]])
+                gl.glUniform4f(self.u["uMz"], *[ctypes.c_float(float(x)) for x in M[2]])
         gl.glBindBuffer(GL_ARRAY_BUFFER, m["buf"])
         st = 12 * 4
         for name, size, off in (("aPos", 3, 0), ("aNormal", 3, 12), ("aUV", 2, 24), ("aColor", 3, 32), ("aSway", 1, 44)):
@@ -246,7 +261,7 @@ class Replay:
             gl.glDepthMask(0)
         if m["blend"] == 2:                                  # in sovrimpressione: niente test di profondità (effetti dei colpi)
             gl.glDisable(0x0B71)
-        self.submit(m, self.vp @ M, self.view @ M, rgba, rgba[3], em, m["fog"])
+        self.submit(m, self.vp @ M, self.view @ M, rgba, rgba[3], em, m["fog"], M)
         if m["blend"] == 2:
             gl.glEnable(0x0B71)
         if m["blend"]:
@@ -456,6 +471,10 @@ def main():
                 pipe.run(ops, begin, t, grade, light)
                 print("oggetti disegnati:", len(ops), "che fanno ombra:", sum(1 for o in ops if o[0] == "d" and rp.meshes[o[1]]["cast"] and not rp.meshes[o[1]]["blend"] and o[4] < 0.5 and in_area(rp.light, o[2], rp.meshes[o[1]]["sphere"], pipe.R)))
                 break
+        elif op == 10:
+            z0, k = r.f(), r.f()
+            vals = r.f(128)
+            rp.hill = (z0, k, list(vals))
         elif op == 9:
             live = True
     buf = (ctypes.c_ubyte * (W * H * 4))()
