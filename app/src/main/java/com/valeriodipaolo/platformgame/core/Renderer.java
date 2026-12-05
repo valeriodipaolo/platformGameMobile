@@ -318,6 +318,7 @@ public final class Renderer {
 
         // ---- effetto dei colpi a segno (lo stesso del 3D)
         drawHits(g, p, s, cam);
+        if (g.hurtT < 0.6f) p.image(Img.HIT_VIGNETTE, 0, 0, sw, sh, false, Fx.vignette(Fx.hurt) * (1f - g.hurtT / 0.6f));   // colpo subito: bordo rosso
 
         // ---- punteggio e collezionabili
         float m = 0.06f * sw, ts = 0.5f * s, base = 0.95f * s;
@@ -427,6 +428,42 @@ public final class Renderer {
         for (float[] h : g.hits) {
             float t = h[2], k = 1f - t / Game.FX_LIFE;
             float x = (h[0] - cam) * s, y = h[1] * s;
+            if (h[3] == Game.FX_HURT) {                           // colpo subito: scoppio sul robot (le stelline del lampo, e scintille)
+                int lv = Fx.hurt;
+                float q = Fx.k(lv), life = 0.5f, u = t / life;
+                if (t > life) continue;
+                if (t < 0.22f) {
+                    float f = t / 0.22f, sz = 2.2f * q * (float) Math.pow(1f - f, 0.6f) * s;
+                    p.image(Img.HIT_STAR + (int) (f * 3.9f), x - sz / 2, y - sz / 2, sz, sz, false, 0.9f);
+                }
+                int n = lv == 0 ? 0 : Fx.count(8, lv);
+                for (int i = 0; i < n; i++) {
+                    float an = i * 6.2832f / n + 0.4f, d = (0.25f + 1.3f * (1f - (1f - u) * (1f - u))) * (0.6f + 0.4f * q);
+                    float sz = 0.6f * (0.6f + 0.4f * q) * (1f - u) * s;
+                    p.image(Img.HIT_TWINKLE, x + (float) Math.cos(an) * d * s - sz / 2, y + (float) Math.sin(an) * d * s - sz / 2, sz, sz, false, 1f);
+                }
+                continue;
+            }
+            if (h[3] == Game.FX_DUD) {                            // colpo a vuoto: tintinnio d'acciaio, scintille che ricadono, crocetta
+                int lv = Fx.dud;
+                float q = Fx.k(lv), life = 0.6f, u = t / life;
+                if (t > life) continue;
+                if (t < 0.2f) {
+                    float f = t / 0.2f, sz = 1.8f * q * (float) Math.pow(1f - f, 0.7f) * s;
+                    p.image(Img.HIT_CLINK, x - sz / 2, y - sz / 2, sz, sz, false, 1f);
+                }
+                int n = Fx.count(5, lv);
+                for (int i = 0; i < n; i++) {
+                    float dir = (i - (n - 1) / 2f) / Math.max(1f, n - 1f) * 2f, d = (0.2f + 0.8f * u) * (0.6f + 0.4f * q), up = 1.2f * u - 3f * u * u;
+                    float sz = 0.55f * (0.6f + 0.4f * q) * (1f - u) * s;
+                    p.image(Img.HIT_CLINK, x + dir * d * s - sz / 2, y - up * s - sz / 2, sz, sz, false, 1f);
+                }
+                if (lv >= 2) {
+                    float sz = (0.6f + 0.4f * q) * Math.min(1f, t / 0.08f) * s;
+                    p.image(Img.HIT_NO, x - sz / 2, y - (0.6f + 0.6f * u) * s - sz / 2, sz, sz, false, Math.min(1f, (1f - u) * 1.6f));
+                }
+                continue;
+            }
             if (h[3] == Game.FX_GEM || h[3] == Game.FX_COIN) {    // raccolta: corona di scintille (stelline d'oro per il gettone) che si apre e sale
                 int lv = Fx.pick;
                 float q = Fx.k(lv), life = 0.55f, u = t / life;

@@ -27,7 +27,8 @@ final class MenuView extends View {
         ctrl = Math.max(0, Math.min(2, prefs.getInt("ctrlmode", 0)));
         com.valeriodipaolo.platformgame.core.Debug.on = prefs.getBoolean("debug", false);
         com.valeriodipaolo.platformgame.core.Skin.hero = Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Skin.COUNT - 1, prefs.getInt("skin", 0)));
-        com.valeriodipaolo.platformgame.core.Fx.spin = Math.max(0, Math.min(4, prefs.getInt("fxspin", 2)));   // salto e gemme: livello fisso scelto (Fx)
+        com.valeriodipaolo.platformgame.core.Fx.hurt = Math.max(0, Math.min(4, prefs.getInt("fxhurt", 2)));   // salto, giravolta, gemme: livelli fissi scelti (Fx)
+        com.valeriodipaolo.platformgame.core.Fx.dud = Math.max(0, Math.min(4, prefs.getInt("fxdud", 2)));
         painter = new AndroidPainter(ctx);
     }
 
@@ -57,8 +58,9 @@ final class MenuView extends View {
     /** Selettore di debug, in basso a destra: gemme saltate, gettone saltato e bagliore sul gettone. */
     private float dbgW() { return getWidth() * 0.1f; }
     private float dbgX() { return getWidth() * 0.97f - dbgW(); }
-    /** Selettore dell'effetto della giravolta (cinque livelli, un tocco = il successivo), accanto ad ASPETTO. */
-    private float fxX() { return gaitX(1); }
+    /** Selettori degli effetti del colpo subito e dell'attacco inefficace (cinque livelli, un tocco = il successivo), accanto ad ASPETTO. */
+    private float fxX(int i) { return gaitX(1 + i); }
+    private static final String[] FX_LABEL = {"EFFETTO DANNO", "EFFETTO A VUOTO"};
 
     private static final String[] CTRL_HINT = {"più spingi, più corri", "levetta a otto direzioni, sempre a piena velocità", "croce direzionale, sempre a piena velocità"};
 
@@ -95,11 +97,12 @@ final class MenuView extends View {
             painter.text("ASPETTO", gaitX(0) + gaitW() / 2, gy + heroW() * 0.28f, 0.22f * s, Painter.ALIGN_CENTER, 0xFFB39DDB);
             painter.text(com.valeriodipaolo.platformgame.core.Skin.NAMES[com.valeriodipaolo.platformgame.core.Skin.hero], gaitX(0) + gaitW() / 2, gy + heroW() * 0.58f, 0.27f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
         }
-        {
+        for (int i = 0; i < 2; i++) {
             float gy = ctrlY();
-            painter.rect(fxX(), gy, gaitW(), heroW() * 0.7f, 0xCC4A3A14);
-            painter.text("EFFETTO GIRAVOLTA", fxX() + gaitW() / 2, gy + heroW() * 0.28f, 0.19f * s, Painter.ALIGN_CENTER, 0xFFFFD54F);
-            painter.text(com.valeriodipaolo.platformgame.core.Fx.NAMES[com.valeriodipaolo.platformgame.core.Fx.spin], fxX() + gaitW() / 2, gy + heroW() * 0.58f, 0.25f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
+            int lv = i == 0 ? com.valeriodipaolo.platformgame.core.Fx.hurt : com.valeriodipaolo.platformgame.core.Fx.dud;
+            painter.rect(fxX(i), gy, gaitW(), heroW() * 0.7f, 0xCC4A3A14);
+            painter.text(FX_LABEL[i], fxX(i) + gaitW() / 2, gy + heroW() * 0.28f, 0.19f * s, Painter.ALIGN_CENTER, 0xFFFFD54F);
+            painter.text(com.valeriodipaolo.platformgame.core.Fx.NAMES[lv], fxX(i) + gaitW() / 2, gy + heroW() * 0.58f, 0.25f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
         }
         for (int i = 0; i < 3; i++) {
             boolean on = i == ctrl;
@@ -124,11 +127,18 @@ final class MenuView extends View {
                 invalidate();
                 return true;
             }
-            if (e.getX() >= fxX() && e.getX() <= fxX() + gaitW() && e.getY() >= ctrlY() - heroW() * 0.1f && e.getY() <= ctrlY() + heroW() * 0.8f) {
-                com.valeriodipaolo.platformgame.core.Fx.spin = (com.valeriodipaolo.platformgame.core.Fx.spin + 1) % com.valeriodipaolo.platformgame.core.Fx.LEVELS;
-                prefs.edit().putInt("fxspin", com.valeriodipaolo.platformgame.core.Fx.spin).apply();
-                invalidate();
-                return true;
+            for (int i = 0; i < 2; i++) {
+                if (e.getX() >= fxX(i) && e.getX() <= fxX(i) + gaitW() && e.getY() >= ctrlY() - heroW() * 0.1f && e.getY() <= ctrlY() + heroW() * 0.8f) {
+                    if (i == 0) {
+                        com.valeriodipaolo.platformgame.core.Fx.hurt = (com.valeriodipaolo.platformgame.core.Fx.hurt + 1) % com.valeriodipaolo.platformgame.core.Fx.LEVELS;
+                        prefs.edit().putInt("fxhurt", com.valeriodipaolo.platformgame.core.Fx.hurt).apply();
+                    } else {
+                        com.valeriodipaolo.platformgame.core.Fx.dud = (com.valeriodipaolo.platformgame.core.Fx.dud + 1) % com.valeriodipaolo.platformgame.core.Fx.LEVELS;
+                        prefs.edit().putInt("fxdud", com.valeriodipaolo.platformgame.core.Fx.dud).apply();
+                    }
+                    invalidate();
+                    return true;
+                }
             }
             for (int i = 0; i < 3; i++) {
                 if (e.getX() >= ctrlX(i) && e.getX() <= ctrlX(i) + ctrlW() && e.getY() >= ctrlY() - heroW() * 0.1f && e.getY() <= ctrlY() + heroW() * 0.8f) {

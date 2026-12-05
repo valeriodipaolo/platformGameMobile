@@ -56,6 +56,7 @@ public class Check {
     }
 
     public static void main(String[] a) {
+        com.valeriodipaolo.platformgame.core.Fx.hurt = 0;     // niente fermo-immagine al colpo subito: i controlli spostano il robot di colpo e aggiornano un passo alla volta
         // altezza massima del salto
         Game g = fresh();
         run(g, 0.5f, false, false, false);

@@ -331,7 +331,7 @@ public final class Scene3D {
         return 1f - Math.abs(2f * vnoise(x, z, seed) - 1f);
     }
 
-    private Mesh fxRing, fxStar, fxTwinkle;
+    private Mesh fxRing, fxStar, fxTwinkle, fxClink, fxNo;
 
     /** Anello d'urto e stellina a cinque punte (gli stessi dell'effetto sulla tartaruga), scintilla a quattro raggi per la giravolta. */
     private void buildFx() {
@@ -355,6 +355,14 @@ public final class Scene3D {
         fxTwinkle = b.build(Img.HIT_TWINKLE, true, false);
         fxTwinkle.castShadow = false;
         fxTwinkle.overlay = true;                                            // la giravolta: il robot che gira davanti non la deve coprire
+        b = new MeshBuilder().color(255, 255, 255);
+        b.quad(-0.5f, -0.5f, 0, 0.5f, -0.5f, 0, 0.5f, 0.5f, 0, -0.5f, 0.5f, 0, 0, 0, -1, 0, 1, 1, 0);
+        fxClink = b.build(Img.HIT_CLINK, true, false);
+        fxClink.castShadow = false; fxClink.overlay = true;
+        b = new MeshBuilder().color(255, 255, 255);
+        b.quad(-0.5f, -0.5f, 0, 0.5f, -0.5f, 0, 0.5f, 0.5f, 0, -0.5f, 0.5f, 0, 0, 0, -1, 0, 1, 1, 0);
+        fxNo = b.build(Img.HIT_NO, true, false);
+        fxNo.castShadow = false; fxNo.overlay = true;
     }
 
     /**
@@ -367,6 +375,60 @@ public final class Scene3D {
         if (fxRing == null) buildFx();
         for (float[] h : w.hits) {
             float t = h[3], k = 1f - t / World3D.FX_LIFE;
+            if (h[4] == World3D.FX_HURT) {                                    // colpo subito: scoppio rosso sul robot, schegge rosse
+                int lv = com.valeriodipaolo.platformgame.core.Fx.hurt;
+                float q = com.valeriodipaolo.platformgame.core.Fx.k(lv), life = 0.5f, u = t / life;
+                if (t > life) continue;
+                if (t < 0.22f) {
+                    float f = t / 0.22f, sc = 3.2f * q * (float) Math.pow(1f - f, 0.6f);
+                    Mat4.setIdentity(m);
+                    Mat4.translate(m, h[0], h[1], h[2]);
+                    Mat4.rotateZ(m, f * 0.9f);
+                    Mat4.scale(m, sc, sc, sc);
+                    g.draw(fxTwinkle, m, 1.7f, 0.35f, 0.25f, 1, 1f);
+                }
+                int n = lv == 0 ? 0 : com.valeriodipaolo.platformgame.core.Fx.count(8, lv);
+                for (int i = 0; i < n; i++) {
+                    float an = i * 6.2832f / n + 0.4f, d = (0.25f + 1.4f * (1f - (1f - u) * (1f - u))) * (0.6f + 0.4f * q);
+                    Mat4.setIdentity(m);
+                    Mat4.translate(m, h[0] + (float) Math.cos(an) * d, h[1] + (float) Math.sin(an) * d * 0.8f, h[2]);
+                    Mat4.rotateZ(m, an);
+                    float sc = 0.7f * (0.6f + 0.4f * q) * (1f - u);
+                    Mat4.scale(m, sc, sc, sc);
+                    g.draw(fxTwinkle, m, 1.6f, 0.45f, 0.3f, 1, 1f);
+                }
+                continue;
+            }
+            if (h[4] == World3D.FX_DUD) {                                     // colpo a vuoto: tintinnio d'acciaio, scintille grigie che cadono, crocetta
+                int lv = com.valeriodipaolo.platformgame.core.Fx.dud;
+                float q = com.valeriodipaolo.platformgame.core.Fx.k(lv), life = 0.6f, u = t / life;
+                if (t > life) continue;
+                if (t < 0.2f) {
+                    float f = t / 0.2f, sc = 1.6f * q * (float) Math.pow(1f - f, 0.7f);
+                    Mat4.setIdentity(m);
+                    Mat4.translate(m, h[0], h[1], h[2]);
+                    Mat4.rotateZ(m, 0.3f);
+                    Mat4.scale(m, sc, sc, sc);
+                    g.draw(fxClink, m, 1.3f, 1.3f, 1.3f, 1, 1f);
+                }
+                int n = com.valeriodipaolo.platformgame.core.Fx.count(5, lv);
+                for (int i = 0; i < n; i++) {                                 // rimbalzano via e ricadono: il colpo non è entrato
+                    float an = i * 6.2832f / n + 0.7f, d = (0.2f + 0.7f * u) * (0.6f + 0.4f * q), up = 0.9f * u - 2.2f * u * u;
+                    Mat4.setIdentity(m);
+                    Mat4.translate(m, h[0] + (float) Math.cos(an) * d, h[1] + up, h[2] + (float) Math.sin(an) * d);
+                    float sc = 0.45f * (0.6f + 0.4f * q) * (1f - u);
+                    Mat4.scale(m, sc, sc, sc);
+                    g.draw(fxClink, m, 1, 1, 1, 1, 1f);
+                }
+                if (lv >= 2) {                                                 // crocetta che sale e svanisce
+                    float sc = (0.35f + 0.25f * q) * Math.min(1f, t / 0.08f) * (1f + 0.15f * (float) Math.sin(Math.min(1f, t / 0.15f) * Math.PI));
+                    Mat4.setIdentity(m);
+                    Mat4.translate(m, h[0], h[1] + 0.45f + 0.5f * u, h[2]);
+                    Mat4.scale(m, sc, sc, sc);
+                    g.draw(fxNo, m, 1, 1, 1, Math.min(1f, (1f - u) * 1.6f), 0.4f);
+                }
+                continue;
+            }
             if (h[4] == World3D.FX_GEM || h[4] == World3D.FX_COIN) {         // raccolta: corona di scintille che si apre e sale, lampo al centro
                 int lv = com.valeriodipaolo.platformgame.core.Fx.pick;
                 float q = com.valeriodipaolo.platformgame.core.Fx.k(lv), life = 0.55f;

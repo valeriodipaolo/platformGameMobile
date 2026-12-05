@@ -120,7 +120,9 @@ public final class World3D {
     public final List<float[]> pops = new ArrayList<float[]>();
     /** Colpi a segno, per l'effetto visivo: {x, y, z, età, tipo (FX_STOMP dall'alto, FX_SPIN giravolta), quota del suolo, dx, dz}. */
     public final List<float[]> hits = new ArrayList<float[]>();
-    public static final int FX_STOMP = 0, FX_SPIN = 1, FX_GEM = 2, FX_COIN = 3;
+    public static final int FX_STOMP = 0, FX_SPIN = 1, FX_GEM = 2, FX_COIN = 3, FX_HURT = 4, FX_DUD = 5;
+    /** Secondi dal colpo subito (per il bordo rosso dello schermo). */
+    public float hurtT = 99f;
     public static final float FX_LIFE = 0.7f;
 
     private void fx(float x, float y, float z, int kind, float ground) {
@@ -596,6 +598,7 @@ public final class World3D {
             p[3] += dt;
             if (p[3] > 0.6f) pops.remove(i);
         }
+        hurtT += dt;
         for (int i = hits.size() - 1; i >= 0; i--) {
             float[] h = hits.get(i);
             h[3] += dt;
@@ -1147,12 +1150,16 @@ public final class World3D {
             if (state != PLAYING) continue;
             boolean snail = e.type == Enemy3.SNAIL;
             if (e.grace > 0) e.grace -= dt;
+            if (e.dudT > 0) e.dudT -= dt;
             if (e.hitT > 0) e.hitT -= dt;
             float ax = Math.abs(e.x - px), az = Math.abs(e.z - pz);
             boolean big = e.skin == Enemy3.SKIN_TORTOISE;                // la tartaruga è grossa: più alta, e più facile da prendere dall'alto
             boolean vertical = py < e.y + (big ? 0.9f : 0.6f) && py + PLAYER_H > e.y;
             boolean spinNear = spinActive && ax < 0.75f + SPIN_REACH && az < 0.75f + SPIN_REACH && vertical;
-            if (spinNear && snail && e.mode == 0 && !(vy < 0 && py > e.y + 0.25f)) continue;      // la giravolta contro il guscio non fa male né a lei né al robot
+            if (spinNear && snail && e.mode == 0 && !(vy < 0 && py > e.y + 0.25f)) {      // la giravolta contro il guscio non fa male né a lei né al robot
+                if (e.dudT <= 0) { fx(e.x, Math.max(e.y, py) + 0.7f, e.z, FX_DUD, py); e.dudT = 0.6f; }   // e lo fa vedere: colpo a vuoto
+                continue;
+            }
             if (snail && e.mode == 1 && !spinNear) continue;      // chiusa nel guscio è innocua
             if (spinNear && !(snail && e.mode == 0)) {   // la lumaca col guscio è invulnerabile; chiusa nel guscio la giravolta la uccide
                 if (e.grace > 0) continue;
@@ -1735,6 +1742,7 @@ public final class World3D {
         if (best < 0) return;
         switch (crateKind[best]) {
             case C_STEEL:                                  // rinforzata: regge come un blocco, saltandoci sopra non si apre
+                fx(best % W - HALF + 0.5f, py, best / W + 0.5f, FX_DUD, py - 0.02f);   // colpo a vuoto
                 return;
             case C_BOUNCE:
                 vy = 12.5f; crateT[best] = time; bounceBoost = 0.6f;     // stessa altezza che si tenga premuto il salto o no
@@ -1815,6 +1823,11 @@ public final class World3D {
 
     private void hurt() {
         if (invuln > 0 || state != PLAYING) return;
+        hurtT = 0;                                          // colpo subito: bordo rosso, scoppio sul robot, scossa e fermo-immagine
+        fx(px, py + 0.75f, pz, FX_HURT, py);
+        int hl = com.valeriodipaolo.platformgame.core.Fx.hurt;
+        hitStop = Math.max(hitStop, com.valeriodipaolo.platformgame.core.Fx.hurtStop(hl));
+        shake = Math.max(shake, com.valeriodipaolo.platformgame.core.Fx.hurtShake(hl));
         hp--;
         if (hp <= 0) {
             die();

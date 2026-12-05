@@ -41,7 +41,9 @@ public final class Game {
     public final List<float[]> pops = new ArrayList<float[]>();
     /** Colpi a segno, per l'effetto visivo (come nel 3D): {x, y, età, tipo (FX_STOMP dall'alto o da sotto, FX_SPIN giravolta), direzione x}. */
     public final List<float[]> hits = new ArrayList<float[]>();
-    public static final int FX_STOMP = 0, FX_SPIN = 1, FX_GEM = 2, FX_COIN = 3;
+    public static final int FX_STOMP = 0, FX_SPIN = 1, FX_GEM = 2, FX_COIN = 3, FX_HURT = 4, FX_DUD = 5;
+    /** Secondi dal colpo subito (per il bordo rosso dello schermo). */
+    public float hurtT = 99f;
     public static final float FX_LIFE = 0.7f;
 
     private void fx(float x, float y, int kind) {
@@ -233,6 +235,7 @@ public final class Game {
             bumpAge += dt;
             if (bumpAge >= BUMP_TIME) bumpTx = bumpTy = -1;
         }
+        hurtT += dt;
         for (int i = hits.size() - 1; i >= 0; i--) {
             float[] h = hits.get(i);
             h[2] += dt;
@@ -400,14 +403,18 @@ public final class Game {
         boolean wasGround = p.onGround;
         float fallV = p.vy;
         p.move(level, dt);
-        if (p.headTx >= 0 && hitBlock(p.headTx, p.headTy)) fx(p.headTx + 0.5f, p.headTy + 1f, FX_STOMP);    // capocciata: il colpo sotto la cassa
+        if (p.headTx >= 0) {                                        // capocciata: il colpo sotto la cassa (sulla rinforzata, a vuoto)
+            char hc = level.get(p.headTx, p.headTy);
+            if (hitBlock(p.headTx, p.headTy)) fx(p.headTx + 0.5f, p.headTy + 1f, FX_STOMP);
+            else if (hc == Level.STEEL) fx(p.headTx + 0.5f, p.headTy + 1f, FX_DUD);
+        }
         if (p.onGround && !wasGround && fallV > 2f) {                 // atterrando sopra una cassa la si apre e si rimbalza
             int fy = (int) Math.floor(p.y + p.h + 0.02f);
             boolean opened = false;
             for (int tx = (int) Math.floor(p.x); tx <= (int) Math.floor(p.x + p.w - 0.001f); tx++) {
                 char c = level.get(tx, fy);
                 if (c == Level.BONUS || (c == Level.STEEL && spinActive)) { hitBlock(tx, fy); opened = true; fx(tx + 0.5f, fy, FX_STOMP); }
-                else if (c == Level.STEEL) hitBlock(tx, fy);                     // rinforzata: resta chiusa (e compare l'avviso)
+                else if (c == Level.STEEL) { hitBlock(tx, fy); fx(tx + 0.5f, fy, FX_DUD); }     // rinforzata: resta chiusa (colpo a vuoto, e compare l'avviso)
             }
             if (opened) { p.vy = -JUMP_V; p.onGround = false; airJumps = 1; coyote = 0; }     // rimbalzo come un salto singolo (più alto tenendo premuto)
         }
@@ -457,6 +464,9 @@ public final class Game {
     /** Colpo subito da un nemico: toglie un punto vita; a zero si perde una vita. */
     private void hurt() {
         if (invuln > 0 || state != PLAYING || entering) return;
+        hurtT = 0;                                          // colpo subito: bordo rosso, scoppio sul robot, fermo-immagine
+        fx(player.x + player.w / 2, player.y + player.h * 0.45f, FX_HURT);
+        hitStop = Math.max(hitStop, Fx.hurtStop(Fx.hurt));
         hp--;
         if (hp <= 0) {
             die();
@@ -589,8 +599,12 @@ public final class Game {
             if (harmless(e)) continue;
             boolean snail = e.type == Enemy.SNAIL;
             if (e.grace > 0) e.grace -= dt;
+            if (e.dudT > 0) e.dudT -= dt;
             // la lumaca col guscio è invulnerabile alla giravolta; chiusa nel guscio (dopo il salto in testa) la giravolta la uccide
-            if (snail && e.mode == 0 && spinActive && touches(player, e, SPIN_REACH) && !(player.vy > 0 && player.y + player.h - e.y < 0.75f)) continue;      // la giravolta contro il guscio non fa male né a lei né al robot
+            if (snail && e.mode == 0 && spinActive && touches(player, e, SPIN_REACH) && !(player.vy > 0 && player.y + player.h - e.y < 0.75f)) {      // la giravolta contro il guscio non fa male né a lei né al robot
+                if (e.dudT <= 0) { fx(e.x + e.w / 2, e.y + e.h * 0.4f, FX_DUD); e.dudT = 0.6f; }     // colpo a vuoto
+                continue;
+            }
             boolean spinHit = spinActive && spinnable(e) && !(snail && e.mode == 0) && (touches(player, e, SPIN_REACH) || plantBiteTouch(e));
             if (spinHit) {                             // saltata in testa e poi travolta nel guscio: muore con due colpi                      // la trottola travolge i nemici
                 if (e.grace <= 0) {

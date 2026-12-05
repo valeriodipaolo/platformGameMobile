@@ -98,7 +98,7 @@ public class GlDump implements Gfx3D {
         for (int i = 0; i < upd; i++) { w.setInput(0, i > 25 ? fw : 0f, false, false); w.hp = 99; w.update(1f / 60f); }
         // anteprima dell'effetto di un colpo: -Dfx=tipo:età:distanza (0 dall'alto, 1 giravolta) davanti al robot
         int fxl = Integer.getInteger("fxl", 2);
-        com.valeriodipaolo.platformgame.core.Fx.jump = com.valeriodipaolo.platformgame.core.Fx.spin = com.valeriodipaolo.platformgame.core.Fx.pick = fxl;
+        com.valeriodipaolo.platformgame.core.Fx.jump = com.valeriodipaolo.platformgame.core.Fx.spin = com.valeriodipaolo.platformgame.core.Fx.pick = com.valeriodipaolo.platformgame.core.Fx.hurt = com.valeriodipaolo.platformgame.core.Fx.dud = fxl;
         String fxp = System.getProperty("fx");
         if (fxp != null) {
             String[] f = fxp.split(":");

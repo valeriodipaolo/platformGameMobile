@@ -13,6 +13,8 @@ public final class Enemy extends Body {
     public int mode;
     /** Lumaca appena uscita dal guscio: per un attimo non subisce né fa danno (evita che la stessa giravolta la uccida subito). */
     public float grace;
+    /** Pausa tra due effetti di «colpo a vuoto» sullo stesso nemico. */
+    public float dudT;
     public float t, x0, y0;
 
     public final int type;

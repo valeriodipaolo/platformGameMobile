@@ -64,8 +64,41 @@ def twinkle():
     return Image.fromarray((img * 255).astype(np.uint8), "RGBA").resize((64, 64), Image.LANCZOS)
 
 
+def clink():
+    """Scintilla del colpo a vuoto: come hit_twinkle ma acciaio azzurrino, più corta e tozza."""
+    a = np.asarray(twinkle()).astype(float) / 255.0
+    rgb = a[..., :3] * np.array([0.72, 0.82, 1.0]) + np.array([0.08, 0.08, 0.1]) * a[..., 3:4]
+    return Image.fromarray((np.dstack([np.clip(rgb, 0, 1), a[..., 3]]) * 255).astype(np.uint8), "RGBA")
+
+
+def nomark():
+    """Crocetta morbida grigio-bianca con il bordo scuro: «non ha effetto»."""
+    N = 64 * SS
+    im = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    m, w = 14 * SS, 9 * SS
+    for col, ww in (((40, 46, 60, 200), w + 5 * SS), ((236, 240, 248, 255), w)):
+        d.line([(m, m), (N - m, N - m)], fill=col, width=ww)
+        d.line([(N - m, m), (m, N - m)], fill=col, width=ww)
+    return im.filter(ImageFilter.GaussianBlur(0.6 * SS)).resize((64, 64), Image.LANCZOS)
+
+
+def vignette():
+    """Bordo rosso dello schermo quando il robot è colpito: trasparente al centro, rosso ai lati."""
+    W, H = 256, 144
+    y, x = np.mgrid[0:H, 0:W]
+    dx, dy = (x - W / 2) / (W / 2), (y - H / 2) / (H / 2)
+    r = np.sqrt(dx ** 2 * 0.9 + dy ** 2 * 1.1)
+    a = np.clip((r - 0.55) / 0.6, 0, 1) ** 1.6
+    img = np.dstack([np.full_like(a, 0.85), np.full_like(a, 0.06), np.full_like(a, 0.04), a])
+    return Image.fromarray((img * 255).astype(np.uint8), "RGBA")
+
+
 for i in range(4):
     star(i * 18).save(os.path.join(OUT, "hit_star%d.png" % i))
 ring().save(os.path.join(OUT, "hit_ring.png"))
 twinkle().save(os.path.join(OUT, "hit_twinkle.png"))
-print("scritti hit_star0..3, hit_ring, hit_twinkle")
+clink().save(os.path.join(OUT, "hit_clink.png"))
+nomark().save(os.path.join(OUT, "hit_no.png"))
+vignette().save(os.path.join(OUT, "hit_vignette.png"))
+print("scritti hit_star0..3, hit_ring, hit_twinkle, hit_clink, hit_no, hit_vignette")

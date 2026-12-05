@@ -38,6 +38,8 @@ public final class Enemy3 {
     public float yaw, pitch, bank, sx, sy, sz, ex, ey, ez;
     /** Lumaca appena uscita dal guscio: per un attimo non subisce né fa danno. */
     public float grace;
+    /** Pausa tra due effetti di «colpo a vuoto» sullo stesso nemico. */
+    public float dudT;
     /** Colpo appena ricevuto dall'alto (s che restano dell'effetto): schiacciamento, lampo, anello e stelline. */
     public float hitT;
     /** Scoiattolo: durata del ciclo e della raffica di balzi bassi che lo apre (poi resta fermo, ritto). */
