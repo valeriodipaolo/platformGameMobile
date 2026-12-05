@@ -56,6 +56,9 @@ public class Soft3D implements Gfx3D {
 
     public void end() {}
 
+    @Override
+    public void release(Mesh m) {}
+
     void raster(Mesh m, float[] mvp, float[] model, float[] mv, float tr, float tg, float tb, float ta, float emissive,
                 boolean depthTest, boolean fog) {
         BufferedImage t = m.tex >= 0 ? tex[m.tex] : null;

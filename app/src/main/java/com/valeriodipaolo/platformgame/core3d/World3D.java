@@ -587,6 +587,9 @@ public final class World3D {
         }
     }
 
+    /** Dove si riparte dopo una caduta (ultimo punto di controllo). */
+    public float respawnZ() { return cpZ; }
+
     /** Corse (carrello, a piedi, sci): da qui in poi il robot va da solo fino dentro il portone, al centro, con il carrello o gli sci. */
     public float autoZ = Float.NaN;
 

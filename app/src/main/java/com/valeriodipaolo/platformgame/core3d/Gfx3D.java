@@ -31,4 +31,7 @@ public interface Gfx3D {
     void bend(float[] hill, float z0, float k);
 
     void end();
+
+    /** La mesh non servirà più: libera la sua memoria sulla scheda grafica (e i vertici, se ancora in memoria). */
+    void release(Mesh m);
 }

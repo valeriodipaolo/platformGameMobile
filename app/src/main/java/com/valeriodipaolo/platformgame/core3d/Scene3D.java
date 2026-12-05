@@ -950,6 +950,8 @@ public final class Scene3D {
 
         // ---- da builder a mesh, con materiale
         land = new Mesh[K_N][nChunks];
+        freed = new boolean[nChunks];
+        anyFreed = false;
         for (int k = 0; k < K_N; k++) {
             for (int c = 0; c < nChunks; c++) {
                 if (mbs[k][c] == null) continue;
@@ -2336,6 +2338,7 @@ public final class Scene3D {
             soccerScene.render(w, g, aspect);
             return;
         }
+        if (builtFor == w.length && anyFreed && needsFreed(w)) { releaseLand(g); builtFor = -1; }   // si torna dove il terreno era già stato liberato (livello ricominciato): si ricostruisce
         if (builtFor != w.length) build(w);
 
         // camera dietro le spalle: segue il giocatore, un po' meno di traverso, e l'altezza del terreno con dolcezza
@@ -2461,6 +2464,7 @@ public final class Scene3D {
             float cz0 = zBase + c * CH;
             if (!ski && land[K_TRAIL][c] != null && cz0 + CH >= vz0 && cz0 <= vz1) g.draw(land[K_TRAIL][c], ident, 1, 1, 1, 1, 0);
         }
+        freeBehind(w, g);
 
         float near = nearZ, far = farZ;      // gli oggetti tra la camera e il robot finirebbero enormi in primo piano
         for (int z = Math.max(0, (int) near); z < Math.min(w.length, (int) far); z++) {
@@ -3543,6 +3547,39 @@ public final class Scene3D {
     }
 
     private float lift, liftT = -1f;
+
+    // ---- memoria della scheda grafica: i livelli lunghi (corse, sci, carrello) non devono accumulare tutto il terreno già percorso
+    private boolean[] freed;
+    private boolean anyFreed;
+
+    /**
+     * Il terreno ormai alle spalle, dove non si tornerà (oltre il punto di ripartenza e fuori da ogni inquadratura, anche quella
+     * che guarda indietro), viene liberato dalla scheda grafica. Prima restava tutto caricato: nei livelli lunghi la memoria
+     * cresceva fino a far chiudere il gioco.
+     */
+    private void freeBehind(World3D w, Gfx3D g) {
+        if (freed == null) return;
+        float keep = Math.min(w.respawnZ(), Math.min(camZ, w.pz)) - 130f;
+        for (int c = 0; c < nChunks; c++) {
+            if (freed[c] || zBase + (c + 1) * CH >= keep) continue;
+            for (int k = 0; k < K_N; k++) if (land[k][c] != null) { g.release(land[k][c]); land[k][c] = null; }
+            freed[c] = true;
+            anyFreed = true;
+        }
+    }
+
+    /** Il pezzo di percorso attorno al robot contiene terreno già liberato? (succede solo ricominciando il livello da capo) */
+    private boolean needsFreed(World3D w) {
+        for (int c = 0; c < nChunks; c++) {
+            float cz0 = zBase + c * CH, cz1 = cz0 + CH;
+            if (freed[c] && cz1 > w.pz - 125f && cz0 < w.pz + 125f) return true;
+        }
+        return false;
+    }
+
+    private void releaseLand(Gfx3D g) {
+        for (int k = 0; k < K_N; k++) for (int c = 0; c < nChunks; c++) if (land[k][c] != null) { g.release(land[k][c]); land[k][c] = null; }
+    }
     private final NoBend noBend = new NoBend();
 
     /** Inoltra il disegno con le mesh segnate come da non piegare sui dossi: le si alza tutte intere della quota data. */
@@ -3556,6 +3593,7 @@ public final class Scene3D {
         @Override public void grade(float r, float gg, float b) { g.grade(r, gg, b); }
         @Override public void bend(float[] hill, float z0, float k) { g.bend(hill, z0, k); }
         @Override public void end() { g.end(); }
+        @Override public void release(Mesh m) { g.release(m); }
     }
 
     private final float[] a2 = new float[16];

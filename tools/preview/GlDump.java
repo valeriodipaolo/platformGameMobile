@@ -86,6 +86,7 @@ public class GlDump implements Gfx3D {
         try { out.writeByte(10); out.writeFloat(z0); out.writeFloat(k); for (int i = 0; i < 128; i++) out.writeFloat(h[i]); } catch (IOException e) { throw new RuntimeException(e); }
     }
 
+    @Override public void release(Mesh m) {}
     @Override public void end() { try { out.writeByte(7); } catch (IOException e) { throw new RuntimeException(e); } }
 
     public static void main(String[] a) throws Exception {

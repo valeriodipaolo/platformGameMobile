@@ -187,6 +187,17 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
     }
 
     @Override
+    public void release(Mesh m) {
+        if (m == null) return;
+        if (m.handle instanceof int[]) {
+            int[] h = (int[]) m.handle;
+            if (h[0] == generation) GLES20.glDeleteBuffers(1, new int[] {h[1]}, 0);
+        }
+        m.handle = null;
+        m.v = null;
+    }
+
+    @Override
     public void end() {
         boolean post = sceneFbo != 0 && brightProg != 0 && blurProg != 0 && compProg != 0;
         boolean shadows = post && highp && shadowFbo != 0 && shadowProg != 0;
