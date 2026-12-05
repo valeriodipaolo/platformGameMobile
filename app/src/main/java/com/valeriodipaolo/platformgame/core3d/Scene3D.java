@@ -3513,6 +3513,7 @@ public final class Scene3D {
         }
         if (ski) { drawSkier(w, g, baseY); return; }
         Mat4.setIdentity(b);
+        float lift = heroLift(w, riding);
         if (riding) {                                  // il robot sta dentro la vasca, con i piedi sul fondo, e si piega con il carrello
             System.arraycopy(a2, 0, b, 0, 16);
             Mat4.translate(b, 0, MineModels.RIDE, 0);
@@ -3520,7 +3521,41 @@ public final class Scene3D {
         Mat4.rotateY(b, w.yaw + (w.spinning() ? w.spinAngle : 0));
         if (w.state == World3D.DYING) Mat4.rotateX(b, -w.stateTime * 5f);
         hero.still = riding;                          // nel carrello sta fermo, non corre
-        hero.draw(g, b, w);
+        noBend.g = g; noBend.lift = lift;                 // il carrello segue i dossi vertice per vertice, il robot tutto intero
+        hero.draw(noBend, b, w);
+    }
+
+    /**
+     * Il robot non si piega con i dossi (vertice per vertice si inclinerebbe e si deformerebbe sui pendii): lo si alza tutto
+     * intero. A terra sta alla quota del terreno sotto i piedi. In volo (salto, planata con la giravolta) non resta incollato al
+     * terreno: la quota cambia con calma, ed è tenuta solo quel tanto che serve perché i piedi non entrino nel pendio e tocchino
+     * terra giusti all'atterraggio (lo scarto concesso è l'altezza da terra).
+     */
+    private float heroLift(World3D w, boolean riding) {
+        float here = bendAt(w.pz), dt = liftT < 0 || w.time < liftT ? 1f : Math.min(0.1f, w.time - liftT);
+        liftT = w.time;
+        if (riding || w.onGround || dt >= 1f || w.state != World3D.PLAYING) { lift = here; return lift; }
+        float ahead = bendAt(w.pz + w.vz * 0.35f);       // guarda un po' avanti: sale prima del pendio invece di sbatterci contro
+        lift += (Math.max(here, ahead) - lift) * Math.min(1f, dt * 2.6f);
+        float hgt = Math.max(0f, w.py - w.groundY);
+        lift = Math.max(here - hgt, Math.min(here + hgt, lift));
+        return lift;
+    }
+
+    private float lift, liftT = -1f;
+    private final NoBend noBend = new NoBend();
+
+    /** Inoltra il disegno con le mesh segnate come da non piegare sui dossi: le si alza tutte intere della quota data. */
+    private static final class NoBend implements Gfx3D {
+        Gfx3D g;
+        float lift;
+        @Override public void begin(float[] v, float[] p, float r, float gg, float b, float s, float e, float m) { g.begin(v, p, r, gg, b, s, e, m); }
+        @Override public void backdrop(Mesh m) { g.backdrop(m); }
+        @Override public void draw(Mesh m, float[] model, float r, float gg, float b, float a, float em) { if (m != null) { m.noBend = true; m.lift = lift; } g.draw(m, model, r, gg, b, a, em); }
+        @Override public void time(float t) { g.time(t); }
+        @Override public void grade(float r, float gg, float b) { g.grade(r, gg, b); }
+        @Override public void bend(float[] hill, float z0, float k) { g.bend(hill, z0, k); }
+        @Override public void end() { g.end(); }
     }
 
     private final float[] a2 = new float[16];

@@ -24,6 +24,8 @@ public final class Mesh {
     public boolean overlay;
     /** Lontano e legato alla camera (montagne, aurora): non segue i dossi del terreno. */
     public boolean noBend;
+    /** Per le mesh noBend sui livelli coi dossi: di quanto alzarle tutte intere (solo nel disegno, non nell'ombra: come i dossi). */
+    public float lift;
     /** Getta un'ombra vera (il terreno, l'erba e i fiori no: non servono e costano). */
     public boolean castShadow = true;
     /** Sfera che contiene la mesh (nelle sue coordinate): serve a saltare nelle ombre quello che è lontano. */

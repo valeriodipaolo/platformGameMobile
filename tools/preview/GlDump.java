@@ -71,6 +71,7 @@ public class GlDump implements Gfx3D {
     @Override public void draw(Mesh m, float[] model, float r, float g, float b, float a, float em) {
         if (m == null || m.count == 0) return;
         int id = mesh(m);
+        if (m.noBend && m.lift != 0f) { model = model.clone(); model[13] += m.lift; }   // anteprima: il robot alzato sui dossi (anche nell'ombra)
         try { out.writeByte(4); out.writeInt(id); floats(model); out.writeFloat(r); out.writeFloat(g); out.writeFloat(b); out.writeFloat(a); out.writeFloat(em); }
         catch (IOException e) { throw new RuntimeException(e); }
     }

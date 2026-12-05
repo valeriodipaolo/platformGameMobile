@@ -39,6 +39,7 @@ public final class GlShaders {
             + "varying highp vec3 vSh;\n"
             // dossi del terreno: quota h(z) dalla tabella uHill (Catmull-Rom), aggiunta in verticale; la normale si piega con la pendenza
             + "uniform float uBend;\n"
+            + "uniform float uLift;\n"
             + "uniform vec4 uHill[32];\n"
             + "uniform vec3 uHillK;\n"                    // z0, campioni per metro
             + "uniform vec4 uMy;\n"                       // righe y e z della matrice del modello
@@ -59,7 +60,10 @@ public final class GlShaders {
             + "  vec4 vp = uMV * vec4(p, 1.0);\n"
             + "  vec3 nv = (uMV * vec4(aNormal, 0.0)).xyz;\n"
             + "  vec4 clip = uMVP * vec4(p, 1.0);\n"
-            + "  if (uBend > 0.5) {\n"
+            + "  if (uBend > 1.5) {\n"                                      // mesh rigida (il robot): alzata tutta intera
+            + "    vp.xyz += uUpVv * uLift;\n"
+            + "    clip += uUpClip * uLift;\n"
+            + "  } else if (uBend > 0.5) {\n"
             + "    float s = (dot(uMz, vec4(p, 1.0)) - uHillK.x) * uHillK.y;\n"
             + "    float fi = floor(s), t = s - fi;\n"
             + "    int i = int(fi);\n"
