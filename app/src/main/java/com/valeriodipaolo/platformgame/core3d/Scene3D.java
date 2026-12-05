@@ -533,19 +533,86 @@ public final class Scene3D {
 
     private void buildHills(World3D w) {
         float amp = heaven || dry == 22 || dry == 24 || Levels3W.isSki(w.levelNo) ? 0f
-                : dry == 20 ? 2.2f : jungle ? 2.0f : aurora ? 2.8f : fire ? 2.4f : autumn ? 3.0f : spring ? 2.6f : 3.0f;
+                : dry == 20 ? 2.4f : jungle ? 2.2f : aurora ? 3.0f : fire ? 2.6f : autumn ? 3.2f : spring ? 2.8f : 3.2f;
         hillsOn = amp > 0;
         hillZ0 = -30f;
         float span = w.length + 90f;
         hillK = 127f / span;
-        float sd = w.levelNo * 1.37f, ph1 = sd * 1.7f, ph2 = sd * 2.9f + 1f, ph3 = sd * 0.6f + 2f;
+        // profilo a tratti, diverso per ogni livello: pianure lunghe e irregolari, ogni tanto una salita o una discesa verso un'altra
+        // pianura, qualche altura o conca isolata. Niente ondulazione continua: la maggior parte del percorso è in piano.
+        java.util.Random rnd = new java.util.Random(w.levelNo * 7919L + 13);
+        float[] kz = new float[64], kh = new float[64];    // nodi: tra due nodi o piano (stessa quota) o raccordo morbido
+        int nk = 0;
+        float z = hillZ0, h = 0f, minRamp = Math.max(12f, 3.2f / hillK);
+        kz[nk] = z; kh[nk++] = 0f;
+        z = 22f + 10f * rnd.nextFloat();                    // la partenza è sempre in piano
+        kz[nk] = z; kh[nk++] = 0f;
+        while (z < w.length + 60f && nk < 60) {
+            float r = rnd.nextFloat();
+            if (r < 0.62f) {                                // salita o discesa verso una nuova pianura
+                float dh = amp * (0.3f + 0.45f * rnd.nextFloat());
+                boolean up = h + dh > amp * 0.9f ? false : h - dh < -amp * 0.5f ? true : rnd.nextFloat() < 0.55f;
+                h += up ? dh : -dh;
+                z += minRamp + rnd.nextFloat() * 14f;
+            } else if (r < 0.82f) {                         // altura isolata: sale e ridiscende quasi alla stessa quota
+                float top = amp * (0.25f + 0.3f * rnd.nextFloat()), half = minRamp * 0.75f + rnd.nextFloat() * 6f;
+                z += half; kz[nk] = z; kh[nk++] = h + top;
+                z += 3f + rnd.nextFloat() * 8f; kz[nk] = z; kh[nk++] = h + top;
+                z += half;
+            } else {                                        // conca: scende e risale
+                float low = amp * (0.2f + 0.25f * rnd.nextFloat()), half = minRamp * 0.75f + rnd.nextFloat() * 6f;
+                z += half; kz[nk] = z; kh[nk++] = h - low;
+                z += 4f + rnd.nextFloat() * 10f; kz[nk] = z; kh[nk++] = h - low;
+                z += half;
+            }
+            kz[nk] = z; kh[nk++] = h;
+            z += 18f + rnd.nextFloat() * 40f;               // poi una pianura di lunghezza qualsiasi
+            kz[nk] = z; kh[nk++] = h;
+        }
         for (int i = 0; i < 128; i++) {
-            float z = hillZ0 + i / hillK;
-            // due ondulazioni lunghe e una corta, irregolari; all'inizio il terreno parte piano e sale piano piano
-            float h = 0.5f * (float) Math.sin(z * 0.09f + ph1) + 0.3f * (float) Math.sin(z * 0.23f + ph2) + 0.12f * (float) Math.sin(z * 0.53f + ph3)
-                    + 0.4f * (vnoise(z * 0.06f, 3f, 77) - 0.5f);
-            float env = sm((z - 4f) / 18f);
-            hill[i] = amp * h * env;
+            float zi = hillZ0 + i / hillK, v = kh[nk - 1];
+            for (int k = 1; k < nk; k++) if (zi < kz[k]) { float t = (zi - kz[k - 1]) / Math.max(0.01f, kz[k] - kz[k - 1]); v = kh[k - 1] + (kh[k] - kh[k - 1]) * t * t * (3f - 2f * t); break; }
+            hill[i] = v;
+        }
+        if (hillsOn) clearHazards(w);
+    }
+
+    /** Il percorso lì è un vuoto da saltare (burrone, fiume, buco tra i binari)? Basta che manchino due delle tre corsie centrali. */
+    private static boolean pitRow(World3D w, int z) {
+        int n = 0;
+        for (int x = -1; x <= 1; x++) if (w.topAt(x, z + 0.5f) < -500f) n++;
+        return n >= 2;
+    }
+
+    /**
+     * I dossi non devono nascondere i burroni: prima di ogni vuoto da saltare il terreno non risale, scende o resta in piano
+     * (da dietro e dall'alto la camera vede il bordo e il salto in tempo). Nei tratti col carrello, che va veloce, il tratto
+     * libero è più lungo. Ogni tanto, a piedi, un burrone dopo un'altura resta: una sorpresa ogni tanto, non la regola.
+     */
+    private void clearHazards(World3D w) {
+        java.util.ArrayList<int[]> pits = new java.util.ArrayList<int[]>();      // {z del bordo, carrello?}
+        boolean prev = false;
+        for (int z = 1; z < w.length; z++) {
+            boolean pit = pitRow(w, z);
+            if (pit && !prev) {
+                boolean cart = false;
+                for (float[] c : w.carts) if (z >= c[0] - 4 && z <= c[1] + 4) cart = true;
+                pits.add(new int[] {z, cart ? 1 : 0});
+            }
+            prev = pit;
+        }
+        // dall'ultimo al primo: il tratto davanti a un burrone parte dalla quota già sistemata per quello dopo
+        for (int k = pits.size() - 1; k >= 0; k--) {
+            int z = pits.get(k)[0];
+            boolean cart = pits.get(k)[1] == 1;
+            int seed = w.levelNo * 31 + k;
+            if (!cart && ((seed * 2654435761L) >>> 8 & 0xff) < 36) continue;           // circa uno su sette resta com'è
+            float len = cart ? 26f : 14f;
+            int i1 = Math.min(127, Math.round((z - hillZ0) * hillK)), i0 = Math.max(0, (int) Math.floor((z - len - hillZ0) * hillK));
+            if (i1 - i0 < 1) continue;
+            // davanti al bordo il terreno è una rampa dritta che scende (o un piano): niente gobbe che coprano il vuoto
+            float b = hill[i1], a = Math.max(hill[i0], b);
+            for (int i = i0; i <= i1; i++) hill[i] = a + (b - a) * (i - i0) / (float) (i1 - i0);
         }
     }
 
