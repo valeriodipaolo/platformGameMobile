@@ -29,6 +29,21 @@ public class CheckGate {
         w.pz = w.flagZ - 40; w.px = 0; w.py = Math.max(0, w.topAt(w.px, w.pz)) + 0.01f; w.invuln = 99;
         for (int i = 0; i < 10; i++) { w.setInput(0, 0, false, false); w.update(1f / 60f); }
         ok(w.gateOpen == 0 && w.fade() == 0, "livello " + id + ": molto lontano il portone è ancora chiuso");
+        if (!Float.isNaN(w.autoZ)) {                     // corse: dall'ultimo ostacolo il robot va da solo fin dentro il portone
+            w.pz = w.autoZ + 1; w.px = 1f; w.py = Math.max(0, w.topAt(w.px, w.pz)) + 0.01f;
+            boolean openOnArrival = false;
+            float fadeIn = 0;
+            for (int i = 0; i < 900 && w.state == World3D.PLAYING; i++) {
+                w.setInput(-1, -1, true, true); w.update(1f / 60f);       // il giocatore comanda tutt'altro: non conta
+                if (w.pz > w.flagZ - 1 && w.gateOpen > 0.6f) openOnArrival = true;
+                fadeIn = Math.max(fadeIn, w.fade());
+            }
+            ok(openOnArrival, "livello " + id + ": arrivando da solo trova il portone già aperto");
+            ok(w.state == World3D.WON && w.pz > w.flagZ + 1 && Math.abs(w.px) < 0.3f, "livello " + id + ": va da solo, al centro, fin dentro il portone e si vince, qualunque comando si dia");
+            ok(w.inCart(), "livello " + id + ": arriva con il carrello (o gli sci, o di corsa) fin dentro il portone");
+            ok(fadeIn > 0.5f, "livello " + id + ": entrando nel portone lo schermo sfuma nel buio (" + fadeIn + ")");
+            return;
+        }
         w.pz = w.flagZ - 20;
         while (w.topAt(w.px, w.pz) < 0 && w.pz < w.flagZ - 8) w.pz += 1f;          // un punto con il pavimento sotto
         w.py = Math.max(0, w.topAt(w.px, w.pz)) + 0.01f;
