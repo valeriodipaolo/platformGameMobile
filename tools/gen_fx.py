@@ -5,7 +5,7 @@
   ripete ogni 72, così 4 fotogrammi bastano per farla girare)
 - hit_ring: anello d'urto visto di sbieco (ellisse bianca sfumata), si stende sul suolo e si allarga
 - hit_twinkle: scintilla a quattro raggi lunghi e sottili, bianca col cuore caldo: il colpo della giravolta
-- hit_arc0..1: scarica elettrica azzurra (colpo subito: il robot va in corto); hit_smoke: sbuffo di fumo
+- hit_impact: botta a punte da fumetto, bianca e gialla, nel punto dove il robot viene colpito
 - hit_streak, hit_ember: scintille di metallo roventi (colpo a vuoto: l'attacco rimbalza sull'acciaio o sul guscio)
 
 Uso: python3 tools/gen_fx.py
@@ -73,50 +73,29 @@ def clink():
     return Image.fromarray((np.dstack([np.clip(rgb, 0, 1), a[..., 3]]) * 255).astype(np.uint8), "RGBA")
 
 
-def arc(seed):
-    """Scarica elettrica (il robot colpito va in corto): saetta a zig-zag orizzontale, cuore bianco e alone azzurro, che si ramifica."""
-    W, H = 128 * SS, 40 * SS
-    rng = np.random.default_rng(seed)
-    core = Image.new("L", (W, H), 0)
-    d = ImageDraw.Draw(core)
-    def bolt(x0, y0, x1, y1, n, amp, width):
-        pts = [(x0, y0)]
-        for k in range(1, n):
-            t = k / n
-            pts.append((x0 + (x1 - x0) * t + rng.uniform(-0.3, 0.3) * (x1 - x0) / n, y0 + (y1 - y0) * t + rng.uniform(-amp, amp)))
-        pts.append((x1, y1))
-        d.line(pts, fill=255, width=width, joint="curve")
-        return pts
-    main = bolt(4 * SS, H / 2, W - 4 * SS, H / 2 + rng.uniform(-6, 6) * SS, 9, 9 * SS, int(2.2 * SS))
-    for _ in range(2):                                    # due rametti che si staccano dalla saetta
-        k = rng.integers(2, 7)
-        x0, y0 = main[k]
-        bolt(x0, y0, x0 + rng.uniform(14, 26) * SS, y0 + rng.choice([-1, 1]) * rng.uniform(8, 13) * SS, 4, 3 * SS, int(1.3 * SS))
-    c = np.asarray(core).astype(float) / 255.0
-    g1 = np.asarray(core.filter(ImageFilter.GaussianBlur(3 * SS))).astype(float) / 255.0
-    g2 = np.asarray(core.filter(ImageFilter.GaussianBlur(8 * SS))).astype(float) / 255.0
-    glow = np.clip(g1 * 2.2 + g2 * 1.4, 0, 1)
-    a = np.clip(c + glow, 0, 1)
-    w = np.clip(c + g1 * 0.6, 0, 1)                       # bianco al centro, azzurro elettrico nell'alone
-    rgb = np.dstack([0.45 + 0.55 * w, 0.78 + 0.22 * w, np.ones_like(w)])
-    img = np.dstack([rgb, a])
-    return Image.fromarray((img * 255).astype(np.uint8), "RGBA").resize((128, 40), Image.LANCZOS)
-
-
-def smoke():
-    """Sbuffo di fumo grigio morbido, irregolare (esce dal robot in corto)."""
-    N = 64
-    rng = np.random.default_rng(5)
-    y, x = np.mgrid[0:N, 0:N]
-    a = np.zeros((N, N))
-    for _ in range(7):                                    # più batuffoli sovrapposti: il bordo non è un cerchio
-        cx, cy, r = rng.uniform(22, 42), rng.uniform(24, 40), rng.uniform(13, 19)
-        a = np.maximum(a, np.clip(1 - ((x - cx) ** 2 + (y - cy) ** 2) / r ** 2, 0, 1) ** 1.3)
-    n = np.asarray(Image.fromarray((rng.random((16, 16)) * 255).astype(np.uint8)).resize((N, N), Image.BICUBIC)).astype(float) / 255.0
-    a = np.clip(a * (0.8 + 0.4 * n), 0, 1) ** 0.8 * 0.85
-    shade = np.clip(0.55 + 0.35 * (1 - y / N) + 0.1 * n, 0, 1)    # più chiaro in alto, dove prende luce
-    img = np.dstack([shade * 0.92, shade * 0.92, shade * 0.95, a])
-    return Image.fromarray((img * 255).astype(np.uint8), "RGBA")
+def impact():
+    """Botta del colpo subito: esplosione a punte irregolari da fumetto, cuore bianco, bordo giallo caldo e un velo di luce."""
+    N = 128 * SS
+    rng = np.random.default_rng(21)
+    c = N / 2
+    pts_o, pts_m, pts_i = [], [], []
+    K = 11
+    for k in range(2 * K):
+        a = k * math.pi / K + rng.uniform(-0.08, 0.08) - math.pi / 2
+        long = k % 2 == 0
+        r = (rng.uniform(0.40, 0.48) if long else rng.uniform(0.2, 0.26)) * N
+        pts_o.append((c + math.cos(a) * r, c + math.sin(a) * r))
+        pts_m.append((c + math.cos(a) * r * 0.86, c + math.sin(a) * r * 0.86))
+        pts_i.append((c + math.cos(a) * r * 0.6, c + math.sin(a) * r * 0.6))
+    im = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    glow = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).polygon(pts_o, fill=(255, 235, 170, 140))
+    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(5 * SS)))
+    d = ImageDraw.Draw(im)
+    d.polygon(pts_o, fill=(255, 196, 60, 255))
+    d.polygon(pts_m, fill=(255, 246, 200, 255))
+    d.polygon(pts_i, fill=(255, 255, 255, 255))
+    return im.resize((128, 128), Image.LANCZOS)
 
 
 def streak():
@@ -151,9 +130,7 @@ for i in range(4):
 ring().save(os.path.join(OUT, "hit_ring.png"))
 twinkle().save(os.path.join(OUT, "hit_twinkle.png"))
 clink().save(os.path.join(OUT, "hit_clink.png"))
-arc(3).save(os.path.join(OUT, "hit_arc0.png"))
-arc(11).save(os.path.join(OUT, "hit_arc1.png"))
-smoke().save(os.path.join(OUT, "hit_smoke.png"))
+impact().save(os.path.join(OUT, "hit_impact.png"))
 streak().save(os.path.join(OUT, "hit_streak.png"))
 ember().save(os.path.join(OUT, "hit_ember.png"))
-print("scritti hit_star0..3, hit_ring, hit_twinkle, hit_clink, hit_arc0..1, hit_smoke, hit_streak, hit_ember")
+print("scritti hit_star0..3, hit_ring, hit_twinkle, hit_clink, hit_impact, hit_streak, hit_ember")

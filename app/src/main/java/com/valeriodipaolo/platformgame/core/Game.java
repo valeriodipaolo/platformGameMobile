@@ -414,9 +414,8 @@ public final class Game {
             for (int tx = (int) Math.floor(p.x); tx <= (int) Math.floor(p.x + p.w - 0.001f); tx++) {
                 char c = level.get(tx, fy);
                 if (c == Level.BONUS || (c == Level.STEEL && spinActive)) { hitBlock(tx, fy); opened = true; fx(tx + 0.5f, fy, FX_STOMP); }
-                else if (c == Level.STEEL && !steel && fallV > 5f) { hitBlock(tx, fy); fx(p.x + p.w / 2, fy, FX_DUD); steel = true; }     // rinforzata: resta chiusa, scintille e rimbalzo
+                else if (c == Level.STEEL && !steel && fallV > 5f) { hitBlock(tx, fy); fx(p.x + p.w / 2, fy, FX_DUD); steel = true; }     // rinforzata: resta chiusa, scintille (il robot ci resta sopra)
             }
-            if (steel && !opened) { p.vy = -Math.min(8f, fallV * 0.42f); p.onGround = false; }    // il robot rimbalza sull'acciaio
             if (opened) { p.vy = -JUMP_V; p.onGround = false; airJumps = 1; coyote = 0; }     // rimbalzo come un salto singolo (più alto tenendo premuto)
         }
         if (spinActive) {                                           // la giravolta apre le casse che tocca, anche le rinforzate e il mattoncino segreto
@@ -465,8 +464,17 @@ public final class Game {
     /** Colpo subito da un nemico: toglie un punto vita; a zero si perde una vita. */
     private void hurt() {
         if (invuln > 0 || state != PLAYING || entering) return;
-        hurtT = 0;                                          // colpo subito: il robot va in corto (scariche, fumo), fermo-immagine
-        fx(player.x + player.w / 2, player.y + player.h * 0.45f, FX_HURT);
+        hurtT = 0;                                          // colpo subito: botta nel punto dell'urto, fermo-immagine
+        float hx = player.x + player.w / 2, hy = player.y + player.h * 0.45f, bd = 9f;
+        for (Enemy e : enemies) {                           // il punto dell'urto: tra il robot e il nemico più vicino
+            if (e.dead || e.flung) continue;
+            float dx = e.x + e.w / 2 - (player.x + player.w / 2), dy = e.y + e.h / 2 - (player.y + player.h / 2), d = dx * dx + dy * dy;
+            if (d < bd) {
+                bd = d; float l = Math.max(0.01f, (float) Math.sqrt(d));
+                hx = player.x + player.w / 2 + dx / l * 0.45f; hy = player.y + player.h / 2 + dy / l * 0.45f;
+            }
+        }
+        fx(hx, hy, FX_HURT);
         hitStop = Math.max(hitStop, Fx.hurtStop(Fx.hurt));
         hp--;
         if (hp <= 0) {

@@ -1750,10 +1750,8 @@ public final class World3D {
         switch (crateKind[best]) {
             case C_STEEL:                                  // rinforzata: regge come un blocco, saltandoci sopra non si apre
                 if (!landed || vyIn > -5f) return;         // ci si sta sopra o ci si posa piano: niente
-                fx(px, py + 0.02f, pz, FX_DUD, py - 0.02f);   // colpo a vuoto: scintille sotto i piedi, la cassa vibra
+                fx(px, py + 0.02f, pz, FX_DUD, py - 0.02f);   // colpo a vuoto: scintille sotto i piedi, la cassa vibra (il robot ci resta sopra)
                 crateT[best] = time;
-                vy = Math.min(5f, -vyIn * 0.42f);           // e il robot rimbalza sull'acciaio, senza aprirla
-                onGround = false;
                 return;
             case C_BOUNCE:
                 vy = 12.5f; crateT[best] = time; bounceBoost = 0.6f;     // stessa altezza che si tenga premuto il salto o no
@@ -1834,8 +1832,18 @@ public final class World3D {
 
     private void hurt() {
         if (invuln > 0 || state != PLAYING) return;
-        hurtT = 0;                                          // colpo subito: il robot lampeggia bianco e va in corto (scariche, fumo), scossa e fermo-immagine
-        fx(px, py + 0.75f, pz, FX_HURT, py);
+        hurtT = 0;                                          // colpo subito: botta nel punto dell'urto, il robot lampeggia bianco, fermo-immagine
+        float hx = px, hy = py + 0.75f, hz = pz, bd = 9f;   // il punto dell'urto: tra il robot e chi l'ha colpito (se c'è un nemico vicino)
+        for (Enemy3 e : enemies) {
+            if (e.dead || e.flung) continue;
+            float dx = e.x - px, dz = e.z - pz, d = dx * dx + dz * dz;
+            if (d < bd) {
+                bd = d; float l = Math.max(0.01f, (float) Math.sqrt(d));
+                hx = px + dx / l * 0.42f; hz = pz + dz / l * 0.42f;
+                hy = Math.max(py + 0.3f, Math.min(py + 1.1f, e.y + 0.4f));
+            }
+        }
+        fx(hx, hy, hz, FX_HURT, py);
         int hl = com.valeriodipaolo.platformgame.core.Fx.hurt;
         hitStop = Math.max(hitStop, com.valeriodipaolo.platformgame.core.Fx.hurtStop(hl));
         shake = Math.max(shake, com.valeriodipaolo.platformgame.core.Fx.hurtShake(hl));

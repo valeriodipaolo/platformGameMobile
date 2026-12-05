@@ -318,7 +318,6 @@ public final class Renderer {
 
         // ---- effetto dei colpi a segno (lo stesso del 3D)
         drawHits(g, p, s, cam);
-        drawHurt(g, p, s, cam);
 
         // ---- punteggio e collezionabili
         float m = 0.06f * sw, ts = 0.5f * s, base = 0.95f * s;
@@ -430,42 +429,16 @@ public final class Renderer {
         return ((h ^ (h >>> 16)) & 0xffff) / 65536f;
     }
 
-    /** Colpo subito: il robot va in corto. Scariche elettriche che guizzano sul corpo e sbuffi di fumo che salgono dalla testa. */
-    private static void drawHurt(Game g, Painter p, float s, float cam) {
-        float t = g.hurtT;
-        if (t > 1.3f || g.state != Game.PLAYING) return;
-        int lv = Fx.hurt;
-        float q = Fx.k(lv), cx = (g.player.x + g.player.w / 2 - cam) * s, top = g.player.y * s, bot = (g.player.y + g.player.h) * s;
-        float arcLife = 0.32f + 0.08f * lv;
-        if (t < arcLife) {
-            int fr = (int) (t * 26f), nA = 1 + lv;
-            float fade = Math.min(1f, (arcLife - t) / 0.1f);
-            for (int j = 0; j < nA; j++) {
-                if (hr(fr, j) < 0.25f) continue;
-                float w = (0.9f + 0.6f * hr(fr + 23, j)) * (0.75f + 0.25f * q) * s, hh = w * 0.31f;
-                float ax = cx + (hr(fr + 7, j) - 0.5f) * 0.7f * s, ay = top + (bot - top) * (0.15f + 0.7f * hr(fr + 13, j));
-                p.image(Img.HIT_ARC + ((fr + j) & 1), ax - w / 2, ay - hh / 2, w, hh, hr(fr + 29, j) < 0.5f, fade);
-            }
-        }
-        int nP = 2 + lv;
-        for (int k = 0; k < nP; k++) {
-            float a = t - 0.06f - k * 0.1f;
-            if (a < 0 || a > 0.95f) continue;
-            float u = a / 0.95f, sz = (0.45f + 1.1f * u) * (0.7f + 0.3f * q) * s;
-            float px = cx - g.player.vx * a * 0.8f * s + (hr(k, 3) - 0.5f) * 0.3f * s, py = top - 0.1f * s - 1.2f * u * s;
-            p.image(Img.HIT_SMOKE, px - sz / 2, py - sz / 2, sz, sz, hr(k, 9) < 0.5f, 0.6f * (1f - u) * Math.min(1f, a / 0.06f));
-        }
-    }
-
     private static void drawHits(Game g, Painter p, float s, float cam) {
         for (float[] h : g.hits) {
             float t = h[2], k = 1f - t / Game.FX_LIFE;
             float x = (h[0] - cam) * s, y = h[1] * s;
-            if (h[3] == Game.FX_HURT) {                           // colpo subito: qui solo il lampo bianco dell'urto, il resto lo fa drawHurt
-                if (t < 0.09f) {
-                    float sz = 1.6f * Fx.k(Fx.hurt) * (1f - t / 0.09f) * s;
-                    p.image(Img.HIT_TWINKLE, x - sz / 2, y - sz / 2, sz, sz, false, 1f);
-                }
+            if (h[3] == Game.FX_HURT) {                           // colpo subito: la botta nel punto dell'urto (ferma durante il fermo-immagine)
+                float q = Fx.k(Fx.hurt), life = 0.24f;
+                if (t > life) continue;
+                float pop = t < 0.035f ? 0.55f + 0.6f * t / 0.035f : t < 0.13f ? 1.15f - 0.15f * (t - 0.035f) / 0.095f : 1f - (t - 0.13f) / (life - 0.13f);
+                float sz = 1.2f * (0.65f + 0.35f * q) * pop * s;
+                p.image(Img.HIT_IMPACT, x - sz / 2, y - sz / 2, sz, sz, hr((int) (h[0] * 13f), 3) < 0.5f, t < 0.13f ? 1f : Math.max(0f, pop));
                 continue;
             }
             if (h[3] == Game.FX_DUD) {                            // colpo a vuoto: l'acciaio (o il guscio) respinge il colpo e sprizza scintille
