@@ -31,13 +31,15 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Runn
     private boolean prevJump, prevSpin;
     private boolean hardwareCanvas = Build.VERSION.SDK_INT >= 26;
 
-    private final Runnable onLevelComplete;
+    private final Runnable onLevelComplete, onRestart;
+    private volatile float tapX, tapY;
     private boolean completed;
 
     /** onLevelComplete: chiamato (sul thread dell'interfaccia) quando si tocca lo schermo a livello completato. */
-    GameView(Context ctx, int levelNo, Runnable onLevelComplete) {
+    GameView(Context ctx, int levelNo, Runnable onLevelComplete, Runnable onRestart) {
         super(ctx);
         this.onLevelComplete = onLevelComplete;
+        this.onRestart = onRestart;
         game = new Game(new AndroidSave(ctx), levelNo);
         painter = new AndroidPainter(ctx);
         getHolder().addCallback(this);
@@ -103,10 +105,11 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Runn
 
                 if (tapped) {
                     tapped = false;
-                    if (game.state == Game.WON && game.stateTime > 1.6f) {
-                        if (!completed) {
+                    if (game.state == Game.WON && game.stateTime > 1.6f) {    // due pulsanti: ricomincia o livello successivo
+                        int b = com.valeriodipaolo.platformgame.core.EndButtons.hit(tapX, tapY, c.getWidth(), c.getHeight());
+                        if (!completed && b != com.valeriodipaolo.platformgame.core.EndButtons.NONE) {
                             completed = true;
-                            post(onLevelComplete);
+                            post(b == com.valeriodipaolo.platformgame.core.EndButtons.NEXT ? onLevelComplete : onRestart);
                         }
                     } else {
                         game.tap();
@@ -178,6 +181,7 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Runn
         prevJump = j;
         prevSpin = sp;
         if (action == MotionEvent.ACTION_DOWN) {
+            tapX = e.getX(); tapY = e.getY();
             tapped = true;
             requestUnbufferedDispatch(e);           // consegna i tocchi subito, senza raggrupparli per fotogramma
         }

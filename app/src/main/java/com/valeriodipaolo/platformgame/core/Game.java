@@ -307,11 +307,11 @@ public final class Game {
         }
         for (float[] t : level.thorns) {                              // rovi: pungono chi li tocca
             if (Math.abs(t[0] - p.x) > 2f) continue;
-            if (p.x + p.w > t[0] + 0.1f && p.x < t[0] + 0.9f && p.y + p.h > t[1] + 0.3f && p.y < t[1] + 1f) hurt();
+            if (p.x + p.w > t[0] + 0.1f && p.x < t[0] + 0.9f && p.y + p.h > t[1] + 0.3f && p.y < t[1] + 1f) hurtFrom(t[0] + 0.5f, t[1] + 0.7f);
         }
         for (float[] j : level.jets) {
             if (Math.abs(j[0] - p.x) > 3f) continue;
-            if (jetPower(j, time) > 0.5f && p.x + p.w > j[0] + 0.2f && p.x < j[0] + 0.8f && p.y + p.h > j[1] - 2.7f && p.y < j[1]) hurt();
+            if (jetPower(j, time) > 0.5f && p.x + p.w > j[0] + 0.2f && p.x < j[0] + 0.8f && p.y + p.h > j[1] - 2.7f && p.y < j[1]) hurtFrom(j[0] + 0.5f, p.y + p.h * 0.7f);
         }
         // piattaforme che crollano: chi ci sta sopra le fa cedere dopo un attimo
         if (p.onGround) {
@@ -465,10 +465,24 @@ public final class Game {
     }
 
     /** Colpo subito da un nemico: toglie un punto vita; a zero si perde una vita. */
+    /** Colpo subito da qualcosa che sta in (x, y): la botta compare dalla sua parte. */
+    private void hurtFrom(float x, float y) {
+        hsx = x; hsy = y; hsOn = true;
+        hurt();
+        hsOn = false;
+    }
+
+    private float hsx, hsy;
+    private boolean hsOn;
+
     private void hurt() {
         if (invuln > 0 || state != PLAYING || entering) return;
         hurtT = 0;                                          // colpo subito: botta nel punto dell'urto, fermo-immagine
-        float hx = player.x + player.w / 2, hy = player.y + player.h * 0.45f, bd = 9f;
+        float hx = player.x + player.w / 2, hy = player.y + player.h * 0.45f, bd = hsOn ? -1f : 9f;
+        if (hsOn) {                                         // si sa da dove: sul bordo del robot, dalla sua parte
+            float cx = player.x + player.w / 2, cy = player.y + player.h / 2, dx = hsx - cx, dy = hsy - cy, l = Math.max(0.01f, (float) Math.sqrt(dx * dx + dy * dy));
+            hx = cx + dx / l * 0.45f; hy = cy + dy / l * 0.45f;
+        }
         for (Enemy e : enemies) {                           // il punto dell'urto: tra il robot e il nemico più vicino
             if (e.dead || e.flung) continue;
             float dx = e.x + e.w / 2 - (player.x + player.w / 2), dy = e.y + e.h / 2 - (player.y + player.h / 2), d = dx * dx + dy * dy;
@@ -640,16 +654,16 @@ public final class Game {
                     airJumps = 1;                       // rimbalzando su un nemico si può rifare il doppio salto
                     score += snail && e.mode == 1 ? 0 : 100;
                 } else if (!(snail && (e.mode == 1 || e.grace > 0))) {
-                    hurt();
+                    hurtFrom(e.x + e.w / 2, e.y + e.h / 2);
                 }
             } else if (e.type == Enemy.STORM && stormPhase(e.hop) == 2) {
                 float bx = e.x + e.w / 2;
-                if (player.x + player.w > bx - 0.4f && player.x < bx + 0.4f && player.y + player.h > e.y + e.h && player.y < boltBottom(e)) hurt();
+                if (player.x + player.w > bx - 0.4f && player.x < bx + 0.4f && player.y + player.h > e.y + e.h && player.y < boltBottom(e)) hurtFrom(player.x + player.w / 2, player.y - 2f);
             } else if (e.type == Enemy.SALAMANDER && e.mode == 2) {              // la fiammata: due caselle davanti al muso
                 float fx0 = e.dir > 0 ? e.x + e.w : e.x - 2.2f;
-                if (player.x + player.w > fx0 && player.x < fx0 + 2.2f && player.y + player.h > e.y - 0.3f && player.y < e.y + e.h) hurt();
+                if (player.x + player.w > fx0 && player.x < fx0 + 2.2f && player.y + player.h > e.y - 0.3f && player.y < e.y + e.h) hurtFrom(e.x + e.w / 2, player.y + player.h / 2);
             } else if (e.type == Enemy.PLANT && e.mode == 2) {                   // il morso: una casella sopra la pianta
-                if (player.x + player.w > e.x - 0.1f && player.x < e.x + e.w + 0.1f && player.y + player.h > e.y - 0.9f && player.y < e.y + e.h) hurt();
+                if (player.x + player.w > e.x - 0.1f && player.x < e.x + e.w + 0.1f && player.y + player.h > e.y - 0.9f && player.y < e.y + e.h) hurtFrom(e.x + e.w / 2, e.y);
             }
         }
         if (coinFoe != null && (coinFoe.flung || coinFoe.flatTime > 0)) {      // il nemico che aveva addosso il gettone: eliminato, il gettone schizza fuori
@@ -665,7 +679,7 @@ public final class Game {
             if (level.solid((int) Math.floor(q[0]), (int) Math.floor(q[1])) || q[1] > level.h + 2) { shots.remove(i); continue; }
             if (state == PLAYING && q[0] > player.x - 0.25f && q[0] < player.x + player.w + 0.25f && q[1] > player.y - 0.25f && q[1] < player.y + player.h + 0.25f) {
                 shots.remove(i);
-                hurt();
+                hurtFrom(q[0], q[1]);
             }
         }
     }

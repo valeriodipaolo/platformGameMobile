@@ -128,8 +128,8 @@ public final class Hud3D {
                 }
             }
             if (w.stateTime > 1.2f) {
-                p.text(won ? com.valeriodipaolo.platformgame.core.Levels.wonText(w.levelNo) : "Tocca lo schermo per riprovare",
-                        sw / 2, 9.4f * s, 0.5f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
+                if (won) com.valeriodipaolo.platformgame.core.EndButtons.draw(p, sw, s, w.levelNo);   // ricomincia o vai avanti
+                else p.text("Tocca lo schermo per riprovare", sw / 2, 9.4f * s, 0.5f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
             }
         }
         if (error != null) {
@@ -234,8 +234,8 @@ public final class Hud3D {
             p.text(names[i], x, y0 + sz + 0.55f * s, 0.36f * s, Painter.ALIGN_CENTER, owned[i] ? WHITE : 0xFF9E9E9E);
         }
         if (w.stateTime > 1.2f) {
-            p.text(won ? com.valeriodipaolo.platformgame.core.Levels.wonText(w.levelNo) : "Tocca lo schermo per la rivincita",
-                    sw / 2, 9.4f * s, 0.5f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
+            if (won) com.valeriodipaolo.platformgame.core.EndButtons.draw(p, sw, s, w.levelNo);
+            else p.text("Tocca lo schermo per la rivincita", sw / 2, 9.4f * s, 0.5f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
         }
     }
 

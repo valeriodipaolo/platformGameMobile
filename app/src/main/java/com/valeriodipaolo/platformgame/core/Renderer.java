@@ -374,7 +374,8 @@ public final class Renderer {
                 }
             }
             if (g.stateTime > 1.2f) {
-                p.text(won ? Levels.wonText(g.levelNo) : "Tocca lo schermo per riprovare", sw / 2, 9.4f * s, 0.5f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
+                if (won) EndButtons.draw(p, sw, s, g.levelNo);                 // ricomincia o vai avanti
+                else p.text("Tocca lo schermo per riprovare", sw / 2, 9.4f * s, 0.5f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
             }
         }
     }

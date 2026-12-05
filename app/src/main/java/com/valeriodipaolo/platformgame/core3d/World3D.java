@@ -209,7 +209,7 @@ public final class World3D {
         lives = START_LIVES;
         sealed = false;
         crateKind = null; crateT = null; booms.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; camBackUntil = -1f;
-        belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear();
+        belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); autoZ = Float.NaN;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
         setWidth(levelNo == 26 ? Levels3C.MAZE_W : W5);                 // il labirinto è largo, gli altri livelli hanno cinque corsie
         if (levelNo > 37) Levels3W.build(this, levelNo); else if (levelNo > 34) Levels3J.build(this, levelNo); else if (levelNo > 24) Levels3C.build(this, levelNo); else if (levelNo > 12) Levels3B.build(this, levelNo); else if (levelNo == 12) LevelTwelve.build(this); else if (levelNo == 10) LevelTen.build(this); else if (levelNo == 8) LevelEight.build(this); else if (levelNo == 6) LevelSix.build(this); else if (levelNo == 4) LevelFour.build(this); else LevelTwo.build(this);
@@ -262,6 +262,7 @@ public final class World3D {
         crateKind = new byte[length * W];
         gemsList.clear(); enemies.clear(); jets.clear(); logs.clear(); springs.clear(); thorns.clear(); carts.clear(); mazes.clear();
         fireStart = fireZ = Float.NaN;
+        autoZ = Float.NaN;
         flagZ = length - 2;
         state = PLAYING;
         stateTime = 0;
@@ -586,7 +587,14 @@ public final class World3D {
         }
     }
 
+    /** Corse (carrello, a piedi, sci): da qui in poi il robot va da solo fino dentro il portone, al centro, con il carrello o gli sci. */
+    public float autoZ = Float.NaN;
+
+    /** Il giocatore non comanda più: arrivo automatico al portone. */
+    public boolean autoFinish() { return !Float.isNaN(autoZ) && pz >= autoZ && (state == PLAYING || state == WON); }
+
     private void step(float dt) {
+        if (autoFinish()) { joyX = Math.max(-1f, Math.min(1f, -px * 1.4f)); joyY = 1f; jump = false; spin = false; }   // si mette in mezzo e tira dritto
         time += dt;
         stateTime += dt;
         if (toastTime > 0) toastTime -= dt;
@@ -875,16 +883,16 @@ public final class World3D {
         }
         for (float[] t : thorns) {                         // rovi
             if (Math.abs(t[1] - pz) > 2f) continue;
-            if (Math.abs(px - t[0]) < 0.62f && Math.abs(pz - t[1]) < 0.62f && py < topAt(t[0], t[1]) + 0.55f) hurt();
+            if (Math.abs(px - t[0]) < 0.62f && Math.abs(pz - t[1]) < 0.62f && py < topAt(t[0], t[1]) + 0.55f) hurtFrom(t[0], topAt(t[0], t[1]) + 0.15f, t[1]);
         }
         for (float[] j : jets) {
             if (Math.abs(j[1] - pz) > 3f) continue;
-            if (jetPower(j, time) > 0.5f && Math.abs(px - j[0]) < 0.62f && Math.abs(pz - j[1]) < 0.62f && py < topAt(j[0], j[1]) + 2.4f) hurt();
+            if (jetPower(j, time) > 0.5f && Math.abs(px - j[0]) < 0.62f && Math.abs(pz - j[1]) < 0.62f && py < topAt(j[0], j[1]) + 2.4f) hurtFrom(j[0], py + 0.35f, j[1]);
         }
         for (float[] l : logs) {
             if (Math.abs(l[0] - pz) > 3f) continue;
             float[] lp = logPose(l, time);
-            if (lp[4] > 0.5f && Math.abs(px - lp[0]) < 0.75f && Math.abs(pz - l[0]) < 0.65f && py < topAt(Math.max(-2.4f, Math.min(2.4f, lp[0])), l[0]) + 0.85f) hurt();
+            if (lp[4] > 0.5f && Math.abs(px - lp[0]) < 0.75f && Math.abs(pz - l[0]) < 0.65f && py < topAt(Math.max(-2.4f, Math.min(2.4f, lp[0])), l[0]) + 0.85f) hurtFrom(lp[0], py + 0.5f, l[0]);
         }
     }
 
@@ -1198,12 +1206,12 @@ public final class World3D {
                     airJumps = 1;
                     score += snail && e.mode == 1 ? 0 : 100;
                 } else if (!(snail && e.grace > 0)) {
-                    hurt();
+                    hurtFrom(e.x, e.y + 0.4f, e.z);
                 }
             } else if (e.type == Enemy3.STORM && Enemy3.stormPhase(e.hopT) == 2 && ax < 0.55f && az < 0.55f && py < e.y) {
-                hurt();                                  // il fulmine colpisce tutta la colonna sotto la nuvola
+                hurtFrom(px, py + 3f, pz);               // il fulmine colpisce tutta la colonna sotto la nuvola: la botta in testa
             } else if (e.type == Enemy3.SALAMANDER && e.mode == 2 && flameHits(e)) {
-                hurt();                                  // il getto di fuoco davanti alla salamandra
+                hurtFrom(e.x, py + 0.6f, e.z);           // il getto di fuoco davanti alla salamandra
             }
         }
     }
@@ -1267,7 +1275,7 @@ public final class World3D {
                 airJumps = 1;
                 score += 100;
             } else {
-                hurt();
+                hurtFrom(e.x, e.y + 0.4f, e.z);
             }
         }
     }
@@ -1510,7 +1518,7 @@ public final class World3D {
                             score += 100;
                             return true;
                         }
-                        if (Math.abs(hx - px) < 0.55f && Math.abs(hz - pz) < 0.55f && head) hurt();
+                        if (Math.abs(hx - px) < 0.55f && Math.abs(hz - pz) < 0.55f && head) hurtFrom(hx, py + 1.2f, hz);
                     }
                     if (u >= 1f) { e.mode = 0; e.t = 0; e.reach = 0; }
                 }
@@ -1545,7 +1553,7 @@ public final class World3D {
             s[0] += s[3] * dt; s[1] += s[4] * dt; s[2] += s[5] * dt;
             float top = topAt(s[0], s[2]);
             boolean hit = state == PLAYING && Math.abs(s[0] - px) < 0.55f && Math.abs(s[2] - pz) < 0.55f && s[1] > py - 0.15f && s[1] < py + PLAYER_H + 0.15f;
-            if (hit) hurt();
+            if (hit) hurtFrom(s[0], s[1], s[2]);
             if (hit || s[1] < Math.max(0, top) - 0.1f || Math.abs(s[2] - pz) > 30f) shots.remove(i);
         }
     }
@@ -1730,7 +1738,7 @@ public final class World3D {
         else if (!hazardOnly(k)) { gems++; checkGem(); }
         booms.add(new float[] {cx, cz, 0});
         float dx = px - cx, dz = pz - cz;
-        if (dx * dx + dz * dz < BOOM_R * BOOM_R && py < 2.2f) hurt();
+        if (dx * dx + dz * dz < BOOM_R * BOOM_R && py < 2.2f) hurtFrom(cx, py + 0.5f, cz);     // la botta dalla parte della cassa esplosa
         for (Enemy3 e : enemies) {
             float ex = e.x - cx, ez = e.z - cz;
             if (!e.dead && ex * ex + ez * ez < BOOM_R * BOOM_R) { e.dead = true; e.flung = true; e.vy = 6f; score += 100; }
@@ -1790,7 +1798,7 @@ public final class World3D {
             // riccio: l'onda parte piccola e si allarga in 0,3 s fino a BURR_R; ferisce solo chi è a terra dentro l'onda in quel momento
             if (bm.length > 4 && bm[4] == 1 && bm[2] < 0.22f && state == PLAYING) {
                 float r = 0.6f + (BURR_R - 0.6f) * bm[2] / 0.22f, dx = px - bm[0], dz = pz - bm[1];
-                if (dx * dx + dz * dz < r * r && py < bm[3] + 0.5f) hurt();
+                if (dx * dx + dz * dz < r * r && py < bm[3] + 0.5f) hurtFrom(bm[0], bm[3] + 0.2f, bm[1]);
             }
         }
         if (crateKind != null) {
@@ -1811,7 +1819,7 @@ public final class World3D {
         for (float[] l : lasers) {                           // barriera laser accesa: ferisce chi la attraversa senza saltarla
             if (laserOn(l, time) < 1f || Math.abs(l[0] + 0.5f - pz) > 0.5f + R * 0.6f || py > 0.85f) continue;
             if (l[3] >= 0 && xi(px) == (int) l[3]) continue;
-            hurt();
+            hurtFrom(px, py + 0.45f, l[0] + 0.5f);
         }
         for (float[] c : crushers) {                         // pestello: schiaccia chi è sotto quando cade
             if (Math.abs(c[1] + 0.5f - pz) > 1.5f) continue;
@@ -1819,7 +1827,7 @@ public final class World3D {
             float ox = 0.5f + R - 0.05f - Math.abs(px - bx), oz = 0.5f + R - 0.05f - Math.abs(pz - bz);
             if (ox <= 0 || oz <= 0 || bot >= py + PLAYER_H - 0.1f) continue;
             boolean falling = crusherBottom(c, time) < crusherBottom(c, time - 0.03f) - 1e-4f;
-            if (falling && bot > py + 0.3f) hurt();            // fa male solo piombando dall'alto sulla testa
+            if (falling && bot > py + 0.3f) hurtFrom(bx, py + 2f, bz);            // fa male solo piombando dall'alto sulla testa
             else if (ox < oz) px += Math.signum(px - bx == 0 ? 1 : px - bx) * ox;   // fermo o in risalita è un blocco di pietra: ci si sbatte contro
             else pz += Math.signum(pz - bz == 0 ? -1 : pz - bz) * oz;
         }
@@ -1839,10 +1847,24 @@ public final class World3D {
         toastTime = 2.6f;
     }
 
+    /** Colpo subito da qualcosa che sta in (x, y, z): nemico, ostacolo, esplosione. La botta compare dalla sua parte. */
+    private void hurtFrom(float x, float y, float z) {
+        hsx = x; hsy = y; hsz = z; hsOn = true;
+        hurt();
+        hsOn = false;
+    }
+
+    private float hsx, hsy, hsz;
+    private boolean hsOn;
+
     private void hurt() {
         if (invuln > 0 || state != PLAYING) return;
         hurtT = 0;                                          // colpo subito: botta nel punto dell'urto, il robot lampeggia bianco, fermo-immagine
-        float hx = px, hy = py + 0.75f, hz = pz, bd = 9f;   // il punto dell'urto: tra il robot e chi l'ha colpito (se c'è un nemico vicino)
+        float hx = px, hy = py + 0.75f, hz = pz, bd = hsOn ? -1f : 9f;   // il punto dell'urto: tra il robot e chi l'ha colpito
+        if (hsOn) {                                         // si sa da dove: sul bordo del robot, dalla sua parte
+            float dx = hsx - px, dy = hsy - (py + 0.75f), dz = hsz - pz, l = Math.max(0.01f, (float) Math.sqrt(dx * dx + dy * dy + dz * dz));
+            hx = px + dx / l * 0.45f; hy = Math.max(py + 0.1f, Math.min(py + 1.25f, py + 0.75f + dy / l * 0.6f)); hz = pz + dz / l * 0.45f;
+        }
         for (Enemy3 e : enemies) {
             if (e.dead || e.flung) continue;
             float dx = e.x - px, dz = e.z - pz, d = dx * dx + dz * dz;
@@ -1901,7 +1923,7 @@ public final class World3D {
         stateTime = 0;
         score += 500;
         vx = 0;
-        vz = 2.5f;                                        // continua a camminare nel buio
+        vz = inCart() ? Math.max(2.5f, cartSpeed(pz)) : 2.5f;      // continua nel buio: a piedi camminando, nelle corse alla stessa velocità
         spinActive = false;
     }
 }

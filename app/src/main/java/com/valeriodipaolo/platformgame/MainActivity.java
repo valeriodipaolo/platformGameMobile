@@ -52,8 +52,14 @@ public class MainActivity extends Activity {
                 if (slot + 1 < com.valeriodipaolo.platformgame.core.Levels.ORDER.length) startLevel(slot + 1); else showMenu();
             }
         };
-        if (!com.valeriodipaolo.platformgame.core.Levels.is3D(level)) show(new GameView(this, level, next));
-        else show(new Level3DView(this, level, next));
+        Runnable again = new Runnable() {                // livello completato e "ricomincia": lo stesso livello da capo
+            @Override
+            public void run() {
+                startLevel(slot);
+            }
+        };
+        if (!com.valeriodipaolo.platformgame.core.Levels.is3D(level)) show(new GameView(this, level, next, again));
+        else show(new Level3DView(this, level, next, again));
     }
 
     /** Il tasto indietro riporta al menu; dal menu chiude il gioco. */

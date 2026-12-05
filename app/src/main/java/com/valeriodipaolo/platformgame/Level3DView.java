@@ -34,11 +34,14 @@ final class Level3DView extends FrameLayout {
     // comandi: scritti dal thread dei tocchi, letti dal thread grafico
     private volatile float joyX, joyY;
     private volatile boolean inJump, inSpin, tapped, exited;
+    private volatile float tapX, tapY, viewW = 1, viewH = 1;
+    private final Runnable onRestart;
     private final AtomicBoolean latchJump = new AtomicBoolean(), latchSpin = new AtomicBoolean();
 
-    Level3DView(Context ctx, int levelNo, Runnable onExit) {
+    Level3DView(Context ctx, int levelNo, Runnable onExit, Runnable onRestart) {
         super(ctx);
         this.onExit = onExit;
+        this.onRestart = onRestart;
         com.valeriodipaolo.platformgame.core3d.World3D.fastFall = true;     // dopo il salto si torna a terra in fretta
         int mode = ctx.getSharedPreferences("platformgame", Context.MODE_PRIVATE).getInt("ctrlmode", 0);
         digital = mode == 1;
@@ -68,10 +71,11 @@ final class Level3DView extends FrameLayout {
     void step(World3D w, float dt) {
         if (tapped) {
             tapped = false;
-            if (w.wonAndReady()) {
-                if (!exited) {
+            if (w.wonAndReady()) {                       // due pulsanti: ricomincia o livello successivo
+                int b = com.valeriodipaolo.platformgame.core.EndButtons.hit(tapX, tapY, viewW, viewH);
+                if (!exited && b != com.valeriodipaolo.platformgame.core.EndButtons.NONE) {
                     exited = true;
-                    post(onExit);
+                    post(b == com.valeriodipaolo.platformgame.core.EndButtons.NEXT ? onExit : onRestart);
                 }
             } else {
                 w.tapRestart();
@@ -127,6 +131,7 @@ final class Level3DView extends FrameLayout {
             int idx = e.getActionIndex();
             if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
                 if (action == MotionEvent.ACTION_DOWN) {
+                    tapX = e.getX(); tapY = e.getY(); viewW = getWidth(); viewH = getHeight();
                     tapped = true;
                     requestUnbufferedDispatch(e);
                 }

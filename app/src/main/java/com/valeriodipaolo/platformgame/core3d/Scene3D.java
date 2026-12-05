@@ -3489,7 +3489,7 @@ public final class Scene3D {
         hero.flash = w.state == World3D.PLAYING && w.hurtT < 0.16f ? 1f - w.hurtT / 0.16f : 0f;   // lampo bianco del colpo subito
         if (blink) return;
         float[] b = m;
-        boolean riding = cartMesh != null && w.inCart() && w.state == World3D.PLAYING && !Levels3W.isRun(w.levelNo);   // nelle corse si va a piedi
+        boolean riding = cartMesh != null && w.inCart() && (w.state == World3D.PLAYING || w.state == World3D.WON) && !Levels3W.isRun(w.levelNo);   // nelle corse si va a piedi; a livello finito il carrello entra nel portone
         Mesh ride = cartMesh;
         float baseY = w.py + bumpAt(w.px, w.pz) - (w.onGround && w.quickAt(w.px, w.pz) ? 0.08f + 0.3f * w.sinkT : 0f);
         if (riding) {                                  // il carrello resta dritto sui binari: si inclina in curva, beccheggia in volo, sobbalza
@@ -3695,7 +3695,7 @@ public final class Scene3D {
     /** Binari: tre (corsie 1-3), traversine fitte su massicciata, monconi storti dove la rotaia è spezzata. Per tutti i livelli in carrello. */
     private void buildRails(World3D w, int z0, int z1, Random r) {
         for (float[] c : w.carts) {
-            for (int z = Math.max(z0, (int) c[0]); z < Math.min(z1, (int) c[1]); z++) for (int x = 1; x <= 3; x++) {
+            for (int z = Math.max(z0, (int) c[0]); z < Math.min(Math.min(z1, (int) c[1]), w.length); z++) for (int x = 1; x <= 3; x++) {
                 boolean hole = w.height[z * W + x] == World3D.PIT;
                 float cx = x - HALF + 0.5f;
                 lightAt(cx, z, 1f);
@@ -3777,7 +3777,7 @@ public final class Scene3D {
         if (dry == 22) buildFactory(w, z0, z1, r);
         if (dry == 24) buildMine(w, z0, z1, r);
         else for (float[] c : w.carts) {                               // binari semplici (negli altri mondi)
-            for (int z = Math.max(z0, (int) c[0]); z < Math.min(z1, (int) c[1]); z++) for (int x = 0; x < W; x++) {
+            for (int z = Math.max(z0, (int) c[0]); z < Math.min(Math.min(z1, (int) c[1]), w.length); z++) for (int x = 0; x < W; x++) {
                 if (w.height[z * W + x] == World3D.PIT) continue;
                 float cx = x - HALF + 0.5f, y = Math.max(0, w.height[z * W + x]);
                 MeshBuilder p = mb(K_PROP, z);
