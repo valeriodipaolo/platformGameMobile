@@ -8,7 +8,7 @@ public final class Fx {
     public static final int LEVELS = 5;
     public static final String[] NAMES = {"1 MINIMO", "2 LEGGERO", "3 MEDIO", "4 FORTE", "5 MASSIMO"};
     /** Livello scelto, da 0 a 4. */
-    public static volatile int jump = 1, spin = 2, pick = 2;      // scelti: salto 2, gemme 3; la giravolta è stata rifatta più forte
+    public static volatile int jump = 1, spin = 2, pick = 2;      // salto e gemme fissi (scelti: 2 e 3); la giravolta resta regolabile dal menu
     private static final float[] K = {0.45f, 0.7f, 1f, 1.35f, 1.8f};
 
     private Fx() {}
