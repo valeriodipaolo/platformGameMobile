@@ -602,21 +602,22 @@ public final class HeroModel {
         g.draw(fFace, mt, fl, fl, fl, 1, flash);
         // coda: attaccata al bacino; ondeggia da sola, di più correndo, si alza in salto e si distende in corsa
         System.arraycopy(mb, 0, mTail, 0, 16);
-        Mat4.translate(mTail, 0, 0.4f, -0.12f);
-        float sway = (float) Math.sin(pTime * 2.1f) * 0.18f * (1f - amp) + (float) Math.sin(pPhase * phaseScale() * RUN_CADENCE * 2f) * 0.22f * amp;
+        Mat4.translate(mTail, 0, FoxModel.TAIL_Y, FoxModel.TAIL_Z);
+        float sway = (float) Math.sin(pTime * 1.7f) * 0.12f * (1f - amp) + (float) Math.sin(pPhase * phaseScale() * RUN_CADENCE * 2f) * 0.14f * amp;
         Mat4.rotateY(mTail, sway);
-        Mat4.rotateX(mTail, (air ? 0.35f : 0f) - 0.45f * amp + (1f - tailK) * 1.4f);
+        // ferma la porta bassa; correndo si distende all'indietro; in salto fa da contrappeso e sale un po'
+        Mat4.rotateX(mTail, 0.18f * (1f - amp) - 0.12f * amp - (air ? 0.25f : 0f) - (1f - tailK) * 0.9f);
         if (tailK != 1f) Mat4.scale(mTail, tailK, tailK, tailK);
         fTail.draw(g, mTail, fl, flash);
         float liftA = 0f, liftB = 0f;
-        foxLimb(mb, -0.1f, 0.37f + liftA, 0, -sLegSpread, sLegA);
+        foxLimb(mb, -FoxModel.HIP_X, FoxModel.HIP_Y + liftA, 0, -sLegSpread, sLegA);
         foxLowerLeg(g, sKneeA, sAnkA);
-        foxLimb(mb, 0.1f, 0.37f + liftB, 0, sLegSpread, sLegB);
+        foxLimb(mb, FoxModel.HIP_X, FoxModel.HIP_Y + liftB, 0, sLegSpread, sLegB);
         foxLowerLeg(g, sKneeB, sAnkB);
-        foxLimb(mt, -0.255f, 0.79f, 0, -sSpread, sArmA);
+        foxLimb(mt, -FoxModel.SHOULDER_X, FoxModel.SHOULDER_Y, 0, -sSpread * 0.7f, sArmA);
         fArm[0].draw(g, m2, fl, flash);
         foxForearm(g, sElbA);
-        foxLimb(mt, 0.255f, 0.79f, 0, sSpread, sArmB);
+        foxLimb(mt, FoxModel.SHOULDER_X, FoxModel.SHOULDER_Y, 0, sSpread * 0.7f, sArmB);
         fArm[0].draw(g, m2, fl, flash);
         foxForearm(g, sElbB);
     }
@@ -631,24 +632,24 @@ public final class HeroModel {
     private void foxLowerLeg(Gfx3D g, float knee, float ank) {
         fLeg[0].draw(g, m2, fl, flash);
         if (Math.abs(knee) > 0.002f) {
-            Mat4.translate(m2, 0, KNEE_Y, 0);
+            Mat4.translate(m2, 0, FoxModel.KNEE_Y, 0);
             Mat4.rotateX(m2, knee);
-            Mat4.translate(m2, 0, -KNEE_Y, 0);
+            Mat4.translate(m2, 0, -FoxModel.KNEE_Y, 0);
         }
         fLeg[1].draw(g, m2, fl, flash);
         if (Math.abs(ank) > 0.002f) {
-            Mat4.translate(m2, 0, ANKLE_Y, 0);
+            Mat4.translate(m2, 0, FoxModel.ANKLE_Y, 0);
             Mat4.rotateX(m2, ank);
-            Mat4.translate(m2, 0, -ANKLE_Y, 0);
+            Mat4.translate(m2, 0, -FoxModel.ANKLE_Y, 0);
         }
         fLeg[2].draw(g, m2, fl, flash);
     }
 
     private void foxForearm(Gfx3D g, float elb) {
         if (Math.abs(elb) > 0.002f) {
-            Mat4.translate(m2, 0, ELBOW_Y, 0);
+            Mat4.translate(m2, 0, FoxModel.ELBOW_Y, 0);
             Mat4.rotateX(m2, elb);
-            Mat4.translate(m2, 0, -ELBOW_Y, 0);
+            Mat4.translate(m2, 0, -FoxModel.ELBOW_Y, 0);
         }
         fArm[1].draw(g, m2, fl, flash);
     }
@@ -775,7 +776,7 @@ public final class HeroModel {
         System.arraycopy(base, 0, mb, 0, 16);                 // mb = bacino: rimbalzo e schiacciamento, le gambe partono da qui
         if (gp[12] > 0 && !air && !spin) {                    // il bacino scende quanto serve perché il piede più basso tocchi terra
             float ext = Math.max(legExt(sLegA, sKneeA), legExt(sLegB, sKneeB));
-            bob -= Math.max(0f, LEG_LEN - ext) * 0.6f;         // non del tutto: il piede che si allunga davanti sta per toccare
+            bob -= Math.max(0f, (fox ? FoxModel.LEG_LEN : LEG_LEN) - ext) * 0.6f;         // non del tutto: il piede che si allunga davanti sta per toccare
             float u = ph / (2f * (float) Math.PI);              // fase di volo dopo ogni spinta: entrambi i piedi staccati
             bob += 0.04f * amp * (0.5f + 0.5f * (float) Math.cos(4f * Math.PI * u));
         }
@@ -826,9 +827,10 @@ public final class HeroModel {
 
     private static final float LEG_LEN = 0.365f;
 
-    /** Altezza da anca a suola di una gamba con la coscia ruotata di a e il ginocchio piegato di kn. */
-    private static float legExt(float a, float kn) {
-        return -KNEE_Y * (float) Math.cos(a) + (LEG_LEN + KNEE_Y) * (float) Math.cos(a + kn);
+    /** Altezza da anca a suola di una gamba con la coscia ruotata di a e il ginocchio piegato di kn (misure del robot o della volpe). */
+    private float legExt(float a, float kn) {
+        float ky = fox ? FoxModel.KNEE_Y : KNEE_Y, ll = fox ? FoxModel.LEG_LEN : LEG_LEN;
+        return -ky * (float) Math.cos(a) + (ll + ky) * (float) Math.cos(a + kn);
     }
 
     /**
