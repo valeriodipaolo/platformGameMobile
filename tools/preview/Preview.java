@@ -84,6 +84,8 @@ public class Preview {
             }
             g.setInput(false, g.state == Game.PLAYING, jump, spin && !pl.onGround ? false : spin);
             int livesBefore = g.lives;
+            if (System.getProperty("trace") != null && pl.x > Float.parseFloat(System.getProperty("trace")) - 8 && pl.x < Float.parseFloat(System.getProperty("trace")) + 3 && f % 6 == 0)
+                System.out.printf("  t=%.2f x=%.2f y=%.2f vx=%.2f vy=%.2f suolo=%b salto=%b%n", f * dt, pl.x, pl.y, pl.vx, pl.vy, pl.onGround, jump);
             g.update(dt);
             if (g.lives < livesBefore) System.out.printf("morte a x=%.1f y=%.1f (t=%.1fs)%n", pl.x, pl.y, f * dt);
             int px = (int) pl.x;

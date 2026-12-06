@@ -16,6 +16,8 @@ public final class Level {
     public static final char FAKE = 'F';
     /** Cassa rinforzata: come la cassa bonus, ma una capocciata non basta; si rompe solo con la giravolta. */
     public static final char STEEL = 'R';
+    /** Pendii a 45 gradi: il terreno sale verso destra (SLOPE_UP) o scende (SLOPE_DN) dentro la casella; sotto c'è sempre terreno. */
+    public static final char SLOPE_UP = '/', SLOPE_DN = '\\';
 
     public final int w, h;
     private final char[] t;
@@ -80,6 +82,140 @@ public final class Level {
 
     public boolean solid(int x, int y) {
         char c = get(x, y);
-        return c != EMPTY && c != FAKE;
+        return c != EMPTY && c != FAKE && c != SLOPE_UP && c != SLOPE_DN;
+    }
+
+    public boolean slope(int x, int y) {
+        char c = get(x, y);
+        return c == SLOPE_UP || c == SLOPE_DN;
+    }
+
+    /** Ci si può stare sopra: casella solida o pendio (per chi cerca il terreno: nemici, nuvole, corvi). */
+    public boolean ground(int x, int y) {
+        return solid(x, y) || slope(x, y);
+    }
+
+    /** Cima della colonna di terra piena fino in fondo (senza pendii sopra), o -1. */
+    private int fullTop(int x) {
+        if (get(x, h - 1) != GROUND) return -1;
+        int g = h - 1;
+        while (g - 1 >= 0 && get(x, g - 1) == GROUND) g--;
+        return g - 1 >= 0 && get(x, g - 1) != EMPTY ? -1 : g;
+    }
+
+    private static boolean nearFixed(java.util.List<float[]> fixed, int x) {
+        for (float[] f : fixed) if (Math.abs((int) Math.floor(f[0]) - x) <= 1) return true;
+        return false;
+    }
+
+    /** Quota (riga, in caselle, verso il basso) della superficie del pendio in (tx, ty) alla x data; NaN se lì non c'è un pendio. */
+    public float slopeTop(int tx, int ty, float x) {
+        char c = get(tx, ty);
+        float f = Math.max(0f, Math.min(1f, x - tx));
+        if (c == SLOPE_UP) return ty + 1f - f;
+        if (c == SLOPE_DN) return ty + f;
+        return Float.NaN;
+    }
+
+    /**
+     * Salite e discese: nei tratti di terreno pieno e sgombro (niente sopra per sei righe, nessun nemico, gemma, getto, rovo o gettone
+     * vicino, lontano dalla partenza e dal portone) alza ogni tanto un poggio o scava una conca, con pendii a 45 gradi ai due lati.
+     * Sempre uguale per lo stesso livello. Lascia anche dei tratti dritti: un dosso ogni tanto, non un'ondulazione continua.
+     */
+    public void addRelief(long seed) {
+        if (Boolean.getBoolean("noRelief")) return;            // solo per le prove da PC: confronto col livello originale
+        int[] top = new int[w], clr = new int[w];
+        boolean[] ok = new boolean[w];
+        for (int x = 0; x < w; x++) {
+            int g = h - 1;                                    // cima del terreno pieno fino in fondo
+            if (get(x, g) != GROUND) { top[x] = -1; continue; }
+            while (g - 1 >= 0 && get(x, g - 1) == GROUND) g--;
+            top[x] = g;
+            int c = 0;                                        // righe libere sopra il terreno (fino a 6)
+            while (c < 6 && g - 1 - c >= 0 && get(x, g - 1 - c) == EMPTY) c++;
+            clr[x] = c;
+            ok[x] = g >= 8 && h - g >= 2 && c >= 2;           // almeno due righe libere: una conca ci sta sempre
+        }
+        int lo = (int) startX + 5, hi = flagX - 10;
+        for (int x = 0; x < w; x++) if (x < lo || x > hi) ok[x] = false;
+        for (float[] e : enemies) {                           // dove nasce un nemico il terreno resta com'è (i pendii li sa percorrere)
+            int ex = (int) Math.floor(e[0]);
+            for (int x = Math.max(0, ex - 1); x <= Math.min(w - 1, ex + 2); x++) ok[x] = false;
+        }
+        java.util.List<float[]> fixed = new java.util.ArrayList<float[]>(jets);
+        fixed.addAll(thorns);
+        for (float[] sp : fixed) for (int x = (int) Math.floor(sp[0]) - 1; x <= (int) Math.floor(sp[0]) + 1; x++) if (x >= 0 && x < w) ok[x] = false;
+        float[] dy = new float[w];                            // di quanto cambia la quota del terreno in ogni colonna (per spostare le gemme)
+        // i gradini di terra alti una casella diventano pendii: le scalinate diventano rampe, la collina a scalini una collina vera
+        int[] t0s = new int[w];
+        for (int c = 0; c < w; c++) t0s[c] = fullTop(c);
+        for (int c = Math.max(1, lo - 4); c < Math.min(w - 2, hi + 4); c++) {
+            int t0 = t0s[c], t1 = t0s[c + 1];
+            if (t0 < 0 || t1 < 0 || nearFixed(fixed, c) || nearFixed(fixed, c + 1)) continue;
+            // dalla parte bassa ci si arriva in piano (o da un altro gradino che diventa pendio), non da un muro o da un burrone
+            boolean lowUp = t0s[c - 1] == t0 || t0s[c - 1] == t0 + 1, lowDn = c + 2 < w && (t0s[c + 2] == t1 || t0s[c + 2] == t1 + 1);
+            if (t1 == t0 - 1 && lowUp && get(c, t0 - 1) == EMPTY && get(c, t0 - 2) == EMPTY && get(c, t0 - 3) == EMPTY) {
+                set(c, t0 - 1, SLOPE_UP);                    // salita: sopra la colonna bassa, accanto al gradino
+                dy[c] = -0.5f;
+            } else if (t1 == t0 + 1 && lowDn && get(c + 1, t1 - 1) == EMPTY && get(c + 1, t1 - 2) == EMPTY && get(c + 1, t1 - 3) == EMPTY) {
+                set(c + 1, t1 - 1, SLOPE_DN);                // discesa: sopra la colonna bassa dopo il gradino
+                dy[c + 1] = -0.5f;
+            }
+        }
+        for (int c = 0; c < w; c++) if (fullTop(c) < 0) ok[c] = false;     // le colonne dei nuovi pendii non si toccano più
+        java.util.Random r = new java.util.Random(seed);
+        int x = lo;
+        while (x < hi) {
+            if (!ok[x]) { x++; continue; }
+            int e = x;                                        // tratto dritto e sgombro: stessa quota
+            while (e + 1 < w && ok[e + 1] && top[e + 1] == top[x]) e++;
+            int len = e - x + 1;
+            if (len < 10) { x = e + 1; continue; }       // tre colonne dritte ai due lati: mai un pendio sul ciglio di un burrone o di un gradino
+            int hgt = len >= 16 && r.nextFloat() < 0.4f ? 2 : 1;
+            int room = len - 6;                               // spazio utile, tolti i tre margini per parte
+            if (room < 2 * hgt + 2) hgt = 1;
+            int flat = 2 + r.nextInt(Math.max(1, Math.min(8, room - 2 * hgt - 1)));
+            int a = x + 3 + r.nextInt(Math.max(1, room - 2 * hgt - flat + 1));      // da dove comincia
+            int b = a + 2 * hgt + flat - 1;                                       // ultima colonna del dosso
+            if (b > e - 3) { x = e + 1; continue; }
+            int minClr = 6;
+            for (int c = a; c <= b; c++) minClr = Math.min(minClr, clr[c]);
+            boolean canHill = minClr >= 5, canValley = h - top[x] >= hgt + 1;     // il poggio non deve far sbattere sotto un blocco; sotto la conca resta terra
+            if (!canHill && !canValley) { x = e + 1; continue; }
+            boolean valley = canValley && (!canHill || r.nextFloat() < 0.45f);
+            int t = top[x];
+            for (int k = 0; k < hgt; k++) {
+                if (!valley) {                                // poggio: si sale, si sta su, si scende
+                    set(a + k, t - 1 - k, SLOPE_UP);
+                    for (int y = t - k; y < t; y++) set(a + k, y, GROUND);
+                    set(b - k, t - 1 - k, SLOPE_DN);
+                    for (int y = t - k; y < t; y++) set(b - k, y, GROUND);
+                    dy[a + k] = dy[b - k] = -(k + 0.5f);
+                } else {                                      // conca: si scende, si sta giù, si risale
+                    for (int y = t; y <= t + k; y++) { set(a + k, y, EMPTY); set(b - k, y, EMPTY); }
+                    set(a + k, t + k, SLOPE_DN);
+                    set(b - k, t + k, SLOPE_UP);
+                    dy[a + k] = dy[b - k] = k + 0.5f;
+                }
+            }
+            for (int c = a + hgt; c <= b - hgt; c++) {
+                if (!valley) for (int y = t - hgt; y < t; y++) set(c, y, GROUND);
+                else for (int y = t; y < t + hgt; y++) set(c, y, EMPTY);
+                dy[c] = valley ? hgt : -hgt;
+            }
+            for (int c = a; c <= b; c++) top[c] = -1;
+            x = b + 3 + r.nextInt(8);                         // poi un tratto dritto
+        }
+        // le gemme e il gettone appoggiati vicino al terreno seguono la nuova quota
+        java.util.List<float[]> items = new java.util.ArrayList<float[]>(shards);
+        if (coin != null && coinFoe < 0) items.add(coin);
+        for (float[] it : items) {
+            int c = (int) Math.floor(it[0]);
+            if (c < 0 || c >= w || dy[c] == 0) continue;
+            int g = h - 1;
+            while (g - 1 >= 0 && get(c, g - 1) != EMPTY) g--;
+            float orig = g - dy[c];                           // quota di prima del terreno in quella colonna
+            if (it[1] > orig - 4.5f && it[1] < orig + 0.5f) it[1] += dy[c];
+        }
     }
 }

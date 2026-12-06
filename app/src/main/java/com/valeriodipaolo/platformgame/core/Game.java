@@ -122,6 +122,7 @@ public final class Game {
     private void loadLevel() {
         level = levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
         Coins2D.place(level, levelNo);
+        level.addRelief(levelNo * 7919L + 3);                // salite e discese nei tratti sgombri (dopo il gettone: certi nascondigli cercano le piramidi)
         level.sealEnd();
         gateOpen = 0;
         entering = false;
@@ -132,7 +133,7 @@ public final class Game {
             if (last.type == Enemy.CROW) {                      // il corvo vola basso: a poco più di un'altezza d'uomo sopra il terreno sotto di lui
                 int gy = level.h;                                // il punto più alto del terreno lungo il suo percorso (i burroni non contano)
                 for (int cx = (int) Math.floor(last.lo); cx <= (int) Math.floor(last.hi); cx++)
-                    for (int y = Math.max(8, (int) Math.floor(last.baseY)); y < level.h - 1; y++) if (level.solid(cx, y)) { gy = Math.min(gy, y); break; }
+                    for (int y = Math.max(8, (int) Math.floor(last.baseY)); y < level.h - 1; y++) if (level.ground(cx, y)) { gy = Math.min(gy, y); break; }
                 if (gy >= level.h) gy = 10;
                 last.baseY = Math.max(last.baseY, gy - 2.6f);
                 last.y = last.baseY;
@@ -614,7 +615,7 @@ public final class Game {
                 e.move(level, dt);
                 if (e.hitWall) { if (e.dir * e.vx >= 0) e.dir = -e.dir; e.sdir = 0; }
                 if (e.type == Enemy.WHIRL) {                       // il mulinello resta sul suo tratto: torna indietro ai bordi e ai limiti
-                    if (e.onGround && !level.solid((int) Math.floor(e.x + e.w / 2 + e.dir * 0.6f), (int) Math.floor(e.y + e.h + 0.1f))) { e.dir = -e.dir; e.sdir = 0; }
+                    if (e.onGround && !groundAhead(e)) { e.dir = -e.dir; e.sdir = 0; }
                     if (e.x > e.hi) e.dir = -1; else if (e.x < e.lo) e.dir = 1;
                 }
                 e.anim += dt;
@@ -709,7 +710,7 @@ public final class Game {
     }
 
     private boolean edgeAhead(Enemy e) {
-        return e.onGround && !level.solid((int) Math.floor(e.x + e.w / 2 + e.dir * 0.6f), (int) Math.floor(e.y + e.h + 0.1f));
+        return e.onGround && !groundAhead(e);
     }
 
     /** Tempo che un nemico impiega a girarsi (da tutta velocità in un verso a tutta velocità nell'altro). */
@@ -829,11 +830,17 @@ public final class Game {
         return c < 2.4f ? 0 : c < 3.1f ? 1 : 2;
     }
 
+    /** Davanti ai piedi del nemico c'è ancora terreno (piano o in pendio, anche appena più in basso: una discesa si percorre)? */
+    private boolean groundAhead(Enemy e) {
+        int fx = (int) Math.floor(e.x + e.w / 2 + e.dir * 0.6f), fy = (int) Math.floor(e.y + e.h + 0.1f);
+        return level.ground(fx, fy) || level.slope(fx, fy - 1) || level.slope(fx, fy + 1) && level.ground(fx, fy + 1);
+    }
+
     /** Riga (in caselle) fin dove arriva il fulmine di una nuvola: la prima casella solida sotto di lei. */
     public float boltBottom(Enemy e) {
         int tx = (int) Math.floor(e.x + e.w / 2);
         int ty = Math.max(0, (int) Math.floor(e.y + e.h));
-        while (ty < level.h && !level.solid(tx, ty)) ty++;
+        while (ty < level.h && !level.ground(tx, ty)) ty++;
         return ty;
     }
 

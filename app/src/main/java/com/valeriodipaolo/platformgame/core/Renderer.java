@@ -48,13 +48,18 @@ public final class Renderer {
                 if (tx < 0 || tx >= lv.w) continue;
                 char c = lv.get(tx, ty);
                 if (c == Level.EMPTY || c == Level.DOOR || c == Level.FAKE) continue;      // la finta parete si disegna dopo il robot
+                if (c == Level.SLOPE_UP || c == Level.SLOPE_DN) {                         // pendio: la discesa è la salita specchiata
+                    float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s), y1 = Math.round((ty + 1) * s);
+                    p.image(Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - 1.29f * s, x1 - x0, 1.29f * s, c == Level.SLOPE_DN, 1);
+                    continue;
+                }
                 int img;
                 boolean softEdge = false;
                 switch (c) {
                     case Level.GROUND:
-                        boolean under = lv.get(tx, ty - 1) == Level.GROUND;
+                        boolean under = lv.get(tx, ty - 1) == Level.GROUND || lv.slope(tx, ty - 1);     // sotto un pendio è terra
                         if (au) {      // d'autunno gli spigoli del terreno sono arrotondati dove finisce il burrone o la collina
-                            boolean el = !lv.solid(tx - 1, ty), er = !lv.solid(tx + 1, ty);
+                            boolean el = !lv.ground(tx - 1, ty), er = !lv.ground(tx + 1, ty);
                             img = under ? (el ? Img.AU_DIRT_L : er ? Img.AU_DIRT_R : Img.AU_DIRT)
                                     : (el ? Img.AU_GRASS_L : er ? Img.AU_GRASS_R : Img.AU_GRASS);
                             if (th == 2) img = img == Img.AU_DIRT_L ? Img.AR_DIRT_L : img == Img.AU_DIRT_R ? Img.AR_DIRT_R : img == Img.AU_DIRT ? Img.AR_DIRT
@@ -100,9 +105,9 @@ public final class Renderer {
                     continue;
                 }
                 p.image(img, x0 + cj, y0 + off, x1 - x0, y1 - y0, false, ca);
-                if (img == Img.GRASS && !lv.solid(tx, ty - 1)) {
+                if (img == Img.GRASS && !lv.ground(tx, ty - 1)) {
                     p.image(Img.FRINGE, x0, y0 - 0.27f * s, x1 - x0, 0.29f * s, false, 1);
-                } else if ((img == Img.AU_GRASS || img == Img.AR_GRASS || img == Img.FR_GRASS || img == Img.SP_GRASS || img == Img.HV_GRASS) && !lv.solid(tx, ty - 1)) {
+                } else if ((img == Img.AU_GRASS || img == Img.AR_GRASS || img == Img.FR_GRASS || img == Img.SP_GRASS || img == Img.HV_GRASS) && !lv.ground(tx, ty - 1)) {
                     p.image(th == 5 ? Img.HV_FRINGE : th == 4 ? Img.SP_FRINGE : th == 3 ? Img.FR_FRINGE : th == 2 ? Img.AR_FRINGE : Img.AU_FRINGE, x0, y0 - 0.27f * s, x1 - x0, 0.29f * s, false, 1);
                 }
             }
