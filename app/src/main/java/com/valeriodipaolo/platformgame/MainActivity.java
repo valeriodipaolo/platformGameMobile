@@ -15,6 +15,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        CrashLog.install(this);                          // un errore che chiude il gioco viene salvato e mostrato al riavvio
         Window w = getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         if (Build.VERSION.SDK_INT >= 28) {      // disegna anche nella zona della tacca
@@ -25,6 +26,7 @@ public class MainActivity extends Activity {
         root = new FrameLayout(this);
         setContentView(root);
         showMenu();
+        CrashLog.showIfAny(this);
     }
 
     private void show(View v) {
@@ -35,6 +37,7 @@ public class MainActivity extends Activity {
     }
 
     private void showMenu() {
+        CrashLog.where = "menu";
         show(new MenuView(this, new MenuView.Listener() {
             @Override
             public void onLevel(int level) {
@@ -46,6 +49,7 @@ public class MainActivity extends Activity {
     /** Si parte dalla posizione nell'ordine di gioco (core.Levels). Finito un livello si passa al successivo; dopo l'ultimo si torna al menu. */
     private void startLevel(final int slot) {
         final int level = com.valeriodipaolo.platformgame.core.Levels.ORDER[slot];
+        CrashLog.where = "livello " + (slot + 1) + " (id " + level + "), appena iniziato";
         Runnable next = new Runnable() {
             @Override
             public void run() {

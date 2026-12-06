@@ -36,6 +36,7 @@ final class Level3DView extends FrameLayout {
     private volatile boolean inJump, inSpin, tapped, exited;
     private volatile float tapX, tapY, viewW = 1, viewH = 1;
     private final Runnable onRestart;
+    private int whereN;
     private final AtomicBoolean latchJump = new AtomicBoolean(), latchSpin = new AtomicBoolean();
 
     Level3DView(Context ctx, int levelNo, Runnable onExit, Runnable onRestart) {
@@ -85,6 +86,8 @@ final class Level3DView extends FrameLayout {
         boolean facing = w.camFacing();                  // fuga dal masso: la camera guarda il robot da davanti, i comandi si girano con lei
         w.setInput(facing ? -joyX : joyX, facing ? -joyY : joyY, inJump || j, inSpin || s);
         w.update(dt);
+        if (++whereN % 30 == 0) CrashLog.where = "livello 3D id " + w.levelNo + ", z " + Math.round(w.pz) + " di " + Math.round(w.flagZ) + ", stato " + w.state
+                + (w.inCart() ? ", in corsa/carrello" : "") + (w.autoFinish() ? ", arrivo automatico" : "");
     }
 
     /** Livello trasparente sopra la scena: disegna l'interfaccia e riceve i tocchi. */

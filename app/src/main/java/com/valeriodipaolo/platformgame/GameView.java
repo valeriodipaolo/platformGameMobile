@@ -33,6 +33,7 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Runn
 
     private final Runnable onLevelComplete, onRestart;
     private volatile float tapX, tapY;
+    private int whereN;
     private boolean completed;
 
     /** onLevelComplete: chiamato (sul thread dell'interfaccia) quando si tocca lo schermo a livello completato. */
@@ -118,6 +119,7 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Runn
                 boolean pressedJump = latchJump.getAndSet(false), pressedSpin = latchSpin.getAndSet(false);
                 game.setInput(inLeft, inRight, inJump || pressedJump, inSpin || pressedSpin);
                 game.update(dt);
+                if (++whereN % 30 == 0) CrashLog.where = "livello 2D " + game.levelNo + ", x " + Math.round(game.player.x) + ", stato " + game.state;
                 painter.begin(c);
                 renderer.draw(game, painter, c.getWidth(), c.getHeight());
             } finally {
