@@ -108,6 +108,14 @@ public final class World3D {
     public final List<float[]> carts = new ArrayList<float[]>();
     /** Tratti a labirinto {z0, z1}: muri alti, la camera sale e segue il robot nel corridoio. */
     public final List<float[]> mazes = new ArrayList<float[]>();
+    /** Grotte (sezioni sotto una volta di roccia): {x0, x1, z0, z1, tipo 0 = roccia, corsia del costone che regge la volta, inizio e fine del bivio}. */
+    public final List<float[]> caves = new ArrayList<float[]>();
+
+    /** Il punto (x, z) è dentro una grotta? */
+    public boolean inCave(float x, float z) {
+        for (float[] c : caves) if (x >= c[0] && x <= c[1] && z >= c[2] && z <= c[3]) return true;
+        return false;
+    }
     /** Velocità del carrello: parte da CART_SPEED e cresce fino a CART_SPEED + CART_RAMP alla fine del tratto. */
     public static final float CART_SPEED = 10f, CART_RAMP = 3f, CART_X = 1.05f;
     public int flagZ;
@@ -209,7 +217,7 @@ public final class World3D {
         lives = START_LIVES;
         sealed = false;
         crateKind = null; crateT = null; booms.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; camBackUntil = -1f;
-        belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); autoZ = Float.NaN;
+        belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); caves.clear(); autoZ = Float.NaN;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
         setWidth(levelNo == 26 ? Levels3C.MAZE_W : W5);                 // il labirinto è largo, gli altri livelli hanno cinque corsie
         if (levelNo > 37) Levels3W.build(this, levelNo); else if (levelNo > 34) Levels3J.build(this, levelNo); else if (levelNo > 24) Levels3C.build(this, levelNo); else if (levelNo > 12) Levels3B.build(this, levelNo); else if (levelNo == 12) LevelTwelve.build(this); else if (levelNo == 10) LevelTen.build(this); else if (levelNo == 8) LevelEight.build(this); else if (levelNo == 6) LevelSix.build(this); else if (levelNo == 4) LevelFour.build(this); else LevelTwo.build(this);
@@ -223,6 +231,7 @@ public final class World3D {
         sealed = true;
         noSidePaths();
         gemsOffThorns();
+        Branches3D.apply(this);                          // bivi e grotte (il gettone della sfida sostituisce quello segreto)
         seasonSkins();
         if (crateKind == null) crateKind = new byte[crate.length];      // le casse dell'isola in tutti i livelli: si rompono anche saltandoci sopra
         reinforce();

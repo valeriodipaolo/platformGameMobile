@@ -18,7 +18,7 @@ final class Coins3D {
 
     static void place(World3D w) {
         switch (w.levelNo) {
-            case 2: nook(w, 4, 56); break;
+            case 2: break;                               // in fondo alla grotta di sfida del bivio (Branches3D)
             case 4: w.coinFoeIdx = 2; break;              // il primo corvo
             case 6: crate(w, 134); break;
             case 8: sky(w, 0, 116, 4.0f); break;          // sopra il muro di pietra, con il fuoco alle spalle

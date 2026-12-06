@@ -88,7 +88,9 @@ public final class Scene3D {
     private Mesh crate, gem, coin, shadow, ring, gateStone, gateDoor, gateLight;
     private final HeroModel hero = new HeroModel();
     private int builtFor = -1;
-    private float camX, camY = 0, camZ, camEye, mazeK;
+    private float camX, camY = 0, camZ, camEye, mazeK, caveK, forkK, gR = 1, gG = 1, gB = 1;
+    /** Luci delle grotte (i cristalli): {x, y, z, r, g, b}. */
+    private final java.util.ArrayList<float[]> caveLights = new java.util.ArrayList<>();
     private boolean camEyeInit;
     private float backK, nearZ, farZ;
     private boolean back;
@@ -155,6 +157,215 @@ public final class Scene3D {
         lt[0] = r * base;
         lt[1] = g * base;
         lt[2] = b * base;
+    }
+
+    private void grade(Gfx3D g, float r, float gg, float b) { gR = r; gG = gg; gB = b; g.grade(r, gg, b); }
+
+    // ------------------------------------------------------------------ grotte
+
+    private float[] caveAt(float x, float z) {
+        for (float[] c : lvl.caves) if (x >= c[0] && x <= c[1] && z >= c[2] && z <= c[3]) return c;
+        return null;
+    }
+
+    /** Larghezza del fondo della caverna fuori dal percorso, tra l'ultima corsia e la parete esterna. */
+    private static final float CAVE_FLOOR = 2.2f;
+
+    /** (x, z) sta sotto la volta di una grotta, allargata di m (e della collina di roccia verso l'esterno)? */
+    private boolean overCave(float x, float z, float m) {
+        for (float[] c : lvl.caves) if (x >= c[0] - CAVE_FLOOR - 6f - m && x <= c[1] + m && z >= c[2] - m && z <= c[3] + m) return true;
+        return false;
+    }
+
+    /** Quota dell'intradosso della volta: segue il muro che la regge (alto quanto serve sopra il salto più alto). */
+    private float roofY(float[] c, float z) {
+        int zi = Math.max((int) c[2] - 2, Math.min((int) c[3] + 1, (int) Math.floor(z)));
+        return lvl.height[zi * W + (int) c[5]] - 0.4f;
+    }
+
+    /** La casella (x, z) è il costone di roccia di un bivio (disegnato a massi, non a blocchi)? */
+    private boolean caveWall(int x, int z) {
+        for (float[] c : lvl.caves) if (x == (int) c[5] && z >= c[6] && z < c[7]) return true;
+        return false;
+    }
+
+    private void rockf(MeshBuilder rk, Random r, float x, float y, float z, float rx, float ry, float rz, float tone, int segs, int rings) {
+        float sh = tone * (0.88f + 0.24f * r.nextFloat());
+        rk.colorf(sh * 0.86f, sh * 0.81f, sh * 0.75f);
+        rk.rock(x, y, z, rx, ry, rz, r.nextInt(99999), segs, rings);
+    }
+
+    /**
+     * La grotta: dentro una collina di roccia. Parete esterna di massi grandi fino alla volta, volta di lastroni appoggiata sul
+     * costone che divide i rami (anche lui fatto di massi), una gobba di macigni fuori, una bocca con l'architrave a ogni
+     * estremità, qualche stalattite lungo le pareti (mai sopra il percorso), grappoli di cristalli che fanno luce.
+     */
+    private void buildCaves(World3D w) {
+        caveLights.clear();
+        for (float[] c : w.caves) {
+            Random r = new Random(41 + (int) c[2]);
+            float x0 = c[0], x1 = c[1], z0 = c[2], z1 = c[3];
+            int wl = (int) c[5];
+            float wx = wl - HALF + 0.5f;                               // centro del costone
+            // il costone: massi impilati fino alla sua quota, per tutto il bivio
+            for (float z = c[6] + 0.35f; z < c[7]; z += 0.55f + 0.35f * r.nextFloat()) {
+                int h = lvl.height[Math.min(w.length - 1, (int) z) * W + wl];
+                for (float y = 0.2f + 0.5f * r.nextFloat(); y < h; ) {
+                    float s = 0.5f + 0.3f * r.nextFloat();
+                    rockf(mb(K_ROCK, z), r, wx + (r.nextFloat() - 0.5f) * 0.12f, Math.min(y + s * 0.5f, h - 0.4f), z + (r.nextFloat() - 0.5f) * 0.2f,
+                            0.58f + 0.1f * r.nextFloat(), s * (0.8f + 0.4f * r.nextFloat()), 0.45f + 0.35f * r.nextFloat(), 0.92f + 0.16f * r.nextFloat(), 6, 4);
+                    y += s * (0.85f + 0.3f * r.nextFloat());
+                }
+            }
+            // parete esterna: massi grossi, la faccia interna sul bordo della corsia
+            // la caverna è più larga del percorso: tra la corsia e la parete un fondo di pietrisco, stalagmiti e cristalli
+            float ow = x0 - CAVE_FLOOR - 1.35f;
+            for (float z = z0 - 0.6f; z < z1 + 0.6f; z += 1.0f + 0.25f * r.nextFloat()) {
+                float top = roofY(c, z) + 0.4f;
+                for (float y = 0.5f; y < top; y += 1.25f + 0.2f * r.nextFloat())
+                    rockf(mb(K_ROCK, z), r, ow - 0.1f * r.nextFloat(), y, z, 1.0f, 0.85f + 0.2f * r.nextFloat(), 0.85f, 1f, 7, 5);
+            }
+            // volta: file di lastroni da una parete al costone, appena a botte
+            for (float z = z0 - 0.3f; z < z1 + 0.3f; z += 0.75f + 0.2f * r.nextFloat()) {
+                float ry = roofY(c, z);
+                int nq = 7;
+                for (int q = 0; q < nq; q++) {
+                    float t = q / (nq - 1f), x = ow + 0.3f + t * (wx - ow - 0.3f) + (r.nextFloat() - 0.5f) * 0.2f;
+                    float arch = (float) Math.sin(Math.PI * t) * 0.4f;
+                    rockf(mb(K_ROCK, z), r, x, ry + arch + 0.5f, z, 0.75f + 0.15f * r.nextFloat(), 0.55f + 0.2f * r.nextFloat(), 0.6f, 0.95f, 6, 4);
+                }
+            }
+            // fuori: la gobba della collina, macigni che scendono verso il bosco
+            for (float z = z0 - 1f; z < z1 + 1f; z += 1.7f + 0.6f * r.nextFloat()) {
+                float ry = roofY(c, z), g0 = groundAt(ow - 2.2f, z);
+                rockf(mb(K_ROCK, z), r, ow - 2.0f, g0 + ry * 0.55f, z, 1.6f + 0.4f * r.nextFloat(), ry * 0.5f, 1.3f, 0.95f, 9, 6);
+                rockf(mb(K_ROCK, z), r, ow - 3.8f, groundAt(ow - 3.8f, z) + ry * 0.2f, z + 0.8f, 1.7f, ry * 0.32f, 1.4f, 0.9f, 9, 6);
+                rockf(mb(K_ROCK, z), r, ow - 0.6f, ry + 0.9f, z + 0.5f, 1.4f, 0.8f, 1.1f, 0.95f, 8, 5);
+            }
+            // bocche: architrave massiccio sopra tutta la larghezza e macigni di spalla, così l'ingresso si legge da lontano
+            for (int e = 0; e < 2; e++) {
+                float z = e == 0 ? z0 - 0.2f : z1 + 0.2f, ry = roofY(c, z), dz = e == 0 ? -0.35f : 0.35f;
+                rockf(mb(K_ROCK, z), r, (ow + wx) * 0.5f, ry + 0.9f, z + dz, (wx - ow) * 0.55f, 0.9f, 0.8f, 1f, 10, 6);
+                rockf(mb(K_ROCK, z), r, ow - 0.4f, groundAt(ow, z) + 1.1f, z + dz, 1.15f, 1.5f, 1.0f, 1f, 9, 6);
+                rockf(mb(K_ROCK, z), r, ow - 0.5f, groundAt(ow, z) + 3.4f, z + dz * 2, 1.05f, 1.2f, 0.9f, 1f, 9, 6);
+            }
+            // fondo della caverna fuori dal percorso: pietrisco, stalagmiti, qualche grappolo di cristalli per terra
+            for (float z = z0 + 0.5f; z < z1 - 0.3f; z += 0.9f + 1.3f * r.nextFloat()) {
+                float x = x0 - 0.35f - (CAVE_FLOOR - 0.3f) * r.nextFloat(), gy = groundAt(x, z);
+                float u = r.nextFloat();
+                if (u < 0.45f) rockf(mb(K_ROCK, z), r, x, gy + 0.05f, z, 0.2f + 0.25f * r.nextFloat(), 0.12f + 0.15f * r.nextFloat(), 0.2f + 0.2f * r.nextFloat(), 0.9f, 6, 4);
+                else if (u < 0.8f && x < x0 - 0.6f) {
+                    float hgt = 0.6f + 1.6f * r.nextFloat();
+                    rockf(mb(K_ROCK, z), r, x, gy + hgt * 0.4f, z, 0.22f + 0.1f * hgt, hgt * 0.55f, 0.22f + 0.1f * hgt, 0.9f, 7, 5);
+                } else if (x < x0 - 0.5f) {
+                    boolean violet = r.nextFloat() < 0.25f;
+                    float cr = violet ? 0.78f : 0.42f, cg = violet ? 0.5f : 0.86f;
+                    MeshBuilder gl = mb(K_GLOW, z);
+                    for (int k = 0; k < 5; k++) {
+                        float a = r.nextFloat() * 6.28f, rr = 0.15f * r.nextFloat();
+                        gl.colorf(cr * (0.85f + 0.3f * r.nextFloat()), cg * (0.85f + 0.3f * r.nextFloat()), 1f);
+                        gl.bipyramid(x + rr * (float) Math.cos(a), gy + 0.1f, z + rr * (float) Math.sin(a), 0.05f + 0.04f * r.nextFloat(), 0.2f + 0.3f * r.nextFloat(), 6);
+                    }
+                    caveLights.add(new float[] {x, gy + 0.5f, z, cr, cg, 1f});
+                }
+            }
+            // stalattiti lungo le due pareti, sopra lo spazio dove non si salta
+            for (float z = z0 + 1.5f; z < z1 - 1f; z += 1.4f + 1.6f * r.nextFloat()) {
+                boolean out = r.nextBoolean();
+                float x = out ? x0 - 0.4f - CAVE_FLOOR * r.nextFloat() : x1 - 0.2f, ry = roofY(c, z), len = 0.7f + (out ? 1.6f : 0.9f) * r.nextFloat();
+                rockf(mb(K_ROCK, z), r, x, ry - len * 0.4f, z, 0.18f, len * 0.6f, 0.18f, 0.9f, 6, 4);
+            }
+            // cristalli: grappoli sulle due pareti, alternati, ognuno con la sua luce
+            boolean side = false;
+            for (float z = z0 + 2.5f; z < z1 - 1f; z += 3.0f + 1.2f * r.nextFloat()) {
+                side = !side;
+                float x = side ? x0 - CAVE_FLOOR - 0.05f : x1 + 0.02f, nx = side ? 1f : -1f;
+                float y = (side ? groundAt(x, z) : Math.max(0, w.topAt(x1 - 0.5f, z))) + 1.0f + 1.4f * r.nextFloat();
+                boolean violet = r.nextFloat() < 0.25f;
+                float cr = violet ? 0.78f : 0.42f, cg = violet ? 0.5f : 0.86f, cb = 1f;
+                MeshBuilder gl = mb(K_GLOW, z);
+                int nc = 5 + r.nextInt(3);
+                for (int k = 0; k < nc; k++) {
+                    gl.colorf(cr * (0.85f + 0.3f * r.nextFloat()), cg * (0.85f + 0.3f * r.nextFloat()), cb);
+                    gl.bipyramid(x + nx * 0.08f * r.nextFloat(), y + (r.nextFloat() - 0.5f) * 0.5f, z + (r.nextFloat() - 0.5f) * 0.6f, 0.04f + 0.05f * r.nextFloat(), 0.18f + 0.25f * r.nextFloat(), 6);
+                }
+                caveLights.add(new float[] {x + nx * 0.6f, y, z, cr, cg, cb});
+            }
+            if (w.coin != null && w.inCave(w.coin[0], w.coin[2]))      // il gettone d'oro brilla in fondo: luce calda
+                caveLights.add(new float[] {w.coin[0], w.coin[1], w.coin[2], 1f, 0.78f, 0.4f});
+        }
+    }
+
+    /**
+     * Scurisce tutto ciò che sta dentro una grotta: per ogni vertice si guarda lo spazio verso cui è rivolto (un passo lungo la
+     * normale) e, se è sotto la volta, lo si porta in penombra; la luce entra dalle due bocche e sfuma in tre metri, i cristalli
+     * fanno pozze di luce colorata. Così il muro ha un lato in ombra e uno al sole e la volta è buia sotto e illuminata sopra.
+     */
+    private void shadeCaves() {
+        if (lvl.caves.isEmpty()) return;
+        for (float[] c : lvl.caves) {
+            // sotto la volta: via erba, fiori, felci e cespugli; il prato e il sottobosco diventano terra
+            float fx0 = c[0] - CAVE_FLOOR - 1.6f, fx1 = c[1], fz0 = c[2], fz1 = c[3];
+            int q0 = Math.max(0, (int) Math.floor((fz0 - 1 - zBase) / CH)), q1 = Math.min(nChunks - 1, (int) Math.floor((fz1 + 1 - zBase) / CH));
+            int[] gone = {K_TUFT, K_FERN, K_FLOWER, K_BLOB, K_FROND, K_CROWN, K_TRUNK, K_FIR, K_TRAIL, K_RAY};
+            int[] earth = {K_GRASS, K_BANK, K_FOREST};
+            for (int ch = q0; ch <= q1; ch++) {
+                for (int k : gone) if (mbs[k][ch] != null) moveTris(mbs[k][ch], null, fx0, fx1, fz0, fz1, roofY(c, fz0) + 9f);
+                for (int k : earth) if (mbs[k][ch] != null) {
+                    if (mbs[K_DIRT][ch] == null) mbs[K_DIRT][ch] = new MeshBuilder();
+                    moveTris(mbs[k][ch], mbs[K_DIRT][ch], fx0, fx1, fz0, fz1, 3f);
+                }
+            }
+            int c0 = Math.max(0, (int) Math.floor((c[2] - 3 - zBase) / CH)), c1 = Math.min(nChunks - 1, (int) Math.floor((c[3] + 3 - zBase) / CH));
+            for (int k = 0; k < K_N; k++) {
+                if (k == K_GLOW || k == K_RAY) continue;
+                for (int ch = c0; ch <= c1; ch++) {
+                    MeshBuilder b = mbs[k][ch];
+                    if (b == null) continue;
+                    for (int i = 0; i < b.n; i += Mesh.STRIDE) {
+                        float px = b.d[i] + b.d[i + 3] * 0.4f, py = b.d[i + 1] + b.d[i + 4] * 0.4f, pz = b.d[i + 2] + b.d[i + 5] * 0.4f;
+                        if (px < c[0] - CAVE_FLOOR - 1.0f || px > c[1] + 0.05f || pz < c[2] || pz > c[3]) continue;
+                        if (py > roofY(c, pz) + 0.1f) continue;
+                        float dz = Math.min(pz - c[2], c[3] - pz) / 3f;
+                        float in = dz >= 1 ? 1 : dz * dz * (3 - 2 * dz);
+                        float lr = 0, lg = 0, lb = 0;
+                        for (float[] L : caveLights) {
+                            float ex = px - L[0], ey = py - L[1], ez = pz - L[2], d2 = ex * ex + ey * ey + ez * ez;
+                            if (d2 > 30f) continue;
+                            float wgt = (float) Math.exp(-d2 / 4f) * 0.65f;
+                            lr += L[3] * wgt; lg += L[4] * wgt; lb += L[5] * wgt;
+                        }
+                        float base = 1f - 0.45f * in;
+                        b.d[i + 8] *= base + lr * in;
+                        b.d[i + 9] *= base + lg * in;
+                        b.d[i + 10] *= base * 1.04f + lb * in;
+                    }
+                }
+            }
+        }
+    }
+
+    /** Sposta in dst (o butta, se dst è null) i triangoli di b col baricentro nel riquadro e sotto la quota yMax. */
+    private static void moveTris(MeshBuilder b, MeshBuilder dst, float x0, float x1, float z0, float z1, float yMax) {
+        int T = 3 * Mesh.STRIDE, w = 0;
+        float[] d = b.d;
+        for (int i = 0; i + T <= b.n; i += T) {
+            float cx = (d[i] + d[i + Mesh.STRIDE] + d[i + 2 * Mesh.STRIDE]) / 3f;
+            float cy = (d[i + 1] + d[i + Mesh.STRIDE + 1] + d[i + 2 * Mesh.STRIDE + 1]) / 3f;
+            float cz = (d[i + 2] + d[i + Mesh.STRIDE + 2] + d[i + 2 * Mesh.STRIDE + 2]) / 3f;
+            boolean in = cx >= x0 && cx <= x1 && cz >= z0 && cz <= z1 && cy < yMax;
+            if (in) {
+                if (dst != null) for (int v = 0; v < 3; v++) {
+                    int o = i + v * Mesh.STRIDE;
+                    dst.colorf(d[o + 8], d[o + 9], d[o + 10]);
+                    dst.vert(d[o], d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5], d[o + 6], d[o + 7]);
+                }
+                continue;
+            }
+            if (w != i) System.arraycopy(d, i, d, w, T);
+            w += T;
+        }
+        b.n = w;
     }
 
     private int firstTree(float z) {
@@ -700,6 +911,7 @@ public final class Scene3D {
                     t.rad = t.h * 0.25f * (0.85f + 0.3f * r.nextFloat());
                     t.tint = 0.8f + r.nextFloat() * 0.3f;
                     t.y = groundAt(t.x, t.z) - 0.15f;
+                    if (overCave(t.x, t.z, t.rad + 1.2f)) continue;          // niente chiome che bucano la volta di una grotta
                     list.add(t);
                 }
             }
@@ -777,7 +989,8 @@ public final class Scene3D {
                 if (h == World3D.PIT) continue;
                 if (w.isRamp(x, z)) { rampCell(w, x, z, fx); continue; }
                 if (h == 0) {
-                    MeshBuilder g = mb(K_GRASS, z);
+                    boolean cave = w.inCave(fx + 0.5f, z + 0.5f);
+                    MeshBuilder g = mb(cave ? K_DIRT : K_GRASS, z);   // in grotta niente prato: terra e roccia
                     boolean nearPit = false;
                     if (lip > 0) {
                         for (int ax = x - 2; ax <= x + 2; ax++) for (int az = z - 2; az <= z + 2; az++) {
@@ -800,16 +1013,18 @@ public final class Scene3D {
                             }
                         }
                     }
-                    trailCell(w, x, z);
+                    if (!cave) trailCell(w, x, z);
                 } else {
                     // il terreno continua sotto ai massi (in ombra): dagli spigoli arrotondati non si deve vedere il vuoto
                     MeshBuilder gs = mb(K_GRASS, z);
                     float[][] gc = {{fx, z}, {fx + 1, z}, {fx + 1, z + 1}, {fx, z + 1}};
                     for (int k : order) ground(gs, gc[k][0], gc[k][1], gc[k][0] * 0.5f, gc[k][1] * 0.5f, 0.42f, 0.42f, 0.42f);
                     MeshBuilder s = mb(K_STONE, z);
+                    boolean cw = caveWall(x, z);
+                    if (cw) h = 0;                                        // il costone del bivio: massi (buildCaves), niente blocchi
                     boolean round = true;                                  // nessuno spigolo vivo: al minimo uno smusso
                     float rr = autumn || aurora || fire || heaven ? 0.2f : dry == 22 ? 0.06f : dry == 0 && !jungle ? 0.07f : 0.11f;
-                    blockTop(w, x, z, h);
+                    if (!cw) blockTop(w, x, z, h);
                     s.colorf(0.5f, 0.47f, 0.43f);
                     s.box(fx + 0.5f, -0.2f, z + 0.5f, 0.94f, 0.7f, 0.94f);
                     for (int k = 0; k < h; k++) {
@@ -966,7 +1181,9 @@ public final class Scene3D {
         }
         if (dry == 0) buildRays(z0, z1);
         if (!w.carts.isEmpty() && dry != 24 && !Levels3W.isRun(w.levelNo)) buildRails(w, z0, z1, new Random(77));     // varianti della miniera nei temi principali (nelle corse a piedi niente binari)     // varianti della miniera nei temi principali
+        buildCaves(w);
         buildObjects();
+        shadeCaves();
 
         // ---- da builder a mesh, con materiale
         land = new Mesh[K_N][nChunks];
@@ -1910,6 +2127,7 @@ public final class Scene3D {
     private void fringe(float ax, float az, float bx, float bz, float nx, float nz) {
         if (heaven || dry == 22 || dry == 24) return;
         float mx = (ax + bx) * 0.5f, mz = (az + bz) * 0.5f;
+        if (lvl.inCave(mx, mz)) return;                                    // in grotta l'erba non cresce
         float ex = (bx - ax) * 0.45f, ez = (bz - az) * 0.45f;                // un po' più larga del segmento: la frangia non ha buchi
         float len = 0.3f + 0.55f * vnoise(mx * 3.1f, mz * 3.1f, 81);
         float top = groundAt(mx, mz) + 0.04f;
@@ -2363,7 +2581,19 @@ public final class Scene3D {
 
         // camera dietro le spalle: segue il giocatore, un po' meno di traverso, e l'altezza del terreno con dolcezza
         mazeK += ((w.inMaze(w.pz) ? 1f : 0f) - mazeK) * 0.05f;        // nel labirinto la camera resta nel corridoio e sale sopra i muri
+        float[] cv = caveAt(w.px, w.pz);
+        caveK += ((cv != null ? 1f : 0f) - caveK) * 0.06f;           // in grotta la camera resta sotto la volta, nel corridoio
         float tx = w.px * (0.6f + 0.4f * mazeK), tz = w.pz;
+        boolean inFork = false;
+        for (float[] c : lvl.caves) {                                 // nel bivio la camera resta dalla parte del robot, mai dentro il costone
+            if (w.pz < c[6] || w.pz > c[7] + 6.5f) continue;
+            inFork = true;
+            float wx = c[5] - HALF + 0.5f;
+            // in grotta un po' verso la parete esterna: il costone resta di lato e si vede il fondo largo della caverna
+            if (w.px < wx) tx = Math.max(c[0] - 1.0f, Math.min(wx - 1.6f, Math.min(tx, w.px - 0.6f)));
+            else tx = Math.max(wx + 2.3f, tx);                        // a destra resta sopra il sentiero, staccata dal costone
+        }
+        forkK += ((inFork ? 1f : 0f) - forkK) * 0.06f;
         boolean wantBack = w.pz < w.camBackUntil && !w.boulderStuck();     // finita la fuga (masso incagliato) la camera torna dietro con calma
         if (!camInit) { camX = tx; camZ = tz; camY = w.groundY; camInit = true; backK = wantBack ? 1 : 0; }
         backK += ((wantBack ? 1f : 0f) - backK) * 0.035f;            // si gira con calma alla fine della fuga
@@ -2392,6 +2622,7 @@ public final class Scene3D {
             }
             eye = Math.min(eye, base + 11f);
             eye = eye + (base + 13f - eye) * mazeK;                         // nel labirinto: dall'alto, quasi a picco, come una mappa
+            if (cv != null) eye = Math.min(eye, roofY(cv, w.pz - 6f) - 1.1f);   // mai sopra la volta
         }
         if (!camEyeInit) { camEye = eye; camEyeInit = true; }
         camEye += (eye - camEye) * (eye > camEye ? 0.18f : 0.06f);       // sale in fretta (mai coperto), scende con calma
@@ -2405,7 +2636,7 @@ public final class Scene3D {
         float eyeZ = camZ - 6.0f - skiUp * 0.4f + 3.6f * mazeK + 21f * bk, lookZ = camZ + 5f - 2.6f * mazeK - 2.5f * bk;
         // la camera segue i dossi del terreno come tutto il resto (occhio e punto guardato, ognuno alla sua quota)
         Mat4.lookAt(view, camX * (1 - 0.6f * bk) + shx, eyeY + lift + shk + 5.2f * bk + skiUp + bendAt(eyeZ), eyeZ,
-                camX * (0.9f + 0.1f * mazeK) * (1 - 0.6f * bk), camY + 1.0f + lift - 0.3f * bk - mazeK + bendAt(lookZ), lookZ);
+                (camX * (0.9f + 0.1f * mazeK) + forkK * (w.px - camX) * 0.5f) * (1 - 0.6f * bk), camY + 1.0f + lift - 0.3f * bk - mazeK + bendAt(lookZ), lookZ);
         ski = Levels3W.isSki(w.levelNo);
         if (ski) {                                                    // discesa: il mondo si inclina attorno al robot, davanti la pista scende
             Mat4.translate(view, w.px, w.py, w.pz);
@@ -2420,21 +2651,23 @@ public final class Scene3D {
         farZ = back ? w.pz + 34f : w.pz + 120f;                       // tutto quello che c'è tra il robot e la camera va disegnato
         Mat4.perspective(proj, 58f, aspect, 0.3f, 400f);
         boolean dark = isle == 18 || dry == 24;
-        g.begin(view, proj, fogR, fogG, fogB, dry == 24 ? 20f : dark ? 14f : heaven ? 45f : 30f, dry == 24 ? 85f : dark ? 62f : heaven ? 170f : 115f,
+        float fk = 0.6f * caveK;                                      // in grotta la foschia è buio
+        g.begin(view, proj, fogR + (0.05f - fogR) * fk, fogG + (0.055f - fogG) * fk, fogB + (0.07f - fogB) * fk, dry == 24 ? 20f : dark ? 14f : heaven ? 45f : 30f, dry == 24 ? 85f : dark ? 62f : heaven ? 170f : 115f,
                 dark ? 0.97f : heaven ? 0.62f : 0.9f);                     // cielo: foschia più rada, sennò tutto sbianca   // in miniera si vedono le pareti più lontano
-        g.grade(1.04f, 0.95f, 0.86f);                                   // estate: verde meno acido, luce più calda
-        if (heaven) g.grade(0.76f, 0.8f, 0.9f);                          // cielo: niente bianco bruciato, così le nuvole mostrano il loro volume
-        else if (spring) g.grade(1.04f, 0.97f, 0.90f);
+        grade(g, 1.04f, 0.95f, 0.86f);                                   // estate: verde meno acido, luce più calda
+        if (heaven) grade(g, 0.76f, 0.8f, 0.9f);                          // cielo: niente bianco bruciato, così le nuvole mostrano il loro volume
+        else if (spring) grade(g, 1.04f, 0.97f, 0.90f);
+        else if (autumn) grade(g, 1.07f, 0.96f, 0.82f);
         if (hillsOn) g.bend(hill, hillZ0, hillK);
-        else if (autumn) g.grade(1.07f, 0.96f, 0.82f);
-        if (aurora) g.grade(0.34f, 0.52f, 0.88f);
-        if (fire) g.grade(1.0f, 0.74f, 0.58f);
-        if (isle == 14) g.grade(1.02f, 1.0f, 0.92f);
-        if (isle == 16) g.grade(1.2f, 0.86f, 0.66f);
-        if (isle == 18) g.grade(0.24f, 0.32f, 0.58f);
-        if (dry == 20) g.grade(1.1f, 1.0f, 0.84f);
-        if (dry == 22) g.grade(0.98f, 0.9f, 0.82f);
-        if (dry == 24) g.grade(1.0f, 0.86f, 0.72f);                     // miniera: luce calda di lanterna, la roccia si legge
+        if (aurora) grade(g, 0.34f, 0.52f, 0.88f);
+        if (fire) grade(g, 1.0f, 0.74f, 0.58f);
+        if (isle == 14) grade(g, 1.02f, 1.0f, 0.92f);
+        if (isle == 16) grade(g, 1.2f, 0.86f, 0.66f);
+        if (isle == 18) grade(g, 0.24f, 0.32f, 0.58f);
+        if (dry == 20) grade(g, 1.1f, 1.0f, 0.84f);
+        if (dry == 22) grade(g, 0.98f, 0.9f, 0.82f);
+        if (dry == 24) grade(g, 1.0f, 0.86f, 0.72f);                     // miniera: luce calda di lanterna, la roccia si legge
+        if (caveK > 0.01f) g.grade(gR * (1 - 0.2f * caveK), gG * (1 - 0.17f * caveK), gB * (1 - 0.08f * caveK));   // dentro la grotta anche il robot sta in penombra
         g.time(w.time);
 
         g.backdrop(sky);

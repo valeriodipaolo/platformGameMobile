@@ -75,7 +75,7 @@ public class Check3 {
                 int best = xi; float bestScore = -1e9f;
                 for (int c = 0; c < World3D.W5; c++) {
                     int free = 0;
-                    for (int k = 1; k <= 7; k++) { int h = w.cell(c, zi + k); if (h == World3D.PIT) break; free++; }
+                    for (int k = 1; k <= 7; k++) { int h = w.cell(c, zi + k); if (h == World3D.PIT || h > w.py + 3.5f) break; free++; }   // un muro troppo alto chiude come un burrone
                     boolean reachable = true;
                     for (int cc = Math.min(c, xi); cc <= Math.max(c, xi); cc++) if (w.cell(cc, zi) == World3D.PIT && w.onGround) reachable = false;
                     float sc = free * 2 - Math.abs(c - xi) * 1.1f - Math.abs(c - 2) * 0.2f - (reachable ? 0 : 100);
@@ -200,12 +200,12 @@ public class Check3 {
         run(w, 0.35f, 0, 0, false, true);
         ok(w.spinning() && !w.onGround && w.vy <= 0 && w.vy >= -1.7f, String.format("giravolta in aria: plana (velocità di discesa %.1f)", -w.vy));
 
-        // gettone d'oro: nella nicchia di pietra sul bordo destro
+        // gettone d'oro: in fondo alla grotta di sfida del bivio, sul piedistallo
         w = fresh();
-        ok(w.coin != null && w.cell(4, (int) w.coin[2] - 1) == 3 && w.cell(4, (int) w.coin[2] + 1) == 3 && w.cell(3, (int) w.coin[2]) == 3, "il gettone sta in una nicchia chiusa da tre blocchi alti");
-        w.px = w.coin[0]; w.pz = w.coin[2]; w.py = 0;
+        ok(w.coin != null && w.inCave(w.coin[0], w.coin[2]) && w.cell(World3D.xi5(w.coin[0]), (int) w.coin[2]) == 1, "il gettone sta sul piedistallo in fondo alla grotta");
+        w.px = w.coin[0]; w.pz = w.coin[2]; w.py = 1;
         run(w, 0.1f, 0, 0, false, false);
-        ok(w.coinOwned && w.coin == null, "entrando nella nicchia si prende il gettone");
+        ok(w.coinOwned && w.coin == null, "salendo sul piedistallo si prende il gettone");
         w = fresh();
         int crates = 0; for (boolean c : w.crate) if (c) crates++;
         ok(w.gemTotal == w.gemsList.size() + crates && crates > 0, "totale gemme = pezzi sparsi + casse: " + w.gemTotal);
