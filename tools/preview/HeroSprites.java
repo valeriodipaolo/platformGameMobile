@@ -8,7 +8,7 @@ import javax.imageio.ImageIO;
 /**
  * Strumento da PC: ricava gli sprite 2D del protagonista dal modello 3D (stessa grafica nei due modi di gioco): fermo, quattro passi di corsa,
  * salto e le dodici pose della giravolta. Li disegna in grande (4x); tools/fit_hero.py li riduce alla misura del gioco (112x144).
- * Con -Dskin=1 disegna la skin senza zaino (nomi heronp_*).
+ * Con -Dskin=1 disegna la skin senza zaino (nomi heronp_*), con -Dskin=2 la volpe (nomi herofx_*).
  * Uso: HeroSprites res outDir [personaggio 0..4] [solo-corsa]   (personaggio 0 = robot: nomi hero_*, gli altri herob_ .. heroe_)
  */
 public class HeroSprites {
@@ -30,6 +30,7 @@ public class HeroSprites {
             HeroModel hm = new HeroModel();
             hm.skin = Integer.getInteger("skin", 0);
             hm.shawlLen = 0.5f; hm.shawlLift = 0.75f;            // nello sprite i lembi devono restare dentro il riquadro
+            hm.tailK = 0.72f;                                         // e la coda della volpe
             w.time = 3.1f + n * 0.07f;
             w.onGround = true;
             float rot = (float) Math.PI * 0.5f;                       // profilo, rivolto a destra
@@ -56,7 +57,7 @@ public class HeroSprites {
             BufferedImage o = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
                 o.setRGB(x, y, g.covered(x, y) ? (0xFF000000 | (col.getRGB(x, y) & 0xFFFFFF)) : 0);
-            ImageIO.write(o, "png", new File(out, (hm.skin == 1 ? names[n].replace("hero_", "heronp_") : names[n]) + ".png"));
+            ImageIO.write(o, "png", new File(out, (hm.skin == 1 ? names[n].replace("hero_", "heronp_") : hm.skin == 2 ? names[n].replace("hero_", "herofx_") : names[n]) + ".png"));
         }
     }
 }

@@ -576,7 +576,82 @@ public final class HeroModel {
     private float fl = 1f;
     /** Skin (vedi Skin): -1 = quella scelta dal menu. */
     public int skin = -1;
-    private boolean nomad;
+    private boolean nomad, fox;
+
+    // ------------------------------------------------------------------ la volpe (skin 2): pezzi di FoxModel, costruiti alla prima volta
+    private FoxModel.Fur fTorso, fHead, fTail;
+    private FoxModel.Fur[] fArm, fLeg;
+    private Mesh fFace;
+
+    private void buildFox() {
+        fTorso = FoxModel.torso();
+        fHead = FoxModel.head();
+        fFace = FoxModel.face();
+        fTail = FoxModel.tail();
+        fArm = FoxModel.arm();
+        fLeg = FoxModel.leg();
+    }
+
+    /** Coda della volpe più corta e più dritta (1 = normale): negli sprite 2D deve restare dentro il riquadro. */
+    public float tailK = 1f;
+    private final float[] mTail = new float[16];
+
+    private void drawFox(Gfx3D g, float amp, boolean air) {
+        fTorso.draw(g, mt, fl, flash);
+        fHead.draw(g, mt, fl, flash);
+        g.draw(fFace, mt, fl, fl, fl, 1, flash);
+        // coda: attaccata al bacino; ondeggia da sola, di più correndo, si alza in salto e si distende in corsa
+        System.arraycopy(mb, 0, mTail, 0, 16);
+        Mat4.translate(mTail, 0, 0.4f, -0.12f);
+        float sway = (float) Math.sin(pTime * 2.1f) * 0.18f * (1f - amp) + (float) Math.sin(pPhase * phaseScale() * RUN_CADENCE * 2f) * 0.22f * amp;
+        Mat4.rotateY(mTail, sway);
+        Mat4.rotateX(mTail, (air ? 0.35f : 0f) - 0.45f * amp + (1f - tailK) * 1.4f);
+        if (tailK != 1f) Mat4.scale(mTail, tailK, tailK, tailK);
+        fTail.draw(g, mTail, fl, flash);
+        float liftA = 0f, liftB = 0f;
+        foxLimb(mb, -0.1f, 0.37f + liftA, 0, -sLegSpread, sLegA);
+        foxLowerLeg(g, sKneeA, sAnkA);
+        foxLimb(mb, 0.1f, 0.37f + liftB, 0, sLegSpread, sLegB);
+        foxLowerLeg(g, sKneeB, sAnkB);
+        foxLimb(mt, -0.255f, 0.79f, 0, -sSpread, sArmA);
+        fArm[0].draw(g, m2, fl, flash);
+        foxForearm(g, sElbA);
+        foxLimb(mt, 0.255f, 0.79f, 0, sSpread, sArmB);
+        fArm[0].draw(g, m2, fl, flash);
+        foxForearm(g, sElbB);
+    }
+
+    private void foxLimb(float[] base, float x, float y, float z, float rz, float rx) {
+        System.arraycopy(base, 0, m2, 0, 16);
+        Mat4.translate(m2, x, y, z);
+        if (rz != 0) Mat4.rotateZ(m2, rz);
+        if (rx != 0) Mat4.rotateX(m2, rx);
+    }
+
+    private void foxLowerLeg(Gfx3D g, float knee, float ank) {
+        fLeg[0].draw(g, m2, fl, flash);
+        if (Math.abs(knee) > 0.002f) {
+            Mat4.translate(m2, 0, KNEE_Y, 0);
+            Mat4.rotateX(m2, knee);
+            Mat4.translate(m2, 0, -KNEE_Y, 0);
+        }
+        fLeg[1].draw(g, m2, fl, flash);
+        if (Math.abs(ank) > 0.002f) {
+            Mat4.translate(m2, 0, ANKLE_Y, 0);
+            Mat4.rotateX(m2, ank);
+            Mat4.translate(m2, 0, -ANKLE_Y, 0);
+        }
+        fLeg[2].draw(g, m2, fl, flash);
+    }
+
+    private void foxForearm(Gfx3D g, float elb) {
+        if (Math.abs(elb) > 0.002f) {
+            Mat4.translate(m2, 0, ELBOW_Y, 0);
+            Mat4.rotateX(m2, elb);
+            Mat4.translate(m2, 0, -ELBOW_Y, 0);
+        }
+        fArm[1].draw(g, m2, fl, flash);
+    }
 
     /** Stile del passo (vedi Gait): -1 = quello scelto dal menu per il 3D. */
     public int style = -1;
@@ -592,7 +667,10 @@ public final class HeroModel {
     public void draw(Gfx3D g, float[] base, float time, float vx, float vy, float vz, boolean onGround, boolean spinning, float djTime, float runPhase) {
         pTime = time; pVx = vx; pVy = vy; pVz = vz; pGround = onGround; pSpin = spinning; pDj = djTime; pPhase = runPhase;
         fl = 1f + 1.6f * flash;
-        nomad = (skin >= 0 ? skin : com.valeriodipaolo.platformgame.core.Skin.hero) == 1;
+        int sk = skin >= 0 ? skin : com.valeriodipaolo.platformgame.core.Skin.hero;
+        nomad = sk == 1;
+        fox = sk == 2;
+        if (fox && fTorso == null) buildFox();
         updateCape();
         boolean first = animT < 0 || pTime < animT;
         float dt = first ? 1f : Math.min(0.1f, pTime - animT);
@@ -710,6 +788,10 @@ public final class HeroModel {
         Mat4.rotateZ(mt, roll);
         Mat4.translate(mt, 0, -0.4f, 0);
 
+        if (fox) {                                            // la volpe: stesso scheletro, pezzi con la pelliccia, coda che ondeggia
+            drawFox(g, amp, air);
+            return;
+        }
         tint = nomad ? NM_ROBE : WHITE;
         g.draw(robe, mt, tint[0] * fl, tint[1] * fl, tint[2] * fl, 1, flash);
         for (Mesh gm : gear) g.draw(gm, mt, fl, fl, fl, 1, flash);

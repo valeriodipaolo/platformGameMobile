@@ -128,7 +128,8 @@ public class GlDump implements Gfx3D {
         if (System.getProperty("hcam") != null) {                  // inquadra da vicino il protagonista: angolo, distanza, altezza
             String[] f = System.getProperty("hcam").split(",");
             float an = Float.parseFloat(f[0]), dd = Float.parseFloat(f[1]), hh = Float.parseFloat(f[2]);
-            CAM = new float[] {w.px + dd * (float) Math.sin(an), w.py + hh, w.pz + dd * (float) Math.cos(an), w.px, w.py + 0.62f, w.pz};
+            float th = f.length > 3 ? Float.parseFloat(f[3]) : 0.62f;          // quarto valore facoltativo: altezza del punto guardato
+            CAM = new float[] {w.px + dd * (float) Math.sin(an), w.py + hh, w.pz + dd * (float) Math.cos(an), w.px, w.py + th, w.pz};
         }
         if (System.getProperty("focus") != null) {                 // inquadra da vicino il primo nemico con quell'aspetto
             int sk = Integer.getInteger("focus");

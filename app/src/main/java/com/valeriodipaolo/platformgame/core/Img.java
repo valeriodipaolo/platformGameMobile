@@ -96,7 +96,11 @@ public final class Img {
     public static final int HIT_CLINK = HIT_TWINKLE + 1, HIT_IMPACT = HIT_CLINK + 1, HIT_STREAK = HIT_IMPACT + 1, HIT_EMBER = HIT_STREAK + 1;
     /** Pendii del 2D (tools/gen_slopes.py), uno per mondo nell'ordine dei temi 0..5: salita verso destra, alta 1 + 0.29 (i ciuffi sopra). */
     public static final int SLOPE = HIT_EMBER + 1;
-    public static final int COUNT = SLOPE + 6;
+    /** Pelliccia della volpe (tools/gen_fur.py): pelle a fibre e sei sezioni del pelo dalla radice alla punta. */
+    public static final int FUR_SKIN = SLOPE + 6, FUR_S0 = FUR_SKIN + 1;
+    /** Sprite della volpe (HeroSprites -Dskin=2): fermo, salto, 12 pose della giravolta e 24 di corsa, come HERO_NP. */
+    public static final int HERO_FX = FUR_S0 + 6;
+    public static final int COUNT = HERO_FX + NP_COUNT;
     private static int[] normalOf;
 
     /** La mappa di rilievo della trama img, o -1 se non ne ha. */
@@ -115,12 +119,13 @@ public final class Img {
 
     /** L'immagine del protagonista img nella skin scelta: per la skin senza zaino, la stessa posa del gruppo HERO_NP. */
     public static int skin(int img, int skin) {
-        if (skin != 1) return img;
-        if (img == HERO_IDLE) return HERO_NP;
-        if (img == HERO_JUMP) return HERO_NP + 1;
-        if (img >= HERO_SPIN && img < HERO_SPIN + SPIN_POSES) return HERO_NP + 2 + (img - HERO_SPIN);
-        if (img >= HERO_RUN && img < HERO_RUN + 4) return HERO_NP + 14 + (img - HERO_RUN);
-        if (img >= HERO_RUN_X && img < HERO_RUN_X + RUN_FRAMES - 4) return HERO_NP + 18 + (img - HERO_RUN_X);
+        if (skin != 1 && skin != 2) return img;
+        int g = skin == 2 ? HERO_FX : HERO_NP;               // la volpe ha il suo gruppo, nello stesso ordine
+        if (img == HERO_IDLE) return g;
+        if (img == HERO_JUMP) return g + 1;
+        if (img >= HERO_SPIN && img < HERO_SPIN + SPIN_POSES) return g + 2 + (img - HERO_SPIN);
+        if (img >= HERO_RUN && img < HERO_RUN + 4) return g + 14 + (img - HERO_RUN);
+        if (img >= HERO_RUN_X && img < HERO_RUN_X + RUN_FRAMES - 4) return g + 18 + (img - HERO_RUN_X);
         return img;
     }
 
@@ -181,6 +186,6 @@ public final class Img {
         "s2_sn_0", "s2_sn_1", "s2_sn_2", "s2_sn_3", "s2_sn_4", "s2_sn_5",
         "crate2d", "crate2d_used", "crate2d_steel", "r3j_steel",
         "sc_mountains", "sc_dry", "heronp_idle", "heronp_jump", "heronp_spin_0", "heronp_spin_1", "heronp_spin_2", "heronp_spin_3", "heronp_spin_4", "heronp_spin_5", "heronp_spin_6", "heronp_spin_7", "heronp_spin_8", "heronp_spin_9", "heronp_spin_10", "heronp_spin_11", "heronp_run_0", "heronp_run_1", "heronp_run_2", "heronp_run_3", "heronp_run_4", "heronp_run_5", "heronp_run_6", "heronp_run_7", "heronp_run_8", "heronp_run_9", "heronp_run_10", "heronp_run_11", "heronp_run_12", "heronp_run_13", "heronp_run_14", "heronp_run_15", "heronp_run_16", "heronp_run_17", "heronp_run_18", "heronp_run_19", "heronp_run_20", "heronp_run_21", "heronp_run_22", "heronp_run_23", "nm_scarf", "nm_turban", "sc_chain", "r3s_ocean", "r3m_timber",
-        "r3_rock_n", "r3_bark_n", "r3_wood_n", "r3h_marble_n", "r3j_temple_n", "r3j_crate_n", "r3j_tnt_n", "r3j_nitro_n", "r3j_bounce_n", "r3j_check_n", "r3s_stone_n", "r3f_floor_n", "r3f_panel_n", "r3f_block_n", "r3m_rock_n", "r3m_wall_n", "r3m_block_n", "r3m_timber_n", "r3j_steel_n", "r3_grass_n", "r3_forest_n", "r3_dirt_n", "r3a_grass_n", "r3a_forest_n", "r3a_foliage_n", "r3b_grass_n", "r3b_forest_n", "r3b_ice_n", "r3c_grass_n", "r3c_forest_n", "r3d_grass_n", "r3d_forest_n", "r3d_foliage_n", "r3j_grass_n", "r3j_forest_n", "r3j_foliage_n", "r3j_sand_n", "r3s_sand_n", "r3s_dune_n", "r3s_quick_n", "r3f_belt_n", "sc_dry_n", "r3h_cloud_n", "foe_fur_n", "foe_plume_n", "foe_nut_n", "foe_cap_n", "foe_chitin_n", "foe_skin_n", "foe_scale_n", "foe_shell_n", "foe_snow_n", "foe_down_n", "foe_petal_n", "foe_mahogany_n", "foe_owl_n", "foe_owlwing_n", "foe_pengfur_n", "foe_frog_n", "foe_trap_n", "r3h_body_n", "hit_star0", "hit_star1", "hit_star2", "hit_star3", "hit_ring", "hit_twinkle", "hit_clink", "hit_impact", "hit_streak", "hit_ember", "slope_su", "slope_au", "slope_ar", "slope_fr", "slope_sp", "slope_hv"
+        "r3_rock_n", "r3_bark_n", "r3_wood_n", "r3h_marble_n", "r3j_temple_n", "r3j_crate_n", "r3j_tnt_n", "r3j_nitro_n", "r3j_bounce_n", "r3j_check_n", "r3s_stone_n", "r3f_floor_n", "r3f_panel_n", "r3f_block_n", "r3m_rock_n", "r3m_wall_n", "r3m_block_n", "r3m_timber_n", "r3j_steel_n", "r3_grass_n", "r3_forest_n", "r3_dirt_n", "r3a_grass_n", "r3a_forest_n", "r3a_foliage_n", "r3b_grass_n", "r3b_forest_n", "r3b_ice_n", "r3c_grass_n", "r3c_forest_n", "r3d_grass_n", "r3d_forest_n", "r3d_foliage_n", "r3j_grass_n", "r3j_forest_n", "r3j_foliage_n", "r3j_sand_n", "r3s_sand_n", "r3s_dune_n", "r3s_quick_n", "r3f_belt_n", "sc_dry_n", "r3h_cloud_n", "foe_fur_n", "foe_plume_n", "foe_nut_n", "foe_cap_n", "foe_chitin_n", "foe_skin_n", "foe_scale_n", "foe_shell_n", "foe_snow_n", "foe_down_n", "foe_petal_n", "foe_mahogany_n", "foe_owl_n", "foe_owlwing_n", "foe_pengfur_n", "foe_frog_n", "foe_trap_n", "r3h_body_n", "hit_star0", "hit_star1", "hit_star2", "hit_star3", "hit_ring", "hit_twinkle", "hit_clink", "hit_impact", "hit_streak", "hit_ember", "slope_su", "slope_au", "slope_ar", "slope_fr", "slope_sp", "slope_hv", "fur_skin", "fur_s0", "fur_s1", "fur_s2", "fur_s3", "fur_s4", "fur_s5", "herofx_idle", "herofx_jump", "herofx_spin_0", "herofx_spin_1", "herofx_spin_2", "herofx_spin_3", "herofx_spin_4", "herofx_spin_5", "herofx_spin_6", "herofx_spin_7", "herofx_spin_8", "herofx_spin_9", "herofx_spin_10", "herofx_spin_11", "herofx_run_0", "herofx_run_1", "herofx_run_2", "herofx_run_3", "herofx_run_4", "herofx_run_5", "herofx_run_6", "herofx_run_7", "herofx_run_8", "herofx_run_9", "herofx_run_10", "herofx_run_11", "herofx_run_12", "herofx_run_13", "herofx_run_14", "herofx_run_15", "herofx_run_16", "herofx_run_17", "herofx_run_18", "herofx_run_19", "herofx_run_20", "herofx_run_21", "herofx_run_22", "herofx_run_23"
     };
 }
