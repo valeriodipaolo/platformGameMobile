@@ -533,7 +533,7 @@ public final class Scene3D {
 
     private void buildHills(World3D w) {
         float amp = heaven || dry == 22 || dry == 24 || Levels3W.isSki(w.levelNo) ? 0f
-                : dry == 20 ? 2.4f : jungle ? 2.2f : aurora ? 3.0f : fire ? 2.6f : autumn ? 3.2f : spring ? 2.8f : 3.2f;
+                : dry == 20 ? 3.8f : jungle ? 3.4f : aurora ? 4.6f : fire ? 4.0f : autumn ? 5.0f : spring ? 4.4f : 5.0f;
         hillsOn = amp > 0;
         hillZ0 = -30f;
         float span = w.length + 90f;
@@ -553,28 +553,44 @@ public final class Scene3D {
                 float dh = amp * (0.3f + 0.45f * rnd.nextFloat());
                 boolean up = h + dh > amp * 0.9f ? false : h - dh < -amp * 0.5f ? true : rnd.nextFloat() < 0.55f;
                 h += up ? dh : -dh;
-                z += minRamp + rnd.nextFloat() * 14f;
+                z += minRamp + 4f + rnd.nextFloat() * 16f;
             } else if (r < 0.82f) {                         // altura isolata: sale e ridiscende quasi alla stessa quota
-                float top = amp * (0.25f + 0.3f * rnd.nextFloat()), half = minRamp * 0.75f + rnd.nextFloat() * 6f;
+                float top = amp * (0.35f + 0.45f * rnd.nextFloat()), half = minRamp * 0.75f + rnd.nextFloat() * 6f;
                 z += half; kz[nk] = z; kh[nk++] = h + top;
                 z += 3f + rnd.nextFloat() * 8f; kz[nk] = z; kh[nk++] = h + top;
                 z += half;
             } else {                                        // conca: scende e risale
-                float low = amp * (0.2f + 0.25f * rnd.nextFloat()), half = minRamp * 0.75f + rnd.nextFloat() * 6f;
+                float low = amp * (0.3f + 0.35f * rnd.nextFloat()), half = minRamp * 0.75f + rnd.nextFloat() * 6f;
                 z += half; kz[nk] = z; kh[nk++] = h - low;
                 z += 4f + rnd.nextFloat() * 10f; kz[nk] = z; kh[nk++] = h - low;
                 z += half;
             }
             kz[nk] = z; kh[nk++] = h;
-            z += 18f + rnd.nextFloat() * 40f;               // poi una pianura di lunghezza qualsiasi
+            z += 8f + rnd.nextFloat() * 26f;                // poi un tratto più o meno in piano, di lunghezza qualsiasi
             kz[nk] = z; kh[nk++] = h;
         }
         for (int i = 0; i < 128; i++) {
             float zi = hillZ0 + i / hillK, v = kh[nk - 1];
             for (int k = 1; k < nk; k++) if (zi < kz[k]) { float t = (zi - kz[k - 1]) / Math.max(0.01f, kz[k] - kz[k - 1]); v = kh[k - 1] + (kh[k] - kh[k - 1]) * t * t * (3f - 2f * t); break; }
-            hill[i] = v;
+            // anche i tratti "in piano" non sono un biliardo: un lieve ondeggiare lungo e irregolare
+            float und = (float) Math.sin(zi * 0.061f + w.levelNo * 1.3f) * 0.6f + (float) Math.sin(zi * 0.137f + w.levelNo * 2.1f) * 0.4f;
+            hill[i] = v + amp * 0.13f * und * sm((zi - 6f) / 20f);
         }
         if (hillsOn) clearHazards(w);
+    }
+
+    /** Dalla camera dietro il robot (6 m indietro, 3.3 m su), a qualche passo dal bordo z, il bordo si vede sopra il terreno in mezzo? */
+    private boolean edgeSeen(int z, boolean cart) {
+        float[] ds = cart ? new float[] {10f, 14f, 20f} : new float[] {5f, 8f, 12f};
+        float edge = bendAt(z);
+        for (float d : ds) {
+            float zr = z - d, ez = zr - 6f, ey = bendAt(zr) + 3.3f;
+            for (float zz = zr; zz < z - 0.3f; zz += 0.5f) {
+                float ly = ey + (edge - ey) * (zz - ez) / (z - ez);
+                if (bendAt(zz) > ly - 0.05f) return false;
+            }
+        }
+        return true;
     }
 
     /** Il percorso lì è un vuoto da saltare (burrone, fiume, buco tra i binari)? Basta che manchino due delle tre corsie centrali. */
@@ -610,9 +626,13 @@ public final class Scene3D {
             float len = cart ? 26f : 14f;
             int i1 = Math.min(127, Math.round((z - hillZ0) * hillK)), i0 = Math.max(0, (int) Math.floor((z - len - hillZ0) * hillK));
             if (i1 - i0 < 1) continue;
-            // davanti al bordo il terreno è una rampa dritta che scende (o un piano): niente gobbe che coprano il vuoto
+            // davanti al bordo i dossi restano finché non coprono il vuoto: se dalla camera il bordo non si vede in tempo, il tratto
+            // si appiana un po' alla volta verso una rampa dritta che scende (o un piano), quanto basta perché si veda
             float b = hill[i1], a = Math.max(hill[i0], b);
-            for (int i = i0; i <= i1; i++) hill[i] = a + (b - a) * (i - i0) / (float) (i1 - i0);
+            for (int it = 0; it < 8 && !edgeSeen(z, cart); it++) {
+                float kk = it < 7 ? 0.35f : 1f;
+                for (int i = i0; i <= i1; i++) hill[i] += (a + (b - a) * (i - i0) / (float) (i1 - i0) - hill[i]) * kk;
+            }
         }
     }
 
