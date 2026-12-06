@@ -18,9 +18,15 @@ public final class Level {
     public static final char STEEL = 'R';
     /** Pendii a 45 gradi: il terreno sale verso destra (SLOPE_UP) o scende (SLOPE_DN) dentro la casella; sotto c'è sempre terreno. */
     public static final char SLOPE_UP = '/', SLOPE_DN = '\\';
+    /** Roccia viva delle grotte. */
+    public static final char ROCK = 'K';
 
-    public final int w, h;
-    private final char[] t;
+    public final int w;
+    public int h;
+    private char[] t;
+    /** Altezza della parte all'aperto (le prime righe): sotto c'è il sottosuolo, che esiste solo tra underX0 e underX1. */
+    public int surfaceH;
+    public int underX0 = -1, underX1 = -2;
     public String id = "l1";
     /** 0 = prato d'estate, 1 = autunno, 2 = aurora boreale, 3 = incendio, 4 = primavera. */
     public int theme;
@@ -56,6 +62,21 @@ public final class Level {
         this.h = h;
         t = new char[w * h];
         java.util.Arrays.fill(t, EMPTY);
+        surfaceH = h;
+    }
+
+    /** Aggiunge righe sotto (vuote): il sottosuolo delle sezioni in grotta. */
+    public void growDown(int rows) {
+        char[] n = new char[w * (h + rows)];
+        java.util.Arrays.fill(n, EMPTY);
+        System.arraycopy(t, 0, n, 0, t.length);
+        t = n;
+        h += rows;
+    }
+
+    /** La colonna x ha un sottosuolo percorribile (una grotta)? Altrove cadere sotto la superficie è un burrone. */
+    public boolean underground(float x) {
+        return x >= underX0 && x < underX1 + 1;
     }
 
     public char get(int x, int y) {
@@ -137,7 +158,7 @@ public final class Level {
             ok[x] = g >= 8 && h - g >= 2 && c >= 2;           // almeno due righe libere: una conca ci sta sempre
         }
         int lo = (int) startX + 5, hi = flagX - 10;
-        for (int x = 0; x < w; x++) if (x < lo || x > hi) ok[x] = false;
+        for (int x = 0; x < w; x++) if (x < lo || x > hi || underground(x) || underground(x - 3) || underground(x + 3)) ok[x] = false;   // sopra le grotte niente pendii
         for (float[] e : enemies) {                           // dove nasce un nemico il terreno resta com'è (i pendii li sa percorrere)
             int ex = (int) Math.floor(e[0]);
             for (int x = Math.max(0, ex - 1); x <= Math.min(w - 1, ex + 2); x++) ok[x] = false;

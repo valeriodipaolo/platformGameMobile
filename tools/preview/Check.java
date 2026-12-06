@@ -131,18 +131,20 @@ public class Check {
         }
         run(d, 2.5f, false, false, false);
         ok(d.state == Game.PLAYING && d.hp == 3 && d.invuln > 0, "dopo la morte si riparte con 3 punti vita e invulnerabilità");
-        // gettone d'oro del livello 1: dentro lo sperone di roccia, dietro una finta parete
+        // gettone d'oro del livello 1: in fondo alla galleria di sfida della grotta, sotto la superficie
         Game b = fresh();
-        ok(b.coin != null && b.level.get((int) b.coin[0], (int) b.coin[1]) == Level.FAKE, "il gettone è nascosto dentro la finta parete: " + (b.coin == null ? "-" : (int) b.coin[0]));
+        ok(b.coin != null && b.level.underground(b.coin[0]) && b.coin[1] > b.level.surfaceH, "il gettone è in fondo alla grotta: " + (b.coin == null ? "-" : (int) b.coin[0] + "," + (int) b.coin[1]));
         b.enemies.clear();
-        b.player.x = b.coin[0] + 5; b.player.y = 8.8f;
-        run(b, 1.2f, true, false, false);
-        ok(b.coinOwned && b.coin == null, "tornando indietro contro lo sperone di roccia si entra nella finta parete e si prende il gettone");
-        Game ft = fresh();
-        int fx = -1; for (int x = 0; x < ft.level.w && fx < 0; x++) if (ft.level.get(x, 9) == Level.FAKE) fx = x;
-        ft.player.x = fx + 0.2f; ft.player.y = 6.5f; ft.player.vy = 0;
+        b.player.x = b.coin[0] + 0.15f; b.player.y = b.coin[1] - 1.5f;
+        run(b, 0.6f, false, false, false);
+        ok(b.coinOwned && b.coin == null, "nella grotta si prende il gettone");
+        Game ft = new Game(new MemorySave(), 5);              // una finta parete (il livello 1 ora ha la grotta)
+        int fx = -1, fy = 9;
+        for (int y = 9; y >= 6 && fx < 0; y--) for (int x = 0; x < ft.level.w && fx < 0; x++) if (ft.level.get(x, y) == Level.FAKE && ft.level.get(x, y - 1) == Level.EMPTY) { fx = x; fy = y; }
+        ft.enemies.clear();
+        ft.player.x = fx + 0.2f; ft.player.y = fy - 2.5f; ft.player.vy = 0;
         run(ft, 0.6f, false, false, false);
-        ok(ft.player.onGround && ft.player.y + ft.player.h <= 9.05f, "sopra la finta parete si sta in piedi come sulla pietra: piedi a " + (ft.player.y + ft.player.h));
+        ok(ft.player.onGround && ft.player.y + ft.player.h <= fy + 0.05f, "sopra la finta parete si sta in piedi come sulla pietra: piedi a " + (ft.player.y + ft.player.h));
 
         // gettone nel mattoncino (livello 7): solo colpendo da sotto quello giusto
         Game sg = new Game(new MemorySave(), 7);

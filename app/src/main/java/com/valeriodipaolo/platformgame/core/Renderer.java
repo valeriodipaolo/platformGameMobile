@@ -8,6 +8,19 @@ public final class Renderer {
 
     private static final int WHITE = 0xFFFFFFFF;
 
+    /** Painter che sposta tutto in verticale (la camera che scende nelle grotte). */
+    private static final class Shifted implements Painter {
+        private final Painter p;
+        private final float dy;
+
+        Shifted(Painter p, float dy) { this.p = p; this.dy = dy; }
+
+        @Override public float aspect(int img) { return p.aspect(img); }
+        @Override public void image(int img, float x, float y, float w, float h, boolean flipX, float alpha) { p.image(img, x, y + dy, w, h, flipX, alpha); }
+        @Override public void rect(float x, float y, float w, float h, int argb) { p.rect(x, y + dy, w, h, argb); }
+        @Override public void text(String s, float x, float y, float size, int align, int argb) { p.text(s, x, y + dy, size, align, argb); }
+    }
+
     public void draw(Game g, Painter p, float sw, float sh) {
         float s = sh / 12f;                        // pixel per casella: sempre 12 caselle in altezza
         g.viewW = sw / s;
@@ -21,6 +34,16 @@ public final class Renderer {
         if (th == 5) p.image(Img.HV_SUN, sw * 0.17f - 3.4f * s, 0.2f * s, 6.8f * s, 6.8f * s, false, 1f);       // il sole sta fermo nel cielo
         layer(p, th == 5 ? Img.HV_MOUNTAINS : th == 4 ? Img.SP_MOUNTAINS : th == 3 ? Img.FR_MOUNTAINS : th == 2 ? Img.AR_MOUNTAINS : th == 1 ? Img.AU_MOUNTAINS : Img.MOUNTAINS, cam * s * 0.12f, 3.9f * s, 6.6f * s, sw);
         layer(p, th == 5 ? Img.HV_HILLS : th == 4 ? Img.SP_HILLS : th == 3 ? Img.FR_HILLS : th == 2 ? Img.AR_HILLS : th == 1 ? Img.AU_HILLS : Img.HILLS, cam * s * 0.35f, 6.2f * s, 5.8f * s, sw);
+
+        // ---- da qui in poi il mondo: spostato in su quando la camera scende nelle grotte
+        final Painter screen = p;
+        if (g.camY > 0.001f) p = new Shifted(screen, -g.camY * s);
+        // ---- grotta: parete di fondo scura sotto la superficie, solo dove c'è il sottosuolo
+        if (lv.underX1 >= lv.underX0) {                 // anche dalla superficie: nel pozzo d'ingresso si vede il buio della grotta, non il cielo
+            float gx0 = (lv.underX0 - cam) * s, gx1 = (lv.underX1 + 1 - cam) * s, gy0 = (lv.surfaceH - 2) * s, gh = (lv.h - lv.surfaceH + 2) * s;
+            float tw = gh * 2f;
+            for (float x = gx0; x < gx1; x += tw) p.image(Img.CAVE_BG, x, gy0, Math.min(tw, gx1 - x) + 1, gh, false, 1);
+        }
 
         // ---- fiume: l'acqua scorre sotto ai burroni (le caselle del terreno la coprono altrove)
         if (th == 4 || th == 5) {
@@ -81,6 +104,7 @@ public final class Renderer {
                     case Level.SPRING: img = th == 5 ? Img.HV_SPRING : Img.SP_SPRING; break;
                     case Level.BONUS: img = Img.CRATE2; break;               // le casse di legno dell'isola, in tutti i mondi
                     case Level.STEEL: img = Img.CRATE2_STEEL; break;
+                    case Level.ROCK: img = Img.CAVE_ROCK; break;
                     case Level.USED: img = Img.CRATE2_USED; break;
                     default: img = th == 5 ? Img.HV_STONE : th == 4 ? Img.SP_STONE : th == 3 ? Img.FR_STONE : th == 2 ? Img.AR_STONE : au ? Img.AU_STONE : Img.STONE; break;
                 }
@@ -324,6 +348,7 @@ public final class Renderer {
         // ---- effetto dei colpi a segno (lo stesso del 3D)
         drawHits(g, p, s, cam);
 
+        p = screen;                                // l'interfaccia resta ferma sullo schermo
         // ---- punteggio e collezionabili
         float m = 0.06f * sw, ts = 0.5f * s, base = 0.95f * s;
         p.image(Img.GEM + 3, m, 0.34f * s, 0.78f * s, 0.78f * s, false, 1);
