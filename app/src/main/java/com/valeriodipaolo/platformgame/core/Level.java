@@ -14,6 +14,8 @@ public final class Level {
     public static final char SPRING = 'P';
     /** Finta parete: si disegna come la pietra, davanti al robot, ma ci si passa attraverso (nasconde il gettone d'oro). */
     public static final char FAKE = 'F';
+    /** Finto prato: si disegna come il terreno, davanti al robot, ma non regge niente (ci si cade dentro: ingresso segreto di una grotta). */
+    public static final char FAKE_GROUND = 'G';
     /** Cassa rinforzata: come la cassa bonus, ma una capocciata non basta; si rompe solo con la giravolta. */
     public static final char STEEL = 'R';
     /** Pendii a 45 gradi: il terreno sale verso destra (SLOPE_UP) o scende (SLOPE_DN) dentro la casella; sotto c'è sempre terreno. */
@@ -103,7 +105,7 @@ public final class Level {
 
     public boolean solid(int x, int y) {
         char c = get(x, y);
-        return c != EMPTY && c != FAKE && c != SLOPE_UP && c != SLOPE_DN;
+        return c != EMPTY && c != FAKE && c != FAKE_GROUND && c != SLOPE_UP && c != SLOPE_DN;
     }
 
     public boolean slope(int x, int y) {

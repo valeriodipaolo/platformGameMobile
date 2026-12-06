@@ -11,7 +11,7 @@ final class Branches3D {
     private Branches3D() {}
 
     static void apply(World3D w) {
-        if (w.levelNo == 2) fork(w, 88, 128);
+        if (w.levelNo == 2) fork(w, 91, 131);           // tre passi di prato dopo il burrone: chi lo salta non finisce contro il costone
     }
 
     private static void set(World3D w, int x, int z, int h) { w.height[z * w.W + x] = h; }
@@ -28,11 +28,25 @@ final class Branches3D {
         w.gemsList.removeIf(g -> g[2] >= z0 - 0.5f && g[2] < z1 + 0.5f);
         w.enemies.removeIf(e -> e.z >= z0 - 1 && e.z < z1 + 1);
         for (int z = z0; z < z1; z++) for (int x = 0; x < w.W; x++) { set(w, x, z, 0); w.crate[z * w.W + x] = false; }
-        // ---- ramo destro, all'aperto: gemme in fila, due casse, un istrice che va avanti e indietro
-        for (int z = z0 + 2; z < z1 - 2; z += 2) w.gemsList.add(new float[] {cx(w, 3.5f), 0.7f, z + 0.5f});
-        w.crate[(z0 + 11) * w.W + 4] = true;                  // a righe dispari: le gemme stanno su quelle pari
-        w.crate[(z0 + 27) * w.W + 3] = true;
-        Levels3B.hog(w, cx(w, 3.5f), z0 + 19, true, z0 + 15, z0 + 23);
+        // ---- ramo destro, all'aperto e in alto: terrazze di pietra lungo il costone. Si sale di tre gradini, una cengia alta
+        //      con un vuoto da saltare, poi un tratto stretto sulla corsia esterna (tra la cengia e il costone c'è il vuoto),
+        //      un altro gradino, un salto lungo da una terrazza all'altra e la discesa su tre colonne staccate.
+        int r = z0;
+        set(w, 3, r + 2, 1); set(w, 4, r + 2, 1);
+        set(w, 3, r + 3, 2); set(w, 4, r + 3, 2);
+        for (int k = 4; k <= 9; k++) { set(w, 3, r + k, 3); set(w, 4, r + k, 3); }
+        for (int k = 10; k <= 11; k++) { set(w, 3, r + k, P); set(w, 4, r + k, P); }
+        for (int k = 12; k <= 15; k++) { set(w, 3, r + k, P); set(w, 4, r + k, 3); }
+        for (int k = 16; k <= 19; k++) { set(w, 3, r + k, 4); set(w, 4, r + k, 4); }
+        for (int k = 20; k <= 22; k++) { set(w, 3, r + k, P); set(w, 4, r + k, P); }
+        for (int k = 23; k <= 27; k++) { set(w, 3, r + k, 4); set(w, 4, r + k, 4); }
+        int[][] down = {{28, P}, {29, 3}, {30, P}, {31, 2}, {32, P}, {33, 1}};
+        for (int[] d : down) { set(w, 3, r + d[0], d[1]); set(w, 4, r + d[0], d[1]); }
+        int[][] rg = {{3, 2}, {5, 3}, {7, 3}, {9, 3}, {24, 4}, {26, 4}, {29, 3}, {31, 2}, {33, 1}};
+        for (int[] g : rg) w.gemsList.add(new float[] {cx(w, 3.5f), g[1] + 0.7f, r + g[0] + 0.5f});
+        w.gemsList.add(new float[] {cx(w, 4), 3.7f, r + 12.5f});
+        w.gemsList.add(new float[] {cx(w, 4), 3.7f, r + 14.5f});
+        w.gemsList.add(new float[] {cx(w, 3.5f), 4.7f, r + 17.5f});
         // ---- ramo sinistro, la grotta: corsie 0 e 1
         int z = z0 + 4;
         // 1. guado: un vuoto lungo con pietre larghe una casella, alternate

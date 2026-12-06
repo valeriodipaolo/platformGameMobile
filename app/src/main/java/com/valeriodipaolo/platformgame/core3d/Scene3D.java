@@ -189,6 +189,104 @@ public final class Scene3D {
         return false;
     }
 
+    /** Cima del costone alla z data: le quote delle caselle raccordate, senza gradini. */
+    private float costoneTop(float[] c, float z) {
+        int wl = (int) c[5], a = (int) c[6], b = (int) c[7] - 1;
+        float t = z - 0.5f;
+        int i0 = (int) Math.floor(t);
+        float f = t - i0;
+        f = f * f * (3 - 2 * f);
+        int z0 = Math.max(a, Math.min(b, i0)), z1 = Math.max(a, Math.min(b, i0 + 1));
+        return lvl.height[z0 * W + wl] * (1 - f) + lvl.height[z1 * W + wl] * f;
+    }
+
+    /** Quanto la roccia rientra dal filo della casella (sempre >= 0): gobbe grandi, piccole e qualche cengia. */
+    private static float costoneIn(float y, float z, float sgn) {
+        return 0.03f + 0.2f * vnoise(y * 0.75f + sgn * 7f, z * 0.6f, 31) + 0.1f * vnoise(y * 2.2f, z * 2.0f + sgn * 3f, 32)
+                + 0.08f * Math.max(0f, vnoise(y * 0.4f, z * 0.18f + sgn, 33) * 2f - 1f);
+    }
+
+    private void rockVert(MeshBuilder b, float[] p, float[] n, float u, float v) {
+        float tone = 0.82f + 0.3f * vnoise(p[1] * 1.4f + p[0], p[2] * 1.4f, 40);
+        if (p[1] < 0.7f) tone *= 0.78f + 0.22f * Math.max(0f, p[1] / 0.7f);              // piede in ombra
+        b.colorf(0.86f * tone, 0.81f * tone, 0.75f * tone);
+        b.vert(p[0], p[1], p[2], n[0], n[1], n[2], u, v);
+    }
+
+    /** Griglia di punti -> triangoli con normali morbide (calcolate sulla griglia), orientate verso (ox, oy, oz). */
+    private void rockGrid(MeshBuilder b, float[][][] P, float ox, float oy, float oz, boolean uvZ) {
+        int nu = P.length, nv = P[0].length;
+        float[][][] N = new float[nu][nv][];
+        for (int i = 0; i < nu; i++) for (int j = 0; j < nv; j++) {
+            float[] a = P[Math.max(0, i - 1)][j], bb = P[Math.min(nu - 1, i + 1)][j], c = P[i][Math.max(0, j - 1)], d = P[i][Math.min(nv - 1, j + 1)];
+            float ux = bb[0] - a[0], uy = bb[1] - a[1], uz = bb[2] - a[2], vx = d[0] - c[0], vy = d[1] - c[1], vz = d[2] - c[2];
+            float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+            if (nx * ox + ny * oy + nz * oz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+            float l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-6f;
+            N[i][j] = new float[] {nx / l, ny / l, nz / l};
+        }
+        int[][] q = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
+        for (int i = 0; i + 1 < nu; i++) for (int j = 0; j + 1 < nv; j++) for (int[] k : q) {
+            float[] p = P[i + k[0]][j + k[1]];
+            rockVert(b, p, N[i + k[0]][j + k[1]], (uvZ ? p[2] : p[0]) * 0.4f, p[1] * 0.4f);
+        }
+    }
+
+    /** Fianco del costone verso la grotta (sgn -1) o verso il ramo all'aperto (+1). */
+    private void costoneSide(World3D w, float[] c, float sgn) {
+        float wx = c[5] - HALF + 0.5f, zs = c[6], ze = c[7];
+        int nz = (int) Math.ceil((ze - zs) / 0.3f), ny = 32;
+        float[][][] P = new float[nz + 1][ny + 1][];
+        for (int i = 0; i <= nz; i++) {
+            float z = zs + (ze - zs) * i / nz, top = costoneTop(c, z);
+            float tz = Math.min(1f, Math.min(z - zs, ze - z) / 0.8f);
+            for (int j = 0; j <= ny; j++) {
+                float y = -0.3f + (top + 0.3f) * j / ny;
+                float ty = Math.min(1f, (top - y) / 0.6f);
+                float in = 0.03f + (costoneIn(y, z, sgn) - 0.03f) * tz * ty;
+                P[i][j] = new float[] {wx + sgn * (0.5f - in), y, z};
+            }
+        }
+        // a pezzi di un metro e mezzo: ogni pezzo nel suo blocco, così la parete lontana si libera con il resto
+        for (int i0 = 0; i0 < nz; i0 += 5) {
+            int i1 = Math.min(nz, i0 + 5);
+            float[][][] part = java.util.Arrays.copyOfRange(P, i0, i1 + 1);
+            rockGrid(mb(K_ROCK, part[0][0][2]), part, sgn, 0, 0, true);
+        }
+        // la cima: una cresta irregolare appena sopra la quota del muro
+        for (int i0 = 0; i0 < nz; i0 += 5) {
+            int i1 = Math.min(nz, i0 + 5), nx = 4;
+            float[][][] T = new float[i1 - i0 + 1][nx + 1][];
+            for (int i = i0; i <= i1; i++) {
+                float z = zs + (ze - zs) * i / nz, top = costoneTop(c, z);
+                for (int k = 0; k <= nx; k++) {
+                    float x = wx - 0.47f + 0.94f * k / nx, edge = 1f - Math.abs(k - nx / 2f) / (nx / 2f);
+                    T[i - i0][k] = new float[] {x, top + 0.02f + edge * 0.35f * vnoise(x * 3f, z * 1.3f, 44), z};
+                }
+            }
+            if (sgn > 0) rockGrid(mb(K_ROCK, T[0][0][2]), T, 0, 1, 0, true);
+        }
+    }
+
+    /** Testate del costone, all'inizio e alla fine del bivio: rientrano verso l'interno come i fianchi. */
+    private void costoneEnds(World3D w, float[] c) {
+        float wx = c[5] - HALF + 0.5f;
+        for (int e = 0; e < 2; e++) {
+            float ze = e == 0 ? c[6] : c[7], sz = e == 0 ? 1f : -1f, top = costoneTop(c, ze);
+            int nx = 8, ny = 32;
+            float[][][] P = new float[nx + 1][ny + 1][];
+            for (int i = 0; i <= nx; i++) {
+                float x = wx - 0.5f + i / (float) nx, tx = Math.min(1f, (0.5f - Math.abs(x - wx)) / 0.25f);
+                for (int j = 0; j <= ny; j++) {
+                    float y = -0.3f + (top + 0.3f) * j / ny, ty = Math.min(1f, (top - y) / 0.6f);
+                    float in = 0.03f + (costoneIn(y, x * 2f + e * 9f, sz) - 0.03f) * tx * ty;
+                    P[i][j] = new float[] {x, y, ze + sz * in};
+                }
+            }
+            rockGrid(mb(K_ROCK, ze), P, 0, 0, -sz, false);
+        }
+    }
+
     private void rockf(MeshBuilder rk, Random r, float x, float y, float z, float rx, float ry, float rz, float tone, int segs, int rings) {
         float sh = tone * (0.88f + 0.24f * r.nextFloat());
         rk.colorf(sh * 0.86f, sh * 0.81f, sh * 0.75f);
@@ -207,16 +305,11 @@ public final class Scene3D {
             float x0 = c[0], x1 = c[1], z0 = c[2], z1 = c[3];
             int wl = (int) c[5];
             float wx = wl - HALF + 0.5f;                               // centro del costone
-            // il costone: massi impilati fino alla sua quota, per tutto il bivio
-            for (float z = c[6] + 0.35f; z < c[7]; z += 0.55f + 0.35f * r.nextFloat()) {
-                int h = lvl.height[Math.min(w.length - 1, (int) z) * W + wl];
-                for (float y = 0.2f + 0.5f * r.nextFloat(); y < h; ) {
-                    float s = 0.5f + 0.3f * r.nextFloat();
-                    rockf(mb(K_ROCK, z), r, wx + (r.nextFloat() - 0.5f) * 0.12f, Math.min(y + s * 0.5f, h - 0.4f), z + (r.nextFloat() - 0.5f) * 0.2f,
-                            0.58f + 0.1f * r.nextFloat(), s * (0.8f + 0.4f * r.nextFloat()), 0.45f + 0.35f * r.nextFloat(), 0.92f + 0.16f * r.nextFloat(), 6, 4);
-                    y += s * (0.85f + 0.3f * r.nextFloat());
-                }
-            }
+            // il costone: una parete di roccia viva sui due lati. Le gobbe vanno solo verso l'interno: la faccia non entra mai
+            // nelle corsie, chi ci corre accanto la sfiora e non la attraversa
+            costoneSide(w, c, -1f);
+            costoneSide(w, c, 1f);
+            costoneEnds(w, c);
             // parete esterna: massi grossi, la faccia interna sul bordo della corsia
             // la caverna è più larga del percorso: tra la corsia e la parete un fondo di pietrisco, stalagmiti e cristalli
             float ow = x0 - CAVE_FLOOR - 1.35f;
@@ -278,7 +371,7 @@ public final class Scene3D {
             // cristalli: grappoli sulle due pareti, alternati, ognuno con la sua luce
             boolean side = false;
             for (float z = z0 + 2.5f; z < z1 - 1f; z += 3.0f + 1.2f * r.nextFloat()) {
-                side = !side;
+                side = true;                                           // solo sulla parete esterna: sul costone sporgerebbero nel percorso
                 float x = side ? x0 - CAVE_FLOOR - 0.05f : x1 + 0.02f, nx = side ? 1f : -1f;
                 float y = (side ? groundAt(x, z) : Math.max(0, w.topAt(x1 - 0.5f, z))) + 1.0f + 1.4f * r.nextFloat();
                 boolean violet = r.nextFloat() < 0.25f;
@@ -290,6 +383,24 @@ public final class Scene3D {
                     gl.bipyramid(x + nx * 0.08f * r.nextFloat(), y + (r.nextFloat() - 0.5f) * 0.5f, z + (r.nextFloat() - 0.5f) * 0.6f, 0.04f + 0.05f * r.nextFloat(), 0.18f + 0.25f * r.nextFloat(), 6);
                 }
                 caveLights.add(new float[] {x + nx * 0.6f, y, z, cr, cg, cb});
+            }
+            // ai bordi di ogni vuoto del percorso un grappolo di cristalli sul fondo accanto: segna e illumina il bordo
+            int l0 = (int) Math.floor(x0 + HALF), l1 = (int) Math.floor(x1 + HALF) - 1;
+            for (int z = (int) z0; z <= (int) z1; z++) {
+                boolean edge = false;
+                for (int l = l0; l <= l1; l++) {
+                    boolean pit = vis(w, l, z) == World3D.PIT, prev = vis(w, l, z - 1) == World3D.PIT;
+                    if (pit != prev) edge = true;
+                }
+                if (!edge) continue;
+                float x = x0 - 0.4f, gy = groundAt(x, z);
+                MeshBuilder gl = mb(K_GLOW, z);
+                for (int k = 0; k < 6; k++) {
+                    float a = r.nextFloat() * 6.28f, rr = 0.16f * r.nextFloat();
+                    gl.colorf(0.45f * (0.85f + 0.3f * r.nextFloat()), 0.88f, 1f);
+                    gl.bipyramid(x + rr * (float) Math.cos(a), gy + 0.12f, z + rr * (float) Math.sin(a), 0.05f + 0.04f * r.nextFloat(), 0.22f + 0.3f * r.nextFloat(), 6);
+                }
+                caveLights.add(new float[] {x + 0.6f, gy + 0.6f, z, 0.5f, 0.9f, 1f});
             }
             if (w.coin != null && w.inCave(w.coin[0], w.coin[2]))      // il gettone d'oro brilla in fondo: luce calda
                 caveLights.add(new float[] {w.coin[0], w.coin[1], w.coin[2], 1f, 0.78f, 0.4f});
@@ -335,7 +446,12 @@ public final class Scene3D {
                             float wgt = (float) Math.exp(-d2 / 4f) * 0.65f;
                             lr += L[3] * wgt; lg += L[4] * wgt; lb += L[5] * wgt;
                         }
-                        float base = 1f - 0.45f * in;
+                        // il percorso resta ben illuminato (i vuoti si vedono), il resto della caverna in penombra; nei vuoti la luce
+                        // cala con la profondità, così il bordo si stacca netto
+                        float out = Math.max(0f, Math.max(c[0] - px, px - c[1]));
+                        float dark = 0.2f + 0.25f * Math.min(1f, out);
+                        float base = 1f - dark * in;
+                        if (out <= 0f && py < -0.05f) base *= Math.max(0.12f, 1f + py * 0.55f);
                         b.d[i + 8] *= base + lr * in;
                         b.d[i + 9] *= base + lg * in;
                         b.d[i + 10] *= base * 1.04f + lb * in;
@@ -2651,7 +2767,7 @@ public final class Scene3D {
         farZ = back ? w.pz + 34f : w.pz + 120f;                       // tutto quello che c'è tra il robot e la camera va disegnato
         Mat4.perspective(proj, 58f, aspect, 0.3f, 400f);
         boolean dark = isle == 18 || dry == 24;
-        float fk = 0.6f * caveK;                                      // in grotta la foschia è buio
+        float fk = 0.4f * caveK;                                      // in grotta la foschia è buio
         g.begin(view, proj, fogR + (0.05f - fogR) * fk, fogG + (0.055f - fogG) * fk, fogB + (0.07f - fogB) * fk, dry == 24 ? 20f : dark ? 14f : heaven ? 45f : 30f, dry == 24 ? 85f : dark ? 62f : heaven ? 170f : 115f,
                 dark ? 0.97f : heaven ? 0.62f : 0.9f);                     // cielo: foschia più rada, sennò tutto sbianca   // in miniera si vedono le pareti più lontano
         grade(g, 1.04f, 0.95f, 0.86f);                                   // estate: verde meno acido, luce più calda
@@ -2667,7 +2783,7 @@ public final class Scene3D {
         if (dry == 20) grade(g, 1.1f, 1.0f, 0.84f);
         if (dry == 22) grade(g, 0.98f, 0.9f, 0.82f);
         if (dry == 24) grade(g, 1.0f, 0.86f, 0.72f);                     // miniera: luce calda di lanterna, la roccia si legge
-        if (caveK > 0.01f) g.grade(gR * (1 - 0.2f * caveK), gG * (1 - 0.17f * caveK), gB * (1 - 0.08f * caveK));   // dentro la grotta anche il robot sta in penombra
+        if (caveK > 0.01f) g.grade(gR * (1 - 0.1f * caveK), gG * (1 - 0.08f * caveK), gB * (1 - 0.03f * caveK));   // dentro la grotta anche il robot sta in penombra
         g.time(w.time);
 
         g.backdrop(sky);

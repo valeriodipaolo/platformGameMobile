@@ -282,8 +282,9 @@ public final class Game {
 
         float target = player.x + player.w / 2 - viewW * 0.4f;
         camX += (target - camX) * Math.min(1f, 10f * dt);
-        // in verticale: all'aperto la camera sta ferma; nelle grotte segue il robot giù e su, senza stacchi
-        float ty = level.underground(player.x + player.w / 2) ? Math.max(0f, Math.min(level.h - 12f, player.y - 9.5f)) : 0f;
+        // in verticale: all'aperto la camera sta ferma; sotto la superficie inquadra la grotta intera
+        // (sotto la superficie la grotta sta tutta in un'inquadratura: la camera resta ferma, non segue i salti)
+        float ty = level.underground(player.x + player.w / 2) && player.y + player.h > level.surfaceH + 0.2f ? level.h - 12f : 0f;
         camY += (ty - camY) * Math.min(1f, 6f * dt);
         camX = Math.max(0, Math.min(camX, level.w - viewW));
     }

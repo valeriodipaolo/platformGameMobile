@@ -70,7 +70,8 @@ public final class Renderer {
             for (int tx = tx0; tx <= tx1; tx++) {
                 if (tx < 0 || tx >= lv.w) continue;
                 char c = lv.get(tx, ty);
-                if (c == Level.EMPTY || c == Level.DOOR || c == Level.FAKE) continue;      // la finta parete si disegna dopo il robot
+                if (c == Level.EMPTY && ty >= lv.surfaceH && !lv.underground(tx)) c = Level.ROCK;   // fuori dalla grotta, sotto terra: roccia (solo disegnata)
+                if (c == Level.EMPTY || c == Level.DOOR || c == Level.FAKE || c == Level.FAKE_GROUND) continue;      // la finta parete si disegna dopo il robot
                 if (c == Level.SLOPE_UP || c == Level.SLOPE_DN) {                         // pendio: la discesa è la salita specchiata
                     float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s), y1 = Math.round((ty + 1) * s);
                     p.image(Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - 1.29f * s, x1 - x0, 1.29f * s, c == Level.SLOPE_DN, 1);
@@ -427,16 +428,22 @@ public final class Renderer {
         float pcx = pl.x + pl.w / 2, pcy = pl.y + pl.h / 2;
         boolean inside = false;
         for (int ty = (int) Math.floor(pl.y); ty <= (int) Math.floor(pl.y + pl.h); ty++)
-            for (int tx = (int) Math.floor(pl.x); tx <= (int) Math.floor(pl.x + pl.w); tx++) if (lv.get(tx, ty) == Level.FAKE) inside = true;
+            for (int tx = (int) Math.floor(pl.x); tx <= (int) Math.floor(pl.x + pl.w); tx++) if (lv.get(tx, ty) == Level.FAKE || lv.get(tx, ty) == Level.FAKE_GROUND) inside = true;
         for (int ty = 0; ty < lv.h; ty++) for (int tx = Math.max(0, tx0); tx <= Math.min(lv.w - 1, tx1); tx++) {
-            if (lv.get(tx, ty) != Level.FAKE) continue;
+            char fc = lv.get(tx, ty);
+            if (fc != Level.FAKE && fc != Level.FAKE_GROUND) continue;
             float a = 1f;
             if (inside) {
                 float d = (float) Math.hypot(tx + 0.5f - pcx, ty + 0.5f - pcy);
                 a = Math.max(0.18f, Math.min(1f, (d - 1.2f) / 2.5f));
             }
             float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s);
-            p.image(img, x0, Math.round(ty * s), x1 - x0, Math.round((ty + 1) * s) - Math.round(ty * s), false, a);
+            int im = img;
+            if (fc == Level.FAKE_GROUND) {                    // finto prato: come la casella di terreno vera (erba sopra, terra sotto)
+                boolean under = lv.get(tx, ty - 1) == Level.GROUND || lv.get(tx, ty - 1) == Level.FAKE_GROUND;
+                im = au ? (under ? Img.AU_DIRT : Img.AU_GRASS) : under ? Img.DIRT : Img.GRASS;
+            }
+            p.image(im, x0, Math.round(ty * s), x1 - x0, Math.round((ty + 1) * s) - Math.round(ty * s), false, a);
         }
     }
 
