@@ -89,6 +89,10 @@ public class Check3B {
         boolean won = false;
         for (time = 0; time < 700; time += 1f / 60f) {
             b.hp = 99; b.invuln = 5f;
+            // i bivi e le gallerie hanno il loro controllo (CheckBranch, salto per salto): qui si salta al prato dopo
+            if (b.state == World3D.PLAYING) for (float[] c : b.caves) if (b.pz > c[6] - 2f && b.pz < c[7]) {
+                b.px = 0f; b.pz = c[7] + 0.5f; b.py = Math.max(0, b.cell(2, (int) c[7])); b.vy = 0; lastZ = b.pz;
+            }
             if (b.state == World3D.PLAYING) {
                 int bh = b.cell(xi(b.px), zi(b.pz)); base = bh == World3D.PIT || !rel ? 0 : bh;
                 int best = cur; float bs = -1e9f;

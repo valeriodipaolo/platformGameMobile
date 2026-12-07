@@ -17,6 +17,7 @@ final class Coins3D {
     private static final int W = World3D.W5;
 
     static void place(World3D w) {
+        if (w.coin != null && w.inCave(w.coin[0], w.coin[2])) return;   // il gettone sta in cima alla grotta di un bivio (Branches3D)
         switch (w.levelNo) {
             case 2: break;                               // in fondo alla grotta di sfida del bivio (Branches3D)
             case 4: w.coinFoeIdx = 2; break;              // il primo corvo

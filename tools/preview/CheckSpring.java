@@ -191,6 +191,10 @@ public class CheckSpring {
         float stuck = 0, lastZ = b.pz, jt = 0;
         boolean won = false;
         for (float time = 0; time < 300; time += 1f / 60f) {
+            // i bivi e le gallerie hanno il loro controllo (CheckBranch, salto per salto): qui si salta al prato dopo
+            if (b.state == World3D.PLAYING) for (float[] c : b.caves) if (b.pz > c[6] - 2f && b.pz < c[7]) {
+                b.px = 0f; b.pz = c[7] + 0.5f; b.py = Math.max(0, b.cell(2, (int) c[7])); b.vy = 0; lastZ = b.pz;
+            }
             float tx = xTarget(levelNo, b.pz + 0.9f);
             float jx = Math.max(-1f, Math.min(1f, (tx - b.px) * 2f));
             boolean jump = false;
