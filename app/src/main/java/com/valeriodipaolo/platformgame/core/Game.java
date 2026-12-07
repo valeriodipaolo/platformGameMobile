@@ -68,6 +68,10 @@ public final class Game {
     public static final float CRUMBLE_DELAY = 0.55f;
     /** Lancio dei fiori a molla (caselle/s verso l'alto) e ultima molla usata, per l'animazione: posizione e secondi trascorsi. */
     private static final float SPRING_V = 24.5f, SPRING_VX = 11f;
+    /** Nuoto: velocità e spinta in acqua, bracciata verso l'alto, balzo fuori dall'acqua quando la testa è già fuori, affondamento lento. */
+    private static final float SWIM_SPEED = 4.4f, SWIM_ACCEL = 26f, SWIM_FRICTION = 7f, SWIM_STROKE = 6.8f, SWIM_LEAP = 13.5f, SWIM_SINK = 3.2f;
+    /** Il robot è in acqua (per la posa e per il disegno). */
+    public boolean swimming;
     public int springTx = -1, springTy = -1;
     public float springAge = 9f;
     private float springBoost;
@@ -123,6 +127,7 @@ public final class Game {
         level = levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
         Coins2D.place(level, levelNo);
         Caves2D.apply(level, levelNo);                         // sezioni in grotta (sotto la superficie; il gettone di una sfida va dopo)
+        Sections2D.apply(level, levelNo);                      // colline con galleria, crepacci, laghi, stagni, nuvole
         level.addRelief(levelNo * 7919L + 3);                // salite e discese nei tratti sgombri (dopo il gettone: certi nascondigli cercano le piramidi)
         level.sealEnd();
         gateOpen = 0;
@@ -285,6 +290,8 @@ public final class Game {
         // in verticale: all'aperto la camera sta ferma; sotto la superficie inquadra la grotta intera
         // (sotto la superficie la grotta sta tutta in un'inquadratura: la camera resta ferma, non segue i salti)
         float ty = level.underground(player.x + player.w / 2) && player.y + player.h > level.surfaceH + 0.2f ? level.h - 12f : 0f;
+        if (level.underground(player.x + player.w / 2) && level.sectionKind(player.x + player.w / 2) == Level.SEC_FOLLOW)
+            ty = Math.max(0f, Math.min(level.h - 12f, player.y + player.h - 8.5f));    // a nuoto la camera segue piano il robot (sul pelo dell'acqua resta su)
         camY += (ty - camY) * Math.min(1f, 6f * dt);
         camX = Math.max(0, Math.min(camX, level.w - viewW));
     }
@@ -366,19 +373,22 @@ public final class Game {
             spinT = 0;
             spinAngle = 0;
         }
+        boolean inWater = level.water((int) Math.floor(p.x + p.w / 2), (int) Math.floor(p.y + p.h * 0.55f));
+        swimming = inWater;
         float maxSpeed = spinActive ? MAX_SPEED * SPIN_SPEED : MAX_SPEED;
+        if (inWater) maxSpeed = SWIM_SPEED;
         boolean flung = springBoost > 0 && !p.onGround;               // lanciato dal fiore: tiene la velocità fino all'atterraggio
         if (flung) maxSpeed = Math.max(maxSpeed, SPRING_VX);
         if (entering) maxSpeed = ENTER_SPEED;                     // camminando, non di corsa
 
         float dir = (right ? 1 : 0) - (left ? 1 : 0);
         if (dir != 0) {
-            float a = p.onGround ? ACCEL : AIR_ACCEL;
+            float a = inWater ? SWIM_ACCEL : p.onGround ? ACCEL : AIR_ACCEL;
             if (dir * p.vx < 0) a *= p.onGround ? 2f : 1.5f;      // inversione più reattiva
             p.vx += dir * a * dt;
             if (p.onGround) facing = dir > 0 ? 1 : -1;            // in aria il personaggio non si volta
         } else if (!flung) {
-            float f = (p.onGround ? FRICTION : AIR_FRICTION) * dt;
+            float f = (inWater ? SWIM_FRICTION : p.onGround ? FRICTION : AIR_FRICTION) * dt;
             if (Math.abs(p.vx) <= f) p.vx = 0; else p.vx -= Math.signum(p.vx) * f;
         }
         p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
@@ -387,8 +397,14 @@ public final class Game {
         boolean press = jump && !jumpWas;
         jumpBuffer = press ? 0.2f : jumpBuffer - dt;
         coyote = p.onGround ? 0.14f : coyote - dt;
-        if (p.onGround) airJumps = 1;
-        if (jumpBuffer > 0 && coyote > 0) {
+        if (p.onGround || inWater) airJumps = 1;
+        if (inWater) {                                          // a nuoto: ogni tocco una bracciata; con la testa fuori, un balzo sulla riva
+            if (press) {
+                boolean headOut = !level.water((int) Math.floor(p.x + p.w / 2), (int) Math.floor(p.y + 0.15f));
+                p.vy = headOut ? -SWIM_LEAP : Math.min(p.vy, -SWIM_STROKE);
+                jumpBuffer = coyote = 0;
+            }
+        } else if (jumpBuffer > 0 && coyote > 0) {
             p.vy = Math.min(p.vy, -JUMP_V);              // appena lanciati dal fiore a molla il salto non deve frenare la spinta
             jumpBuffer = coyote = 0;
         } else if (press && !p.onGround && airJumps > 0 && p.vy < 1f && p.vy > -AIR_JUMP_V) {   // salendo più veloci (molla) il doppio salto resta da parte
@@ -401,7 +417,9 @@ public final class Game {
             djTime = 0.3f;
         }
 
-        if (spinActive && !p.onGround && p.vy >= 0) {              // planata
+        if (inWater) {                                             // in acqua si sale piano e si affonda piano
+            p.vy = Math.min(SWIM_SINK, p.vy + (p.vy < 0 ? 15f : 9f) * dt);
+        } else if (spinActive && !p.onGround && p.vy >= 0) {              // planata
             if (p.vy > GLIDE_FALL) p.vy = Math.max(GLIDE_FALL, p.vy - 60f * dt);
             else p.vy = Math.min(GLIDE_FALL, p.vy + GRAVITY * dt);
         } else {

@@ -42,7 +42,7 @@ public final class Renderer {
         if (lv.underX1 >= lv.underX0) {                 // anche dalla superficie: nel pozzo d'ingresso si vede il buio della grotta, non il cielo
             float gx0 = (lv.underX0 - cam) * s, gx1 = (lv.underX1 + 1 - cam) * s, gy0 = (lv.surfaceH - 2) * s, gh = (lv.h - lv.surfaceH + 2) * s;
             float tw = gh * 2f;
-            for (float x = gx0; x < gx1; x += tw) p.image(Img.CAVE_BG, x, gy0, Math.min(tw, gx1 - x) + 1, gh, false, 1);
+            for (float x = gx0; x < gx1; x += tw) p.image(Img.caveBg(th), x, gy0, Math.min(tw, gx1 - x) + 1, gh, false, 1);
         }
 
         // ---- fiume: l'acqua scorre sotto ai burroni (le caselle del terreno la coprono altrove)
@@ -64,6 +64,11 @@ public final class Renderer {
             p.image(Img.GATE_DOOR, gx + 2.45f * s - lw, ly, lw, 3.05f * s, true, 1);
         }
 
+        for (int[] d : lv.darkRects) {                  // gallerie nelle colline, crepacci, laghi: la stessa parete di fondo (sopra il fiume dello sfondo)
+            if (d[2] + 1 < cam || d[0] > cam + g.viewW + 1) continue;
+            float gx0 = (d[0] - cam) * s, gx1 = (d[2] + 1 - cam) * s, gy0 = d[1] * s, gh = (d[3] - d[1] + 1) * s, tw = Math.max(gh, 6f * s) * 2f;
+            for (float x = gx0; x < gx1; x += tw) p.image(Img.caveBg(th), x, gy0, Math.min(tw, gx1 - x) + 1, gh, false, 1);
+        }
         // ---- caselle
         int tx0 = (int) Math.floor(cam), tx1 = (int) Math.floor(cam + g.viewW) + 1;
         for (int ty = 0; ty < lv.h; ty++) {
@@ -71,7 +76,12 @@ public final class Renderer {
                 if (tx < 0 || tx >= lv.w) continue;
                 char c = lv.get(tx, ty);
                 if (c == Level.EMPTY && ty >= lv.surfaceH && !lv.underground(tx)) c = Level.ROCK;   // fuori dalla grotta, sotto terra: roccia (solo disegnata)
-                if (c == Level.EMPTY || c == Level.DOOR || c == Level.FAKE || c == Level.FAKE_GROUND) continue;      // la finta parete si disegna dopo il robot
+                if (c == Level.EMPTY || c == Level.DOOR || c == Level.FAKE || c == Level.FAKE_GROUND || c == Level.WATER) continue;      // la finta parete e l'acqua si disegnano dopo il robot
+                if (c == Level.CLOUD) {                                                   // nuvola: un batuffolo, più largo della casella
+                    float x0 = (tx - cam - 0.12f) * s, y0 = (ty - 0.15f) * s;
+                    p.image(Img.HV_GRASS, x0, y0, 1.24f * s, 0.75f * s, (tx & 1) == 1, 1);
+                    continue;
+                }
                 if (c == Level.SLOPE_UP || c == Level.SLOPE_DN) {                         // pendio: la discesa è la salita specchiata
                     float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s), y1 = Math.round((ty + 1) * s);
                     p.image(Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - 1.29f * s, x1 - x0, 1.29f * s, c == Level.SLOPE_DN, 1);
@@ -105,7 +115,7 @@ public final class Renderer {
                     case Level.SPRING: img = th == 5 ? Img.HV_SPRING : Img.SP_SPRING; break;
                     case Level.BONUS: img = Img.CRATE2; break;               // le casse di legno dell'isola, in tutti i mondi
                     case Level.STEEL: img = Img.CRATE2_STEEL; break;
-                    case Level.ROCK: img = Img.CAVE_ROCK; break;
+                    case Level.ROCK: img = Img.caveRock(th); break;
                     case Level.USED: img = Img.CRATE2_USED; break;
                     default: img = th == 5 ? Img.HV_STONE : th == 4 ? Img.SP_STONE : th == 3 ? Img.FR_STONE : th == 2 ? Img.AR_STONE : au ? Img.AU_STONE : Img.STONE; break;
                 }
@@ -318,6 +328,7 @@ public final class Renderer {
         }
         p.image(Img.skin(img, Skin.hero), cx - hw / 2, by - hh, hw, hh, flip, al);
         drawFake(g, p, s, cam, th, au, pl);
+        drawWater(g, p, s, cam, th);
         if (g.spinning()) {                         // dieci anelli tenui, stessa estensione di prima
             float k = 1.9f * s * (1f + 0.1f * (float) Math.sin(g.time * 45f));
             p.image(Img.SPIN_FX, cx - k / 2, by - 0.55f * s - k / 2, k, k, false, 0.8f);
@@ -421,6 +432,25 @@ public final class Renderer {
      * Finte pareti: pietra disegnata davanti al robot; quando il robot ci entra diventano trasparenti attorno a lui, così si vede
      * il nascondiglio.
      */
+    /** Acqua, davanti al robot: velo colorato secondo il tema e, in superficie, la riga chiara delle onde che si muove. */
+    private static void drawWater(Game g, Painter p, float s, float cam, int th) {
+        Level lv = g.level;
+        int body = th == 1 ? 0x7a2f6f6a : th == 2 ? 0x7a5aa8d8 : th == 4 ? 0x7a2a9ab8 : 0x7a2a7fc0;
+        int tx0 = (int) Math.floor(cam), tx1 = (int) Math.floor(cam + g.viewW) + 1;
+        for (int ty = 0; ty < lv.h; ty++) for (int tx = tx0; tx <= tx1; tx++) {
+            if (!lv.water(tx, ty)) continue;
+            float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s), y0 = Math.round(ty * s), y1 = Math.round((ty + 1) * s);
+            boolean top = !lv.water(tx, ty - 1) && !lv.solid(tx, ty - 1);
+            float deep = Math.min(1f, (ty - lv.surfaceH + 2) / 12f);
+            int a = Math.min(0xd0, ((body >>> 24) & 0xff) + (int) (deep * 70));                // più giù, più scuro
+            p.rect(x0, y0 + (top ? 0.18f * s : 0), x1 - x0, y1 - y0 - (top ? 0.18f * s : 0), (a << 24) | (body & 0xffffff));
+            if (top) {
+                float wv = (float) Math.sin(g.time * 2.2f + tx * 0.9f) * 0.05f * s;
+                p.image(Img.SP_WATER, x0, y0 + 0.08f * s + wv, x1 - x0 + 1, 0.3f * s, (tx & 1) == 1, 0.85f);
+            }
+        }
+    }
+
     private static void drawFake(Game g, Painter p, float s, float cam, int th, boolean au, Body pl) {
         Level lv = g.level;
         int img = th == 5 ? Img.HV_STONE : th == 4 ? Img.SP_STONE : th == 3 ? Img.FR_STONE : th == 2 ? Img.AR_STONE : au ? Img.AU_STONE : Img.STONE;

@@ -16,6 +16,10 @@ public final class Level {
     public static final char FAKE = 'F';
     /** Finto prato: si disegna come il terreno, davanti al robot, ma non regge niente (ci si cade dentro: ingresso segreto di una grotta). */
     public static final char FAKE_GROUND = 'G';
+    /** Acqua: ci si nuota dentro (non regge e non fa male). */
+    public static final char WATER = 'W';
+    /** Nuvola: regge chi ci arriva da sopra, da sotto e di lato ci si passa. */
+    public static final char CLOUD = 'L';
     /** Cassa rinforzata: come la cassa bonus, ma una capocciata non basta; si rompe solo con la giravolta. */
     public static final char STEEL = 'R';
     /** Pendii a 45 gradi: il terreno sale verso destra (SLOPE_UP) o scende (SLOPE_DN) dentro la casella; sotto c'è sempre terreno. */
@@ -58,6 +62,27 @@ public final class Level {
     public final List<float[]> jets = new ArrayList<float[]>();
     /** Cespugli di rovi che pungono: {x, riga della casella libera su cui poggiano}. */
     public final List<float[]> thorns = new ArrayList<float[]>();
+    /** Riquadri con la parete di fondo della grotta dietro (gallerie nelle colline, crepacci): {x0, y0, x1, y1} compresi. */
+    public final List<int[]> darkRects = new ArrayList<int[]>();
+    /** Tratti speciali (Sections2D, Caves2D): {x0, x1, tipo}. Il rilievo non li tocca; i robot di prova li saltano. */
+    public final List<int[]> sections = new ArrayList<int[]>();
+
+    public boolean water(int x, int y) { return get(x, y) == WATER; }
+
+    /** Tipi di tratto speciale: grotta a inquadratura fissa, tratto con la camera che segue in verticale (acqua, crepacci), altro. */
+    public static final int SEC_FIXED = 0, SEC_FOLLOW = 1, SEC_OPEN = 2;
+
+    /** Tipo del tratto speciale che contiene la colonna x, o -1. */
+    public int sectionKind(float x) {
+        for (int[] s : sections) if (x >= s[0] && x < s[1] + 1) return s[2];
+        return -1;
+    }
+
+    /** La colonna x sta in un tratto speciale? */
+    public boolean inSection(int x) {
+        for (int[] s : sections) if (x >= s[0] - 2 && x <= s[1] + 2) return true;
+        return false;
+    }
 
     public Level(int w, int h) {
         this.w = w;
@@ -105,7 +130,7 @@ public final class Level {
 
     public boolean solid(int x, int y) {
         char c = get(x, y);
-        return c != EMPTY && c != FAKE && c != FAKE_GROUND && c != SLOPE_UP && c != SLOPE_DN;
+        return c != EMPTY && c != FAKE && c != FAKE_GROUND && c != SLOPE_UP && c != SLOPE_DN && c != WATER && c != CLOUD;
     }
 
     public boolean slope(int x, int y) {
@@ -160,7 +185,7 @@ public final class Level {
             ok[x] = g >= 8 && h - g >= 2 && c >= 2;           // almeno due righe libere: una conca ci sta sempre
         }
         int lo = (int) startX + 5, hi = flagX - 10;
-        for (int x = 0; x < w; x++) if (x < lo || x > hi || underground(x) || underground(x - 3) || underground(x + 3)) ok[x] = false;   // sopra le grotte niente pendii
+        for (int x = 0; x < w; x++) if (x < lo || x > hi || underground(x) || underground(x - 3) || underground(x + 3) || inSection(x - 2) || inSection(x + 2)) ok[x] = false;   // sopra le grotte e nei tratti speciali niente pendii
         for (float[] e : enemies) {                           // dove nasce un nemico il terreno resta com'è (i pendii li sa percorrere)
             int ex = (int) Math.floor(e[0]);
             for (int x = Math.max(0, ex - 1); x <= Math.min(w - 1, ex + 2); x++) ok[x] = false;

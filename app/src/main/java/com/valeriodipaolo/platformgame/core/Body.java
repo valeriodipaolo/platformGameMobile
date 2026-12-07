@@ -66,7 +66,8 @@ public class Body {
             for (int tx = x0; tx <= x1; tx++) {
                 if (slopeGoverns(lv, tx, ty)) continue;
                 // la finta parete regge chi ci arriva da sopra (sembra pietra), ma di lato ci si passa
-                if (lv.solid(tx, ty) || (lv.get(tx, ty) == Level.FAKE && prevBottom <= ty + 0.02f)) { y = ty - h; vy = 0; onGround = true; break; }
+                char ct = lv.get(tx, ty);
+                if (lv.solid(tx, ty) || ((ct == Level.FAKE || ct == Level.CLOUD) && prevBottom <= ty + 0.02f)) { y = ty - h; vy = 0; onGround = true; break; }
             }
         }
         if (vy >= 0) slope(lv, wasGround);

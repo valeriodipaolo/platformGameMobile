@@ -26,6 +26,10 @@ public class CheckSpring {
         for (float t = 0; t < maxSec; t += 1f / 60f) {
             Body p = g.player;
             boolean jump = false;
+            // i tratti speciali (grotte, colline, crepacci, laghi, nuvole) hanno il loro controllo (Check2Sections): qui si salta oltre
+            if (g.state == Game.PLAYING) for (int[] sc : g.level.sections) if (p.x + p.w / 2 >= sc[0] - 1 && p.x + p.w / 2 < sc[1] + 1) {
+                p.x = sc[1] + 2.2f; p.y = g.level.surfaceH - 2 - p.h - 0.01f; p.vx = p.vy = 0; lastX = p.x;
+            }
             if (g.state == Game.PLAYING) {
                 int row = (int) Math.floor(p.y + p.h + 0.05f);
                 boolean gap = false;
@@ -93,8 +97,8 @@ public class CheckSpring {
         ok(t.hp < hp0, "i rovi feriscono");
         // ---- ripartenza alla quota del punto sicuro (non incastrati nel terreno)
         Game r = new Game(new MemorySave(), 9);
-        float[] res = bot2d(r, 200, 125f);
-        System.out.println("     robot fino a x=125: morti " + (int) res[0] + ", x " + res[1] + ", t " + res[2]);
+        float[] res = bot2d(r, 200, 112f);                          // (dal 124 c'è il lago: lì sotto si nuota, non si muore)
+        System.out.println("     robot fino a x=112: morti " + (int) res[0] + ", x " + res[1] + ", t " + res[2]);
         r.player.y = 20f;
         for (int i = 0; i < 60 * 4; i++) { r.setInput(false, false, false); r.update(1f / 60f); }
         ok(r.state == Game.PLAYING && !embedded(r), "dopo la morte si riparte fuori dal terreno (x=" + r.player.x + ", y=" + r.player.y + ")");
