@@ -1,12 +1,11 @@
 package com.valeriodipaolo.platformgame.core;
 
 /**
- * Sezioni in grotta dei livelli 2D, sotto la superficie. Prototipo nel livello 1: l'ingresso è segreto, nella nicchia dietro la
- * finta parete dello sperone di roccia (dove prima stava il gettone). Il pavimento della nicchia è finto anche lui: si cade in un
- * pozzo fino alla galleria bassa, la sfida (pozzi senza fondo, un pilastro largo una casella, un salto sotto il soffitto basso, un
- * sasso che crolla, un pilastro alto); in fondo il gettone d'oro e due funghi a molla che lanciano su nella galleria alta. Da lì
- * si torna indietro raccogliendo le gemme fino al pozzo e, da una mensola, si risale nella nicchia: si esce dalla finta parete
- * esattamente dove si era entrati, con il resto del livello davanti.
+ * Sezioni in grotta dei livelli 2D, sotto la superficie. Prototipo nel livello 1 (il primo: la grotta è facile, la sfida è
+ * trovarla). L'ingresso è segreto, nella nicchia dietro la finta parete dello sperone di roccia: il pavimento della nicchia è
+ * finto e si cade nel pozzo fino alla galleria bassa. Due burroni di due caselle, il gettone d'oro in fondo, una mensola per
+ * salire nella galleria alta, il ritorno lungo la fila di gemme fino al pozzo e, da una mensola, di nuovo nella nicchia: si esce
+ * dalla finta parete esattamente dove si era entrati. Le gemme stanno tutte per terra, dove si cammina.
  */
 final class Caves2D {
     private Caves2D() {}
@@ -37,26 +36,21 @@ final class Caves2D {
         lv.set(a + 1, s + 2, Level.STONE);                     // mensola per risalire: dalla galleria alta alla mensola, dalla mensola alla nicchia
         // galleria alta (si percorre al ritorno, verso sinistra): da a+3 a a+16
         for (int x = a + 3; x <= a + 16; x++) for (int y = up0; y <= up1; y++) lv.set(x, y, Level.EMPTY);
-        // galleria bassa (la sfida, verso destra): da a-1 a a+18
+        // galleria bassa (all'andata, verso destra): da a-1 a a+18
         for (int x = a - 1; x <= a + 18; x++) for (int y = lo0; y <= lo1; y++) lv.set(x, y, Level.EMPTY);
-        // in fondo a destra il passaggio dei funghi a molla, dalla galleria bassa a quella alta
+        // in fondo a destra il passaggio dalla galleria bassa a quella alta
         for (int x = a + 17; x <= a + 18; x++) for (int y = up0; y <= lo1; y++) lv.set(x, y, Level.EMPTY);
-        // ---- la sfida
-        int[][] pits = {{a + 4, 3}, {a + 8, 2}, {a + 12, 3}};               // pozzi senza fondo
+        // ---- galleria bassa: due burroni di due caselle, senza fondo
+        int[][] pits = {{a + 5, 2}, {a + 11, 2}};
         for (int[] pt : pits) for (int x = pt[0]; x < pt[0] + pt[1]; x++) for (int y = loF; y < s + 12; y++) lv.set(x, y, Level.EMPTY);
-        for (int x = a + 7; x <= a + 10; x++) for (int y = lo0; y <= lo0 + 1; y++) lv.set(x, y, Level.ROCK);   // soffitto basso: salto radente
-        lv.set(a + 13, loF, Level.CRUMBLE);                                 // il sasso in mezzo all'ultimo pozzo crolla appena ci si posa
-        for (int y = lo1 - 1; y <= lo1; y++) lv.set(a + 15, y, Level.ROCK);  // pilastro alto due caselle
-        lv.set(a + 17, loF, Level.SPRING);
-        lv.set(a + 18, loF, Level.SPRING);
-        // ---- gemme: lungo i salti della sfida e in fila nella galleria alta
-        int[][] gems = {{a + 1, lo1}, {a + 5, lo0 + 2}, {a + 7, lo1}, {a + 8, lo1 - 1}, {a + 10, lo1}, {a + 11, lo1}, {a + 13, lo1 - 3}, {a + 15, lo1 - 2}};
-        for (int[] gm : gems) lv.shards.add(new float[] {gm[0], gm[1]});
+        // in fondo a destra una mensola: dal pavimento alla mensola, dalla mensola alla galleria alta
+        lv.set(a + 18, lo1 - 2, Level.STONE);
+        // ---- gemme: per terra, dove si cammina
+        int[] lowGems = {a + 1, a + 3, a + 8, a + 9, a + 14, a + 15};
+        for (int x : lowGems) lv.shards.add(new float[] {x, lo1});
         for (int x = a + 4; x <= a + 16; x += 2) lv.shards.add(new float[] {x, up1});
-        // il gettone d'oro in fondo alla sfida, prima dei funghi
+        // il gettone d'oro in fondo alla galleria bassa
         lv.coin = new float[] {a + 16, lo1};
         lv.coinFoe = -1;
-        // uno scarabeo che pattuglia la galleria alta
-        lv.enemies.add(new float[] {a + 11, up1});
     }
 }

@@ -177,10 +177,20 @@ public final class Scene3D {
         return false;
     }
 
+    /** (x, z) è sul prato a destra di un bivio, dove la camera del ramo all'aperto si sposta? */
+    private boolean besideFork(float x, float z, float m) {
+        for (float[] c : lvl.caves) if (x > c[1] && x < HALF + 7f + m && z > c[6] - 8f - m && z < c[7] + 4f + m) return true;
+        return false;
+    }
+
     /** Quota dell'intradosso della volta: segue il muro che la regge (alto quanto serve sopra il salto più alto). */
     private float roofY(float[] c, float z) {
-        int zi = Math.max((int) c[2] - 2, Math.min((int) c[3] + 1, (int) Math.floor(z)));
-        return lvl.height[zi * W + (int) c[5]] - 0.4f;
+        int a = (int) c[6], b = (int) c[7] - 1;
+        float t = z - 0.5f;
+        int i0 = (int) Math.floor(t);
+        float f = t - i0;
+        int z0 = Math.max(a, Math.min(b, i0)), z1 = Math.max(a, Math.min(b, i0 + 1));
+        return lvl.caveRoof[z0] * (1 - f) + lvl.caveRoof[z1] * f;       // raccordata: la camera, che ci sta sotto, non scatta
     }
 
     /** La casella (x, z) è il costone di roccia di un bivio (disegnato a massi, non a blocchi)? */
@@ -209,6 +219,7 @@ public final class Scene3D {
     private void rockVert(MeshBuilder b, float[] p, float[] n, float u, float v) {
         float tone = 0.82f + 0.3f * vnoise(p[1] * 1.4f + p[0], p[2] * 1.4f, 40);
         if (p[1] < 0.7f) tone *= 0.78f + 0.22f * Math.max(0f, p[1] / 0.7f);              // piede in ombra
+        if (p[1] < 0f) tone *= Math.max(0.06f, 1f + p[1] * 0.3f);                         // dove accanto c'è un vuoto: giù nel buio
         b.colorf(0.86f * tone, 0.81f * tone, 0.75f * tone);
         b.vert(p[0], p[1], p[2], n[0], n[1], n[2], u, v);
     }
@@ -235,13 +246,14 @@ public final class Scene3D {
     /** Fianco del costone verso la grotta (sgn -1) o verso il ramo all'aperto (+1). */
     private void costoneSide(World3D w, float[] c, float sgn) {
         float wx = c[5] - HALF + 0.5f, zs = c[6], ze = c[7];
-        int nz = (int) Math.ceil((ze - zs) / 0.3f), ny = 32;
+        // il fianco scende ben sotto il prato: lungo i vuoti accanto al costone la parete continua giù nel buio
+        int nz = (int) Math.ceil((ze - zs) / 0.3f), ny = 48;
         float[][][] P = new float[nz + 1][ny + 1][];
         for (int i = 0; i <= nz; i++) {
             float z = zs + (ze - zs) * i / nz, top = costoneTop(c, z);
             float tz = Math.min(1f, Math.min(z - zs, ze - z) / 0.8f);
             for (int j = 0; j <= ny; j++) {
-                float y = -0.3f + (top + 0.3f) * j / ny;
+                float y = -6f + (top + 6f) * j / ny;
                 float ty = Math.min(1f, (top - y) / 0.6f);
                 float in = 0.03f + (costoneIn(y, z, sgn) - 0.03f) * tz * ty;
                 P[i][j] = new float[] {wx + sgn * (0.5f - in), y, z};
@@ -388,9 +400,11 @@ public final class Scene3D {
             int l0 = (int) Math.floor(x0 + HALF), l1 = (int) Math.floor(x1 + HALF) - 1;
             for (int z = (int) z0; z <= (int) z1; z++) {
                 boolean edge = false;
+                int etop = 0;
                 for (int l = l0; l <= l1; l++) {
-                    boolean pit = vis(w, l, z) == World3D.PIT, prev = vis(w, l, z - 1) == World3D.PIT;
-                    if (pit != prev) edge = true;
+                    int hc = vis(w, l, z), hp = vis(w, l, z - 1);
+                    boolean pit = hc == World3D.PIT, prev = hp == World3D.PIT;
+                    if (pit != prev) { edge = true; etop = Math.max(etop, pit ? hp : hc); }
                 }
                 if (!edge) continue;
                 float x = x0 - 0.4f, gy = groundAt(x, z);
@@ -400,7 +414,7 @@ public final class Scene3D {
                     gl.colorf(0.45f * (0.85f + 0.3f * r.nextFloat()), 0.88f, 1f);
                     gl.bipyramid(x + rr * (float) Math.cos(a), gy + 0.12f, z + rr * (float) Math.sin(a), 0.05f + 0.04f * r.nextFloat(), 0.22f + 0.3f * r.nextFloat(), 6);
                 }
-                caveLights.add(new float[] {x + 0.6f, gy + 0.6f, z, 0.5f, 0.9f, 1f});
+                caveLights.add(new float[] {x + 0.9f, Math.max(gy + 0.6f, etop + 0.9f), z, 0.5f, 0.9f, 1f});   // la luce sta all'altezza del bordo
             }
             if (w.coin != null && w.inCave(w.coin[0], w.coin[2]))      // il gettone d'oro brilla in fondo: luce calda
                 caveLights.add(new float[] {w.coin[0], w.coin[1], w.coin[2], 1f, 0.78f, 0.4f});
@@ -456,6 +470,32 @@ public final class Scene3D {
                         b.d[i + 9] *= base + lg * in;
                         b.d[i + 10] *= base * 1.04f + lb * in;
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * Nei bivi: la faccia di un blocco che dà su un vuoto si scurisce scendendo dal bordo, così il vuoto si legge come un salto nel
+     * buio e non come l'alzata di uno scalino (le alzate vere, senza vuoto davanti, restano chiare).
+     */
+    private void shadePitFaces(World3D w) {
+        for (float[] c : w.caves) {
+            int c0 = Math.max(0, (int) Math.floor((c[6] - 2 - zBase) / CH)), c1 = Math.min(nChunks - 1, (int) Math.floor((c[7] + 2 - zBase) / CH));
+            for (int ch = c0; ch <= c1; ch++) {
+                MeshBuilder b = mbs[K_STONE][ch];
+                if (b == null) continue;
+                for (int i = 0; i < b.n; i += Mesh.STRIDE) {
+                    float nx = b.d[i + 3], ny = b.d[i + 4], nz = b.d[i + 5];
+                    if (Math.abs(ny) > 0.6f) continue;
+                    float vx = b.d[i], vy = b.d[i + 1], vz = b.d[i + 2];
+                    int xi = (int) Math.floor(vx - nx * 0.25f + HALF), zi = (int) Math.floor(vz - nz * 0.25f);
+                    int xq = (int) Math.floor(vx + nx * 0.4f + HALF), zq = (int) Math.floor(vz + nz * 0.4f);
+                    if (xi < 0 || xi >= W || xq < 0 || xq >= W || zi < c[6] - 1 || zi > c[7] || zq < 0 || zq >= w.length) continue;
+                    int h = vis(w, xi, zi);
+                    if (h <= 0 || vis(w, xq, zq) != World3D.PIT) continue;
+                    float k = Math.max(0.05f, 0.36f - (h - vy) * 0.3f);       // scuro fin dal bordo: al sole sembrerebbe un gradino
+                    b.d[i + 8] *= k; b.d[i + 9] *= k; b.d[i + 10] *= k;
                 }
             }
         }
@@ -1028,6 +1068,7 @@ public final class Scene3D {
                     t.tint = 0.8f + r.nextFloat() * 0.3f;
                     t.y = groundAt(t.x, t.z) - 0.15f;
                     if (overCave(t.x, t.z, t.rad + 1.2f)) continue;          // niente chiome che bucano la volta di una grotta
+                    if (besideFork(t.x, t.z, t.rad)) continue;                // accanto al ramo all'aperto del bivio: prato libero, la camera sta lì
                     list.add(t);
                 }
             }
@@ -1299,6 +1340,7 @@ public final class Scene3D {
         if (!w.carts.isEmpty() && dry != 24 && !Levels3W.isRun(w.levelNo)) buildRails(w, z0, z1, new Random(77));     // varianti della miniera nei temi principali (nelle corse a piedi niente binari)     // varianti della miniera nei temi principali
         buildCaves(w);
         buildObjects();
+        shadePitFaces(w);
         shadeCaves();
 
         // ---- da builder a mesh, con materiale
@@ -2701,15 +2743,18 @@ public final class Scene3D {
         caveK += ((cv != null ? 1f : 0f) - caveK) * 0.06f;           // in grotta la camera resta sotto la volta, nel corridoio
         float tx = w.px * (0.6f + 0.4f * mazeK), tz = w.pz;
         boolean inFork = false;
+        float ftx = tx, sLo = -2.4f, sHi = 2.4f;                    // dove la camera guarda il terreno (nel bivio: solo il proprio ramo)
         for (float[] c : lvl.caves) {                                 // nel bivio la camera resta dalla parte del robot, mai dentro il costone
-            if (w.pz < c[6] || w.pz > c[7] + 6.5f) continue;
+            if (w.pz < c[6] - 3f || w.pz > c[7] + 6.5f) continue;
             inFork = true;
             float wx = c[5] - HALF + 0.5f;
+            if (w.px < wx) sHi = wx - 0.5f - World3D.R - 0.02f; else sLo = wx + 0.5f + World3D.R + 0.02f;
             // in grotta un po' verso la parete esterna: il costone resta di lato e si vede il fondo largo della caverna
-            if (w.px < wx) tx = Math.max(c[0] - 1.0f, Math.min(wx - 1.6f, Math.min(tx, w.px - 0.6f)));
-            else tx = Math.max(wx + 2.3f, tx);                        // a destra resta sopra il sentiero, staccata dal costone
+            if (w.px < wx) ftx = Math.max(c[0] - 1.4f, Math.min(wx - 2.2f, w.px - 1.0f));
+            else ftx = Math.max(wx + 3.2f, w.px + 1.2f);              // a destra: oltre il sentiero, sul prato, staccata dal costone
         }
-        forkK += ((inFork ? 1f : 0f) - forkK) * 0.06f;
+        forkK += ((inFork ? 1f : 0f) - forkK) * 0.025f;
+        tx += (ftx - tx) * (forkK * forkK * (3 - 2 * forkK));         // entrando nel bivio la camera si sposta di lato con calma
         boolean wantBack = w.pz < w.camBackUntil && !w.boulderStuck();     // finita la fuga (masso incagliato) la camera torna dietro con calma
         if (!camInit) { camX = tx; camZ = tz; camY = w.groundY; camInit = true; backK = wantBack ? 1 : 0; }
         backK += ((wantBack ? 1f : 0f) - backK) * 0.035f;            // si gira con calma alla fine della fuga
@@ -2717,7 +2762,7 @@ public final class Scene3D {
         camX += (tx - camX) * 0.25f;
         camZ = tz;
         // la camera sta sopra anche a ciò che c'è sotto di lei (6 m dietro il robot): niente terrazze che le passano attraverso
-        float behind = Math.max(0f, w.topAt(Math.max(-2.4f, Math.min(2.4f, camX)), camZ + (back ? 16f : -6.0f)));
+        float behind = Math.max(0f, w.topAt(Math.max(sLo, Math.min(sHi, camX)), camZ + (back ? 16f : -6.0f)));
         // quota "di riferimento": il terreno più basso nei dintorni del robot (3,5 m avanti e indietro). Salendo su un muretto o una
         // collinetta la camera non si muove; segue il terreno solo su altopiani lunghi, dove il robot resta in alto a lungo
         float base = 99f;
@@ -2726,19 +2771,24 @@ public final class Scene3D {
             if (h > -500f) base = Math.min(base, h);
         }
         base = base > 98f ? Math.max(0, w.groundY) : Math.max(0f, Math.min(base, w.groundY));
+        if (inFork) base = Math.max(0f, w.groundY);                   // nel bivio (scalinate, terrazze): la quota del piano dove sta il robot, senza sbalzi
         // lo sguardo segue il terreno del robot (non la struttura alle spalle); l'occhio invece sale quanto basta perché la
         // linea fino alla testa del robot passi sopra le terrazze rimaste dietro: si guarda giù oltre il bordo, il robot resta visibile
         camY += ((back ? Math.max(base, behind) : base) - camY) * 0.06f;
-        float head = base + 1.0f, eye = base + 3.3f;
+        float head = base + 1.0f, eye = base + 3.3f + 1.0f * forkK;   // nel bivio un po' più alta: si guarda giù nei vuoti
         if (!back) {
             for (float d = 0.5f; d <= 6.01f; d += 0.5f) {
                 float sx = w.px + (camX - w.px) * d / 6f;
-                float h = Math.max(0f, w.topAt(Math.max(-2.4f, Math.min(2.4f, sx)), w.pz - d));
+                float h = Math.max(0f, w.topAt(Math.max(sLo, Math.min(sHi, sx)), w.pz - d));   // il costone accanto non conta
                 if (h >= base + 2.5f) eye = Math.max(eye, head + (h + 0.45f - head) * 6f / d);   // solo gli ostacoli alti fanno alzare l'occhio
             }
             eye = Math.min(eye, base + 11f);
             eye = eye + (base + 13f - eye) * mazeK;                         // nel labirinto: dall'alto, quasi a picco, come una mappa
-            if (cv != null) eye = Math.min(eye, roofY(cv, w.pz - 6f) - 1.1f);   // mai sopra la volta
+            for (float[] c : lvl.caves)                                     // mai sopra la volta (col passaggio dolce dentro e fuori)
+                if (w.pz - 6f > c[6] - 2f && w.pz - 6f < c[7] + 1f && w.px < c[1] + 0.5f) {
+                    float cap = Math.max(base + 2.4f, roofY(c, w.pz - 6f) - 1.1f);
+                    eye += (Math.min(eye, cap) - eye) * Math.min(1f, caveK * 1.5f);
+                }
         }
         if (!camEyeInit) { camEye = eye; camEyeInit = true; }
         camEye += (eye - camEye) * (eye > camEye ? 0.18f : 0.06f);       // sale in fretta (mai coperto), scende con calma
@@ -2752,7 +2802,7 @@ public final class Scene3D {
         float eyeZ = camZ - 6.0f - skiUp * 0.4f + 3.6f * mazeK + 21f * bk, lookZ = camZ + 5f - 2.6f * mazeK - 2.5f * bk;
         // la camera segue i dossi del terreno come tutto il resto (occhio e punto guardato, ognuno alla sua quota)
         Mat4.lookAt(view, camX * (1 - 0.6f * bk) + shx, eyeY + lift + shk + 5.2f * bk + skiUp + bendAt(eyeZ), eyeZ,
-                (camX * (0.9f + 0.1f * mazeK) + forkK * (w.px - camX) * 0.5f) * (1 - 0.6f * bk), camY + 1.0f + lift - 0.3f * bk - mazeK + bendAt(lookZ), lookZ);
+                (camX * (0.9f + 0.1f * mazeK) + forkK * (w.px - camX) * 0.5f) * (1 - 0.6f * bk), camY + 1.0f + lift - 0.3f * bk - mazeK - 0.7f * forkK + bendAt(lookZ), lookZ);
         ski = Levels3W.isSki(w.levelNo);
         if (ski) {                                                    // discesa: il mondo si inclina attorno al robot, davanti la pista scende
             Mat4.translate(view, w.px, w.py, w.pz);
