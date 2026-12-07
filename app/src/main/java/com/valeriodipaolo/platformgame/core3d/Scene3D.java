@@ -992,59 +992,46 @@ public final class Scene3D {
         if (hillsOn) clearHazards(w);
     }
 
-    /** Dalla camera dietro il robot (6 m indietro, 3.3 m su), a qualche passo dal bordo z, il bordo si vede sopra il terreno in mezzo? */
-    private boolean edgeSeen(int z, boolean cart) {
-        float[] ds = cart ? new float[] {10f, 14f, 20f} : new float[] {5f, 8f, 12f};
-        float edge = bendAt(z);
-        for (float d : ds) {
-            float zr = z - d, ez = zr - 6f, ey = bendAt(zr) + 3.3f;
-            for (float zz = zr; zz < z - 0.3f; zz += 0.5f) {
-                float ly = ey + (edge - ey) * (zz - ez) / (z - ez);
-                if (bendAt(zz) > ly - 0.05f) return false;
-            }
-        }
-        return true;
-    }
-
-    /** Il percorso lì è un vuoto da saltare (burrone, fiume, buco tra i binari)? Basta che manchino due delle tre corsie centrali. */
-    private static boolean pitRow(World3D w, int z) {
+    /**
+     * Il percorso lì è un vuoto da saltare (burrone, fiume, buco tra i binari)? A piedi quando mancano due delle tre corsie
+     * centrali; col carrello (o di corsa) basta un binario interrotto, perché va schivato in velocità.
+     */
+    private static boolean pitRow(World3D w, int z, boolean cart) {
         int n = 0;
         for (int x = -1; x <= 1; x++) if (w.topAt(x, z + 0.5f) < -500f) n++;
-        return n >= 2;
+        return n >= (cart ? 1 : 2);
     }
 
+    /** Lunghezza del tratto prima di un vuoto in cui i dossi non risalgono mai: a piedi e col carrello (che va più veloce). */
+    static final float CLEAR_WALK = 24f, CLEAR_CART = 45f;
+
     /**
-     * I dossi non devono nascondere i burroni: prima di ogni vuoto da saltare il terreno non risale, scende o resta in piano
-     * (da dietro e dall'alto la camera vede il bordo e il salto in tempo). Nei tratti col carrello, che va veloce, il tratto
-     * libero è più lungo. Ogni tanto, a piedi, un burrone dopo un'altura resta: una sorpresa ogni tanto, non la regola.
+     * Mai un burrone dopo un'altura: prima di ogni vuoto da saltare, per CLEAR_WALK metri (CLEAR_CART col carrello) i dossi non
+     * risalgono, scendono o restano in piano fino al bordo, così il vuoto si vede da lontano. Se il terreno saliva verso il
+     * bordo, il tratto si alza alla quota del bordo e la salita resta più indietro, addolcita. Nessuna eccezione.
      */
     private void clearHazards(World3D w) {
         java.util.ArrayList<int[]> pits = new java.util.ArrayList<int[]>();      // {z del bordo, carrello?}
         boolean prev = false;
         for (int z = 1; z < w.length; z++) {
-            boolean pit = pitRow(w, z);
-            if (pit && !prev) {
-                boolean cart = false;
-                for (float[] c : w.carts) if (z >= c[0] - 4 && z <= c[1] + 4) cart = true;
-                pits.add(new int[] {z, cart ? 1 : 0});
-            }
+            boolean cart = false;
+            for (float[] c : w.carts) if (z >= c[0] - 4 && z <= c[1] + 4) cart = true;
+            boolean pit = pitRow(w, z, cart);
+            if (pit && !prev) pits.add(new int[] {z, cart ? 1 : 0});
             prev = pit;
         }
+        float step = 0.25f / hillK;                                  // la salita più ripida che resta: 25 cm per metro
         // dall'ultimo al primo: il tratto davanti a un burrone parte dalla quota già sistemata per quello dopo
         for (int k = pits.size() - 1; k >= 0; k--) {
             int z = pits.get(k)[0];
             boolean cart = pits.get(k)[1] == 1;
-            int seed = w.levelNo * 31 + k;
-            if (!cart && ((seed * 2654435761L) >>> 8 & 0xff) < 36) continue;           // circa uno su sette resta com'è
-            float len = cart ? 26f : 14f;
-            int i1 = Math.min(127, Math.round((z - hillZ0) * hillK)), i0 = Math.max(0, (int) Math.floor((z - len - hillZ0) * hillK));
-            if (i1 - i0 < 1) continue;
-            // davanti al bordo i dossi restano finché non coprono il vuoto: se dalla camera il bordo non si vede in tempo, il tratto
-            // si appiana un po' alla volta verso una rampa dritta che scende (o un piano), quanto basta perché si veda
-            float b = hill[i1], a = Math.max(hill[i0], b);
-            for (int it = 0; it < 8 && !edgeSeen(z, cart); it++) {
-                float kk = it < 7 ? 0.35f : 1f;
-                for (int i = i0; i <= i1; i++) hill[i] += (a + (b - a) * (i - i0) / (float) (i1 - i0) - hill[i]) * kk;
+            float len = cart ? CLEAR_CART : CLEAR_WALK;
+            int i1 = Math.min(127, (int) Math.ceil((z - hillZ0) * hillK) + 1), i0 = Math.max(0, (int) Math.floor((z - len - hillZ0) * hillK) - 1);
+            for (int i = i1 - 1; i >= i0; i--) hill[i] = Math.max(hill[i], hill[i + 1]);       // verso il bordo mai in salita
+            for (int i = i0 - 1; i >= 0; i--) {                                               // la salita rimasta, più indietro, non è un muro
+                float lim = hill[i + 1] - step;
+                if (hill[i] >= lim) break;
+                hill[i] = lim;
             }
         }
     }

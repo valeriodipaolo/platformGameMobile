@@ -127,7 +127,7 @@ public final class Game {
         level = levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
         Coins2D.place(level, levelNo);
         Caves2D.apply(level, levelNo);                         // sezioni in grotta (sotto la superficie; il gettone di una sfida va dopo)
-        Sections2D.apply(level, levelNo);                      // colline con galleria, crepacci, laghi, stagni, nuvole
+        if (!Boolean.getBoolean("noSections")) Sections2D.apply(level, levelNo);      // crepacci, laghi, stagni, nuvole (noSections: solo per gli strumenti da PC)
         level.addRelief(levelNo * 7919L + 3);                // salite e discese nei tratti sgombri (dopo il gettone: certi nascondigli cercano le piramidi)
         level.sealEnd();
         gateOpen = 0;
@@ -857,7 +857,10 @@ public final class Game {
     /** Davanti ai piedi del nemico c'è ancora terreno (piano o in pendio, anche appena più in basso: una discesa si percorre)? */
     private boolean groundAhead(Enemy e) {
         int fx = (int) Math.floor(e.x + e.w / 2 + e.dir * 0.6f), fy = (int) Math.floor(e.y + e.h + 0.1f);
-        return level.ground(fx, fy) || level.slope(fx, fy - 1) || level.slope(fx, fy + 1) && level.ground(fx, fy + 1);
+        // a metà di un pendio in discesa la casella piana che segue sta una riga più giù: non è un bordo (prima la lumaca
+        // restava ferma lì, girandosi di continuo tra il bordo finto e il limite del suo tratto)
+        boolean onSlope = level.slope((int) Math.floor(e.x + e.w / 2), (int) Math.floor(e.y + e.h - 0.02f));
+        return level.ground(fx, fy) || level.slope(fx, fy - 1) || level.slope(fx, fy + 1) || onSlope && level.ground(fx, fy + 1);
     }
 
     /** Riga (in caselle) fin dove arriva il fulmine di una nuvola: la prima casella solida sotto di lei. */

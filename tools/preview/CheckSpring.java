@@ -46,7 +46,9 @@ public class CheckSpring {
                     int land = 99, x1 = (int) Math.floor(p.x + p.w);
                     for (int dx = 2; dx <= 12 && land == 99; dx++)
                         for (int ry = row - 1; ry <= row + 2; ry++) if (g.level.solid(x1 + dx, ry)) land = dx;
-                    jt = thorn || p.hitWall ? 0.5f : land <= 5 ? 0.1f : 1.4f; wide = !(thorn || p.hitWall) && land > 5 && gw >= 7;
+                    // salto lungo: si stacca sul ciglio, non una casella prima (si perderebbe la casella che manca per arrivare)
+                    boolean early = !(thorn || p.hitWall) && land > 5 && gw < 5 && g.level.solid((int) Math.floor(p.x + p.w + 0.3f), row);
+                    if (!early) { jt = thorn || p.hitWall ? 0.5f : land <= 5 ? 0.1f : 1.4f; wide = !(thorn || p.hitWall) && land > 5 && gw >= 7; }
                 }
                 if (p.onGround) { if (at > 0.2f && g.level.get((int) Math.floor(p.x + 0.1f), (int) Math.floor(p.y + p.h + 0.05f)) != Level.CRUMBLE) { jt = 0; rel = 0.05f; } at = 0; } else at += 1f / 60f;
                 if (jt > 0) { jump = !(wide && at >= 0.4f && at < 0.45f); jt -= 1f / 60f; if (jt <= 0) rel = 0.08f; } else if (rel > 0) rel -= 1f / 60f;

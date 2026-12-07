@@ -2,6 +2,8 @@ package com.valeriodipaolo.platformgame.core;
 
 /** Disegna una scena completa del gioco su un Painter. */
 public final class Renderer {
+    /** Immagine del pendio (tools/gen_slopes.py): sporge sopra la casella per i ciuffi e sotto per la fascia d'erba dell'angolo basso. */
+    private static final float SLOPE_TOP = 28f / 96f + 1f, SLOPE_BOT = 33f / 96f;
     /** Personaggio scelto nel menu (0..4): sceglie la serie di sprite del protagonista. */
     /** Cadenza della corsa (passi per metro), la stessa del modello 3D. */
     public static final float RUN_CADENCE = 0.8f;
@@ -40,7 +42,8 @@ public final class Renderer {
         if (g.camY > 0.001f) p = new Shifted(screen, -g.camY * s);
         // ---- grotta: parete di fondo scura sotto la superficie, solo dove c'è il sottosuolo
         if (lv.underX1 >= lv.underX0) {                 // anche dalla superficie: nel pozzo d'ingresso si vede il buio della grotta, non il cielo
-            float gx0 = (lv.underX0 - cam) * s, gx1 = (lv.underX1 + 1 - cam) * s, gy0 = (lv.surfaceH - 2) * s, gh = (lv.h - lv.surfaceH + 2) * s;
+            int top = lv.underOpen ? lv.surfaceH : lv.surfaceH - 2;      // lago e crepaccio sono aperti: sopra la superficie il cielo
+            float gx0 = (lv.underX0 - cam) * s, gx1 = (lv.underX1 + 1 - cam) * s, gy0 = top * s, gh = (lv.h - top) * s;
             float tw = gh * 2f;
             for (float x = gx0; x < gx1; x += tw) p.image(Img.caveBg(th), x, gy0, Math.min(tw, gx1 - x) + 1, gh, false, 1);
         }
@@ -50,7 +53,11 @@ public final class Renderer {
             float wh = (th == 5 ? 2.2f : 1.6f) * s, ww = wh * 256f / 96f, wy = (th == 5 ? 10.2f : 10.45f) * s;
             for (int k = 0; k < 2; k++) {
                 float drift = (g.time * (0.35f + 0.25f * k) * s + cam * s * (1f - 0.15f * k) + k * 0.4f * ww) % ww;
-                for (float x = -drift - ww; x < sw + ww; x += ww) p.image(th == 5 ? Img.HV_SEA : Img.SP_WATER, x, wy + k * 0.12f * s, ww + 1, wh, k == 1, k == 0 ? 1f : 0.55f);
+                float ox0 = (lv.underX0 - cam) * s, ox1 = (lv.underX1 + 1 - cam) * s;
+                for (float x = -drift - ww; x < sw + ww; x += ww) {
+                    if (lv.underOpen && x + ww > ox0 && x < ox1) continue;       // sopra il lago aperto il fiume di sfondo sembrerebbe acqua più alta
+                    p.image(th == 5 ? Img.HV_SEA : Img.SP_WATER, x, wy + k * 0.12f * s, ww + 1, wh, k == 1, k == 0 ? 1f : 0.55f);
+                }
             }
         }
 
@@ -82,11 +89,7 @@ public final class Renderer {
                     p.image(Img.HV_GRASS, x0, y0, 1.24f * s, 0.75f * s, (tx & 1) == 1, 1);
                     continue;
                 }
-                if (c == Level.SLOPE_UP || c == Level.SLOPE_DN) {                         // pendio: la discesa è la salita specchiata
-                    float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s), y1 = Math.round((ty + 1) * s);
-                    p.image(Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - 1.29f * s, x1 - x0, 1.29f * s, c == Level.SLOPE_DN, 1);
-                    continue;
-                }
+                if (c == Level.SLOPE_UP || c == Level.SLOPE_DN) continue;                // i pendii si disegnano dopo (vedi sotto)
                 int img;
                 boolean softEdge = false;
                 switch (c) {
@@ -145,6 +148,17 @@ public final class Renderer {
                 } else if ((img == Img.AU_GRASS || img == Img.AR_GRASS || img == Img.FR_GRASS || img == Img.SP_GRASS || img == Img.HV_GRASS) && !lv.ground(tx, ty - 1)) {
                     p.image(th == 5 ? Img.HV_FRINGE : th == 4 ? Img.SP_FRINGE : th == 3 ? Img.FR_FRINGE : th == 2 ? Img.AR_FRINGE : Img.AU_FRINGE, x0, y0 - 0.27f * s, x1 - x0, 0.29f * s, false, 1);
                 }
+            }
+        }
+
+        // ---- pendii, dopo le altre caselle: la fascia d'erba prosegue sotto la casella del pendio, sopra la terra della casella di
+        //      sotto, fino a raccordarsi con quella del prato in piano (prima finiva di netto all'angolo basso, a gradino)
+        for (int ty = 0; ty < lv.h; ty++) {
+            for (int tx = tx0; tx <= tx1; tx++) {
+                char c = lv.get(tx, ty);
+                if (c != Level.SLOPE_UP && c != Level.SLOPE_DN) continue;
+                float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s), y1 = Math.round((ty + 1) * s);
+                p.image(Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - SLOPE_TOP * s, x1 - x0, (SLOPE_TOP + SLOPE_BOT) * s, c == Level.SLOPE_DN, 1);
             }
         }
 

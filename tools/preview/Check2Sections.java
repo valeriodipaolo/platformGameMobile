@@ -3,7 +3,7 @@ import com.valeriodipaolo.platformgame.core.*;
 /**
  * Controlli dei tratti speciali dei livelli 2D (Caves2D, Sections2D). Per ogni tratto un robot semplice lo attraversa da
  * sinistra a destra (salta vuoti e gradini, nuota: davanti a uno sperone con l'acqua sotto si lascia affondare); per le strade
- * alternative (sopra la collina, sulle nuvole, sugli isolotti) un secondo giro che parte da lì. In più ogni gemma del tratto
+ * alternative (sulle nuvole, sugli isolotti) un secondo giro che parte da lì. In più ogni gemma del tratto
  * deve stare dove si arriva camminando o nuotando: sopra un appoggio o in acqua, mai a mezz'aria sopra un vuoto.
  */
 public class Check2Sections {
@@ -157,8 +157,7 @@ public class Check2Sections {
                 ok(r[0] == 1 && r[1] == 0, name + ": si attraversa senza morire (" + (int) r[2] + " gemme lungo la strada bassa)");
                 // le strade alternative
                 Game g = fresh(id); Level lv = g.level;
-                int top = -1, clouds = -1, isles = -1;
-                for (int y = 0; y < sg; y++) if (lv.get(sc[0] + 7, y) == Level.GROUND && top < 0) top = y;
+                int clouds = -1, isles = -1;
                 for (int x = sc[0]; x <= sc[1]; x++) for (int y = 0; y < sg; y++) if (lv.get(x, y) == Level.CLOUD) clouds = y;
                 for (int x = sc[0]; x <= sc[1]; x++) if (lv.get(x, sg) == Level.STONE && lv.water(x - 1, sg)) isles = sg;
                 if (clouds >= 0) {
@@ -176,11 +175,6 @@ public class Check2Sections {
                     // a saltelli si atterra un po' più avanti delle prime gemme di ogni batuffolo: si torna indietro a prenderle, senza
                     // rischi; qui basta che la fila si percorra tutta senza cadere (le gemme stanno sopra le nuvole: vedi sopra)
                     ok(c[0] == 1 && c[1] == 0 && g.player.y + g.player.h < clouds + 0.05f, name + ": le nuvole si percorrono fino in fondo senza cadere (" + (int) c[2] + " gemme su " + cg + " senza tornare indietro)");
-                } else if (top >= 0 && top < sg - 2) {
-                    int high = left(g, sc[0], sc[1], top);
-                    float[] c = run(g, sc[0] - 1.5f, sg, sc[1] + 3, true);
-                    c[2] = high - left(g, sc[0], sc[1], top);
-                    ok(c[0] == 1 && c[1] == 0 && c[2] >= high, name + ": la strada sopra la collina si fa tutta e dà le sue " + high + " gemme (" + (int) c[2] + ")");
                 } else if (isles >= 0) {
                     int high = left(g, sc[0], sc[1], sg);
                     float[] c = run(g, sc[0] - 1.5f, sg, sc[1] + 3, true);

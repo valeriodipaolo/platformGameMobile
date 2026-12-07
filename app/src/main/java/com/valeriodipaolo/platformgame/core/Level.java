@@ -33,6 +33,8 @@ public final class Level {
     /** Altezza della parte all'aperto (le prime righe): sotto c'è il sottosuolo, che esiste solo tra underX0 e underX1. */
     public int surfaceH;
     public int underX0 = -1, underX1 = -2;
+    /** Sottosuolo aperto in cima (lago, crepaccio, stagno): sopra la superficie si vede il cielo, la roccia di fondo comincia sotto. */
+    public boolean underOpen;
     public String id = "l1";
     /** 0 = prato d'estate, 1 = autunno, 2 = aurora boreale, 3 = incendio, 4 = primavera. */
     public int theme;
@@ -151,6 +153,47 @@ public final class Level {
         return g - 1 >= 0 && get(x, g - 1) != EMPTY ? -1 : g;
     }
 
+    /** Cima di una colonna di terra piena fino in fondo, pendio compreso (la riga del pendio se c'è), o -1. */
+    private int colTop(int x) {
+        if (x < 0 || x >= w || get(x, h - 1) != GROUND) return -1;
+        int g = h - 1;
+        while (g - 1 >= 0 && get(x, g - 1) == GROUND) g--;
+        if (g - 1 >= 0 && slope(x, g - 1)) return g - 2 < 0 || get(x, g - 2) == EMPTY ? g - 1 : -1;
+        return g - 1 >= 0 && get(x, g - 1) != EMPTY ? -1 : g;
+    }
+
+    /**
+     * Le scalinate a gradini stretti (pendio, uno o due passi in piano, pendio un gradino più su) diventano una rampa unica: il
+     * pendio di sotto si accosta a quello di sopra e il tratto piano in mezzo scende alla quota di sotto. Così non restano
+     * zig-zag d'erba agli angoli. Si lavora dalla cima della scalinata in giù, finché non cambia più nulla.
+     */
+    private void smoothStairs(int x0, int x1, java.util.List<float[]> fixed, float[] dy) {
+        for (int pass = 0; pass < 6; pass++) {
+            boolean changed = false;
+            for (int dir = 1; dir >= -1; dir -= 2) {                  // salite (il gradino alto è a destra), poi discese (a sinistra)
+                char sl = dir > 0 ? SLOPE_UP : SLOPE_DN;
+                for (int i = 0; i <= x1 - x0; i++) {
+                    int x = dir > 0 ? x1 - i : x0 + i;                 // dalla cima in giù
+                    int r = colTop(x);
+                    if (r < 0 || get(x, r) != sl || underground(x) || inSection(x)) continue;
+                    for (int k = 1; k <= 2; k++) {
+                        int nx = x + dir * (k + 1);
+                        boolean ok = colTop(nx) == r - 1 && get(nx, r - 1) == sl && !underground(nx) && !inSection(nx);
+                        for (int m = 1; m <= k && ok; m++) ok = colTop(x + dir * m) == r && get(x + dir * m, r) == GROUND;
+                        for (int m = 0; m <= k + 1 && ok; m++) ok = !nearFixed(fixed, x + dir * m);
+                        if (!ok) continue;
+                        set(x, r, EMPTY); dy[x] += 0.5f;
+                        for (int m = 1; m < k; m++) { set(x + dir * m, r, EMPTY); dy[x + dir * m] += 1f; }
+                        set(x + dir * k, r, sl); dy[x + dir * k] += 0.5f;
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+            if (!changed) break;
+        }
+    }
+
     private static boolean nearFixed(java.util.List<float[]> fixed, int x) {
         for (float[] f : fixed) if (Math.abs((int) Math.floor(f[0]) - x) <= 1) return true;
         return false;
@@ -254,6 +297,7 @@ public final class Level {
             for (int c = a; c <= b; c++) top[c] = -1;
             x = b + 3 + r.nextInt(8);                         // poi un tratto dritto
         }
+        smoothStairs(Math.max(2, lo - 4), Math.min(w - 4, hi + 4), fixed, dy);
         // le gemme e il gettone appoggiati vicino al terreno seguono la nuova quota
         java.util.List<float[]> items = new java.util.ArrayList<float[]>(shards);
         if (coin != null && coinFoe < 0) items.add(coin);
