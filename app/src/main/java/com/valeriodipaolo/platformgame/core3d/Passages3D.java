@@ -98,6 +98,7 @@ final class Passages3D {
         m.rect(0, 1, 2, 7, 1).rect(3, 4, 2, 5, 0).rect(3, 4, 6, 7, 1).rect(2, 2, 6, 7, 1);    // ponticello 1
         m.rect(3, 4, 8, 13, 2).rect(0, 2, 12, 13, 2);                                           // ponticello 2
         m.rect(0, 1, 14, 19, 3).rect(2, 4, 18, 23, 3);                                          // ponticello 3
+        m.rect(2, 4, 24, 25, 3);                                                                // niente vuoto dietro la terrazza alta: si scende a gradini
         m.rect(2, 4, 26, 27, 2).all(28, 29, 1).all(30, 33, 0);
         m.gem(0, 3).gem(4, 4).gem(2, 6).gem(4, 9).gem(2, 12).gem(0, 15).gem(2, 18).gem(4, 21).gem(3, 27).gem(2, 31);
         return m;

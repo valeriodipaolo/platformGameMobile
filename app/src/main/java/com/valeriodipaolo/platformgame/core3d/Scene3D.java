@@ -88,6 +88,13 @@ public final class Scene3D {
     private Mesh crate, gem, coin, shadow, ring, gateStone, gateDoor, gateLight;
     private final HeroModel hero = new HeroModel();
     private int builtFor = -1;
+    /** Inquadrature a scelta del giocatore: distanza dietro il robot, altezza dell'occhio, quanto avanti guarda e a che quota. */
+    public static final String[] CAM_NAMES = {"Classica", "Vicina", "Vicina e inclinata", "Alta", "Dall'alto"};
+    private static final float[] CAM_BACK = {6.0f, 4.2f, 3.9f, 6.2f, 3.6f}, CAM_EYE = {3.3f, 2.9f, 4.3f, 6.0f, 7.2f},
+            CAM_AHEAD = {5.0f, 4.5f, 3.0f, 4.5f, 2.2f}, CAM_LOOKY = {1.0f, 0.9f, 0.3f, 0.3f, -0.2f};
+    /** Inquadratura scelta (0..4). */
+    public static volatile int camPreset = 0;
+
     private float camX, camY = 0, camZ, camEye, mazeK, caveK, forkK, forkOff, gR = 1, gG = 1, gB = 1;
     /** Luci delle grotte (i cristalli): {x, y, z, r, g, b}. */
     private final java.util.ArrayList<float[]> caveLights = new java.util.ArrayList<>();
@@ -2919,7 +2926,9 @@ public final class Scene3D {
         camX += (tx - camX) * 0.25f;
         camZ = tz;
         // la camera sta sopra anche a ciò che c'è sotto di lei (6 m dietro il robot): niente terrazze che le passano attraverso
-        float behind = Math.max(0f, w.topAt(Math.max(sLo, Math.min(sHi, camX)), camZ + (back ? 16f : -6.0f)));
+        int cp = Math.max(0, Math.min(CAM_NAMES.length - 1, camPreset));
+        float cBack = CAM_BACK[cp];
+        float behind = Math.max(0f, w.topAt(Math.max(sLo, Math.min(sHi, camX)), camZ + (back ? 16f : -cBack)));
         // quota "di riferimento": il terreno più basso nei dintorni del robot (1,5 m avanti e indietro). Salendo su un muretto la camera
         // non si muove; su un rialzo appena più lungo sale con il robot (con calma), così si vede che si è saliti
         float base = 99f;
@@ -2932,14 +2941,14 @@ public final class Scene3D {
         // lo sguardo segue il terreno del robot (non la struttura alle spalle); l'occhio invece sale quanto basta perché la
         // linea fino alla testa del robot passi sopra le terrazze rimaste dietro: si guarda giù oltre il bordo, il robot resta visibile
         camY += ((back ? Math.max(base, behind) : base) - camY) * 0.06f;
-        float head = base + 1.0f, eye = base + 3.3f + 1.0f * forkK;   // nel bivio un po' più alta: si guarda giù nei vuoti
+        float head = base + 1.0f, eye = base + CAM_EYE[cp] + 1.0f * forkK;   // nel bivio un po' più alta: si guarda giù nei vuoti
         if (!back) {
-            for (float d = 0.5f; d <= 6.01f; d += 0.5f) {
-                float sx = w.px + (camX - w.px) * d / 6f;
+            for (float d = 0.5f; d <= cBack + 0.01f; d += 0.5f) {
+                float sx = w.px + (camX - w.px) * d / cBack;
                 float h = Math.max(0f, w.topAt(Math.max(sLo, Math.min(sHi, sx)), w.pz - d));   // il costone accanto non conta
-                if (h >= base + 2.5f) eye = Math.max(eye, head + (h + 0.45f - head) * 6f / d);   // solo gli ostacoli alti fanno alzare l'occhio
+                if (h >= base + 2.5f) eye = Math.max(eye, head + (h + 0.45f - head) * cBack / d);   // solo gli ostacoli alti fanno alzare l'occhio
             }
-            eye = Math.min(eye, base + 11f);
+            eye = Math.min(eye, base + Math.max(11f, CAM_EYE[cp] + 5f));
             eye = eye + (base + 13f - eye) * mazeK;                         // nel labirinto: dall'alto, quasi a picco, come una mappa
             for (float[] c : lvl.caves)                                     // mai sopra la volta (col passaggio dolce dentro e fuori)
                 if (w.pz - 6f > c[6] - 2f && w.pz - 6f < c[7] + 1f && w.px > c[0] - 0.5f && w.px < c[1] + 0.5f) {
@@ -2956,10 +2965,10 @@ public final class Scene3D {
         // nella fuga la camera sta lontana e alta davanti al robot: gli ostacoli verso cui corre si vedono con 2-3 secondi d'anticipo
         float shk = w.shake * 0.1f * (float) Math.sin(w.time * 53f), shx = w.shake * 0.07f * (float) Math.sin(w.time * 41f + 1f);   // il masso che sfonda fa tremare la camera
         float skiUp = Levels3W.isSki(w.levelNo) ? 2.4f : 0f;           // discesa sugli sci: camera più alta e un poco più indietro
-        float eyeZ = camZ - 6.0f - skiUp * 0.4f + 3.6f * mazeK + 21f * bk, lookZ = camZ + 5f - 2.6f * mazeK - 2.5f * bk;
+        float eyeZ = camZ - cBack - skiUp * 0.4f + 3.6f * mazeK + 21f * bk, lookZ = camZ + CAM_AHEAD[cp] - 2.6f * mazeK - 2.5f * bk;
         // la camera segue i dossi del terreno come tutto il resto (occhio e punto guardato, ognuno alla sua quota)
         Mat4.lookAt(view, camX * (1 - 0.6f * bk) + shx, eyeY + lift + shk + 5.2f * bk + skiUp + bendAt(eyeZ), eyeZ,
-                (camX * (0.9f + 0.1f * mazeK) + forkK * (w.px - camX) * 0.5f) * (1 - 0.6f * bk), camY + 1.0f + lift - 0.3f * bk - mazeK - 0.7f * forkK + bendAt(lookZ), lookZ);
+                (camX * (0.9f + 0.1f * mazeK) + forkK * (w.px - camX) * 0.5f) * (1 - 0.6f * bk), camY + CAM_LOOKY[cp] + lift - 0.3f * bk - mazeK - 0.7f * forkK + bendAt(lookZ), lookZ);
         ski = Levels3W.isSki(w.levelNo);
         if (ski) {                                                    // discesa: il mondo si inclina attorno al robot, davanti la pista scende
             Mat4.translate(view, w.px, w.py, w.pz);

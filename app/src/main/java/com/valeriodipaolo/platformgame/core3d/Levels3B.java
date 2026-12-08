@@ -11,7 +11,7 @@ public final class Levels3B {
     private static final int W = World3D.W5;
 
     public static void build(World3D w, int id) {
-        int len = id == 14 ? 244 : id == 16 ? 316 : id == 18 ? 324 : id == 20 ? 336 : id == 22 ? 332 : 352;
+        int len = id == 14 ? 254 : id == 16 ? 316 : id == 18 ? 324 : id == 20 ? 336 : id == 22 ? 332 : 352;
         w.length = len;
         w.height = new int[len * W];
         w.crate = new boolean[len * W];
@@ -68,31 +68,33 @@ public final class Levels3B {
         gem(w, 0, 1.7f, 108.5f); gem(w, 0, 2.7f, 110.5f); gem(w, 0, 3.7f, 112.5f);
         crow(w, 0, 117.5f, false, -2f, 2f, 5.7f); gemLine3(w, -2, 4.7f, 115, 116); gemLine3(w, 2, 4.7f, 119, 120);
         gem(w, 1, 2.7f, 124.5f); gem(w, 1, 1.7f, 126.5f);
-        // la sfida del gettone, facoltativa: a sinistra della discesa un vuoto con quattro pilastri sempre più alti, sfalsati tra le
-        // due corsie; ogni salto vuole il doppio salto, il terzo pilastro è largo una riga sola. Dal sentiero si arriva solo al primo
-        pit(w, 124, 141, 0, 1);
-        for (int z = 126; z <= 127; z++) set(w, 0, z, 5);
-        for (int z = 130; z <= 131; z++) set(w, 1, z, 6);
-        set(w, 0, 134, 6);
-        for (int z = 137; z <= 138; z++) set(w, 1, z, 7);
-        gem(w, -2, 5.7f, 126.5f); gem(w, -1, 6.7f, 130.5f); gem(w, -2, 6.7f, 134.5f);
+        // la sfida del gettone, facoltativa: finita la discesa, a sinistra del prato un vuoto con quattro pilastri sempre più alti,
+        // sfalsati tra le due corsie; il vuoto comincia in piano (si vede bene, non dietro una cresta). Dal prato si arriva solo al
+        // primo e al secondo; il terzo è largo una riga sola, sul quarto c'è il gettone
+        for (int x = 0; x < 2; x++) { set(w, x, 124, 2); set(w, x, 125, 2); set(w, x, 126, 1); set(w, x, 127, 1); }
+        pit(w, 130, 145, 0, 1);
+        for (int z = 132; z <= 133; z++) set(w, 0, z, 2);
+        for (int z = 136; z <= 137; z++) set(w, 1, z, 4);
+        set(w, 0, 140, 5);
+        for (int z = 143; z <= 144; z++) set(w, 1, z, 6);
+        gem(w, -2, 2.7f, 132.5f); gem(w, -1, 4.7f, 136.5f); gem(w, -2, 5.7f, 140.5f);
         // 5. tre muretti, ognuno con qualcosa in più: il primo da solo, il secondo con una lumaca nel varco, il terzo pieno con il cinghiale dietro
-        stones(w, 136, new int[] {1, 1, 1, 1, 0}); gem(w, 2, 0.7f, 136.5f);
-        stones(w, 144, new int[] {0, 1, 1, 1, 1}); snail(w, 0, 147, 144, 150); gem(w, -2, 0.7f, 144.5f);
-        stones(w, 152, new int[] {1, 1, 1, 1, 1}); gem(w, 0, 1.8f, 152.5f); hog(w, 0, 155, false, -2f, 2f);
+        stones(w, 146, new int[] {1, 1, 1, 1, 0}); gem(w, 2, 0.7f, 146.5f);
+        stones(w, 154, new int[] {0, 1, 1, 1, 1}); snail(w, 0, 157, 154, 160); gem(w, -2, 0.7f, 154.5f);
+        stones(w, 162, new int[] {1, 1, 1, 1, 1}); gem(w, 0, 1.8f, 162.5f); hog(w, 0, 165, false, -2f, 2f);
         // un solo sentiero a zig-zag sopra il vuoto: prima a sinistra, poi a destra, con un corvo che lo percorre
-        pit(w, 161, 167, 2, 4); pit(w, 170, 176, 0, 2);
-        gemLine(w, -2, 162, 166); gemLine(w, 2, 171, 175); crow(w, 2, 173, true, 170f, 176f, 2.2f);
+        pit(w, 171, 177, 2, 4); pit(w, 180, 186, 0, 2);
+        gemLine(w, -2, 172, 176); gemLine(w, 2, 181, 185); crow(w, 2, 183, true, 180f, 186f, 2.2f);
         // 6. le ghiande: cadono tra le casse (la giravolta le rimanda indietro)
-        crate(w, 0, 184); crate(w, 2, 184); crate(w, 4, 184);
-        acorn(w, -1f, 189); acorn(w, 1f, 194); gemLine(w, 0, 187, 196);
+        crate(w, 0, 194); crate(w, 2, 194); crate(w, 4, 194);
+        acorn(w, -1f, 199); acorn(w, 1f, 204); gemLine(w, 0, 197, 206);
         // 7. il finale: fossi sempre più lunghi (2, 3, 4: l'ultimo vuole il doppio salto), poi il ponticello con una lumaca incontro
-        pit(w, 202, 203, 0, 4); arc(w, 0, 202, 203);
-        pit(w, 207, 209, 0, 4); arc(w, 0, 207, 209);
-        pit(w, 213, 216, 0, 4); arc(w, 0, 213, 216);
-        pit(w, 221, 228, 0, 1); pit(w, 221, 228, 3, 4); snail(w, 2, 226, 221, 228); gemLine(w, 0, 221, 223);
-        gemLine(w, 0, 231, 234);
-        w.flagZ = 236;
+        pit(w, 212, 213, 0, 4); arc(w, 0, 212, 213);
+        pit(w, 217, 219, 0, 4); arc(w, 0, 217, 219);
+        pit(w, 223, 226, 0, 4); arc(w, 0, 223, 226);
+        pit(w, 231, 238, 0, 1); pit(w, 231, 238, 3, 4); snail(w, 2, 236, 231, 238); gemLine(w, 0, 231, 233);
+        gemLine(w, 0, 241, 244);
+        w.flagZ = 246;
     }
 
     // ------------------------------------------------------------------ 16: il bosco d'autunno — castagne e gufi

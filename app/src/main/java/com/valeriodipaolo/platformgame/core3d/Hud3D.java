@@ -13,6 +13,15 @@ public final class Hud3D {
     public static float joyHomeX(float sw, float sh) { return 0.05f * sw + joyRadius(sw, sh); }
     public static float joyHomeY(float sw, float sh) { return sh - 0.07f * sh - joyRadius(sw, sh); }
 
+    /** Pulsante dell'inquadratura (in alto a sinistra, sotto gettone e gemma): {x, y, larghezza, altezza}. */
+    public static float[] camButton(float sw, float sh) {
+        float s = sh / 12f;
+        return new float[] {0.06f * sw, 2.35f * s, 1.9f * s, 0.62f * s};
+    }
+
+    /** Quando è stata cambiata l'inquadratura (System.nanoTime): il nome resta scritto per un paio di secondi. */
+    public static volatile long camChanged;
+
     /** Al posto del joystick si disegna una croce direzionale. */
     public boolean dpad;
 
@@ -33,6 +42,11 @@ public final class Hud3D {
         float ix = m, iy = 1.3f * s, isz = 0.85f * s;
         p.image(Img.COIN, ix, iy, isz, isz, false, w.coinOwned ? 1f : 0.35f);
         p.image(Img.GEM_FULL, ix + isz * 1.25f, iy, isz, isz, false, w.gemOwned ? 1f : 0.4f);
+        float[] cb = camButton(sw, sh);
+        p.rect(cb[0], cb[1], cb[2], cb[3], 0x90000000);
+        p.text("CAMERA " + (Scene3D.camPreset + 1), cb[0] + cb[2] / 2, cb[1] + cb[3] * 0.72f, 0.36f * s, Painter.ALIGN_CENTER, WHITE);
+        if (System.nanoTime() - camChanged < 2_000_000_000L)
+            p.text(Scene3D.CAM_NAMES[Scene3D.camPreset], cb[0] + cb[2] + 0.25f * s, cb[1] + cb[3] * 0.72f, 0.36f * s, Painter.ALIGN_LEFT, 0xFFFFE082);
         p.text(com.valeriodipaolo.platformgame.core.Levels.title(w.levelNo), sw / 2, base - 0.52f * s, 0.3f * s, Painter.ALIGN_CENTER, 0xFFFFE082);   // numero e nome del livello
         p.text("PUNTI " + w.score, sw / 2, base, ts, Painter.ALIGN_CENTER, WHITE);
         if (com.valeriodipaolo.platformgame.core.Debug.on) {

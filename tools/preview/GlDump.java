@@ -97,7 +97,7 @@ public class GlDump implements Gfx3D {
         String cam = System.getProperty("cam");
         if (cam != null) { String[] p = cam.split(","); CAM = new float[6]; for (int i = 0; i < 6; i++) CAM[i] = Float.parseFloat(p[i]); }
         World3D w = new World3D(new MemorySave(), id);
-        Scene3D sc = new Scene3D();
+        Scene3D sc = new Scene3D(); Scene3D.camPreset = Integer.getInteger("preset", 0);
         SCENE = sc;
         w.px = x; w.pz = z; w.py = Math.max(0, w.topAt(x, z)) + 0.01f;
         int upd = Integer.getInteger("upd", 40);

@@ -11,6 +11,7 @@ import android.widget.FrameLayout;
 
 import com.valeriodipaolo.platformgame.core.Controls;
 import com.valeriodipaolo.platformgame.core3d.Hud3D;
+import com.valeriodipaolo.platformgame.core3d.Scene3D;
 import com.valeriodipaolo.platformgame.core3d.World3D;
 
 import java.util.Collections;
@@ -98,9 +99,13 @@ final class Level3DView extends FrameLayout {
         private float joyCx, joyCy, joyDx, joyDy;
         private boolean prevJump, prevSpin;
 
+        private final Context prefsCtx;
+
         Hud(Context ctx) {
             super(ctx);
+            prefsCtx = ctx;
             painter = new AndroidPainter(ctx);
+            Scene3D.camPreset = ctx.getSharedPreferences("robojump", Context.MODE_PRIVATE).getInt("camPreset", 0);
         }
 
         @Override
@@ -133,6 +138,14 @@ final class Level3DView extends FrameLayout {
             }
             int idx = e.getActionIndex();
             if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+                float[] cb = Hud3D.camButton(w, h);                   // pulsante dell'inquadratura: cambia camera, non muove il robot
+                float tx0 = e.getX(idx), ty0 = e.getY(idx), pad = 0.3f * cb[3];
+                if (tx0 > cb[0] - pad && tx0 < cb[0] + cb[2] + pad && ty0 > cb[1] - pad && ty0 < cb[1] + cb[3] + pad) {
+                    Scene3D.camPreset = (Scene3D.camPreset + 1) % Scene3D.CAM_NAMES.length;
+                    Hud3D.camChanged = System.nanoTime();
+                    prefsCtx.getSharedPreferences("robojump", Context.MODE_PRIVATE).edit().putInt("camPreset", Scene3D.camPreset).apply();
+                    return true;
+                }
                 if (action == MotionEvent.ACTION_DOWN) {
                     tapX = e.getX(); tapY = e.getY(); viewW = getWidth(); viewH = getHeight();
                     tapped = true;
