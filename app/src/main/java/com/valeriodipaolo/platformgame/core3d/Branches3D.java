@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Bivi e gallerie dei livelli 3D: tratti che spezzano la monotonia.
+ * Il bivio del livello 2 e la galleria del 18; negli altri livelli i percorsi a cielo aperto di Passages3D.
  *
  * Bivio: un costone di roccia divide il sentiero. Da una parte una grotta con un percorso impegnativo che finisce in alto, col
  * gettone d'oro: da lì si scende con un salto di cinque fino al prato, e dall'uscita non si risale (il gettone si prende solo
@@ -31,19 +31,12 @@ final class Branches3D {
     static void apply(World3D w) {
         if (off) return;
         switch (w.levelNo) {
-            // ---- bivi (grotta e terrazze); le due stringhe partono dalla riga del bivio, prima la grotta poi le terrazze
+            // il solo bivio col gettone: grotta e terrazze; le due stringhe partono dalla riga del bivio, prima la grotta poi le terrazze
             case 2: fork(w, 91, -1, "F4 FORD F2 U U U3 G2 F4 B6 U U0 TOP", "F2 U U U7 G2 N6 F4 G3 F4 V V V4"); break;
-            case 4: fork(w, 71, 1, "F3 S3 F2 U U2 B5 F2 G2 F3 U U U0 TOP", "F3 U U5 G2 F3 Z F2 V V2"); break;
-            case 6: fork(w, 95, -1, "F3 B5 F2 U4 G3 F2 U2 S2 F2 U U U0 TOP", "F2 U2 U5 G3 F3 N5 F2 U3 G2 F3 V V V"); break;
-            case 16: fork(w, 117, 1, "F4 FORD F2 U Z F2 U G2 F3 U U U0 TOP", "F2 U U U3 G2 F3 B5 F2 G2 F3 V V V"); break;
-            case 22: fork(w, 94, -1, "F3 S3 F2 U U3 G2 F2 Z F2 U U U0 TOP", "F2 U U4 G2 F2 N6 F2 U2 V V V"); break;
-            case 28: fork(w, 173, 1, "F4 FORD F2 U U G2 F3 B6 F2 U U U0 TOP", "F2 U U3 G2 F3 Z F2 G3 F3 V V"); break;
-            case 30: fork(w, 125, -1, "F3 B5 F2 U S2 F2 U U2 G2 F3 U U0 TOP", "F2 U U U4 G3 F3 N5 F2 V V V"); break;
-            // ---- gallerie (tutto il sentiero sotto la volta)
-            case 10: tunnel(w, 97, "F3 PIL6 F2 RIDGE8 F2 GB3:2 F3 SPLIT6 F3"); break;
-            case 14: tunnel(w, 114, "F3 SPLIT6 F2 PIL6 F2 GB2:1 F2 RIDGE8 F3"); break;
+            // la sola galleria (tutto il sentiero sotto la volta)
             case 18: tunnel(w, 122, "F3 RIDGE6 F2 GB3:3 F2 PIL6 F2 SPLIT6 F3"); break;
-            default: break;
+            // negli altri livelli un percorso a cielo aperto, ognuno con la sua forma
+            default: Passages3D.apply(w); break;
         }
     }
 
@@ -53,10 +46,20 @@ final class Branches3D {
 
     private static void gem(World3D w, float lane, float h, int z) { w.gemsList.add(new float[] {cx(w, lane), h + 0.7f, z + 0.5f}); }
 
-    /** Svuota il tratto: terreno piano, niente casse, nemici, gemme, molle, rovi, getti. */
+    static void calmZone(World3D w, int z0, int z1) { calm(w, z0, z1); }
+
+    static void clearZone(World3D w, int z0, int z1) { clear(w, z0, z1); }
+
+    /** Svuota il tratto: terreno piano, niente casse, nemici, gemme, molle, rovi, getti. Il gettone (e la sua cassa o il suo nemico) deve stare fuori. */
     private static void clear(World3D w, int z0, int z1) {
+        if (w.coinCrate >= 0 && w.coinCrate / w.W >= z0 - 2 && w.coinCrate / w.W < z1 + 2)
+            throw new IllegalStateException("livello " + w.levelNo + ": la cassa del gettone sta nel tratto " + z0 + "-" + z1);
+        Enemy3 coinFoe = w.coinFoeIdx >= 0 && w.coinFoeIdx < w.enemies.size() ? w.enemies.get(w.coinFoeIdx) : null;
+        if (coinFoe != null && coinFoe.z >= z0 - 2 && coinFoe.z < z1 + 2)
+            throw new IllegalStateException("livello " + w.levelNo + ": il nemico col gettone sta nel tratto " + z0 + "-" + z1);
         w.gemsList.removeIf(g -> g[2] >= z0 - 0.5f && g[2] < z1 + 5f);         // anche subito dopo: dietro la cima della grotta non si vedrebbero
         w.enemies.removeIf(e -> e.z >= z0 - 1 && e.z < z1 + 1);
+        if (coinFoe != null) w.coinFoeIdx = w.enemies.indexOf(coinFoe);
         w.springs.removeIf(s -> s[1] >= z0 - 1 && s[1] < z1 + 1);
         w.thorns.removeIf(s -> s[1] >= z0 - 1 && s[1] < z1 + 1);
         for (int z = z0; z < z1; z++) for (int x = 0; x < w.W; x++) { set(w, x, z, 0); w.crate[z * w.W + x] = false; }

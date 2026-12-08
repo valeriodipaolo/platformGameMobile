@@ -1,12 +1,16 @@
 package com.valeriodipaolo.platformgame.core;
 
 /**
- * Tratti speciali dei livelli 2D, oltre alle grotte segrete (Caves2D):
+ * Tratti speciali dei livelli 2D, oltre alla grotta segreta del livello 1 (Caves2D). Ognuno compare una volta sola:
  * <ul>
- *   <li>discesa in un crepaccio: una rampa scende in fondo, un corridoio con due burroni, una rampa risale (senza bivi);</li>
- *   <li>lago: una rampa entra in acqua, si nuota sotto due speroni di roccia, si esce dall'altra parte (senza bivi);</li>
- *   <li>stagno: si attraversa saltando sugli isolotti oppure sott'acqua, con gemme diverse nei due modi;</li>
- *   <li>nuvole: un fiore a molla lancia su una fila di nuvole che corre sopra il percorso normale.</li>
+ *   <li>3, crepaccio: una rampa scende in fondo, un corridoio con due burroni, una rampa risale;</li>
+ *   <li>9, lago: una rampa entra in acqua, si nuota sotto due speroni di roccia, si esce dall'altra parte;</li>
+ *   <li>11, ponte che crolla: un ponte di nuvola sopra il vuoto, che cede poco dopo il passaggio, con due pilastri per fermarsi;</li>
+ *   <li>13, colonne: si attraversa un burrone saltando su colonne di pietra a quote diverse;</li>
+ *   <li>15, torrente sotterraneo: una rampa scende in una galleria allagata sotto il prato, la corrente spinge avanti;</li>
+ *   <li>17, pozzo: ci si cala in un pozzo e si risale dall'altra parte, sporgenza dopo sporgenza, fino a un poggio;</li>
+ *   <li>21, stagno: si attraversa saltando sugli isolotti oppure sott'acqua, con gemme diverse nei due modi;</li>
+ *   <li>25, catena di molle: fiori a molla in fila sopra il vuoto, da un fiore all'altro.</li>
  * </ul>
  * Le misure stanno dentro le regole del salto (alto cinque caselle, lungo sei o sette): nessuna gemma a mezz'aria sopra un
  * vuoto, ogni salto si fa con un salto normale.
@@ -17,13 +21,13 @@ final class Sections2D {
     static void apply(Level lv, int levelNo) {
         switch (levelNo) {
             case 3: crevasse(lv, 165, 44); break;     // gola d'autunno
-            case 17: crevasse(lv, 354, 38); break;    // caverna innevata
-            case 27: crevasse(lv, 100, 40); break;    // crepaccio nel ghiaccio
             case 9: lake(lv, 124, 46); break;
-            case 15: lake(lv, 241, 40); break;        // castagne e gufi: il lago d'autunno
-            case 31: lake(lv, 50, 40); break;
+            case 11: crumbleBridge(lv, 112); break;
+            case 13: pillars(lv, 160); break;
+            case 15: stream(lv, 200); break;
+            case 17: well(lv, 160); break;
             case 21: pond(lv, 218); break;            // rane e fiori: lo stagno
-            case 25: clouds(lv, 110); break;          // valle delle molle: la strada tra le nuvole
+            case 25: springChain(lv, 120); break;
             default: break;
         }
     }
@@ -97,7 +101,7 @@ final class Sections2D {
         for (int c : new int[] {5, 9}) gem(lv, x0 + c, g + c - 1);
         for (int c : new int[] {L - 10, L - 6}) gem(lv, x0 + c, g + (L - 1 - c) - 1);
         foe(lv, x0 + 18, floor - 1, x0 + 17, x0 + L - 19);
-        lv.sections.add(new int[] {x0, x1, Level.SEC_FIXED});
+        lv.sections.add(new int[] {x0, x1, Level.SEC_FIXED, Level.D_CREVASSE});
     }
 
     // ------------------------------------------------------------------ lago
@@ -132,7 +136,7 @@ final class Sections2D {
         lv.darkRects.add(new int[] {x0, s, x1, lv.h - 1});              // sotto il pelo dell'acqua la parete di roccia; sopra, il cielo
         int[][] gems = {{9, surf + 3}, {13, s + 8}, {14, s + 8}, {18, surf + 1}, {20, bottom - 5}, {23, surf + 3}, {27, s + 9}, {29, s + 9}, {34, surf + 5}, {L - 8, bottom - 1}};
         for (int[] gm : gems) gem(lv, x0 + gm[0], gm[1]);
-        lv.sections.add(new int[] {x0, x1, Level.SEC_FOLLOW});
+        lv.sections.add(new int[] {x0, x1, Level.SEC_FOLLOW, Level.D_LAKE});
     }
 
     // ------------------------------------------------------------------ stagno
@@ -158,28 +162,144 @@ final class Sections2D {
         int[][] deep = {{6, bottom - 1}, {11, bottom - 1}, {15, bottom - 3}, {19, bottom - 1}, {25, bottom - 1}, {30, bottom - 2}, {34, bottom - 1}};
         for (int[] d : deep) gem(lv, x0 + d[0], d[1]);
         lv.darkRects.add(new int[] {x0 + 3, s, x0 + 34, lv.h - 1});
-        lv.sections.add(new int[] {x0, x1, Level.SEC_FOLLOW});
+        lv.sections.add(new int[] {x0, x1, Level.SEC_FOLLOW, Level.D_POND});
     }
 
-    // ------------------------------------------------------------------ nuvole
+    // ------------------------------------------------------------------ ponte che crolla
 
     /**
-     * Strada tra le nuvole: un fiore a molla sul prato lancia su una fila di nuvole alla riga 3 (il primo batuffolo è lungo e
-     * copre tutta la ricaduta del lancio, poi altri quattro separati da due caselle), con le gemme sopra; alla fine si scende. Sotto resta il percorso normale con le sue gemme.
+     * Ponte che crolla (cielo): un burrone di trentadue colonne, attraversato da un ponte di nuvola che cede poco dopo che lo si
+     * tocca. Due pilastri pieni a un terzo e a due terzi per fermarsi e riprendere fiato; nel secondo tratto un buco di due caselle
+     * da saltare di corsa. Le gemme stanno sul ponte, dove si passa.
      */
-    static void clouds(Level lv, int x0) {
-        final int g = groundRow(lv), row = 3;
-        int[][] puffs = {{2, 12}, {15, 18}, {21, 24}, {27, 30}, {33, 37}};
-        int x1 = x0 + 39;
-        for (int x = x0; x <= x1; x++) for (int y = 0; y <= row + 1; y++) lv.set(x, y, Level.EMPTY);     // sopra, nulla d'intralcio
-        lv.shards.removeIf(sh -> sh[0] >= x0 && sh[0] <= x1 && sh[1] <= row + 1);
-        if (!lv.solid(x0, g)) throw new IllegalStateException("livello " + lv.id + ": il fiore a molla delle nuvole non ha terreno sotto");
-        lv.set(x0, g, Level.SPRING);
-        for (int y = 0; y < g; y++) if (lv.get(x0, y) != Level.EMPTY) lv.set(x0, y, Level.EMPTY);
-        for (int[] p : puffs) {
-            for (int c = p[0]; c <= p[1]; c++) lv.set(x0 + c, row, Level.CLOUD);
-            for (int c = p[0]; c <= p[1]; c += 2) gem(lv, x0 + c, row - 1);
+    static void crumbleBridge(Level lv, int x0) {
+        final int L = 36, g = groundRow(lv);
+        int x1 = x0 + L - 1;
+        clear(lv, x0, x1, false, 6);   // il tratto si ricostruisce tutto: i burroni che c'erano spariscono
+        for (int c = 2; c <= 33; c++) for (int y = g; y < lv.h; y++) lv.set(x0 + c, y, Level.EMPTY);
+        for (int c = 2; c <= 33; c++) lv.set(x0 + c, g, Level.CRUMBLE);
+        for (int c : new int[] {11, 12, 22, 23}) for (int y = g; y < lv.h; y++) lv.set(x0 + c, y, Level.STONE);   // i pilastri per fermarsi
+        for (int c : new int[] {16, 17}) lv.set(x0 + c, g, Level.EMPTY);                                          // il buco da saltare
+        for (int c : new int[] {4, 7, 12, 14, 19, 23, 26, 30}) gem(lv, x0 + c, g - 1);
+        lv.sections.add(new int[] {x0, x1, Level.SEC_OPEN, Level.D_CRUMBLE});
+    }
+
+    // ------------------------------------------------------------------ colonne
+
+    /**
+     * Colonne (estate): un burrone attraversato saltando su nove colonne di pietra larghe tre, a due caselle l'una dall'altra; le
+     * cime salgono e scendono di due righe alla volta (un'onda: si sale con un salto pieno, si scende con un saltello). Una gemma
+     * su ogni colonna.
+     */
+    static void pillars(Level lv, int x0) {
+        final int L = 49, g = groundRow(lv);
+        int x1 = x0 + L - 1;
+        clear(lv, x0, x1, false, 6);   // il tratto si ricostruisce tutto: i burroni che c'erano spariscono
+        for (int c = 2; c <= 47; c++) for (int y = g; y < lv.h; y++) lv.set(x0 + c, y, Level.EMPTY);
+        int[] tops = {9, 7, 5, 7, 9, 7, 5, 7, 9};
+        for (int i = 0; i < tops.length; i++) {
+            int c0 = 3 + 5 * i;
+            for (int c = c0; c < c0 + 3; c++) for (int y = tops[i]; y < lv.h; y++) lv.set(x0 + c, y, Level.STONE);
+            for (int y = 0; y < tops[i]; y++) for (int c = c0; c < c0 + 3; c++) lv.set(x0 + c, y, Level.EMPTY);
+            gem(lv, x0 + c0 + 1, tops[i] - 1);
         }
-        lv.sections.add(new int[] {x0, x1, Level.SEC_OPEN});
+        lv.sections.add(new int[] {x0, x1, Level.SEC_OPEN, Level.D_PILLARS});
+    }
+
+    // ------------------------------------------------------------------ torrente sotterraneo
+
+    /** Correnti dell'acqua: {x0, x1, velocità in caselle al secondo} (positiva verso destra). */
+    static void current(Level lv, int x0, int x1, float v) { lv.currents.add(new float[] {x0, x1, v}); }
+
+    /**
+     * Torrente sotterraneo (autunno): una rampa scende di dieci righe, aperta sul cielo, e finisce in una galleria allagata che
+     * corre sotto il prato (il prato sopra fa da volta: dall'inizio non lo si raggiunge, il buco della rampa è largo dieci). Dentro,
+     * la corrente spinge avanti; si passa sotto una lama di roccia, sopra uno scoglio, di nuovo sotto, e a metà c'è una sacca d'aria
+     * dove riaffiorare. Dall'altra parte una rampa risale al prato.
+     */
+    static void stream(Level lv, int x0) {
+        final int L = 50, g = groundRow(lv);
+        int x1 = x0 + L - 1;
+        clear(lv, x0, x1, false, 10);   // il tratto si ricostruisce tutto: i burroni che c'erano spariscono
+        lv.growDown(12);
+        int s = lv.surfaceH, bottom = lv.h - 1, wTop = s + 4;              // l'acqua comincia quattro righe sotto la superficie
+        lv.underX0 = x0; lv.underX1 = x1; lv.underOpen = true;
+        for (int c = 0; c < L; c++) for (int y = g; y < lv.h; y++) lv.set(x0 + c, y, Level.ROCK);
+        for (int c = 0; c < L; c++) {
+            int x = x0 + c;
+            if (c <= 10) {                                                  // rampa in discesa, aperta sopra
+                int top = g + c;
+                for (int y = 0; y < top; y++) lv.set(x, y, Level.EMPTY);
+                for (int y = top; y < lv.h; y++) lv.set(x, y, Level.GROUND);
+                if (c > 0) lv.set(x, top, Level.SLOPE_DN);
+            } else if (c >= L - 11) {                                       // rampa in salita
+                int top = g + (L - 1 - c);
+                for (int y = 0; y < top; y++) lv.set(x, y, Level.EMPTY);
+                for (int y = top; y < lv.h; y++) lv.set(x, y, Level.GROUND);
+                if (c < L - 1) lv.set(x, top, Level.SLOPE_UP);
+            } else {                                                        // galleria: volta di prato sopra, acqua sotto
+                for (int y = g; y < s; y++) lv.set(x, y, Level.GROUND);
+                for (int y = wTop; y < bottom; y++) lv.set(x, y, Level.EMPTY);
+            }
+        }
+        for (int c = 16; c <= 18; c++) for (int y = wTop; y <= wTop + 2; y++) lv.set(x0 + c, y, Level.ROCK);         // lama dalla volta
+        for (int c = 23; c <= 25; c++) for (int y = bottom - 3; y < bottom; y++) lv.set(x0 + c, y, Level.ROCK);       // scoglio dal fondo
+        for (int c = 26; c <= 28; c++) for (int y = s + 1; y < wTop; y++) lv.set(x0 + c, y, Level.EMPTY);            // sacca d'aria
+        for (int c = 31; c <= 33; c++) for (int y = wTop; y <= wTop + 3; y++) lv.set(x0 + c, y, Level.ROCK);         // seconda lama, più bassa
+        for (int c = 0; c < L; c++) for (int y = wTop; y < bottom; y++) if (lv.get(x0 + c, y) == Level.EMPTY) lv.set(x0 + c, y, Level.WATER);
+        current(lv, x0 + 11, x0 + L - 12, 1.4f);
+        lv.darkRects.add(new int[] {x0, s, x1, lv.h - 1});
+        int[][] gems = {{4, g + 3}, {13, wTop + 2}, {17, bottom - 2}, {20, wTop + 1}, {24, wTop + 1}, {27, wTop - 1}, {29, bottom - 2}, {32, bottom - 1}, {36, wTop + 2}, {44, g + 5}};
+        for (int[] gm : gems) gem(lv, x0 + gm[0], gm[1]);
+        lv.sections.add(new int[] {x0, x1, Level.SEC_FOLLOW, Level.D_STREAM});
+    }
+
+    // ------------------------------------------------------------------ pozzo
+
+    /**
+     * Pozzo (inverno): il sentiero finisce su un pozzo largo dodici; dall'altra parte un poggio alto quattro che da qui non si
+     * raggiunge. Ci si cala sul fondo (dove passeggia un pinguino) e si risale a zig-zag su quattro sporgenze, un salto pieno
+     * l'una, fino al poggio; poi una discesa riporta al prato. Chi salta bene arriva dal bordo direttamente sulla terza sporgenza.
+     */
+    static void well(Level lv, int x0) {
+        final int L = 28, g = groundRow(lv);
+        int x1 = x0 + L - 1;
+        clear(lv, x0, x1, false, 10);   // il tratto si ricostruisce tutto: i burroni che c'erano spariscono
+        lv.growDown(12);
+        int s = lv.surfaceH, floor = s + 10, plateau = g - 4;
+        lv.underX0 = x0 + 5; lv.underX1 = x0 + 16; lv.underOpen = true;
+        for (int c = 0; c < L; c++) {
+            int x = x0 + c, top = c <= 4 ? g : c <= 16 ? floor : c <= 23 ? plateau : plateau + (c - 23);
+            for (int y = 0; y < top; y++) lv.set(x, y, Level.EMPTY);
+            for (int y = top; y < lv.h; y++) lv.set(x, y, y < s ? Level.GROUND : Level.ROCK);
+            if (c >= 24) lv.set(x, top, Level.SLOPE_DN);
+        }
+        int[][] ledges = {{13, 15, floor - 4}, {6, 8, floor - 8}, {11, 13, floor - 12}, {15, 16, plateau}};
+        for (int[] l : ledges) for (int c = l[0]; c <= l[1]; c++) lv.set(x0 + c, l[2], Level.STONE);
+        int[][] gems = {{6, floor - 1}, {9, floor - 1}, {14, floor - 5}, {7, floor - 9}, {12, floor - 13}, {16, plateau - 1}, {19, plateau - 1}, {21, plateau - 1}};
+        for (int[] gm : gems) gem(lv, x0 + gm[0], gm[1]);
+        foe(lv, x0 + 8, floor - 1, x0 + 5, x0 + 10);
+        lv.darkRects.add(new int[] {x0 + 5, s, x0 + 16, lv.h - 1});
+        lv.sections.add(new int[] {x0, x1, Level.SEC_FOLLOW, Level.D_WELL});
+    }
+
+    // ------------------------------------------------------------------ catena di molle
+
+    /**
+     * Catena di molle (primavera): un burrone di trentatré colonne; sul ciglio un fiore a molla, poi due piazzole di tre fiori
+     * ciascuna, ogni dodici colonne (un lancio porta dritto alla piazzola dopo), infine il prato. Tre gemme in cima a ogni arco.
+     */
+    static void springChain(Level lv, int x0) {
+        final int L = 40, g = groundRow(lv);
+        int x1 = x0 + L - 1;
+        clear(lv, x0, x1, false, 6);   // il tratto si ricostruisce tutto: i burroni che c'erano spariscono
+        for (int c = 1; c <= 33; c++) for (int y = 0; y < lv.h; y++) lv.set(x0 + c, y, Level.EMPTY);
+        lv.set(x0, g, Level.SPRING);
+        for (int c : new int[] {11, 12, 13, 23, 24, 25}) {
+            lv.set(x0 + c, g, Level.SPRING);
+            for (int y = g + 1; y < lv.h; y++) lv.set(x0 + c, y, Level.STONE);
+        }
+        for (int k = 0; k < 3; k++) for (int[] d : new int[][] {{4, 3}, {6, 2}, {9, 3}}) gem(lv, x0 + 12 * k + d[0], d[1]);
+        lv.sections.add(new int[] {x0, x1, Level.SEC_OPEN, Level.D_SPRINGS});
     }
 }

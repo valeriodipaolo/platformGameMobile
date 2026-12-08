@@ -245,7 +245,8 @@ public final class Levels3B {
         plant(w, 4, 148); frog(w, 2, 156); plant(w, 3, 160); frog(w, 0, 164);
         gem(w, 2, 0.7f, 150.5f); gem(w, -2, 0.7f, 154.5f); gem(w, 1, 0.7f, 158.5f); gem(w, -1, 0.7f, 162.5f);
         // il delta: tre rami d'acqua con isolotti di fiori
-        pit(w, 170, 194, 0, 4); island(w, 170, 174, 1, 3); island(w, 178, 182, 0, 2); island(w, 186, 190, 2, 4); island(w, 194, 198, 1, 3);
+        // (il secondo isolotto arriva fino alla 184: dal fiore a molla, tenendo avanti per tutto il volo, si atterra lì e non nel fiume)
+        pit(w, 170, 194, 0, 4); island(w, 170, 174, 1, 3); island(w, 178, 184, 0, 2); island(w, 186, 190, 2, 4); island(w, 194, 198, 1, 3);
         frog(w, 2, 172); plant(w, 1, 180); frog(w, 3, 188); gem(w, 0, 0.7f, 176); gem(w, 1, 0.7f, 184); gem(w, 3, 0.7f, 192);
         padRow(w, 169, 1, 3);
         // campo di rovi con corsia libera che cambia lato

@@ -12,7 +12,7 @@ final class Caves2D {
 
     static void apply(Level lv, int levelNo) {
         switch (levelNo) {
-            case 1: case 5: case 29: underground(lv, 1); break;        // la grotta si allunga verso destra sotto il prato
+            case 1: underground(lv, 1); break;                          // la grotta si allunga verso destra sotto il prato
             // nei livelli col fuoco alle spalle (7, 19) niente deviazioni: chi si attarda in grotta verrebbe raggiunto dalle fiamme
             default: break;
         }
@@ -33,7 +33,7 @@ final class Caves2D {
             if (!lv.solid(x, y) && !(x >= a && x <= a + 2 && y >= g - 2)) throw new IllegalStateException("livello " + lv.id + ": burrone sopra la grotta in " + x + "," + y);
         lv.growDown(12);
         lv.underX0 = x0; lv.underX1 = x1;
-        lv.sections.add(new int[] {x0, x1, Level.SEC_FIXED});
+        lv.sections.add(new int[] {x0, x1, Level.SEC_FIXED, Level.D_CAVE});
         for (int x = x0; x <= x1; x++) for (int y = s; y < s + 12; y++) lv.set(x, y, Level.ROCK);
         // la nicchia: pavimento finto sulle prime due colonne (ci si cade dentro), la terza resta vera (ci si atterra uscendo)
         for (int x = a; x <= a + 1; x++) for (int y = g; y < s; y++) lv.set(x, y, Level.FAKE_GROUND);

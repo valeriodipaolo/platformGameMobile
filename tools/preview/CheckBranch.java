@@ -38,10 +38,46 @@ public class CheckBranch {
       if (!Levels.is3D(id)) continue;
       World3D w = new World3D(new MemorySave(), id);
       if (!w.caves.isEmpty()) { cache.clear(); level(id); }
+      if (!w.passages.isEmpty()) { cache.clear(); passage(id); }
     }
     System.out.println(fails == 0 ? "TUTTO OK" : fails + " controlli falliti");
     System.exit(fails == 0 ? 0 : 1);
   }
+  /** Percorso a cielo aperto (Passages3D): tutte e cinque le corsie, dall'ingresso all'uscita. */
+  static void passage(int id) {
+    LV = id;
+    World3D w = new World3D(new MemorySave(), LV);
+    float[] pa = w.passages.get(0); int z0 = (int) pa[0], z1 = (int) pa[1];
+    boolean[][] seen = new boolean[5][w.length];
+    ArrayDeque<int[]> q = new ArrayDeque<>();
+    for (int l = 0; l < 5; l++) if (w.cell(l, z0 - 1) != World3D.PIT) { seen[l][z0 - 1] = true; q.add(new int[] {l, z0 - 1}); }
+    int hops = 0;
+    while (!q.isEmpty()) {
+      int[] p = q.poll(); int l = p[0], z = p[1], h = w.cell(l, z);
+      List<int[]> nb = new ArrayList<>();
+      int[][] walk = {{l, z + 1}, {l, z - 1}, {l - 1, z}, {l + 1, z}};
+      for (int[] n : walk) { if (n[0] < 0 || n[0] > 4 || n[1] < z0 - 1 || n[1] > z1 + 1) continue; int hn = w.cell(n[0], n[1]); if (hn != World3D.PIT && hn <= h + 1) nb.add(n); }
+      for (int dz = 2; dz <= 4; dz++) for (int ln = Math.max(0, l - 1); ln <= Math.min(4, l + 1); ln++) {
+        int zn = z + dz; if (zn > z1 + 1 || seen[ln][zn]) continue;
+        int hn = w.cell(ln, zn); if (hn == World3D.PIT || hn > h + 1) continue;
+        boolean between = false; for (int k = 1; k < dz; k++) if (w.cell(l, z + k) == World3D.PIT || w.cell(ln, z + k) == World3D.PIT) between = true;
+        if (!between) continue;
+        hops++;
+        if (hop(l, z, ln, zn)) nb.add(new int[] {ln, zn});
+      }
+      for (int ln = Math.max(0, l - 1); ln <= Math.min(4, l + 1); ln++) { if (ln == l) continue; int zn = z + 1; if (zn > z1 + 1 || seen[ln][zn]) continue; int hn = w.cell(ln, zn);
+        if (hn != World3D.PIT && hn <= h + 1 && w.cell(l, zn) == World3D.PIT && w.cell(ln, z) == World3D.PIT && hop(l, z, ln, zn)) nb.add(new int[] {ln, zn}); }
+      for (int[] n : nb) if (!seen[n[0]][n[1]]) { seen[n[0]][n[1]] = true; q.add(n); }
+    }
+    boolean end = false; for (int l = 0; l < 5; l++) if (seen[l][z1 - 1]) end = true;
+    int lost = 0; StringBuilder lg = new StringBuilder();
+    for (float[] g : w.gemsList) { int gl = World3D.xi5(g[0]), gz = (int) Math.floor(g[2]); if (gz < z0 || gz >= z1) continue; if (!seen[gl][gz]) { lost++; lg.append(" ").append(gl).append(",").append(gz); } }
+    int cratesLost = 0;
+    for (int z = z0; z < z1; z++) for (int l = 0; l < 5; l++) if (w.crate[z * w.W + l] && !seen[l][z]) cratesLost++;
+    ok(end, "livello " + LV + " percorso " + z0 + "-" + z1 + ": si arriva in fondo saltando da fermo (" + hops + " salti provati)");
+    ok(lost == 0 && cratesLost == 0, "livello " + LV + " percorso: tutte le gemme e le casse raggiungibili" + lg + (cratesLost > 0 ? " casse " + cratesLost : ""));
+  }
+
   static void level(int id) {
     LV = id;
     World3D w = new World3D(new MemorySave(), LV);

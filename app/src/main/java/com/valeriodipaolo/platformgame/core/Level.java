@@ -68,11 +68,15 @@ public final class Level {
     public final List<int[]> darkRects = new ArrayList<int[]>();
     /** Tratti speciali (Sections2D, Caves2D): {x0, x1, tipo}. Il rilievo non li tocca; i robot di prova li saltano. */
     public final List<int[]> sections = new ArrayList<int[]>();
+    /** Correnti dell'acqua (torrente): {x0, x1, velocità in caselle al secondo}, positiva verso destra. */
+    public final List<float[]> currents = new ArrayList<float[]>();
 
     public boolean water(int x, int y) { return get(x, y) == WATER; }
 
     /** Tipi di tratto speciale: grotta a inquadratura fissa, tratto con la camera che segue in verticale (acqua, crepacci), altro. */
     public static final int SEC_FIXED = 0, SEC_FOLLOW = 1, SEC_OPEN = 2;
+    /** Che tratto è (quarto valore di sections): ognuno compare in un solo livello. */
+    public static final int D_CAVE = 1, D_CREVASSE = 2, D_LAKE = 3, D_CRUMBLE = 4, D_PILLARS = 5, D_STREAM = 6, D_WELL = 7, D_POND = 8, D_SPRINGS = 9;
 
     /** Tipo del tratto speciale che contiene la colonna x, o -1. */
     public int sectionKind(float x) {

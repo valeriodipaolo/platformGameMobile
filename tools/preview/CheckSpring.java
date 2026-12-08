@@ -201,6 +201,9 @@ public class CheckSpring {
             if (b.state == World3D.PLAYING) for (float[] c : b.caves) if (b.pz > c[6] - 2f && b.pz < c[7]) {
                 b.px = 0f; b.pz = c[7] + 0.5f; b.py = Math.max(0, b.cell(2, (int) c[7])); b.vy = 0; lastZ = b.pz;
             }
+            if (b.state == World3D.PLAYING) for (float[] c : b.passages) if (b.pz > c[0] - 2f && b.pz < c[1]) {     // anche i percorsi (CheckBranch)
+                b.px = 0f; b.pz = c[1] + 0.5f; b.py = Math.max(0, b.cell(2, (int) c[1])); b.vy = 0; lastZ = b.pz;
+            }
             float tx = xTarget(levelNo, b.pz + 0.9f);
             float jx = Math.max(-1f, Math.min(1f, (tx - b.px) * 2f));
             boolean jump = false;

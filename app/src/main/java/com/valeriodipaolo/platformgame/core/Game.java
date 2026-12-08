@@ -435,7 +435,11 @@ public final class Game {
 
         boolean wasGround = p.onGround;
         float fallV = p.vy;
+        float drift = 0;                                               // la corrente del torrente trascina chi nuota
+        if (inWater) for (float[] cu : level.currents) if (p.x + p.w / 2 >= cu[0] && p.x + p.w / 2 < cu[1] + 1) drift = cu[2];
+        p.vx += drift;
         p.move(level, dt);
+        p.vx -= drift;
         if (p.headTx >= 0) {                                        // capocciata: il colpo sotto la cassa (sulla rinforzata, a vuoto)
             char hc = level.get(p.headTx, p.headTy);
             if (hitBlock(p.headTx, p.headTy)) fx(p.headTx + 0.5f, p.headTy + 1f, FX_STOMP);

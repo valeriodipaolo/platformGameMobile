@@ -134,55 +134,100 @@ public class Check2Sections {
 
     static Game fresh(int id) { Game g = new Game(new MemorySave(), id); g.enemies.clear(); return g; }
 
+    /** Una catena di salti {da x, da piedi, a x, a piedi}, ognuno fatto da fermo con un comando semplice (find/exec). */
+    static boolean hops(int id, int[][] hs, String name) {
+        Game g = fresh(id);
+        place(g, hs[0][0] + 0.5f, hs[0][1]);
+        for (int[] h : hs) {
+            place(g, h[0] + 0.5f, h[1]);
+            int[] cmd = find(id, h[0], h[1], h[2], h[3]);
+            if (cmd == null || !exec(g, h[2], h[3], cmd[0], cmd[1], cmd[2])) { System.out.println("  " + name + ": salto " + h[0] + "," + h[1] + " -> " + h[2] + "," + h[3] + (cmd == null ? " impossibile" : " fallito")); return false; }
+        }
+        return true;
+    }
+
+    /** Cima della colonna x: la prima casella piena dall'alto, da riga y0 in giù. */
+    static int topOf(Level lv, int x, int y0) { for (int y = y0; y < lv.h; y++) if (lv.solid(x, y)) return y; return -1; }
+
     public static void main(String[] a) {
+        java.util.Set<Integer> designs = new java.util.HashSet<Integer>();
         for (int id = 1; id <= 33; id += 2) {
             Game g0 = fresh(id); Level lv0 = g0.level;
             for (int[] sc : lv0.sections) {
                 String name = "livello " + id + " tratto " + sc[0] + "-" + sc[1];
-                int sg = lv0.surfaceH - 2;
-                // le gemme stanno dove si arriva: sopra un appoggio (fino a due righe), oppure in acqua
-                int bad = 0, cloudRow = 99;
-                for (int x = sc[0]; x <= sc[1]; x++) for (int y = 0; y < sg; y++) if (lv0.get(x, y) == Level.CLOUD) cloudRow = y;
-                for (float[] s : g0.shards) {
-                    int x = (int) s[0], y = (int) s[1];
-                    if (x < sc[0] || x > sc[1]) continue;
-                    if (cloudRow < 99 && y >= cloudRow) continue;              // sotto le nuvole è il livello di sempre
-                    boolean okGem = lv0.water(x, y);
-                    for (int d = 1; d <= 2 && !okGem; d++) { char c = lv0.get(x, y + d); if (lv0.solid(x, y + d) || c == Level.CLOUD || lv0.slope(x, y + d)) okGem = d <= 2; }
-                    if (!okGem) { bad++; System.out.println("  gemma a mezz'aria in " + x + "," + y); }
+                int sg = lv0.surfaceH - 2, design = sc.length > 3 ? sc[3] : 0;
+                ok(designs.add(design), name + ": tratto di un tipo che non compare in altri livelli (" + design + ")");
+                // le gemme stanno dove si arriva: sopra un appoggio (fino a due righe), oppure in acqua. Nella catena di molle stanno
+                // in cima agli archi dei lanci: le prende chi si fa lanciare (controllo sotto)
+                if (design != Level.D_SPRINGS) {
+                    int bad = 0;
+                    for (float[] s : g0.shards) {
+                        int x = (int) s[0], y = (int) s[1];
+                        if (x < sc[0] || x > sc[1]) continue;
+                        boolean okGem = lv0.water(x, y);
+                        for (int d = 1; d <= 2 && !okGem; d++) { char c = lv0.get(x, y + d); if (lv0.solid(x, y + d) || c == Level.CLOUD || c == Level.CRUMBLE || lv0.slope(x, y + d) || c == Level.WATER) okGem = true; }
+                        if (!okGem) { bad++; System.out.println("  gemma a mezz'aria in " + x + "," + y); }
+                    }
+                    ok(bad == 0, name + ": nessuna gemma a mezz'aria");
                 }
-                ok(bad == 0, name + ": nessuna gemma a mezz'aria");
-                boolean secret = false;
-                for (int x = sc[0]; x <= sc[1] + 2; x++) for (int y = 0; y < lv0.h; y++) if (lv0.get(x, y) == Level.FAKE_GROUND) secret = true;
-                if (secret) { cave(id); continue; }                        // la grotta segreta ha il suo giro, salto per salto
-                float[] r = run(fresh(id), sc[0] - 1.5f, sg, sc[1] + 3, false);
-                ok(r[0] == 1 && r[1] == 0, name + ": si attraversa senza morire (" + (int) r[2] + " gemme lungo la strada bassa)");
-                // le strade alternative
-                Game g = fresh(id); Level lv = g.level;
-                int clouds = -1, isles = -1;
-                for (int x = sc[0]; x <= sc[1]; x++) for (int y = 0; y < sg; y++) if (lv.get(x, y) == Level.CLOUD) clouds = y;
-                for (int x = sc[0]; x <= sc[1]; x++) if (lv.get(x, sg) == Level.STONE && lv.water(x - 1, sg)) isles = sg;
-                if (clouds >= 0) {
-                    int cg = 0, first = 999;
-                    for (float[] s : g.shards) if (s[0] >= sc[0] && s[0] <= sc[1] && s[1] == clouds - 1) cg++;
-                    for (int x = sc[0]; x <= sc[1]; x++) if (lv.get(x, clouds) == Level.CLOUD) first = Math.min(first, x);
-                    // dal fiore a molla si arriva sulle nuvole
-                    Game gs = fresh(id); Body ps = gs.player; boolean landed = false;
-                    ps.x = sc[0] - 2f; ps.y = sg - ps.h - 0.01f;
-                    for (int f = 0; f < 60 * 6 && !landed; f++) { gs.setInput(false, ps.x < first + 1.5f || ps.y + ps.h > clouds + 0.5f, false, false); gs.update(1f / 60f); if (ps.onGround && Math.abs(ps.y + ps.h - clouds) < 0.05f) landed = true; }
-                    ok(landed, name + ": il fiore a molla lancia sulle nuvole");
-                    int before = left(g, sc[0], sc[1], clouds);
-                    float[] c = run(g, first + 0.3f, clouds, sc[1] + 1, true);
-                    c[2] = before - left(g, sc[0], sc[1], clouds);
-                    // a saltelli si atterra un po' più avanti delle prime gemme di ogni batuffolo: si torna indietro a prenderle, senza
-                    // rischi; qui basta che la fila si percorra tutta senza cadere (le gemme stanno sopra le nuvole: vedi sopra)
-                    ok(c[0] == 1 && c[1] == 0 && g.player.y + g.player.h < clouds + 0.05f, name + ": le nuvole si percorrono fino in fondo senza cadere (" + (int) c[2] + " gemme su " + cg + " senza tornare indietro)");
-                } else if (isles >= 0) {
-                    int high = left(g, sc[0], sc[1], sg);
-                    float[] c = run(g, sc[0] - 1.5f, sg, sc[1] + 3, true);
-                    c[2] = high - left(g, sc[0], sc[1], sg);
-                    ok(!g.swimming && g.player.y + g.player.h <= sg + 0.05f, name + ": il giro sugli isolotti finisce all'asciutto");
-                    ok(c[0] == 1 && c[1] == 0 && c[2] >= high, name + ": saltando sugli isolotti si attraversa all'asciutto e si prendono le " + high + " gemme di sopra (" + (int) c[2] + ")");
+                switch (design) {
+                    case Level.D_CAVE: cave(id); break;
+                    case Level.D_PILLARS: {                             // di colonna in colonna, da fermo (colonne larghe tre ogni cinque)
+                        java.util.List<int[]> hs = new java.util.ArrayList<int[]>();
+                        int px = sc[0] + 1, py = sg, n = 0;
+                        for (int c0 = 3; sc[0] + c0 + 2 < sc[1]; c0 += 5) {
+                            int t = topOf(lv0, sc[0] + c0 + 1, 0);
+                            hs.add(new int[] {px, py, sc[0] + c0 + 1, t}); px = sc[0] + c0 + 1; py = t; n++;
+                        }
+                        hs.add(new int[] {px, py, sc[1] + 1, sg});
+                        ok(hops(id, hs.toArray(new int[0][]), name), name + ": si passa di colonna in colonna (" + n + " colonne) con salti da fermo");
+                        break;
+                    }
+                    case Level.D_WELL: {                                // giù nel pozzo, poi su di sporgenza in sporgenza fino al poggio
+                        int x0 = sc[0], s = lv0.surfaceH, floor = s + 10, plateau = sg - 4;
+                        Game g = fresh(id); Body p = g.player;
+                        place(g, x0 + 3.5f, sg);
+                        int lives = g.lives;
+                        for (int f = 0; f < 60 * 4; f++) { g.setInput(false, p.x < x0 + 9, false, false); g.update(1f / 60f); }
+                        ok(g.lives == lives && Math.abs(p.y + p.h - floor) < 0.05f, name + ": ci si cala sul fondo del pozzo senza farsi male");
+                        int[][] hs = {{x0 + 10, floor, x0 + 13, floor - 4}, {x0 + 13, floor - 4, x0 + 7, floor - 8}, {x0 + 7, floor - 8, x0 + 11, floor - 12}, {x0 + 12, floor - 12, x0 + 15, plateau}};
+                        ok(hops(id, hs, name), name + ": dal fondo si risale sporgenza dopo sporgenza fino al poggio");
+                        break;
+                    }
+                    case Level.D_SPRINGS: {                             // si cammina sul fiore e ci si lascia lanciare: di piazzola in piazzola
+                        Game g = fresh(id); Body p = g.player;
+                        place(g, sc[0] - 2.5f, sg);
+                        int gems = left(g, sc[0], sc[1], sg), lives = g.lives;
+                        boolean launched = false;
+                        for (int f = 0; f < 60 * 8 && p.x < sc[1] + 2; f++) { g.setInput(false, !launched, false, false); g.update(1f / 60f); if (p.vy < -10f) launched = true; if (launched && p.onGround && g.level.get((int) (p.x + p.w / 2), (int) (p.y + p.h + 0.05f)) != Level.SPRING) g.setInput(false, true, false, false); }
+                        for (int f = 0; f < 60 * 2 && p.x < sc[1] + 2; f++) { g.setInput(false, true, false, false); g.update(1f / 60f); }
+                        int got = gems - left(g, sc[0], sc[1], sg);
+                        ok(g.lives == lives && p.x >= sc[1] + 1, name + ": i fiori lanciano di piazzola in piazzola fino al prato senza toccare nulla");
+                        ok(got == gems, name + ": le gemme degli archi si prendono da sole (" + got + " su " + gems + ")");
+                        break;
+                    }
+                    default: {
+                        float[] r = run(fresh(id), sc[0] - 1.5f, sg, sc[1] + 3, false);
+                        ok(r[0] == 1 && r[1] == 0, name + ": si attraversa senza morire (" + (int) r[2] + " gemme lungo la strada)");
+                        if (design == Level.D_POND) {
+                            Game g = fresh(id);
+                            int high = left(g, sc[0], sc[1], sg);
+                            float[] c = run(g, sc[0] - 1.5f, sg, sc[1] + 3, true);
+                            c[2] = high - left(g, sc[0], sc[1], sg);
+                            ok(!g.swimming && g.player.y + g.player.h <= sg + 0.05f, name + ": il giro sugli isolotti finisce all'asciutto");
+                            ok(c[0] == 1 && c[1] == 0 && c[2] >= high, name + ": saltando sugli isolotti si attraversa all'asciutto e si prendono le " + high + " gemme di sopra (" + (int) c[2] + ")");
+                        }
+                        if (design == Level.D_CRUMBLE) {                // il ponte crollato si ricostruisce quando si riparte
+                            Game g = fresh(id); Body p = g.player;
+                            place(g, sc[0] + 4.5f, sg);
+                            for (int f = 0; f < 60 * 3; f++) { g.setInput(false, false, false, false); g.update(1f / 60f); g.hp = 3; }
+                            int n = 0;
+                            for (int x = sc[0]; x <= sc[1]; x++) if (g.level.get(x, sg) == Level.CRUMBLE) n++;
+                            int n0 = 0;
+                            for (int x = sc[0]; x <= sc[1]; x++) if (lv0.get(x, sg) == Level.CRUMBLE) n0++;
+                            ok(n == n0, name + ": chi cade dal ponte riparte col ponte intero (" + n + " su " + n0 + ")");
+                        }
+                    }
                 }
             }
         }
