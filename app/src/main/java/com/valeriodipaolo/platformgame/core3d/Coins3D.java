@@ -24,7 +24,7 @@ final class Coins3D {
             case 8: sky(w, 0, 116, 4.0f); break;          // sopra il muro di pietra, con il fuoco alle spalle
             case 10: nook(w, 0, 180); break;
             case 12: w.coinFoeIdx = 3; break;             // il falco sopra le colonne
-            case 14: w.coin = new float[] {0f, 7.4f, 123.5f}; break;   // in aria sopra la fossa dopo la collina: solo saltando dalla cima
+            case 14: w.coin = new float[] {-1f, 7.9f, 138.0f}; break;  // sul quarto pilastro della sfida dopo la collina (Levels3B)
             case 16: sky(w, 4, 97, 4.0f); break;          // sopra la collina
             case 18: w.coinFoeIdx = 22; break;            // il pupazzo sulla collina
             case 20: nook(w, 4, 160); break;

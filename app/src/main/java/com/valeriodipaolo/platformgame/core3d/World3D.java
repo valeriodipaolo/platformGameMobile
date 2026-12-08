@@ -1147,10 +1147,14 @@ public final class World3D {
                 // vola bassa rispetto a ciò che ha sotto: segue il profilo del terreno (anche le terrazze davanti a sé) senza attraversarlo
                 float ax = e.alongZ ? e.x : e.x + e.dir * 1.3f, az = e.alongZ ? e.z + e.dir * 1.3f : e.z;
                 float gnd = Math.max(0f, Math.max(topAt(e.x, e.z), topAt(Math.max(-HALF, Math.min(HALF, ax)), az)));
+                for (int q = 0; q < 4; q++) {                                 // tutto il corpo, non solo il centro: niente ali dentro un gradino accanto
+                    float qx = e.x + (q == 0 ? 0.5f : q == 1 ? -0.5f : 0f), qz = e.z + (q == 2 ? 0.5f : q == 3 ? -0.5f : 0f);
+                    gnd = Math.max(gnd, topAt(Math.max(-HALF, Math.min(HALF, qx)), qz));
+                }
                 if (Float.isNaN(e.floor)) e.t = gnd;
                 e.t = gnd > e.t ? gnd : Math.max(gnd, e.t - 4f * dt);        // sale subito, scende gradualmente
                 // sale e scende in picchiata fino all'altezza del robot (e poco sopra la sua testa), poi risale
-                float mid = Math.max(0.95f, Math.min(e.baseY, 1.7f) * 0.65f), amp = mid - 0.15f;
+                float mid = Math.max(1.0f, Math.min(e.baseY, 1.7f) * 0.65f), amp = mid - 0.55f;   // nel punto più basso il corpo resta sopra il terreno
                 e.y = e.t + mid + amp * (float) Math.sin(e.anim * 2.7f);
             } else if (e.type == Enemy3.STORM) {                // la nuvola vaga lenta, poi si ferma, si carica e scaglia un fulmine verso il basso
                 e.hopT += dt;

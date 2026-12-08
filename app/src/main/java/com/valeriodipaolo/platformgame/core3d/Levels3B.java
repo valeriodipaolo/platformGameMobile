@@ -57,16 +57,25 @@ public final class Levels3B {
         // casse: una semplice e una rinforzata
         crate(w, 0, 57); crate(w, 4, 57); gem(w, -2, 1.9f, 57.5f); gem(w, 2, 1.9f, 57.5f);
         gemLine(w, 0, 62, 65);
-        // 4. le terrazze sospese (Passages3D, righe 70-103), poi la collina: si sale a gradoni, in cima il corvo, si scende saltando giù
+        // 4. le terrazze sospese (Passages3D, righe 70-103), poi la collina: si sale a gradoni, in cima il corvo, e si scende a gradoni
+        //    (nessun burrone dietro la cresta: dal basso non si vedrebbe)
         for (int x = 0; x < W; x++) {
             set(w, x, 108, 1); set(w, x, 109, 1); set(w, x, 110, 2); set(w, x, 111, 2); set(w, x, 112, 3); set(w, x, 113, 3);
             for (int z = 114; z <= 121; z++) set(w, x, z, 4);
-            for (int z = 125; z <= 127; z++) set(w, x, z, 1);
+            set(w, x, 122, 3); set(w, x, 123, 3);
         }
-        pit(w, 122, 124, 0, 4);
+        for (int x = 2; x < W; x++) { set(w, x, 124, 2); set(w, x, 125, 2); set(w, x, 126, 1); set(w, x, 127, 1); }
         gem(w, 0, 1.7f, 108.5f); gem(w, 0, 2.7f, 110.5f); gem(w, 0, 3.7f, 112.5f);
         crow(w, 0, 117.5f, false, -2f, 2f, 5.7f); gemLine3(w, -2, 4.7f, 115, 116); gemLine3(w, 2, 4.7f, 119, 120);
-        gem(w, -1, 2.6f, 125.5f); gem(w, 1, 2.6f, 125.5f);
+        gem(w, 1, 2.7f, 124.5f); gem(w, 1, 1.7f, 126.5f);
+        // la sfida del gettone, facoltativa: a sinistra della discesa un vuoto con quattro pilastri sempre più alti, sfalsati tra le
+        // due corsie; ogni salto vuole il doppio salto, il terzo pilastro è largo una riga sola. Dal sentiero si arriva solo al primo
+        pit(w, 124, 141, 0, 1);
+        for (int z = 126; z <= 127; z++) set(w, 0, z, 5);
+        for (int z = 130; z <= 131; z++) set(w, 1, z, 6);
+        set(w, 0, 134, 6);
+        for (int z = 137; z <= 138; z++) set(w, 1, z, 7);
+        gem(w, -2, 5.7f, 126.5f); gem(w, -1, 6.7f, 130.5f); gem(w, -2, 6.7f, 134.5f);
         // 5. tre muretti, ognuno con qualcosa in più: il primo da solo, il secondo con una lumaca nel varco, il terzo pieno con il cinghiale dietro
         stones(w, 136, new int[] {1, 1, 1, 1, 0}); gem(w, 2, 0.7f, 136.5f);
         stones(w, 144, new int[] {0, 1, 1, 1, 1}); snail(w, 0, 147, 144, 150); gem(w, -2, 0.7f, 144.5f);

@@ -98,8 +98,13 @@ public class Check3B {
             }
             if (b.state == World3D.PLAYING) {
                 int bh = b.cell(xi(b.px), zi(b.pz)); base = bh == World3D.PIT || !rel ? 0 : bh;
-                int best = cur; float bs = -1e9f;
+                int best = -1; float bs = -1e9f;
                 for (int c = 0; c < W; c++) {
+                    // come un giocatore: non taglia di traverso sopra un vuoto accanto a sé per cambiare corsia
+                    boolean across = false;
+                    int me = xi(b.px);
+                    for (int k = Math.min(c, me); k <= Math.max(c, me); k++) if (k != me && (b.cell(k, zi(b.pz)) == World3D.PIT || b.cell(k, zi(b.pz + 0.6f)) == World3D.PIT)) across = true;
+                    if (across && b.cell(me, zi(b.pz)) != World3D.PIT) { if (c == cur) cur = me; continue; }
                     float fr = freeRun(b, c, b.pz);
                     float s = fr - 0.4f * Math.abs(c - cur) + (c == cur ? 0.6f : 0);
                     // un fiore a molla davanti attira (molto, se davanti c'è un muro alto da bordo a bordo)
@@ -108,7 +113,7 @@ public class Check3B {
                     if (b.crateKind != null) for (int z = zi(b.pz) + 1; z <= zi(b.pz) + 6 && z < b.length; z++) if (b.crate[z * W + c] && b.crateKind[z * W + c] == World3D.C_BOUNCE) s += 6f;
                     if (s > bs) { bs = s; best = c; }
                 }
-                cur = best;
+                if (best >= 0) cur = best;
             }
             float tx = cur - HALF + 0.5f;
             float jx = Math.max(-1f, Math.min(1f, (tx - b.px) * 2.5f));
