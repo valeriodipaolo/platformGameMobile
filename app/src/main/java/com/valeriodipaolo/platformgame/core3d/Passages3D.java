@@ -46,7 +46,7 @@ final class Passages3D {
             case 4: place(w, 84, stairs()); break;
             case 6: place(w, 99, beams()); break;
             case 10: place(w, 95, columns()); break;
-            case 14: place(w, 110, terraces()); break;
+            case 14: place(w, 70, terraces()); break;
             case 16: place(w, 115, islands()); break;
             case 22: place(w, 92, ridge()); break;
             case 28: place(w, 142, tower()); break;
