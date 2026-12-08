@@ -451,6 +451,7 @@ public final class World3D {
         float lim = pz - com.valeriodipaolo.platformgame.core.Debug.BEHIND;
         int n = 0;
         for (float[] g : gemsList) if (g[2] < lim) n++;
+        if (crate == null) return n;                                  // in carrello (miniere) non c'è la griglia delle casse
         for (int k = 0; k < crate.length; k++) {
             if (!crate[k] || k == coinCrate || (crateKind != null && crateKind[k] == C_BOUNCE) || hazardOnly(k)) continue;
             if (k / W + 0.5f < lim) n++;
@@ -463,7 +464,7 @@ public final class World3D {
         if (coinOwned) return null;
         if (coinPop != null) return new float[] {coinPop[0], coinPop[1], coinPop[2]};
         if (coin != null) return coin.clone();
-        if (coinCrate >= 0) return crate[coinCrate] ? new float[] {coinCrate % W - HALF + 0.5f, 0.6f, coinCrate / W + 0.5f} : null;
+        if (coinCrate >= 0 && crate != null) return crate[coinCrate] ? new float[] {coinCrate % W - HALF + 0.5f, 0.6f, coinCrate / W + 0.5f} : null;
         if (coinFoe != null) return coinFoe.dead ? null : new float[] {coinFoe.x, coinFoe.y + 0.5f, coinFoe.z};
         return null;
     }
