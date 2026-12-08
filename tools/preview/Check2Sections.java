@@ -20,9 +20,9 @@ public class Check2Sections {
         Level lv = g.level; Body p = g.player;
         p.x = x; p.y = feet - p.h - 0.01f; p.vx = p.vy = 0;
         int lives = g.lives, deaths = 0, gems0 = g.shards.size();
-        float jt = 0, stuck = 0, lastX = p.x, swimCd = 0;
+        float jt = 0, stuck = 0, lastX = p.x, swimCd = 0, spinHold = 0;
         for (int f = 0; f < 60 * 90 && p.x < stopX; f++) {
-            boolean jump = false;
+            boolean jump = false, spin = false;
             int feetR = (int) Math.floor(p.y + p.h + 0.05f), nx = (int) Math.floor(p.x + p.w + 0.35f);
             if (g.swimming) {
                 int headR = (int) Math.floor(p.y + 0.05f), fr = (int) Math.floor(p.y + p.h - 0.05f);
@@ -30,7 +30,8 @@ public class Check2Sections {
                 boolean passBelow = false;
                 for (int y = fr + 1; y < lv.h; y++) { if (lv.solid(nx, y)) break; if (lv.water(nx, y)) passBelow = true; }
                 swimCd -= 1f / 60f;
-                if (wallLow && !(wallHigh && passBelow) && swimCd <= 0) { jump = true; swimCd = 0.22f; }
+                // in acqua si sale con la giravolta: la si tiene finché serve (al più 1.3 s), poi la si lascia per ricaricarla
+                if (wallLow && !(wallHigh && passBelow) && swimCd <= 0) { spinHold = 0.6f; swimCd = 1.1f; }
             } else if (p.onGround) {
                 boolean support = lv.ground(nx, feetR) || lv.get(nx, feetR) == Level.CLOUD || lv.slope(nx, feetR) || lv.slope(nx, feetR + 1) || lv.ground(nx, feetR + 1);
                 boolean pit = !support && (stayHigh || !lv.water(nx, feetR));
@@ -41,7 +42,8 @@ public class Check2Sections {
                 if ((pit || wall) && jt <= 0) jt = wall || higher ? 0.35f : stayHigh ? 0.02f : 0.22f;
             }
             if (jt > 0) { jump = true; jt -= 1f / 60f; }
-            g.setInput(false, true, jump, false);
+            if (spinHold > 0) { spin = true; spinHold -= 1f / 60f; }
+            g.setInput(false, true, jump, spin);
             g.update(1f / 60f); g.hp = 3;
             if (TRACE && f % 3 == 0) System.out.printf("    t %.2f x %.2f piedi %.2f vy %.1f terra %b salto %b%n", f / 60f, p.x, p.y + p.h, p.vy, p.onGround, jump);
             if (g.lives < lives) { deaths++; lives = g.lives; if (deaths > 3) break; }

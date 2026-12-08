@@ -7,7 +7,7 @@ import javax.imageio.ImageIO;
 
 /**
  * Strumento da PC: ricava gli sprite 2D del protagonista dal modello 3D (stessa grafica nei due modi di gioco): fermo, quattro passi di corsa,
- * salto e le dodici pose della giravolta. Li disegna in grande (4x); tools/fit_hero.py li riduce alla misura del gioco (112x144).
+ * salto, le dodici pose della giravolta e gli otto fotogrammi del nuoto (hero_swim_0..7). Li disegna in grande (4x); tools/fit_hero.py li riduce alla misura del gioco (112x144).
  * Con -Dskin=1 disegna la skin senza zaino (nomi heronp_*), con -Dskin=2 la volpe (nomi herofx_*).
  * Uso: HeroSprites res outDir [personaggio 0..4] [solo-corsa]   (personaggio 0 = robot: nomi hero_*, gli altri herob_ .. heroe_)
  */
@@ -17,14 +17,16 @@ public class HeroSprites {
     public static void main(String[] a) throws Exception {
         String res = a[0], out = a[1];
         for (int i = 0; i < Img.COUNT; i++) { File f = new File(res, Img.NAMES[i] + ".png"); if (f.exists()) Preview.imgs[i] = ImageIO.read(f); }
-        String[] names = new String[18 + 20];
+        String[] names = new String[18 + 20 + 8];
+        for (int i = 0; i < 8; i++) names[38 + i] = "hero_swim_" + i;
         for (int i = 0; i < 20; i++) names[18 + i] = "hero_run_" + (i + 4);
         names[0] = "hero_idle"; names[5] = "hero_jump";
         for (int i = 0; i < 4; i++) names[1 + i] = "hero_run_" + i;
         for (int i = 0; i < 12; i++) names[6 + i] = "hero_spin_" + i;
         boolean onlyRun = a.length > 3;
         for (int n = 0; n < names.length; n++) {
-            boolean runFrame = (n >= 1 && n <= 4) || n >= 18;
+            boolean runFrame = (n >= 1 && n <= 4) || (n >= 18 && n < 38);
+            if (System.getProperty("swimOnly") != null && n < 38) continue;
             if (onlyRun && !runFrame) continue;
             World3D w = new World3D(new MemorySave());
             HeroModel hm = new HeroModel();
@@ -34,7 +36,8 @@ public class HeroSprites {
             w.time = 3.1f + n * 0.07f;
             w.onGround = true;
             float rot = (float) Math.PI * 0.5f;                       // profilo, rivolto a destra
-            if ((n >= 1 && n <= 4) || n >= 18) {      // 24 fasi uguali del ciclo di corsa
+            if (n >= 38) hm.swim = (n - 38) / 8f;                      // nuoto: otto fasi del ciclo di bracciate
+            if ((n >= 1 && n <= 4) || (n >= 18 && n < 38)) {      // 24 fasi uguali del ciclo di corsa
                 int j = n <= 4 ? n - 1 : n - 18 + 4;
                 w.vz = 5f;
                 w.runPhase = j * 2f * (float) Math.PI / 24f / (HeroModel.phaseScale() * HeroModel.RUN_CADENCE);

@@ -597,6 +597,7 @@ public final class Scene3D {
 
     MeshBuilder mb(int kind, float z) {
         int c = Math.max(0, Math.min(nChunks - 1, (int) Math.floor((z - zBase) / CH)));
+        if (only != null && !only[c]) return sink;                       // si ricostruiscono solo alcuni pezzi (restoreFreed)
         if (mbs[kind][c] == null) mbs[kind][c] = new MeshBuilder();
         return mbs[kind][c];
     }
@@ -1213,6 +1214,7 @@ public final class Scene3D {
                     boolean cw = caveWall(x, z);
                     if (cw) h = 0;                                        // il costone del bivio: massi (buildCaves), niente blocchi
                     boolean round = true;                                  // nessuno spigolo vivo: al minimo uno smusso
+                    boolean lite = !w.mazes.isEmpty();                     // labirinto: migliaia di pietre, vedi mortar()
                     float rr = autumn || aurora || fire || heaven ? 0.2f : dry == 22 ? 0.06f : dry == 0 && !jungle ? 0.07f : 0.11f;
                     if (!cw) blockTop(w, x, z, h);
                     s.colorf(0.5f, 0.47f, 0.43f);
@@ -1229,10 +1231,13 @@ public final class Scene3D {
                         if (vis(w, x, z + 1) > k) faces &= ~16;
                         if (z > 0 && vis(w, x, z - 1) > k) faces &= ~32;
                         int mk = s.mark();
-                        if (round) s.roundBox(fx + 0.5f, k + 0.5f, z + 0.5f, 0.98f, 0.98f, 0.98f, dry == 22 ? rr : rr + 0.1f, faces, 2);
+                        if (round) s.roundBox(fx + 0.5f, k + 0.5f, z + 0.5f, 0.98f, 0.98f, 0.98f, dry == 22 ? rr : rr + 0.1f, faces, lite ? 1 : 2);
                         if (dry != 22) s.rough(mk, heaven ? 0.08f : 0.17f, 1.3f, 5);              // pietre sbozzate, non cubi (la fabbrica resta squadrata)
                         else s.box(fx + 0.5f, k + 0.5f, z + 0.5f, 1, 1, 1);
-                        if (round) {       // nucleo scuro e giunti pieni: tra un masso arrotondato e l'altro non si vede attraverso
+                        if (round && lite) {
+                            if (heaven) s.colorf(0.78f, 0.78f, 0.8f); else s.colorf(0.58f, 0.55f, 0.5f);
+                            mortar(s, fx, k, z, faces);
+                        } else if (round) {       // nucleo scuro e giunti pieni: tra un masso arrotondato e l'altro non si vede attraverso
                             // giunti tra le pietre: pietra in ombra, non nero (con le pietre irregolari se ne vedono molti)
                             if (heaven) s.colorf(0.78f, 0.78f, 0.8f); else s.colorf(0.58f, 0.55f, 0.5f);
                             s.box(fx + 0.5f, k + 0.5f, z + 0.5f, 0.8f, 0.8f, 0.8f);
@@ -1516,6 +1521,20 @@ public final class Scene3D {
         }
     }
 
+    /**
+     * Giunti delle pietre del labirinto, leggeri: al posto del nucleo e dei giunti a blocchetti (una sessantina di triangoli a pietra)
+     * una lastra scura appena dietro ogni faccia scoperta, larga quanto la casella. Le lastre delle pietre vicine combaciano, così tra
+     * una pietra smussata e l'altra si vede il giunto e non attraverso. faces: come roundBox (0 +x, 1 -x, 2 +y, 4 +z, 5 -z).
+     */
+    private static void mortar(MeshBuilder s, float fx, int k, int z, int faces) {
+        float in = 0.1f;
+        if ((faces & 1) != 0) s.quad(fx + 1 - in, k, z, fx + 1 - in, k, z + 1, fx + 1 - in, k + 1, z + 1, fx + 1 - in, k + 1, z, 1, 0, 0, 0, 0, 1, 1);
+        if ((faces & 2) != 0) s.quad(fx + in, k, z + 1, fx + in, k, z, fx + in, k + 1, z, fx + in, k + 1, z + 1, -1, 0, 0, 0, 0, 1, 1);
+        if ((faces & 4) != 0) s.quad(fx, k + 1 - in, z, fx + 1, k + 1 - in, z, fx + 1, k + 1 - in, z + 1, fx, k + 1 - in, z + 1, 0, 1, 0, 0, 0, 1, 1);
+        if ((faces & 16) != 0) s.quad(fx + 1, k, z + 1 - in, fx, k, z + 1 - in, fx, k + 1, z + 1 - in, fx + 1, k + 1, z + 1 - in, 0, 0, 1, 0, 0, 1, 1);
+        if ((faces & 32) != 0) s.quad(fx, k, z + in, fx + 1, k, z + in, fx + 1, k + 1, z + in, fx, k + 1, z + in, 0, 0, -1, 0, 0, 1, 1);
+    }
+
     /** Nel cielo il sentiero è una lastra di nuvola sospesa: ciuffi sotto ai bordi, un orlo soffice sopra e, molto in basso, qualche nuvola lontana per dare l'altezza. */
     /**
      * Labirinto: i corridoi sui bordi hanno anche loro un muro dalla parte del bosco (fuori dalla griglia), alto quanto quelli
@@ -1534,18 +1553,10 @@ public final class Scene3D {
                         if (z > (int) m[0]) faces &= ~32;
                         if (z + 1 < (int) m[1]) faces &= ~16;
                         int mk = s.mark();
-                        s.roundBox(fx + 0.5f, k + 0.5f, z + 0.5f, 0.98f, 0.98f, 0.98f, 0.3f, faces, 2);
+                        s.roundBox(fx + 0.5f, k + 0.5f, z + 0.5f, 0.98f, 0.98f, 0.98f, 0.3f, faces, 1);
                         s.rough(mk, 0.17f, 1.3f, 5);
                         s.colorf(0.58f, 0.55f, 0.5f);
-                        boolean nz = z + 1 < (int) m[1], up = k + 1 < Levels3C.MAZE_H;
-                        s.box(fx + 0.5f, k + 0.5f, z + 0.5f, 0.8f, 0.8f, 0.8f);
-                        if (nz) s.box(fx + 0.5f, k + 0.5f, z + 1f, 0.8f, 0.8f, 0.42f);
-                        if (up) s.box(fx + 0.5f, k + 1f, z + 0.5f, 0.8f, 0.42f, 0.8f);
-                        if (nz && up) s.box(fx + 0.5f, k + 1f, z + 1f, 0.8f, 0.42f, 0.42f);
-                        // verso il sentiero la colonna laterale si salda al muro d'ingresso e d'uscita del labirinto
-                        float ix = side < 0 ? fx + 1f : fx;
-                        s.box(ix, k + 0.5f, z + 0.5f, 0.42f, 0.8f, 0.8f);
-                        if (up) s.box(ix, k + 1f, z + 0.5f, 0.42f, 0.42f, 0.8f);
+                        mortar(s, fx, k, z, faces | (side < 0 ? 1 : 2));       // verso il sentiero si salda al muro d'ingresso e d'uscita
                     }
                 }
             }
@@ -2767,8 +2778,8 @@ public final class Scene3D {
             soccerScene.render(w, g, aspect);
             return;
         }
-        if (builtFor == w.length && anyFreed && needsFreed(w)) { releaseLand(g); builtFor = -1; }   // si torna dove il terreno era già stato liberato (livello ricominciato): si ricostruisce
-        if (builtFor != w.length) build(w);
+        if (builtFor != w.length) { cancelRestore(); build(w); }
+        else if (anyFreed && restoreFreed(w, g)) { cancelRestore(); build(w); }   // si torna indietro dove il terreno era stato liberato
 
         // camera dietro le spalle: segue il giocatore, un po' meno di traverso, e l'altezza del terreno con dolcezza
         mazeK += ((w.inMaze(w.pz) ? 1f : 0f) - mazeK) * 0.05f;        // nel labirinto la camera resta nel corridoio e sale sopra i muri
@@ -4013,23 +4024,89 @@ public final class Scene3D {
      * che guarda indietro), viene liberato dalla scheda grafica. Prima restava tutto caricato: nei livelli lunghi la memoria
      * cresceva fino a far chiudere il gioco.
      */
+    /**
+     * Terreno lontano alle spalle: oltre FREE_BEHIND metri dietro al robot, alla camera e al punto di ripartenza, i pezzi si tolgono
+     * dalla scheda grafica (nei livelli lunghi la memoria finiva). Se poi si torna indietro di almeno qualche decina di metri, quei
+     * pezzi si ricostruiscono in un filo a parte (restoreFreed) prima che entrino nell'inquadratura: prima si ricostruiva tutto il
+     * livello in un colpo solo, nel mezzo del gioco, e il gioco si bloccava per qualche secondo.
+     */
+    private static final float FREE_BEHIND = 170f, RESTORE_AT = 150f, RESTORE_UPTO = 230f, PIN_KEEP = 64f;
+    /** Da qui in avanti i pezzi appena ricostruiti restano, finché non si è tornati avanti di PIN_KEEP metri. */
+    private float pinZ = Float.NEGATIVE_INFINITY;
+
     private void freeBehind(World3D w, Gfx3D g) {
         if (freed == null) return;
-        float keep = Math.min(w.respawnZ(), Math.min(camZ, w.pz)) - 130f;
+        float keep = Math.min(w.respawnZ(), Math.min(camZ, w.pz)) - FREE_BEHIND;
+        if (keep >= pinZ + PIN_KEEP) pinZ = Float.NEGATIVE_INFINITY;
         for (int c = 0; c < nChunks; c++) {
-            if (freed[c] || zBase + (c + 1) * CH >= keep) continue;
+            if (freed[c] || zBase + (c + 1) * CH >= keep || zBase + c * CH >= pinZ) continue;
             for (int k = 0; k < K_N; k++) if (land[k][c] != null) { g.release(land[k][c]); land[k][c] = null; }
             freed[c] = true;
             anyFreed = true;
         }
     }
 
-    /** Il pezzo di percorso attorno al robot contiene terreno già liberato? (succede solo ricominciando il livello da capo) */
-    private boolean needsFreed(World3D w) {
-        for (int c = 0; c < nChunks; c++) {
-            float cz0 = zBase + c * CH, cz1 = cz0 + CH;
-            if (freed[c] && cz1 > w.pz - 125f && cz0 < w.pz + 125f) return true;
+    /** Pezzi da ricostruire solo questi (null = tutto il livello) e il builder che scarta gli altri. */
+    private boolean[] only;
+    private final MeshBuilder sink = new MeshBuilder();
+    { sink.discard = true; }
+    private Thread restoreThread;
+    private volatile Scene3D restored;
+    private volatile boolean restoreFailed;
+    private int restoreFor = -1;
+
+    private void cancelRestore() { restoreThread = null; restored = null; restoreFor = -1; restoreFailed = false; pinZ = Float.NEGATIVE_INFINITY; }
+
+    /**
+     * Si torna verso il terreno già liberato: lo si ricostruisce in un filo a parte, da una copia nuova del livello (la forma del
+     * terreno non cambia giocando), solo per i pezzi che servono; quando è pronto, i pezzi entrano nella scena. Solo se un pezzo
+     * liberato è già nell'inquadratura e il filo non ha finito si aspetta (succede ricominciando il livello da capo).
+     */
+    private boolean restoreFreed(World3D w, Gfx3D g) {
+        float ref = Math.min(w.pz, camZ);
+        boolean need = false;
+        for (int c = 0; c < nChunks && !need; c++) if (freed[c] && zBase + (c + 1) * CH > ref - RESTORE_AT) need = true;
+        if (!need) return false;
+        if (restored == null && restoreThread == null) {
+            final boolean[] set = new boolean[nChunks];
+            for (int c = 0; c < nChunks; c++) set[c] = freed[c] && zBase + (c + 1) * CH > ref - RESTORE_UPTO;
+            final int level = w.levelNo, len = w.length;
+            restoreFor = len;
+            restoreFailed = false;
+            Thread t = new Thread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        World3D copy = new World3D(new com.valeriodipaolo.platformgame.core.MemorySave(), level);
+                        Scene3D sc = new Scene3D();
+                        sc.only = set;
+                        if (copy.length == len) { sc.build(copy); restored = sc; } else restoreFailed = true;
+                    } catch (Throwable e) { restoreFailed = true; }
+                }
+            }, "terreno");
+            t.setPriority(Thread.MIN_PRIORITY);
+            restoreThread = t;
+            t.start();
         }
+        // un pezzo liberato è già in vista: si aspetta il filo
+        float vis0 = back ? camZ - 108f : camZ - 12f, vis1 = back ? camZ + 16f : camZ + 107f;
+        boolean visible = false;
+        for (int c = 0; c < nChunks && !visible; c++) { float cz0 = zBase + c * CH; if (freed[c] && cz0 + CH > vis0 && cz0 < vis1) visible = true; }
+        if (visible && restored == null && restoreThread != null) {
+            try { restoreThread.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }
+        if (restoreFailed) { restoreFailed = false; restoreThread = null; if (visible) { releaseLand(g); return true; } return false; }   // ripiego: tutto da capo
+        Scene3D r = restored;
+        if (r == null || restoreFor != w.length) return false;
+        for (int c = 0; c < nChunks; c++) {
+            if (!freed[c] || r.only == null || !r.only[c]) continue;
+            for (int k = 0; k < K_N; k++) land[k][c] = r.land[k][c];
+            freed[c] = false;
+            pinZ = Math.min(pinZ == Float.NEGATIVE_INFINITY ? Float.POSITIVE_INFINITY : pinZ, zBase + c * CH);
+        }
+        anyFreed = false;
+        for (int c = 0; c < nChunks; c++) if (freed[c]) anyFreed = true;
+        restored = null;
+        restoreThread = null;
         return false;
     }
 

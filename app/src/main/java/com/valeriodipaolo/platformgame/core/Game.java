@@ -68,8 +68,11 @@ public final class Game {
     public static final float CRUMBLE_DELAY = 0.55f;
     /** Lancio dei fiori a molla (caselle/s verso l'alto) e ultima molla usata, per l'animazione: posizione e secondi trascorsi. */
     private static final float SPRING_V = 24.5f, SPRING_VX = 11f;
-    /** Nuoto: velocità e spinta in acqua, bracciata verso l'alto, balzo fuori dall'acqua quando la testa è già fuori, affondamento lento. */
-    private static final float SWIM_SPEED = 4.4f, SWIM_ACCEL = 26f, SWIM_FRICTION = 7f, SWIM_STROKE = 6.8f, SWIM_LEAP = 13.5f, SWIM_SINK = 3.2f;
+    /**
+     * Nuoto: si va piano (la metà della corsa); il salto in acqua non serve, si sale solo con la giravolta (SWIM_RISE finché gira) e,
+     * se la testa è già fuori, la giravolta fa il balzo sulla riva (SWIM_LEAP). Lasciato andare, si affonda piano.
+     */
+    private static final float SWIM_SPEED = 3.1f, SWIM_ACCEL = 14f, SWIM_FRICTION = 6f, SWIM_RISE = 5.2f, SWIM_LEAP = 13.5f, SWIM_SINK = 2.6f;
     /** Il robot è in acqua (per la posa e per il disegno). */
     public boolean swimming;
     public int springTx = -1, springTy = -1;
@@ -91,7 +94,7 @@ public final class Game {
     public float toastTime;
     /** Secondi di invulnerabilità rimasti dopo un colpo (o dopo la ricomparsa). */
     public float invuln;
-    public float stateTime, time, camX, camY, runPhase, spinT, spinCool, spinAngle;
+    public float stateTime, time, camX, camY, runPhase, spinT, spinCool, spinAngle, swimPhase;
     /** Ultimo doppio salto: posizione dei piedi e secondi rimasti per l'effetto grafico. */
     public float djX, djY, djTime;
     public float viewW = 20;
@@ -386,7 +389,7 @@ public final class Game {
             float a = inWater ? SWIM_ACCEL : p.onGround ? ACCEL : AIR_ACCEL;
             if (dir * p.vx < 0) a *= p.onGround ? 2f : 1.5f;      // inversione più reattiva
             p.vx += dir * a * dt;
-            if (p.onGround) facing = dir > 0 ? 1 : -1;            // in aria il personaggio non si volta
+            if (p.onGround || inWater) facing = dir > 0 ? 1 : -1;            // in aria il personaggio non si volta (in acqua sì)
         } else if (!flung) {
             float f = (inWater ? SWIM_FRICTION : p.onGround ? FRICTION : AIR_FRICTION) * dt;
             if (Math.abs(p.vx) <= f) p.vx = 0; else p.vx -= Math.signum(p.vx) * f;
@@ -398,11 +401,13 @@ public final class Game {
         jumpBuffer = press ? 0.2f : jumpBuffer - dt;
         coyote = p.onGround ? 0.14f : coyote - dt;
         if (p.onGround || inWater) airJumps = 1;
-        if (inWater) {                                          // a nuoto: ogni tocco una bracciata; con la testa fuori, un balzo sulla riva
-            if (press) {
+        if (inWater) {                                          // a nuoto il salto non c'è: si sale con la giravolta
+            jumpBuffer = coyote = 0;
+            swimPhase += dt * (0.8f + 0.9f * Math.abs(p.vx) / SWIM_SPEED + (spinActive ? 0.8f : 0f));   // bracciate più svelte se si va
+            if (spinActive) {
                 boolean headOut = !level.water((int) Math.floor(p.x + p.w / 2), (int) Math.floor(p.y + 0.15f));
-                p.vy = headOut ? -SWIM_LEAP : Math.min(p.vy, -SWIM_STROKE);
-                jumpBuffer = coyote = 0;
+                if (headOut && spinT < 0.25f) { p.vy = -SWIM_LEAP; spinT = SPIN_MAX; }      // testa fuori: un balzo sulla riva
+                else p.vy = Math.min(p.vy, -SWIM_RISE);
             }
         } else if (jumpBuffer > 0 && coyote > 0) {
             p.vy = Math.min(p.vy, -JUMP_V);              // appena lanciati dal fiore a molla il salto non deve frenare la spinta
@@ -418,7 +423,7 @@ public final class Game {
         }
 
         if (inWater) {                                             // in acqua si sale piano e si affonda piano
-            p.vy = Math.min(SWIM_SINK, p.vy + (p.vy < 0 ? 15f : 9f) * dt);
+            if (!spinActive) p.vy = Math.min(SWIM_SINK, p.vy + (p.vy < 0 ? 15f : 9f) * dt);
         } else if (spinActive && !p.onGround && p.vy >= 0) {              // planata
             if (p.vy > GLIDE_FALL) p.vy = Math.max(GLIDE_FALL, p.vy - 60f * dt);
             else p.vy = Math.min(GLIDE_FALL, p.vy + GRAVITY * dt);

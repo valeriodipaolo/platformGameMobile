@@ -319,7 +319,8 @@ public final class Renderer {
         // ---- giocatore
         Body pl = g.player;
         int img;
-        if (g.state == Game.DYING || (!pl.onGround && g.state == Game.PLAYING)) img = Img.HERO_JUMP;
+        if (g.swimming && g.state == Game.PLAYING) img = Img.HERO_SWIM + ((int) Math.floor(g.swimPhase * Img.SWIM_FRAMES) % Img.SWIM_FRAMES + Img.SWIM_FRAMES) % Img.SWIM_FRAMES;   // bracciate
+        else if (g.state == Game.DYING || (!pl.onGround && g.state == Game.PLAYING)) img = Img.HERO_JUMP;
         else if (Math.abs(pl.vx) > 0.3f) {                    // ciclo fluido a 24 fotogrammi
             img = Img.runFrame((int) (g.runPhase * RUN_CADENCE * Gait.P[0][Gait.CAD] * (Img.RUN_FRAMES / 4f)) % Img.RUN_FRAMES);
         } else img = Img.HERO_IDLE;
@@ -340,9 +341,10 @@ public final class Renderer {
             al *= f2;
             hw *= 0.8f + 0.2f * f2; hh *= 0.8f + 0.2f * f2;
         }
+        if (g.swimming) drawWater(g, p, s, cam, th);          // a nuoto il robot si vede sopra l'acqua, non velato: le bracciate si vedono
         p.image(Img.skin(img, Skin.hero), cx - hw / 2, by - hh, hw, hh, flip, al);
         drawFake(g, p, s, cam, th, au, pl);
-        drawWater(g, p, s, cam, th);
+        if (!g.swimming) drawWater(g, p, s, cam, th);
         if (g.spinning()) {                         // dieci anelli tenui, stessa estensione di prima
             float k = 1.9f * s * (1f + 0.1f * (float) Math.sin(g.time * 45f));
             p.image(Img.SPIN_FX, cx - k / 2, by - 0.55f * s - k / 2, k, k, false, 0.8f);

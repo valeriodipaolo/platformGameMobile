@@ -107,7 +107,11 @@ public final class MeshBuilder {
         }
     }
 
+    /** Scarta tutto quello che riceve (Scene3D: i pezzi di terreno che non servono quando se ne ricostruiscono solo alcuni). */
+    public boolean discard;
+
     public void vert(float x, float y, float z, float nx, float ny, float nz, float u, float v) {
+        if (discard) return;
         if (n + Mesh.STRIDE > d.length) d = java.util.Arrays.copyOf(d, d.length * 2);
         d[n++] = x; d[n++] = y; d[n++] = z;
         d[n++] = nx; d[n++] = ny; d[n++] = nz;
