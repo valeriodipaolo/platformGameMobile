@@ -78,6 +78,18 @@ public class CheckDesign {
             if (w.coin == null && w.coinCrate < 0 && w.coinFoeIdx < 0) fail(t + ": manca il gettone");
             System.out.println(t + ": controllato");
         }
+        // 6. la progressione: nell'ordine del menu, ogni livello 3D è lungo almeno quanto il più lungo dei precedenti (meno un
+        //    margine); fuori il labirinto (largo, si gioca a tempo) e le corse
+        if (a.length == 0) {
+            int best = 0; String bestT = "";
+            for (int id : Levels.ORDER) {
+                if (!Levels3N.has(id) || id == 26) continue;
+                World3D w = new World3D(new MemorySave(), id);
+                String t = Levels.title(id).replace("  ·  ", " ");
+                if (w.length < best - 20) fail(t + ": lungo " + w.length + ", più corto di " + bestT + " (" + best + ")");
+                if (w.length > best) { best = w.length; bestT = t; }
+            }
+        }
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " problemi");
         if (fails > 0) System.exit(1);
     }

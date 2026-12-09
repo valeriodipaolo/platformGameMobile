@@ -171,12 +171,12 @@ public final class Levels3J {
 
     // ------------------------------------------------------------------ attrezzi
 
-    private static void kc(World3D w, int col, int z, byte kind) {
+    static void kc(World3D w, int col, int z, byte kind) {
         crate(w, col, z);
         w.crateKind[z * W + col] = kind;
     }
 
-    private static void nitroRow(World3D w, int z, int gap) {
+    static void nitroRow(World3D w, int z, int gap) {
         for (int x = 0; x < W; x++) if (x != gap) kc(w, x, z, World3D.C_NITRO);
     }
 
@@ -195,29 +195,29 @@ public final class Levels3J {
         for (int i = 0; i < n; i++) { float u = (i + 0.5f) / n; gem(w, 0, base + 0.9f + 1.5f * 4f * u * (1f - u), z0 + i + 0.5f); }
     }
 
-    private static void crab(World3D w, int z) {
+    static void crab(World3D w, int z) {
         Enemy3 e = add(w, Enemy3.BEETLE, 0, z + 0.5f, false, -2f, 2f, 0);
         e.skin = Enemy3.SKIN_CRAB;
     }
 
-    private static void tiki(World3D w, int col, int z) { tiki(w, col, z, 0f); }
+    static void tiki(World3D w, int col, int z) { tiki(w, col, z, 0f); }
 
-    private static void tiki(World3D w, int col, int z, float y) {
+    static void tiki(World3D w, int col, int z, float y) {
         Enemy3 e = add(w, Enemy3.SNOWMAN, col - 2f, z + 0.5f, false, col - 2f, col - 2f, y);
         e.skin = Enemy3.SKIN_TIKI;
     }
 
-    private static void fish(World3D w, int col, int z, float period, float height) { fish(w, col, z, period, height, 0f); }
+    static void fish(World3D w, int col, int z, float period, float height) { fish(w, col, z, period, height, 0f); }
 
-    private static void fish(World3D w, int col, int z, float period, float height, float phase) {
+    static void fish(World3D w, int col, int z, float period, float height, float phase) {
         Enemy3 e = add(w, Enemy3.LAPILLO, col - 2f, z + 0.5f, false, period, height, 0);
         e.skin = Enemy3.SKIN_FISH;
         e.t = phase;
     }
 
-    private static void crusher(World3D w, int col, int z, float period, float phase) { w.crushers.add(new float[] {col, z, period, phase}); }
+    static void crusher(World3D w, int col, int z, float period, float phase) { w.crushers.add(new float[] {col, z, period, phase}); }
 
-    private static void raft(World3D w, int col, int z) {
+    static void raft(World3D w, int col, int z) {
         set(w, col, z, World3D.PIT);
         for (float[] r : w.rafts) if (r[0] == col && r[1] == z) return;
         w.rafts.add(new float[] {col, z, -1f, 3.2f});

@@ -248,6 +248,11 @@ public class CheckSpring {
             if (z >= 169 && z < 173) return 0f;
             if (z >= 173 && z < 177) return -2f;
             if (z >= 177 && z < 181) return 2f;
+            if (!Boolean.getBoolean("rj.old")) {                       // la versione nuova: gli isolotti a scacchiera della seconda parte
+                if (z >= 303 && z < 310) return -1.5f;
+                if (z >= 318 && z < 325) return -1.5f;
+                if (z >= 325 && z < 332) return 1f;
+            }
             return 0f;
         }
         if ((z >= 35 && z < 48) || (z >= 128 && z < 141)) return -1f;    // corsia libera dei campi di rovi

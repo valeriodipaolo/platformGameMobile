@@ -1325,6 +1325,17 @@ public final class World3D {
     /** Pianta carnivora: distanza a cui scatta e lunghezza massima del morso. */
     static final float PLANT_RANGE = 2.6f, PLANT_REACH = 1.9f;
 
+    /** C'è un blocco più alto di y sulla linea tra (x0, z0) e (x1, z1)? (un muro tra un nemico e il robot: niente morsi attraverso) */
+    boolean wallBetween(float x0, float z0, float x1, float z1, float y) {
+        int n = 1 + (int) (Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)) / 0.25f);
+        for (int i = 1; i < n; i++) {
+            float t = i / (float) n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
+            int h = cell(xi(x), zi(z));
+            if (h != PIT && h > y) return true;
+        }
+        return false;
+    }
+
     /** Ruota l'angolo a verso b di al più step radianti. */
     /** Tempo che un nemico impiega a girarsi da tutta velocità in un verso a tutta velocità nell'altro. */
     static final float TURN_TIME = 0.5f;
@@ -1536,7 +1547,7 @@ public final class World3D {
                 if (e.mode == 0) {
                     e.reach = Math.max(0f, e.reach - 4f * dt);
                     e.yaw = turnTo(e.yaw, (float) Math.atan2(dxp, dzp), 6f * dt);
-                    if (e.t > 0.7f && dist < PLANT_RANGE && Math.abs(py - e.y) < 1.6f) { e.mode = 1; e.t = 0; }
+                    if (e.t > 0.7f && dist < PLANT_RANGE && Math.abs(py - e.y) < 1.6f && !wallBetween(e.x, e.z, px, pz, e.y + 0.8f)) { e.mode = 1; e.t = 0; }
                 } else if (e.mode == 1) {                      // freme e prende la mira: poi non corregge più
                     e.yaw = turnTo(e.yaw, (float) Math.atan2(dxp, dzp), 10f * dt);
                     if (e.t > 0.32f) { e.mode = 2; e.t = 0; e.hopT = Math.min(PLANT_REACH, dist + 0.4f); }
@@ -1556,7 +1567,7 @@ public final class World3D {
                             score += 100;
                             return true;
                         }
-                        if (Math.abs(hx - px) < 0.55f && Math.abs(hz - pz) < 0.55f && head) hurtFrom(hx, py + 1.2f, hz);
+                        if (Math.abs(hx - px) < 0.55f && Math.abs(hz - pz) < 0.55f && head && !wallBetween(e.x, e.z, px, pz, e.y + 0.8f)) hurtFrom(hx, py + 1.2f, hz);
                     }
                     if (u >= 1f) { e.mode = 0; e.t = 0; e.reach = 0; }
                 }
