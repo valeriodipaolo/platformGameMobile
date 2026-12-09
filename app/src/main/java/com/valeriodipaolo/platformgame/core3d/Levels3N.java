@@ -33,10 +33,10 @@ public final class Levels3N {
     /**
      * Livelli in cui Valerio ha scelto la versione nuova: niente più selettore nel menu, si gioca solo quella.
      * 8 (4): il nuovo è superiore; 10 (16): tracciato vecchio con il gettone nascosto; 12 (26): il nuovo è nettamente migliore;
-     * 14 (6): meglio il nuovo, allungato.
+     * 14 (6): meglio il nuovo, allungato; 16 (18): prima metà nuova, seconda metà e gettone del vecchio.
      */
     public static boolean decided(int id) {
-        return id == 4 || id == 6 || id == 16 || id == 26;
+        return id == 4 || id == 6 || id == 16 || id == 18 || id == 26;
     }
 
     /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */
@@ -50,7 +50,7 @@ public final class Levels3N {
             case 8: return new int[][] {{84, 100}};              // la torre del gettone nella radura
             case 10: return new int[][] {{164, 176}};            // lo sperone del gettone nella fuga
             case 16: return new int[][] {{0, 999}};              // tracciato vecchio: regole vecchie
-            case 18: return new int[][] {{112, 150}, {156, 172}}; // la galleria di ghiaccio, la torre del gettone
+            case 18: return new int[][] {{112, 150}, {150, 320}};  // la galleria; la seconda metà è quella vecchia
             case 20: return new int[][] {{100, 110}};
             case 22: return new int[][] {{108, 126}};            // la serra del gettone
             case 24: return new int[][] {{98, 104}};
@@ -76,7 +76,7 @@ public final class Levels3N {
             case 14: base(w, 254); radure(w); break;
             // il 10: il tracciato vecchio è migliore del nuovo (parere di Valerio); cambia solo il gettone, nascosto
             case 16: Levels3B.build(w, 16); LevelFix.apply(w); break;
-            case 18: base(w, 232); ghiaccio(w); break;
+            case 18: base(w, 318); ghiaccio(w); break;
             case 20: base(w, 224); rogo(w); break;
             case 22: base(w, 196); giardino(w); break;
             case 24: base(w, 220); cieloAlto(w); break;
@@ -127,8 +127,7 @@ public final class Levels3N {
                 w.coin = new float[] {-1f, 6.9f, 144.0f};        // sul quarto pilastro della sfida dopo la collina
                 break;
             case 18:
-                steel(w, 0, 196);
-                w.coinFoeIdx = coinFoe18;                        // prima della galleria: lei ricalcola l'indice se toglie nemici
+                w.coinFoeIdx = coinFoe18;                        // il gettone del vecchio (pupazzo cecchino sul zig-zag); prima della galleria, che ricalcola l'indice
                 Branches3D.tunnel(w, 112, "F3 RIDGE6 F2 GB3:3 F2 PIL6 F2 SPLIT6 F3");
                 break;
             case 24:
@@ -372,15 +371,15 @@ public final class Levels3N {
 
 
     // ------------------------------------------------------------------ LIVELLO 16 · Ghiaccio (18)
-    /** Indice del pupazzo in cima alla torre (porta il gettone). */
+    /** Indice del pupazzo che porta il gettone. */
     private static int coinFoe18;
 
     /**
      * L'idea: leggere le traiettorie. Il pinguino scivola sulla pancia appena ti vede (lungo il sentiero: ti viene addosso, si
      * schiva cambiando corsia o saltandolo); il pupazzo di neve tira palle (ci si ripara dietro i muretti o ci si sposta). Prima
      * uno alla volta in piano, poi il pinguino su un ponte stretto (lo si salta), i pupazzi sui bordi di un fosso, la galleria di
-     * ghiaccio, e un finale in cui arrivano insieme. Il gettone lo porta il pupazzo in cima a una torre di ghiaccio accanto al
-     * sentiero: si sale sotto i suoi tiri e lo si schiaccia.
+     * ghiaccio. Dopo la galleria il livello prosegue con la seconda metà della versione vecchia, gettone compreso (il pupazzo
+     * cecchino sul sentiero a zig-zag): scelta di Valerio.
      */
     private static void ghiaccio(World3D w) {
         gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
@@ -401,22 +400,28 @@ public final class Levels3N {
         // un muretto e il riccio di ghiaccio prima della galleria
         stones(w, 102, new int[] {1, 1, 0, 1, 1}); gem(w, 0, 0.7f, 102.5f); hog(w, 0, 106, false, -2f, 2f);
         // 4. la galleria di ghiaccio (Branches3D, righe 112-149)
-        // 5. la torre del gettone (facoltativa): a sinistra gradini fino a quota 4 e in cima il pupazzo che tira; il sentiero
-        //    intanto ha un pinguino e un muretto
-        int[] st = {1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4, 4};
-        for (int i = 0; i < st.length; i++) { set(w, 0, 158 + i, st[i]); set(w, 1, 158 + i, st[i]); }
-        coinFoe18 = w.enemies.size();
-        snowman(w, 0, 167, 4f);
-        gem(w, -1.5f, 1.7f, 158.5f); gem(w, -1.5f, 2.7f, 160.5f); gem(w, -1.5f, 3.7f, 162.5f);
-        peng2(w, 3, 160, 168); stones(w, 172, new int[] {0, 0, 1, 0, 1}); gemLine(w, 1, 156, 159); gem(w, 1, 0.7f, 172.5f);
-        // 6. il finale: fessure sempre più larghe (1, 2, 3 righe) con il pupazzo che tira dal fondo, la pista con quattro pinguini
-        //    lungo il sentiero (uno per corsia, si zigzaga) e l'ultimo fosso
-        pit(w, 180, 180, 0, 4); pit(w, 184, 185, 0, 4); pit(w, 189, 191, 0, 4); snowman(w, 2, 194); arc(w, 0, 189, 191);
-        crate(w, 0, 196); crate(w, 2, 196); crate(w, 4, 196);
-        peng2(w, 1, 200, 206); peng2(w, 3, 203, 209); peng2(w, 0, 206, 212); peng2(w, 4, 209, 214);
-        gemLine(w, 0, 199, 213);
-        pit(w, 217, 219, 0, 4); arc(w, 0, 217, 219);
-        w.flagZ = 224;
+        // ---- seconda metà: quella del livello vecchio (scelta di Valerio), dai muri con i varchi in poi
+        // muri con varchi e pupazzi all'ingresso di ognuno
+        wall(w, 158, 2); wall(w, 162, 0); wall(w, 166, 4); wall(w, 170, 1); wall(w, 174, 3);
+        snowman(w, 4, 154); snowman(w, 0, 164, 0f); peng(w, 168, -2f, 2f);
+        gem(w, 0, 0.7f, 158.5f); gem(w, -2, 0.7f, 162.5f); gem(w, 2, 0.7f, 166.5f); gem(w, -1, 0.7f, 170.5f); gem(w, 1, 0.7f, 174.5f);
+        // il campo di fessure: tre burroni di una casella nel ghiaccio, lunghi e stretti
+        pit(w, 184, 184, 0, 4); pit(w, 189, 189, 0, 4); pit(w, 194, 194, 0, 4); pit(w, 199, 201, 0, 4); snowman(w, 2, 205);
+        gemLine(w, 0, 183, 204);
+        // pista dei pinguini: quattro pinguini con casse in mezzo
+        for (int x = 0; x < W; x += 2) { crate(w, x, 208); crate(w, x, 218); }
+        peng(w, 211, -2f, 2f); peng(w, 213, -2f, 2f); peng(w, 215, -2f, 2f);
+        // sentiero a zig-zag con i pupazzi come cecchini
+        pit(w, 226, 234, 2, 4); pit(w, 237, 245, 0, 2); pit(w, 248, 256, 0, 0); pit(w, 248, 256, 4, 4);
+        gemLine(w, -2, 227, 233); gemLine(w, 2, 238, 244); gemLine(w, 0, 249, 255);
+        coinFoe18 = w.enemies.size(); snowman(w, 0, 231, 0f); snowman(w, 4, 242, 0f); peng2(w, 2, 249, 255);
+        // l'ultima distesa: pupazzi su isolotti, pinguini che passano sotto di essi
+        for (int x = 0; x < W; x++) { set(w, x, 264, 1); for (int z = 265; z <= 272; z++) set(w, x, z, 2); set(w, x, 273, 1); }
+        snowman(w, -1, 267, 2f); snowman(w, 1, 271, 2f); gemLine3(w, 0, 2.7f, 265, 272);
+        peng(w, 278, -2f, 2f); peng(w, 282, -2f, 2f); crate(w, 1, 286); crate(w, 3, 286); snowman(w, 2, 292);
+        stones(w, 298, new int[] {1, 1, 0, 1, 1}); snowman(w, 0, 302); stones(w, 306, new int[] {1, 0, 1, 1, 1});
+        gemLine(w, 0, 308, 312);
+        w.flagZ = 314;
     }
 
 
