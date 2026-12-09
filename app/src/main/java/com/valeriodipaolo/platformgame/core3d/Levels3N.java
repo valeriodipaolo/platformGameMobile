@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 6: case 8: case 10: case 12: case 14: case 16: case 18: case 20: case 22: case 24: case 26: case 28: case 30: case 32: case 34: return true;
+            case 2: case 4: case 6: case 8: case 10: case 12: case 14: case 16: case 18: case 20: case 22: case 24: case 26: case 28: case 30: case 32: case 34: case 35: case 36: case 37: case 38: case 39: return true;
             default: return false;
         }
     }
@@ -49,7 +49,8 @@ public final class Levels3N {
             case 28: return new int[0][];
             case 30: return new int[][] {{122, 136}};
             case 32: return new int[0][];
-            case 34: return new int[][] {{100, 124}, {202, 226}};   // il ponte di nuvole a zig-zag, la cresta del gettone              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
+            case 34: return new int[][] {{100, 124}, {202, 226}};   // il ponte di nuvole a zig-zag, la cresta del gettone
+            case 35: case 36: case 37: case 38: case 39: return new int[][] {{0, 999}};   // tracciato vecchio: regole vecchie              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
             default: return new int[0][];
         }
     }
@@ -74,6 +75,10 @@ public final class Levels3N {
             case 30: base(w, 212); rovi(w); break;
             case 32: base(w, 240); fugaDalRogo(w); break;
             case 34: base(w, 256); vetta(w); break;
+            // l'isola, le dune, la fabbrica: il tracciato vecchio regge (un'idea per livello, in quattro tempi); cambia il gettone,
+            // che torna nel punto di sfida pensato per lui invece di cadere da un nemico, e il forte di casse del 35
+            case 35: case 36: case 37: Levels3J.build(w, id); LevelFix.apply(w); if (id == 35) forte(w); if (id == 36) tempioFine(w); break;
+            case 38: case 39: Levels3W.build(w, id); LevelFix.apply(w); break;
             default: throw new IllegalArgumentException("livello senza versione nuova: " + id);
         }
     }
@@ -140,6 +145,26 @@ public final class Levels3N {
             case 34:
                 steel(w, 4, 160);
                 w.coin = new float[] {-2f, 8.9f, 221.5f};        // in fondo alla cresta altissima a sinistra: ci porta solo la molla
+                break;
+            case 35:
+                w.reinforceLikeOld();
+                w.coinCrate = 143 * w.W + 2;                     // la cassa rinforzata al centro del forte di instabili
+                break;
+            case 36:
+                w.reinforceLikeOld();
+                w.coin = new float[] {2f, 3.9f, 101.5f};         // sulla colonna a destra: doppio salto senza fermarsi, col masso alle spalle
+                break;
+            case 37:
+                w.reinforceLikeOld();
+                w.coin = new float[] {-2f, 0.8f, 106.5f};        // sull'isolotto a sinistra, oltre la fila di zattere a parte
+                break;
+            case 38:
+                w.reinforceLikeOld();
+                w.coin = new float[] {0f, 3.9f, 85.5f};          // in fondo alla mesa: ci si sale con la cassa a molla
+                break;
+            case 39:
+                w.reinforceLikeOld();
+                w.coin = new float[] {2f, 3.9f, 116.5f};         // in fondo alla passerella sopra le presse
                 break;
             case 30:
                 steel(w, 4, 140);
@@ -875,6 +900,33 @@ public final class Levels3N {
         // 6. la vetta: un ultimo vuoto e il portone
         pit(w, 230, 232, 0, 4); arcFrom(w, 230, 232, 4f); whirl(w, 0, 238, false, -2f, 2f); gemLine3(w, 0, 4.7f, 240, 244);
         w.flagZ = 248;
+    }
+
+
+    // ------------------------------------------------------------------ LIVELLO 42 · Isola: le casse (35)
+    /**
+     * Il forte di casse al posto di quello vecchio: al centro la cassa rinforzata col gettone, tutt'attorno casse instabili (basta
+     * sfiorarle per farle scoppiare), davanti una TNT. Il gioco: salire sulla TNT, scappare, lasciare che l'esplosione liberi
+     * (o apra) il forte, poi tornare e girare la cassa. Il sentiero passa ai lati, il forte è facoltativo.
+     */
+    private static void forte(World3D w) {
+        for (int z = 141; z <= 145; z++) for (int x = 0; x < W; x++) { int k = z * w.W + x; w.crate[k] = false; w.crateKind[k] = 0; }
+        for (int z = 142; z <= 144; z++) for (int x = 1; x <= 3; x++) {
+            int k = z * w.W + x;
+            w.crate[k] = true;
+            w.crateKind[k] = (x == 2 && z == 143) ? World3D.C_STEEL : World3D.C_NITRO;
+        }
+        int t = 140 * w.W + 2; w.crate[t] = true; w.crateKind[t] = World3D.C_TNT;
+        w.gemsList.removeIf(g -> g[2] > 139.5f && g[2] < 145.5f && Math.abs(g[0]) < 1.6f);
+    }
+
+
+    /** Livello 43: dopo che il masso si è incagliato, la piazza del tempio non è più vuota: due totem prima del portone. */
+    private static void tempioFine(World3D w) {
+        for (int[] t : new int[][] {{1, 232}, {3, 238}}) {         // due totem sui lati della piazza (le casse resterebbero sospese: piazza a quota 3)
+            Enemy3 e = add(w, Enemy3.SNOWMAN, t[0] - 2f, t[1] + 0.5f, false, t[0] - 2f, t[0] - 2f, 3f);
+            e.skin = Enemy3.SKIN_TIKI;
+        }
     }
 
     // ------------------------------------------------------------------ LIVELLO 4 · Radure (14)

@@ -17,8 +17,10 @@ public class CheckDesign {
     static void fail(String m) { fails++; System.out.println("FALLITO: " + m); }
 
     public static void main(String[] a) {
-        for (int id = 2; id <= 60; id++) {
-            if (!Levels3N.has(id)) continue;
+        java.util.List<Integer> ids = new java.util.ArrayList<>();
+        if (a.length > 0) for (String q : a) ids.add(Integer.parseInt(q));      // analisi di livelli qualunque (anche vecchi)
+        else for (int id = 2; id <= 60; id++) if (Levels3N.has(id)) ids.add(id);
+        for (int id : ids) {
             World3D w = new World3D(new MemorySave(), id);
             String t = Levels.title(id).replace("  ·  ", " ");
             int[][] free = Levels3N.challengeZones(id);
@@ -56,6 +58,14 @@ public class CheckDesign {
             for (float[] s : w.thorns) mark(ev, s[1], n);
             for (float[] s : w.jets) mark(ev, s[1], n);
             for (float[] s : w.logs) mark(ev, s[0], n);
+            for (float[] s : w.crushers) mark(ev, s[1], n);              // meccaniche dell'isola, delle dune, della fabbrica
+            for (float[] s : w.lasers) mark(ev, s[0], n);
+            for (float[] s : w.rafts) mark(ev, s[1], n);
+            for (float[] s : w.winds) for (float q = s[0]; q < s[1]; q++) mark(ev, q, n);
+            for (int z = 0; z < n; z++) for (int x = 0; x < W; x++) {
+                int k = z * W + x;
+                if ((w.belt != null && w.belt[k] != 0) || (w.quick != null && w.quick[k])) ev[z] = true;
+            }
             int run = 0, start = 0;
             for (int z = 6; z < n - 4; z++) {
                 if (ev[z]) { run = 0; continue; }

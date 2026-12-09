@@ -710,6 +710,9 @@ public final class World3D {
     }
 
     /** Una cassa di legno ogni tre diventa rinforzata: ci si sale sopra senza romperla, la apre solo la giravolta. */
+    /** Per i livelli nuovi che riprendono un tracciato vecchio (Levels3N): stesso rinforzo delle casse della versione vecchia. */
+    void reinforceLikeOld() { reinforce(); }
+
     private void reinforce() {
         int n = 0;
         for (int k = 0; k < crate.length; k++) if (crate[k] && crateKind[k] == C_WOOD && n++ % 3 == 2) crateKind[k] = C_STEEL;
