@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 6: case 8: case 10: case 14: case 16: case 18: case 20: case 22: case 26: case 28: case 30: return true;
+            case 2: case 4: case 6: case 8: case 10: case 14: case 16: case 18: case 20: case 22: case 26: case 28: case 30: case 32: return true;
             default: return false;
         }
     }
@@ -45,7 +45,8 @@ public final class Levels3N {
             case 22: return new int[][] {{108, 126}};            // la serra del gettone
             case 26: return new int[][] {{0, 999}};
             case 28: return new int[0][];
-            case 30: return new int[][] {{122, 136}};              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
+            case 30: return new int[][] {{122, 136}};
+            case 32: return new int[0][];              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
             default: return new int[0][];
         }
     }
@@ -66,6 +67,7 @@ public final class Levels3N {
             case 26: labirinto(w); break;
             case 28: base(w, 224); arcipelago(w); break;
             case 30: base(w, 212); rovi(w); break;
+            case 32: base(w, 240); fugaDalRogo(w); break;
             default: throw new IllegalArgumentException("livello senza versione nuova: " + id);
         }
     }
@@ -115,6 +117,11 @@ public final class Levels3N {
             case 22:
                 steel(w, 4, 116);
                 w.coin = new float[] {-2f, 0.8f, 123.5f};        // in fondo alla serra stretta, oltre tre piante carnivore in fila
+                break;
+            case 32:
+                steel(w, 0, 162);
+                w.coinCrate = 162 * w.W + 0;                     // cassa rinforzata sull'isolotto: fermarsi a girarla costa tempo col fuoco dietro
+                steel(w, 4, 104);
                 break;
             case 30:
                 steel(w, 4, 140);
@@ -430,6 +437,46 @@ public final class Levels3N {
         sala(w, 2, 196, 190, 202); gemLine(w, 1, 188, 204);
         gemLine(w, 0, 208, 212);
         w.flagZ = 216;
+    }
+
+
+    // ------------------------------------------------------------------ LIVELLO 32 · Fuga dal rogo (32)
+    /**
+     * L'idea: scegliere la strada mentre il fuoco corre sempre di più. Un riscaldamento con tutto quello che si conosce, poi il
+     * bivio: un canale di lava divide il sentiero, a sinistra la via diretta battuta dai lapilli, a destra la via lunga con muretti
+     * e getti. Nella radura il fuoco si ferma; poi riparte più svelto e la strada si stringe sulla lava; il fiume con gli isolotti;
+     * lo scatto finale. Il gettone è in una cassa rinforzata su un isolotto del fiume: fermarsi a girarla costa tempo prezioso.
+     */
+    private static void fugaDalRogo(World3D w) {
+        w.fireStart = -16f;
+        w.fireZones = new float[][] {{8, 1.7f, 22}, {50, 2.2f, 20}, {96, 0f}, {114, 2.7f, 18}, {170, 3.1f, 15}};
+        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        // 1. riscaldamento: lapillo nella fossa, salamandra, una fila di getti
+        pit(w, 16, 19, 0, 4); lap(w, 2, 17, 2.4f, 3.2f); arc(w, 0, 16, 19); sala(w, 3, 27, 23, 31); gemLine(w, -1, 23, 31);
+        jet(w, 0, 36, 2.8f, 0f); jet(w, 2, 36, 2.8f, 0.9f); jet(w, 4, 36, 2.8f, 1.8f); gem(w, -1, 0.7f, 36.5f); gem(w, 1, 0.7f, 36.5f);
+        // 2. il bivio: il canale di lava al centro; a sinistra la via diretta con i lapilli che schizzano dal canale, a destra muretti e getti
+        pit(w, 44, 78, 2, 2);
+        lap(w, 2, 50, 2.4f, 3.2f); lap(w, 2, 58, 2.2f, 3.2f); lap(w, 2, 66, 2.6f, 3.2f); lap(w, 2, 73, 2.3f, 3.2f);
+        gemLine(w, -1.5f, 44, 78);
+        for (int z : new int[] {50, 58, 66}) { set(w, 3, z, 1); set(w, 4, z, 1); }
+        jet(w, 3, 54, 2.8f, 0f); jet(w, 4, 62, 2.8f, 1.4f); jet(w, 3, 70, 2.8f, 0.7f); gem(w, 1.5f, 1.7f, 50.5f); gem(w, 1.5f, 1.7f, 58.5f); gem(w, 1.5f, 1.7f, 66.5f);
+        sala(w, 2, 84, 80, 88); gemLine(w, 1, 82, 88); log(w, 92, 3.6f, 0.8f);
+        // 3. la radura: il fuoco si ferma; una terrazza e casse
+        for (int x = 1; x <= 3; x++) { set(w, x, 98, 1); for (int z = 99; z <= 103; z++) set(w, x, z, 2); set(w, x, 104, 1); }
+        gemLine3(w, 0, 2.7f, 99, 103); crate(w, 0, 104); crate(w, 4, 104); gem(w, -2, 1.9f, 104.5f); gem(w, 2, 1.9f, 104.5f);
+        // 4. il fuoco riparte più svelto e la strada si stringe sulla lava, con i lapilli ai lati
+        pit(w, 116, 138, 0, 1); pit(w, 116, 138, 3, 4); lap(w, 1, 121, 2.4f, 3.4f); lap(w, 3, 127, 2.2f, 3.4f); lap(w, 1, 133, 2.6f, 3.4f);
+        gemLine(w, 0, 116, 138); sala(w, 2, 143, 140, 146);
+        // 5. il fiume di lava con gli isolotti; sull'isolotto lungo, a sinistra, la cassa rinforzata del gettone
+        pit(w, 150, 176, 0, 4); island(w, 150, 153, 1, 3); island(w, 157, 164, 0, 2); island(w, 168, 172, 2, 4); island(w, 176, 176, 0, 4);
+        lap(w, 2, 155, 2.4f, 3.4f); lap(w, 3, 166, 2.6f, 3.4f); lap(w, 1, 174, 2.2f, 3.4f); crate(w, 0, 162);
+        gem(w, 0, 0.7f, 151); gem(w, -1, 0.7f, 159); gem(w, 1, 0.7f, 170);
+        // 6. lo scatto finale: getti a scacchiera, due tronchi, due salamandre, l'ultimo fosso
+        for (int i = 0; i < 4; i++) { int a = (i * 2) % 5; float ph = (i % 2) * 1.3f; jet(w, a, 182 + i * 3, 2.6f, ph); jet(w, (a + 2) % 5, 182 + i * 3, 2.6f, ph + 1.3f); }
+        gemLine(w, 1, 181, 193);
+        log(w, 198, 3.2f, 0f); log(w, 202, 3.2f, 1.6f); sala(w, 1, 210, 206, 214); sala(w, 3, 214, 208, 218);
+        pit(w, 222, 224, 0, 4); arc(w, 0, 222, 224); gemLine(w, 0, 227, 230);
+        w.flagZ = 232;
     }
 
     // ------------------------------------------------------------------ LIVELLO 22 · Primavera e api (10)
