@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 6: case 14: case 16: case 18: case 26: case 28: return true;
+            case 2: case 4: case 6: case 10: case 14: case 16: case 18: case 26: case 28: return true;
             default: return false;
         }
     }
@@ -37,6 +37,7 @@ public final class Levels3N {
             case 4: return new int[][] {{118, 152}};             // la cresta alta del gettone
             case 14: return new int[][] {{70, 103}, {128, 146}}; // terrazze sospese e pilastri del gettone
             case 6: return new int[][] {{136, 146}};             // il lastrone del gettone
+            case 10: return new int[][] {{164, 176}};            // lo sperone del gettone nella fuga
             case 16: return new int[][] {{128, 146}};            // la quercia del gettone
             case 18: return new int[][] {{112, 150}, {156, 172}}; // la galleria di ghiaccio, la torre del gettone
             case 26: return new int[][] {{0, 999}};
@@ -51,6 +52,7 @@ public final class Levels3N {
             case 2: LevelTwoN.build(w); break;
             case 4: base(w, 200); burroni(w); break;
             case 6: base(w, 204); lagoGelato(w); break;
+            case 10: base(w, 252); api(w); break;
             case 14: base(w, 254); radure(w); break;
             case 16: base(w, 208); querceto(w); break;
             case 18: base(w, 232); ghiaccio(w); break;
@@ -75,6 +77,10 @@ public final class Levels3N {
                 steel(w, 0, 140);
                 w.coinCrate = 140 * w.W + 0;                     // la cassa rinforzata sul lastrone isolato nel crepaccio
                 steel(w, 4, 64);
+                break;
+            case 10:
+                steel(w, 3, 120);
+                w.coin = new float[] {-2f, 2.9f, 171.5f};        // sullo sperone a sinistra, durante la fuga: costa un secondo di vantaggio
                 break;
             case 14:
                 steel(w, 4, 57);
@@ -316,6 +322,56 @@ public final class Levels3N {
         gem(w, 0, 0.7f, 154); gem(w, -1, 0.7f, 162); gem(w, 1, 0.7f, 170); gem(w, 0, 0.7f, 178);
         padRow(w, 190, 0, 4); pit(w, 191, 199, 0, 4); flight(w, 190); gemLine(w, 0, 202, 206); snowman(w, 2, 210);
         w.flagZ = 216;
+    }
+
+
+    // ------------------------------------------------------------------ LIVELLO 22 · Primavera e api (10)
+    /**
+     * L'idea: la fuga. Nel giardino si imparano, uno alla volta e con calma, gli ostacoli che poi torneranno di corsa: i rovi (una
+     * corsia resta libera), la rana che balza, la processionaria, la rondine in picchiata, il fiore a molla sul fiume, un ponte con
+     * i rovi a slalom. Poi il nido cade e lo sciame insegue: gli stessi ostacoli, in un ordine nuovo e senza pause. Il gettone sta
+     * su uno sperone a sinistra durante la fuga: prenderlo costa un secondo di vantaggio sullo sciame.
+     */
+    private static void api(World3D w) {
+        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        // 1. i rovi: uno solo al centro (le gemme ci girano attorno), poi tre file a zig-zag con una corsia sempre libera
+        thorn(w, 2, 15); gem(w, -1, 0.7f, 14.5f); gem(w, -1, 0.7f, 15.5f); gem(w, 1, 0.7f, 16.5f);
+        thorn(w, 0, 21); thorn(w, 1, 21); thorn(w, 3, 25); thorn(w, 4, 25); thorn(w, 1, 29); thorn(w, 2, 29);
+        gem(w, 1, 0.7f, 21.5f); gem(w, -1, 0.7f, 25.5f); gem(w, 1, 0.7f, 29.5f);
+        // 2. la rana che balza di traverso e la processionaria (punge: non si schiaccia)
+        acorn(w, 0, 35); hog(w, 0, 40, false, -2f, 2f); gemLine(w, 0, 36, 38);
+        // 3. la rondine che scende lungo il sentiero, sopra un fossetto
+        crow(w, 0, 48, true, 44, 53, 1.9f); pit(w, 49, 50, 0, 4); arc(w, 0, 49, 50);
+        // 4. il fiume: il fiore a molla in riva lancia dall'altra parte
+        padRow(w, 58, 0, 4); pit(w, 59, 67, 0, 4); flight(w, 58); gemLine(w, 0, 69, 71);
+        // 5. il ponte con i rovi a slalom e la rana in fondo
+        pit(w, 76, 86, 0, 0); pit(w, 76, 86, 4, 4); thorn(w, 1, 79); thorn(w, 3, 83); gem(w, 1, 0.7f, 79.5f); gem(w, -1, 0.7f, 83.5f); acorn(w, 0, 90);
+        crate(w, 1, 95); crate(w, 3, 95); gem(w, -1, 1.9f, 95.5f); gem(w, 1, 1.9f, 95.5f);
+        // il ciliegio col nido: passato il nido, lo sciame esce
+        gemLine(w, 0, 100, 106); crow(w, 0, 103, false, -2f, 2f, 1.9f);
+        w.hiveZ = 108;
+        // ---- la fuga
+        w.chase = 1;
+        w.fireZones = new float[][] {{108f, 2.3f, 16}, {170f, 2.8f, 15}, {225f, 3.1f, 14}};
+        gemLine(w, 0, 112, 117); crate(w, 0, 112); crate(w, 4, 112); crate(w, 1, 120); crate(w, 3, 120);
+        // rovi a zig-zag, ma ora la corsia libera cambia lato
+        thorn(w, 0, 128); thorn(w, 1, 128); thorn(w, 3, 132); thorn(w, 4, 132); thorn(w, 1, 136); thorn(w, 2, 136); thorn(w, 3, 136);
+        gem(w, 1, 0.7f, 128.5f); gem(w, -1, 0.7f, 132.5f); gem(w, 2, 0.7f, 136.5f);
+        // il fiume
+        padRow(w, 144, 0, 4); pit(w, 145, 153, 0, 4); flight(w, 144);
+        // lo sperone del gettone (facoltativo) a sinistra; sul sentiero una rana
+        set(w, 0, 166, 1); for (int z = 167; z <= 172; z++) set(w, 0, z, 2); set(w, 0, 173, 1);
+        gem(w, -2, 1.7f, 166.5f); acorn(w, 1f, 169); gemLine(w, 1, 158, 164);
+        // il ponte stretto
+        pit(w, 180, 190, 0, 1); pit(w, 180, 190, 3, 4); gemLine(w, 0, 180, 190);
+        // la collinetta: salire rallenta, lo sciame si avvicina
+        for (int x = 0; x < W; x++) { set(w, x, 196, 1); set(w, x, 197, 1); for (int z = 198; z <= 202; z++) set(w, x, z, 2); set(w, x, 203, 1); set(w, x, 204, 1); }
+        gemLine3(w, 0, 2.7f, 198, 202);
+        // lo sprint finale: rovi alternati, la processionaria, l'ultimo fosso
+        thorn(w, 2, 210); thorn(w, 0, 214); thorn(w, 4, 214); thorn(w, 2, 218); hog(w, 0, 222, false, -2f, 2f);
+        gem(w, -1, 0.7f, 210.5f); gem(w, 0, 0.7f, 214.5f); gem(w, 1, 0.7f, 218.5f);
+        pit(w, 229, 231, 0, 4); arc(w, 0, 229, 231); gemLine(w, 0, 234, 238);
+        w.flagZ = 244;
     }
 
     // ------------------------------------------------------------------ LIVELLO 10 · Querceto (16)
