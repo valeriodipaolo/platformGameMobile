@@ -11,7 +11,7 @@ public final class Levels3B {
     private static final int W = World3D.W5;
 
     public static void build(World3D w, int id) {
-        int len = id == 14 ? 254 : id == 16 ? 316 : id == 18 ? 324 : id == 20 ? 336 : id == 22 ? 332 : 352;
+        int len = id == 14 ? 300 : id == 16 ? 316 : id == 18 ? 324 : id == 20 ? 336 : id == 22 ? 332 : 352;
         w.length = len;
         w.height = new int[len * W];
         w.crate = new boolean[len * W];
@@ -35,66 +35,52 @@ public final class Levels3B {
         }
     }
 
-    // ------------------------------------------------------------------ 14: il bosco d'estate — radure
-    /**
-     * Livello 4 (il secondo in 3D): presenta i nemici nuovi uno alla volta (lumaca, cinghiale, corvo, ghianda), ha un cuore
-     * verticale (le terrazze sospese e la collina col corvo in cima) e ostacoli che crescono invece di ripetersi. Il gettone sta in
-     * aria accanto alla discesa dalla collina: lo si prende solo saltando dalla cima.
-     */
+    // ------------------------------------------------------------------ 14: il bosco d'estate — talpe e lumache
     private static void summer(World3D w) {
-        // avvio: prato, gemme al centro, due casse
+        // avvio: prato libero, e la prima lumaca che insegna a schiacciarla (ritira il guscio, non muore)
         gemLine(w, 0, 0, 5); crate(w, 1, 9); crate(w, 3, 9);
-        // 1. la lumaca: arriva incontro al centro, con una gemma sopra il suo percorso (saltandoci sopra la si schiaccia)
-        gemLine(w, 0, 10, 11); snail(w, 2, 16, 13, 18); gem(w, 0, 1.6f, 15.5f);
-        // primo fosso corto
-        pit(w, 21, 23, 0, 4); arc(w, 0, 21, 23); gemLine(w, 0, 25, 26);
-        // 2. il cinghiale: corre di traverso, le gemme ad arco sopra la sua corsa dicono di saltarlo
-        hog(w, 0, 33, false, -2f, 2f); gem(w, -1, 1.9f, 33.5f); gem(w, 0, 2.3f, 33.5f); gem(w, 1, 1.9f, 33.5f);
-        // muretto con il varco al centro: la gemma nel varco
-        stones(w, 40, new int[] {1, 1, 0, 1, 1}); gem(w, 0, 0.7f, 40.5f); gemLine(w, 0, 43, 44);
-        // 3. il corvo: vola di traverso sopra un fossetto, proprio dove si salta (lo si prende con la giravolta)
-        pit(w, 50, 51, 0, 4); crow(w, 0, 50.5f, false, -2f, 2f, 2.2f); gem(w, 0, 1.4f, 48.5f); gem(w, 0, 1.4f, 53.5f);
-        // casse: una semplice e una rinforzata
-        crate(w, 0, 57); crate(w, 4, 57); gem(w, -2, 1.9f, 57.5f); gem(w, 2, 1.9f, 57.5f);
-        gemLine(w, 0, 62, 65);
-        // 4. le terrazze sospese (Passages3D, righe 70-103), poi la collina: si sale a gradoni, in cima il corvo, e si scende a gradoni
-        //    (nessun burrone dietro la cresta: dal basso non si vedrebbe)
-        for (int x = 0; x < W; x++) {
-            set(w, x, 108, 1); set(w, x, 109, 1); set(w, x, 110, 2); set(w, x, 111, 2); set(w, x, 112, 3); set(w, x, 113, 3);
-            for (int z = 114; z <= 121; z++) set(w, x, z, 4);
-            set(w, x, 122, 3); set(w, x, 123, 3);
-        }
-        for (int x = 2; x < W; x++) { set(w, x, 124, 2); set(w, x, 125, 2); set(w, x, 126, 1); set(w, x, 127, 1); }
-        gem(w, 0, 1.7f, 108.5f); gem(w, 0, 2.7f, 110.5f); gem(w, 0, 3.7f, 112.5f);
-        crow(w, 0, 117.5f, false, -2f, 2f, 5.7f); gemLine3(w, -2, 4.7f, 115, 116); gemLine3(w, 2, 4.7f, 119, 120);
-        gem(w, 1, 2.7f, 124.5f); gem(w, 1, 1.7f, 126.5f);
-        // la sfida del gettone, facoltativa: finita la discesa, a sinistra del prato un vuoto con quattro pilastri sempre più alti,
-        // sfalsati tra le due corsie; il vuoto comincia in piano (si vede bene, non dietro una cresta). Dal prato si arriva solo al
-        // primo e al secondo; il terzo è largo una riga sola, sul quarto c'è il gettone
-        for (int x = 0; x < 2; x++) { set(w, x, 124, 2); set(w, x, 125, 2); set(w, x, 126, 1); set(w, x, 127, 1); }
-        pit(w, 130, 145, 0, 1);
-        for (int z = 132; z <= 133; z++) set(w, 0, z, 2);
-        for (int z = 136; z <= 137; z++) set(w, 1, z, 4);
-        set(w, 0, 140, 5);
-        for (int z = 143; z <= 144; z++) set(w, 1, z, 6);
-        gem(w, -2, 2.7f, 132.5f); gem(w, -1, 4.7f, 136.5f); gem(w, -2, 5.7f, 140.5f);
-        // 5. tre muretti, ognuno con qualcosa in più: il primo da solo, il secondo con una lumaca nel varco, il terzo pieno con il cinghiale dietro
-        stones(w, 146, new int[] {1, 1, 1, 1, 0}); gem(w, 2, 0.7f, 146.5f);
-        stones(w, 154, new int[] {0, 1, 1, 1, 1}); snail(w, 0, 157, 154, 160); gem(w, -2, 0.7f, 154.5f);
-        stones(w, 162, new int[] {1, 1, 1, 1, 1}); gem(w, 0, 1.8f, 162.5f); hog(w, 0, 165, false, -2f, 2f);
-        // un solo sentiero a zig-zag sopra il vuoto: prima a sinistra, poi a destra, con un corvo che lo percorre
-        pit(w, 171, 177, 2, 4); pit(w, 180, 186, 0, 2);
-        gemLine(w, -2, 172, 176); gemLine(w, 2, 181, 185); crow(w, 2, 183, true, 180f, 186f, 2.2f);
-        // 6. le ghiande: cadono tra le casse (la giravolta le rimanda indietro)
-        crate(w, 0, 194); crate(w, 2, 194); crate(w, 4, 194);
-        acorn(w, -1f, 199); acorn(w, 1f, 204); gemLine(w, 0, 197, 206);
-        // 7. il finale: fossi sempre più lunghi (2, 3, 4: l'ultimo vuole il doppio salto), poi il ponticello con una lumaca incontro
-        pit(w, 212, 213, 0, 4); arc(w, 0, 212, 213);
-        pit(w, 217, 219, 0, 4); arc(w, 0, 217, 219);
-        pit(w, 223, 226, 0, 4); arc(w, 0, 223, 226);
-        pit(w, 231, 238, 0, 1); pit(w, 231, 238, 3, 4); snail(w, 2, 236, 231, 238); gemLine(w, 0, 231, 233);
-        gemLine(w, 0, 241, 244);
-        w.flagZ = 246;
+        snail(w, 1, 12, 8, 20); gemLine(w, -2, 14, 18);
+        // primo burrone corto: una talpa abita proprio dove si atterra
+        pit(w, 26, 28, 0, 4); arc(w, 0, 26, 28); gemLine(w, -1, 30, 33);
+        // il campo delle talpe: tre tane sfasate tra le casse, le gemme stanno nel mezzo
+        crate(w, 1, 36); crate(w, 3, 36);
+        gem(w, 1, 0.7f, 40); gem(w, 3, 0.7f, 42); gem(w, 1, 0.7f, 44);
+        // muretti di pietra con una lumaca che pattuglia tra l'uno e l'altro
+        stones(w, 50, new int[] {1, 1, 0, 1, 1}); stones(w, 58, new int[] {1, 0, 1, 1, 1});
+        snail(w, 2, 54, 51, 57); hog(w, -1, 62, false, -2f, 2f); gem(w, 0, 1.8f, 50.5f); gem(w, -1, 1.8f, 58.5f);
+        // burrone con ponte stretto: la talpa fa da dogana a metà ponte
+        pit(w, 66, 72, 0, 1); pit(w, 66, 72, 3, 4); gemLine(w, 2, 66, 68); gemLine(w, 2, 70, 72);
+        // radura con la cella energetica sopra una terrazza, sorvegliata da un corvo
+        for (int x = 1; x <= 3; x++) { set(w, x, 80, 1); for (int z = 81; z <= 86; z++) set(w, x, z, 2); set(w, x, 87, 1); }
+        crow(w, 0, 83, false, -2f, 2f, 3.6f); gemLine3(w, 0, 2.7f, 81, 82); gemLine3(w, 0, 2.7f, 85, 86);
+        snail(w, -2, 90, 88, 96); snail(w, 2, 94, 90, 99); crate(w, 0, 98); crate(w, 4, 98);
+        // secondo campo di talpe, questa volta con ghiande tra le tane
+        acorn(w, 0f, 108); acorn(w, 1f, 118); gemLine(w, 2, 103, 119);
+        // doppio burrone, isolotto in mezzo con una lumaca immobile nella tana
+        pit(w, 124, 126, 0, 4); pit(w, 130, 132, 0, 4); snail(w, 2, 128, 127, 129); arc(w, 0, 124, 126); arc(w, 0, 130, 132);
+        // scalinata e terrazza lunga: in cima due lumache e una talpa
+        for (int x = 0; x < W; x++) { set(w, x, 138, 1); for (int z = 139; z <= 150; z++) set(w, x, z, 2); set(w, x, 151, 1); }
+        snail(w, -1, 144, 140, 149, 2f); snail(w, 1, 147, 140, 149, 2f); gemLine3(w, 0, 2.7f, 140, 149);
+        // corsa dei muri: ogni muro ha il varco dal lato opposto; i nemici stanno proprio nei varchi
+        crate(w, 1, 156); crate(w, 3, 156);
+        wall(w, 160, 4); wall(w, 164, 0); wall(w, 168, 3); wall(w, 172, 1); wall(w, 176, 4);
+        snail(w, -2, 166, 164, 168); hog(w, 0, 170, false, -2f, 2f);
+        gem(w, 2, 0.7f, 160.5f); gem(w, -2, 0.7f, 164.5f); gem(w, 1, 0.7f, 168.5f); gem(w, -1, 0.7f, 172.5f); gem(w, 2, 0.7f, 176.5f);
+        // zig-zag sopra il vuoto, come nel livello di prima ma più stretto, con corvi e lumache sul ciglio
+        pit(w, 184, 192, 2, 4); pit(w, 195, 203, 0, 2); pit(w, 206, 214, 0, 0); pit(w, 206, 214, 4, 4); pit(w, 217, 225, 0, 4);
+        for (int z = 217; z <= 225; z++) set(w, 2, z, 0);
+        gemLine(w, -2, 185, 191); gemLine(w, 2, 196, 202); gemLine(w, 0, 207, 213); gemLine(w, 2, 218, 224);
+        crow(w, 0, 188, true, 184f, 192f, 2.3f); crow(w, 2, 199, true, 195f, 203f, 2.3f); snail(w, 2, 210, 206, 214);
+        // fattoria di casse: sei casse piene di gemme, ognuna con un guardiano
+        for (int x = 0; x < W; x += 2) { crate(w, x, 236); crate(w, x, 240); }
+        snail(w, 1, 238, 233, 243); hog(w, 2, 249, false, -2f, 2f);
+        // gli ultimi tre burroni, a distanza di due caselle: serve ritmo, e al terzo aspetta una talpa
+        pit(w, 256, 258, 0, 4); pit(w, 262, 264, 0, 4); pit(w, 268, 270, 0, 4); arc(w, 0, 256, 258); arc(w, 0, 262, 264); arc(w, 0, 268, 270);
+        // prato finale: lumache a ritroso e una barriera di pietra con le talpe dietro
+        snail(w, 0, 276, 273, 281); snail(w, 4, 280, 273, 283);
+        stones(w, 285, new int[] {1, 1, 1, 0, 1}); stones(w, 289, new int[] {1, 0, 1, 1, 1});
+        gemLine(w, 0, 292, 295);
+        w.flagZ = 296;
     }
 
     // ------------------------------------------------------------------ 16: il bosco d'autunno — castagne e gufi

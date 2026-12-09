@@ -58,6 +58,12 @@ final class MenuView extends View {
     private float dbgX() { return getWidth() * 0.97f - dbgW(); }
     private static final String[] CTRL_HINT = {"più spingi, più corri", "levetta a otto direzioni, sempre a piena velocità", "croce direzionale, sempre a piena velocità"};
 
+    /** Versione vecchia scelta per il livello (solo per i livelli 3D riprogettati, vedi Levels3N). */
+    private boolean isOld(int id) { return prefs.getBoolean(com.valeriodipaolo.platformgame.core3d.World3D.OLD_KEY_PREFIX + id, false); }
+
+    /** Inizio della targhetta NUOVO/VECCHIO, in frazione dell'altezza del pulsante. */
+    private static float badgeTop() { return 0.76f; }
+
     @Override
     protected void onDraw(Canvas canvas) {
         float w = getWidth(), h = getHeight(), s = h / 12f;
@@ -78,8 +84,16 @@ final class MenuView extends View {
             float ic = 0.34f * s, iy = y + 0.12f * s, cx = x + btnW() / 2;
             painter.image(Img.GEM_FULL, cx - ic - 0.04f * s, iy, ic, ic, false, prefs.getBoolean(key + "_gem", false) ? 1f : 0.18f);
             painter.image(Img.COIN, cx + 0.04f * s, iy, ic, ic, false, prefs.getBoolean(key + "_coin", false) ? 1f : 0.18f);
-            painter.text("LIVELLO " + (i + 1), x + btnW() / 2, y + btnH() * 0.58f, 0.22f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
-            painter.text(subById[Levels.ORDER[i]], x + btnW() / 2, y + btnH() * 0.8f, 0.15f * s, Painter.ALIGN_CENTER, green ? 0xFFC8E6C9 : 0xFFB3E5FC);
+            int id = Levels.ORDER[i];
+            boolean two = com.valeriodipaolo.platformgame.core3d.Levels3N.has(id);
+            painter.text("LIVELLO " + (i + 1), x + btnW() / 2, y + btnH() * (two ? 0.5f : 0.58f), 0.22f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
+            painter.text(subById[id], x + btnW() / 2, y + btnH() * (two ? 0.68f : 0.8f), 0.15f * s, Painter.ALIGN_CENTER, green ? 0xFFC8E6C9 : 0xFFB3E5FC);
+            if (two) {                                                  // selettore della versione: tocco sulla targhetta = cambia, non avvia
+                boolean old = isOld(id);
+                float by = y + btnH() * badgeTop(), bh = btnH() * (0.97f - badgeTop());
+                painter.rect(x + btnW() * 0.06f, by, btnW() * 0.88f, bh, old ? 0xFF6D6D6D : 0xFF43A047);
+                painter.text(old ? "VECCHIO" : "NUOVO", x + btnW() / 2, by + bh * 0.74f, 0.17f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
+            }
         }
         painter.text("Comandi 3D: " + CTRL_HINT[ctrl], w / 2, heroY() - h * 0.015f, 0.3f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
         boolean dbg = com.valeriodipaolo.platformgame.core.Debug.on;
@@ -124,6 +138,12 @@ final class MenuView extends View {
             }
             for (int i = 0; i < LEVELS; i++) {
                 if (e.getX() >= btnX(i) && e.getX() <= btnX(i) + btnW() && e.getY() >= btnY(i) && e.getY() <= btnY(i) + btnH()) {
+                    int id = Levels.ORDER[i];
+                    if (com.valeriodipaolo.platformgame.core3d.Levels3N.has(id) && e.getY() >= btnY(i) + btnH() * (badgeTop() - 0.06f)) {
+                        prefs.edit().putBoolean(com.valeriodipaolo.platformgame.core3d.World3D.OLD_KEY_PREFIX + id, !isOld(id)).apply();
+                        invalidate();
+                        return true;
+                    }
                     listener.onLevel(i);
                 }
             }

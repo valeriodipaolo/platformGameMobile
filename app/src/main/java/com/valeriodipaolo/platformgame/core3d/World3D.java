@@ -206,6 +206,12 @@ public final class World3D {
         newGame();
     }
 
+    /** Chiave salvata "l<id>_old": per quel livello si gioca la versione vecchia (vedi Levels3N). */
+    public static final String OLD_KEY_PREFIX = "old_l";
+
+    /** Il livello caricato è la versione riprogettata (Levels3N). */
+    public boolean redesigned;
+
     /** Caduta dal cielo: al posto del percorso la discesa verso l'isola (vedi Skyfall e SkyfallScene). */
     public Skyfall sky;
 
@@ -224,21 +230,26 @@ public final class World3D {
         belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
         setWidth(levelNo == 26 ? Levels3C.MAZE_W : W5);                 // il labirinto è largo, gli altri livelli hanno cinque corsie
-        if (levelNo > 37) Levels3W.build(this, levelNo); else if (levelNo > 34) Levels3J.build(this, levelNo); else if (levelNo > 24) Levels3C.build(this, levelNo); else if (levelNo > 12) Levels3B.build(this, levelNo); else if (levelNo == 12) LevelTwelve.build(this); else if (levelNo == 10) LevelTen.build(this); else if (levelNo == 8) LevelEight.build(this); else if (levelNo == 6) LevelSix.build(this); else if (levelNo == 4) LevelFour.build(this); else LevelTwo.build(this);
+        redesigned = Levels3N.has(levelNo) && !save.has(OLD_KEY_PREFIX + levelNo) && !Boolean.getBoolean("rj.old");   // rj.old: strumenti di prova sulla versione vecchia
+        if (redesigned) Levels3N.build(this, levelNo);
+        else if (levelNo > 37) Levels3W.build(this, levelNo); else if (levelNo > 34) Levels3J.build(this, levelNo); else if (levelNo > 24) Levels3C.build(this, levelNo); else if (levelNo > 12) Levels3B.build(this, levelNo); else if (levelNo == 12) LevelTwelve.build(this); else if (levelNo == 10) LevelTen.build(this); else if (levelNo == 8) LevelEight.build(this); else if (levelNo == 6) LevelSix.build(this); else if (levelNo == 4) LevelFour.build(this); else LevelTwo.build(this);
         if (!rafts.isEmpty()) {                          // prima delle rifiniture: le zattere a galla contano come terreno
             raftIdx = new int[length * W];
             java.util.Arrays.fill(raftIdx, -1);
             for (int i = 0; i < rafts.size(); i++) raftIdx[(int) rafts.get(i)[1] * W + (int) rafts.get(i)[0]] = i;
         }
-        LevelFix.apply(this);
+        if (!redesigned) LevelFix.apply(this);
         gateOpen = 0;
         sealed = true;
         noSidePaths();
         gemsOffThorns();
         if (crateKind == null) crateKind = new byte[crate.length];      // le casse dell'isola in tutti i livelli: si rompono anche saltandoci sopra
-        reinforce();
-        Coins3D.place(this);                             // prima dei tratti speciali: lì il gettone resta dov'è (e il suo nemico pure)
-        Branches3D.apply(this);                          // tratti speciali: percorsi, il bivio del livello 2, la galleria del 18
+        if (redesigned) Levels3N.finish(this, levelNo);   // versione nuova: casse rinforzate, gettone e tratti speciali li decide il livello
+        else {
+            reinforce();
+            Coins3D.place(this);                         // prima dei tratti speciali: lì il gettone resta dov'è (e il suo nemico pure)
+            Branches3D.apply(this);                      // tratti speciali: percorsi, il bivio del livello 2, la galleria del 18
+        }
         seasonSkins();
         if (coinFoeIdx >= 0 && coinFoeIdx < enemies.size()) coinFoe = enemies.get(coinFoeIdx);
         gemsList.removeIf(g -> g[2] < 1.5f + 0.6f && g[1] < 2.5f);     // niente gemme dietro (o sotto) il punto di partenza: si parte e si va avanti

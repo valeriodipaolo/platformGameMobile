@@ -4189,12 +4189,15 @@ public final class Scene3D {
             final boolean[] set = new boolean[nChunks];
             for (int c = 0; c < nChunks; c++) set[c] = freed[c] && zBase + (c + 1) * CH > ref - RESTORE_UPTO;
             final int level = w.levelNo, len = w.length;
+            final boolean oldVersion = !w.redesigned;                  // la copia deve essere la stessa versione (nuova o vecchia) del livello in gioco
             restoreFor = len;
             restoreFailed = false;
             Thread t = new Thread(new Runnable() {
                 @Override public void run() {
                     try {
-                        World3D copy = new World3D(new com.valeriodipaolo.platformgame.core.MemorySave(), level);
+                        com.valeriodipaolo.platformgame.core.MemorySave ms = new com.valeriodipaolo.platformgame.core.MemorySave();
+                        if (oldVersion) ms.set(World3D.OLD_KEY_PREFIX + level);
+                        World3D copy = new World3D(ms, level);
                         Scene3D sc = new Scene3D();
                         sc.only = set;
                         if (copy.length == len) { sc.build(copy); restored = sc; } else restoreFailed = true;

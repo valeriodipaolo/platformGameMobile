@@ -24,12 +24,10 @@ public final class LevelTwo {
         stones(w, 22, new int[] {1, 1, 0, 1, 1});
         gem(w, -2, 1.8f, 22.5f); gem(w, 2, 1.8f, 22.5f);
         crate(w, 2, 25);
-        gem(w, 0, 1.9f, 25.5f);                                 // la gemma sulla cassa invita a saltarci sopra
-        stones(w, 28, new int[] {1, 1, 1, 1, 1});               // dossetto su tutta la larghezza: si impara a scavalcare
+        stones(w, 28, new int[] {0, 1, 1, 1, 0});
         gem(w, 0, 1.8f, 28.5f);
         lateral(w, 31.5f);
-        crate(w, 0, 33); crate(w, 4, 33);                       // cassa semplice e cassa rinforzata (la terza diventa d'acciaio)
-        gem(w, -2, 1.9f, 33.5f); gem(w, 2, 1.9f, 33.5f);        // gemme sopra: si scopre che solo la giravolta apre la rinforzata
+        crate(w, 0, 33); crate(w, 4, 33);
 
         // --- burrone con un ponticello al centro
         pit(w, 36, 39, 0, 1);
@@ -40,16 +38,13 @@ public final class LevelTwo {
         forward(w, -1.5f, 42, 48);
         forward(w, 1.5f, 44, 50);
         crate(w, 1, 45); crate(w, 3, 47);
-
-        // --- burrone nel mezzo: le gemme indicano i due sentieri ai lati
-        pit(w, 53, 57, 1, 3);
+       
         gemLine(w, -2, 54, 57);
         gemLine(w, 2, 54, 57);
 
         // --- secondo burrone
-        // --- secondo burrone, più lungo: serve il doppio salto
-        pit(w, 60, 63, 0, 4);
-        gem(w, 0, 2.2f, 60.8f); gem(w, 0, 2.7f, 62.0f); gem(w, 0, 2.2f, 63.2f);
+        pit(w, 60, 62, 0, 4);
+        gem(w, -1, 2.4f, 61.5f); gem(w, 1, 2.4f, 61.5f);
 
         // --- gradinata e terrazza di pietra
         for (int x = 0; x < W; x++) {

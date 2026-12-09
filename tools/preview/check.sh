@@ -17,3 +17,6 @@ java -cp "$OUT/classes" CheckIsland
 java -cp "$OUT/classes" CheckBranch
 java -cp "$OUT/classes" Check2Sections
 java -cp "$OUT/classes" CheckRelief
+# le versioni vecchie dei livelli 3D riprogettati (Levels3N) devono continuare a funzionare
+echo "--- versioni vecchie dei livelli 3D riprogettati ---"
+for c in Check3 CheckFire CheckSpring Check3B CheckGate CheckIsland CheckBranch CheckRelief; do java -Drj.old=true -cp "$OUT/classes" $c; done
