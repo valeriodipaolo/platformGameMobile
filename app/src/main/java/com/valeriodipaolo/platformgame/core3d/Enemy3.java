@@ -22,7 +22,7 @@ public final class Enemy3 {
     public float x, y, z;
     /** true: si muove lungo il corridoio (z); false: di traverso (x). */
     public final boolean alongZ;
-    public final float lo, hi;
+    public float lo, hi;
     public float dir = 1, anim;
     /** Direzione morbida (-1..1) che insegue dir, e verso disegnato che ruota con calma: niente dietrofront di colpo. */
     public float sdir = Float.NaN, dyaw = Float.NaN;

@@ -1101,9 +1101,12 @@ public final class World3D {
                 if (h != PIT && h > feet + 0.05f) return true;
             }
         }
-        if (!e.flies()) {
-            int hc = cell(xi(x), zi(z));
-            if (hc == PIT || hc < floor - 0.05f) return true;
+        if (!e.flies()) {                                   // tutto il corpo sul terreno, non solo il centro: niente zampe sospese sul vuoto
+            for (int q = 0; q < 5; q++) {
+                float qx = x + (q == 1 ? 0.3f : q == 2 ? -0.3f : 0f), qz = z + (q == 3 ? 0.3f : q == 4 ? -0.3f : 0f);
+                int hc = cell(xi(qx), zi(qz));
+                if (hc == PIT || hc < floor - 0.05f) return true;
+            }
         }
         return false;
     }

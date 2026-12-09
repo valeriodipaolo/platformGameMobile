@@ -176,9 +176,38 @@ public final class Levels3N {
                 break;
             default: break;
         }
+        tidyEnemies(w);
     }
 
     // ------------------------------------------------------------------ comuni
+    /**
+     * Chi cammina parte sul terreno su cui sta (non dentro un rialzo) e fa la ronda solo sul tratto continuo alla sua stessa
+     * quota: niente scoiattoli che balzano sopra i burroni o che restano incastrati in una parete. Chi vola resta com'è.
+     */
+    static void tidyEnemies(World3D w) {
+        for (Enemy3 e : w.enemies) {
+            if (e.flies() || e.type == Enemy3.LAPILLO) continue;
+            int col = World3D.xi5(e.x), row = World3D.zi(e.z);
+            if (col < 0 || col >= w.W || row < 0 || row >= w.length) continue;
+            int h = w.cell(col, row);
+            if (h == World3D.PIT || h >= 99) continue;
+            if (e.y < h) { e.y = h; e.baseY = h; e.y0 = h; }
+            if (e.type == Enemy3.SNOWMAN || e.type == Enemy3.PLANT || e.type == Enemy3.FROG) continue;   // stanno fermi (o balzano verso il robot)
+            if (e.alongZ) {
+                int a = row, b = row;
+                while (a > 0 && w.cell(col, a - 1) == h) a--;
+                while (b < w.length - 1 && w.cell(col, b + 1) == h) b++;
+                float lo = Math.max(Math.min(e.lo, e.hi), a + 0.45f), hi = Math.min(Math.max(e.lo, e.hi), b + 0.55f);
+                if (hi > lo) { e.lo = lo; e.hi = hi; }
+            } else {
+                int a = col, b = col;
+                while (a > 0 && w.cell(a - 1, row) == h && w.cell(a - 1, Math.min(w.length - 1, row + 1)) != World3D.PIT && w.cell(a - 1, Math.max(0, row - 1)) != World3D.PIT) a--;
+                while (b < w.W - 1 && w.cell(b + 1, row) == h && w.cell(b + 1, Math.min(w.length - 1, row + 1)) != World3D.PIT && w.cell(b + 1, Math.max(0, row - 1)) != World3D.PIT) b++;
+                float lo = Math.max(Math.min(e.lo, e.hi), a - 2f), hi = Math.min(Math.max(e.lo, e.hi), b - 2f);
+                if (hi >= lo) { e.lo = lo; e.hi = hi; e.x = Math.max(lo, Math.min(hi, e.x)); }
+            }
+        }
+    }
     static void base(World3D w, int len) {
         w.length = len;
         w.height = new int[len * W];
@@ -246,7 +275,7 @@ public final class Levels3N {
         add(w, Enemy3.ACORN, -2f, 145.5f, true, 143f, 148f, 0);
         gem(w, -2, 1.7f, 119.5f); gem(w, -2, 2.7f, 120.5f); gem(w, -2, 3.7f, 121.5f); gem(w, -2, 4.7f, 122.5f); gem(w, -2, 6.4f, 130.5f); gem(w, -2, 6.4f, 138.5f);
         hog(w, 1.5f, 128, false, 1f, 2f); crate(w, 3, 136); crate(w, 4, 136); gem(w, 1, 1.9f, 136.5f); gem(w, 2, 1.9f, 136.5f);
-        add(w, Enemy3.ACORN, 1.5f, 142, false, 1f, 2f, 0); crow(w, 1.5f, 147, false, 1f, 2f, 2.0f); gemLine(w, 1.5f, 131, 134); gemLine(w, 1.5f, 144, 146);
+        add(w, Enemy3.ACORN, 1.5f, 142, false, 1f, 2f, 0); crow(w, 0.5f, 147, false, -0.5f, 2f, 2.0f);   // la gazza vola anche sopra il vuoto (non fino alla cresta) gemLine(w, 1.5f, 131, 134); gemLine(w, 1.5f, 144, 146);
         // 8. il finale: un ponte solo con una ghianda che ci balza sopra avanti e indietro, poi due fossi (3 e 4 righe) e il traguardo
         pit(w, 156, 166, 0, 1); pit(w, 156, 166, 3, 4); add(w, Enemy3.ACORN, 0f, 161.5f, true, 157f, 165f, 0); gemLine(w, 0, 155, 157); gemLine(w, 0, 165, 167);
         pit(w, 171, 173, 0, 4); arc(w, 0, 171, 173);
