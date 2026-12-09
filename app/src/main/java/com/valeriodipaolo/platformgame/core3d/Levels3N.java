@@ -30,6 +30,14 @@ public final class Levels3N {
         }
     }
 
+    /**
+     * Livelli in cui Valerio ha scelto la versione nuova: niente più selettore nel menu, si gioca solo quella.
+     * 8 (4): il nuovo è superiore; 10 (16): tracciato vecchio con il gettone nascosto; 12 (26): il nuovo è nettamente migliore.
+     */
+    public static boolean decided(int id) {
+        return id == 4 || id == 16 || id == 26;
+    }
+
     /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */
     public static int[][] challengeZones(int id) {
         switch (id) {

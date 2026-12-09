@@ -85,7 +85,7 @@ final class MenuView extends View {
             painter.image(Img.GEM_FULL, cx - ic - 0.04f * s, iy, ic, ic, false, prefs.getBoolean(key + "_gem", false) ? 1f : 0.18f);
             painter.image(Img.COIN, cx + 0.04f * s, iy, ic, ic, false, prefs.getBoolean(key + "_coin", false) ? 1f : 0.18f);
             int id = Levels.ORDER[i];
-            boolean two = com.valeriodipaolo.platformgame.core3d.Levels3N.has(id);
+            boolean two = com.valeriodipaolo.platformgame.core3d.Levels3N.has(id) && !com.valeriodipaolo.platformgame.core3d.Levels3N.decided(id);
             painter.text("LIVELLO " + (i + 1), x + btnW() / 2, y + btnH() * (two ? 0.5f : 0.58f), 0.22f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
             painter.text(subById[id], x + btnW() / 2, y + btnH() * (two ? 0.68f : 0.8f), 0.15f * s, Painter.ALIGN_CENTER, green ? 0xFFC8E6C9 : 0xFFB3E5FC);
             if (two) {                                                  // selettore della versione: tocco sulla targhetta = cambia, non avvia
@@ -139,7 +139,7 @@ final class MenuView extends View {
             for (int i = 0; i < LEVELS; i++) {
                 if (e.getX() >= btnX(i) && e.getX() <= btnX(i) + btnW() && e.getY() >= btnY(i) && e.getY() <= btnY(i) + btnH()) {
                     int id = Levels.ORDER[i];
-                    if (com.valeriodipaolo.platformgame.core3d.Levels3N.has(id) && e.getY() >= btnY(i) + btnH() * (badgeTop() - 0.06f)) {
+                    if (com.valeriodipaolo.platformgame.core3d.Levels3N.has(id) && !com.valeriodipaolo.platformgame.core3d.Levels3N.decided(id) && e.getY() >= btnY(i) + btnH() * (badgeTop() - 0.06f)) {
                         prefs.edit().putBoolean(com.valeriodipaolo.platformgame.core3d.World3D.OLD_KEY_PREFIX + id, !isOld(id)).apply();
                         invalidate();
                         return true;
