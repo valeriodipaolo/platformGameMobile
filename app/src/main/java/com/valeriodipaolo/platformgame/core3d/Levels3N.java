@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 6: case 10: case 14: case 16: case 18: case 22: case 26: case 28: return true;
+            case 2: case 4: case 6: case 10: case 14: case 16: case 18: case 22: case 26: case 28: case 30: return true;
             default: return false;
         }
     }
@@ -42,7 +42,8 @@ public final class Levels3N {
             case 18: return new int[][] {{112, 150}, {156, 172}}; // la galleria di ghiaccio, la torre del gettone
             case 22: return new int[][] {{108, 126}};            // la serra del gettone
             case 26: return new int[][] {{0, 999}};
-            case 28: return new int[0][];              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
+            case 28: return new int[0][];
+            case 30: return new int[][] {{122, 136}};              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
             default: return new int[0][];
         }
     }
@@ -60,6 +61,7 @@ public final class Levels3N {
             case 22: base(w, 196); giardino(w); break;
             case 26: labirinto(w); break;
             case 28: base(w, 224); arcipelago(w); break;
+            case 30: base(w, 212); rovi(w); break;
             default: throw new IllegalArgumentException("livello senza versione nuova: " + id);
         }
     }
@@ -101,6 +103,10 @@ public final class Levels3N {
             case 22:
                 steel(w, 4, 116);
                 w.coin = new float[] {-2f, 0.8f, 123.5f};        // in fondo alla serra stretta, oltre tre piante carnivore in fila
+                break;
+            case 30:
+                steel(w, 4, 140);
+                w.coin = new float[] {-2f, 0.8f, 129.5f};        // nella radura di una casella in mezzo al roveto: ci si salta dentro
                 break;
             case 16:
                 steel(w, 4, 138);
@@ -422,6 +428,55 @@ public final class Levels3N {
         gem(w, 0, 0.7f, 160.5f); gem(w, 0, 0.7f, 168.5f);
         stones(w, 173, new int[] {1, 1, 0, 1, 1}); pit(w, 177, 179, 0, 4); arc(w, 0, 177, 179); gemLine(w, 0, 182, 185);
         w.flagZ = 188;
+    }
+
+
+    // ------------------------------------------------------------------ LIVELLO 26 · Rovi (30)
+    /** Rovi su tutte le corsie tranne lane, una riga sì e una no. */
+    private static void thornPath(World3D w, int z0, int z1, int lane) {
+        for (int z = z0; z <= z1; z += 2) for (int x = 0; x < W; x++) if (x != lane) thorn(w, x, z);
+    }
+
+    /**
+     * L'idea: i rovi disegnano il sentiero. Un sentiero dritto, poi che svolta, poi che si divide in due (a sinistra una rana e più
+     * gemme, a destra una pianta), poi sale su una terrazza spinosa; un roveto intero da scavalcare col fiore a molla; le rane che
+     * abitano il sentiero; l'esame su un ponte stretto. Il gettone sta in una radura di una casella in mezzo al roveto accanto al
+     * sentiero: ci si salta dentro con precisione e si risalta fuori.
+     */
+    private static void rovi(World3D w) {
+        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        // 1. il sentiero dritto, con una pianta in fondo
+        thornPath(w, 14, 24, 2); gemLine(w, 0, 14, 24); plant(w, 2, 28); gem(w, 0, 1.4f, 28.5f);
+        // 2. il sentiero che svolta due volte
+        thornPath(w, 34, 41, 1); thornPath(w, 42, 49, 3); gemLine(w, -1, 34, 41); gemLine(w, 1, 42, 49);
+        // 3. il sentiero che si divide: a sinistra la rana e più gemme, a destra la pianta; in mezzo il roveto
+        for (int z = 54; z <= 66; z += 2) for (int x = 1; x <= 3; x++) thorn(w, x, z);
+        frog(w, 0, 60); gemLine(w, -2, 54, 66); plant(w, 4, 61); gem(w, 2, 1.4f, 61.5f);
+        // 4. la terrazza spinosa: si sale, in cima il sentiero fa lo slalom tra i rovi, si scende
+        for (int x = 0; x < W; x++) { set(w, x, 72, 1); set(w, x, 73, 1); for (int z = 74; z <= 83; z++) set(w, x, z, 2); set(w, x, 84, 1); set(w, x, 85, 1); }
+        for (int z = 74; z <= 83; z++) { thorn(w, 0, z); thorn(w, 4, z); }
+        thorn(w, 1, 76); thorn(w, 2, 76); thorn(w, 2, 79); thorn(w, 3, 79); thorn(w, 1, 82); thorn(w, 2, 82);
+        gem(w, 1, 2.7f, 76.5f); gem(w, -1, 2.7f, 79.5f); gem(w, 1, 2.7f, 82.5f);
+        // 5. il roveto intero: il fiore a molla lo scavalca (ai lati dei fiori, rovi)
+        thorn(w, 0, 92); thorn(w, 4, 92); padRow(w, 92, 1, 3);
+        for (int z = 93; z <= 100; z++) for (int x = 0; x < W; x++) thorn(w, x, z);
+        flight(w, 92);
+        // 6. le rane abitano il sentiero: si salta loro in testa o si aspetta che balzino
+        thornPath(w, 108, 120, 2); frog(w, 2, 111); frog(w, 2, 117); gemLine(w, 0, 108, 109); gemLine(w, 0, 119, 120);
+        // 7. il roveto del gettone (facoltativo) a sinistra: rovi fitti su due corsie, con una radura di una casella. Il sentiero a
+        //    destra ha una pianta, casse (una rinforzata) e una rana
+        for (int z = 124; z <= 134; z++) for (int x = 0; x <= 1; x++) if (!(x == 0 && z == 129)) thorn(w, x, z);
+        plant(w, 3, 127); gem(w, 1, 1.4f, 127.5f); crate(w, 2, 140); crate(w, 4, 140); gem(w, 0, 1.9f, 140.5f); gem(w, 2, 1.9f, 140.5f); frog(w, 3, 134);
+        // 8. l'esame: il ponte stretto a zig-zag tra rovi e acqua, con pianta e rana; poi il fiume col fiore a molla
+        pit(w, 148, 170, 0, 4);
+        for (int z = 148; z <= 155; z++) set(w, 1, z, 0);
+        for (int z = 155; z <= 163; z++) set(w, 3, z, 0);
+        for (int z = 155; z <= 155; z++) set(w, 2, z, 0);
+        for (int z = 163; z <= 170; z++) set(w, 2, z, 0);
+        set(w, 2, 163, 0); plant(w, 1, 151); frog(w, 3, 159); thorn(w, 2, 167);
+        gem(w, -1, 0.7f, 149.5f); gem(w, 0, 0.7f, 155.5f); gem(w, 1, 0.7f, 160.5f); gem(w, 0, 1.6f, 167.5f);
+        padRow(w, 178, 0, 4); pit(w, 179, 187, 0, 4); flight(w, 178); frog(w, 1, 192); frog(w, 3, 195); gemLine(w, 0, 190, 198);
+        w.flagZ = 204;
     }
 
     // ------------------------------------------------------------------ LIVELLO 10 · Querceto (16)
