@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 6: case 8: case 10: case 14: case 16: case 18: case 20: case 22: case 26: case 28: case 30: case 32: return true;
+            case 2: case 4: case 6: case 8: case 10: case 12: case 14: case 16: case 18: case 20: case 22: case 26: case 28: case 30: case 32: return true;
             default: return false;
         }
     }
@@ -35,6 +35,7 @@ public final class Levels3N {
         switch (id) {
             case 2: return new int[][] {{91, 130}};              // il bivio: terrazze e grotta
             case 4: return new int[][] {{118, 152}};             // la cresta alta del gettone
+            case 12: return new int[][] {{122, 138}};            // l'isola dei mulinelli
             case 14: return new int[][] {{70, 103}, {128, 146}}; // terrazze sospese e pilastri del gettone
             case 6: return new int[][] {{136, 146}};             // il lastrone del gettone
             case 8: return new int[][] {{84, 100}};              // la torre del gettone nella radura
@@ -59,6 +60,7 @@ public final class Levels3N {
             case 6: base(w, 204); lagoGelato(w); break;
             case 8: base(w, 196); boscoInFiamme(w); break;
             case 10: base(w, 252); api(w); break;
+            case 12: base(w, 204); nuvole(w); break;
             case 14: base(w, 254); radure(w); break;
             case 16: base(w, 208); querceto(w); break;
             case 18: base(w, 232); ghiaccio(w); break;
@@ -95,6 +97,10 @@ public final class Levels3N {
             case 10:
                 steel(w, 3, 120);
                 w.coin = new float[] {-2f, 2.9f, 171.5f};        // sullo sperone a sinistra, durante la fuga: costa un secondo di vantaggio
+                break;
+            case 12:
+                steel(w, 4, 74);
+                w.coin = new float[] {-2f, 0.8f, 133.5f};        // in fondo all'isola dei mulinelli, a sinistra del sentiero
                 break;
             case 14:
                 steel(w, 4, 57);
@@ -702,6 +708,50 @@ public final class Levels3N {
         for (int z = e0 + 2; z <= e0 + 8; z += 2) gem(w, 0, 0.7f, z + 0.5f);
         add(w, Enemy3.HOG, 0, e0 + 6f, false, -4f, 4f, 0);
         w.flagZ = e0 + 13;
+    }
+
+
+    // ------------------------------------------------------------------ LIVELLO 35 · Sulle nuvole (12)
+    /**
+     * L'idea: il temporale. La nuvola nera vaga piano, si ferma, si carica (si vede) e scaglia un fulmine dritto in basso: non
+     * bisogna farsi trovare sotto. Il mulinello corre veloce e non si schiaccia: si aspetta che passi. Prima uno alla volta sulla
+     * nuvola larga, poi il temporale sopra un ponte stretto, il falco sul volo della nuvola a molla, il balcone, gli isolotti. Il
+     * gettone sta in fondo a un'isola a sinistra del sentiero dove due mulinelli fanno la ronda avanti e indietro, sfasati.
+     */
+    private static void nuvole(World3D w) {
+        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        // la scalinata di marmo, su e giù
+        for (int x = 0; x < W; x++) { set(w, x, 13, 1); set(w, x, 14, 2); set(w, x, 15, 2); set(w, x, 16, 2); set(w, x, 17, 1); }
+        gem(w, 0, 2.7f, 15.5f);
+        // 1. il mulinello: corre di traverso, si passa dietro di lui
+        whirl(w, 0, 22, false, -2f, 2f); gemLine(w, 0, 24, 26);
+        // 2. il temporale sulla nuvola larga: le gemme a sinistra e a destra, ci si sposta quando si carica
+        storm(w, 0, 33, true, 30f, 37f, 2.9f); gemLine(w, -2, 30, 33); gemLine(w, 2, 34, 37);
+        // il temporale sopra un ponte largo tre
+        pit(w, 42, 54, 0, 0); pit(w, 42, 54, 4, 4); storm(w, 0, 48, true, 44f, 52f, 2.9f); gemLine(w, -1, 42, 46); gemLine(w, 1, 50, 54);
+        // 3. la nuvola a molla, con il falco che attraversa il volo
+        padRow(w, 60, 0, 4); pit(w, 61, 69, 0, 4); flight(w, 60); crow(w, 0, 65.5f, false, -2f, 2f, 4.6f);
+        crate(w, 0, 74); crate(w, 4, 74); gem(w, -2, 1.9f, 74.5f); gem(w, 2, 1.9f, 74.5f);
+        // 4. il balcone: la molla porta su, in cima un temporale; si scende a gradini
+        padRow(w, 79, 1, 3);
+        for (int x = 0; x < W; x++) { for (int z = 85; z <= 94; z++) set(w, x, z, 4); set(w, x, 95, 3); set(w, x, 96, 2); set(w, x, 97, 1); }
+        storm(w, 0, 90, true, 86f, 93f, 6.8f); gemLine3(w, -1, 4.7f, 86, 88); gemLine3(w, 1, 4.7f, 91, 93);
+        // muri di marmo con varco e mulinelli
+        wall(w, 103, 4); whirl(w, 0, 106, false, -2f, 2f); wall(w, 109, 0); whirl(w, 0, 112, false, -2f, 2f); wall(w, 115, 2);
+        gem(w, 2, 0.7f, 103.5f); gem(w, -2, 0.7f, 109.5f); gem(w, 0, 0.7f, 115.5f);
+        // 5. l'isola dei mulinelli (facoltativa): a sinistra, oltre un vuoto, un'isola lunga larga due; due mulinelli la percorrono
+        //    avanti e indietro, sfasati; il gettone in fondo. Il sentiero a destra ha un temporale e il falco
+        pit(w, 122, 138, 0, 1); island(w, 125, 134, 0, 1);
+        whirl(w, -2f, 127, true, 125.5f, 133.5f); whirl(w, -1f, 132, true, 125.5f, 133.5f);
+        storm(w, 1.5f, 128, true, 124f, 134f, 2.9f); crow(w, 1f, 136, false, 0f, 2f, 2.1f); gemLine(w, 1, 121, 125);
+        // 6. gli isolotti con i temporali sopra
+        pit(w, 144, 172, 0, 4); island(w, 144, 148, 1, 3); island(w, 152, 156, 2, 4); island(w, 160, 164, 0, 2); island(w, 168, 172, 1, 3);
+        storm(w, 1f, 154, true, 152f, 156f, 2.9f); storm(w, -1f, 162, true, 160f, 164f, 2.9f);
+        gem(w, 0, 0.7f, 146); gem(w, 1, 0.7f, 154); gem(w, -1, 0.7f, 162); gem(w, 0, 0.7f, 170);
+        // 7. il finale: due muri con varco, un mulinello, un temporale davanti al portone
+        wall(w, 178, 1); whirl(w, 0, 181, false, -2f, 2f); wall(w, 184, 3); storm(w, 0, 190, true, 187f, 193f, 2.9f);
+        gem(w, -1, 0.7f, 178.5f); gem(w, 1, 0.7f, 184.5f); gemLine(w, 0, 187, 193);
+        w.flagZ = 196;
     }
 
     // ------------------------------------------------------------------ LIVELLO 4 · Radure (14)
