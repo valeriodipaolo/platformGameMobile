@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 14: case 16: case 26: return true;
+            case 2: case 4: case 6: case 14: case 16: case 26: return true;
             default: return false;
         }
     }
@@ -36,6 +36,7 @@ public final class Levels3N {
             case 2: return new int[][] {{91, 130}};              // il bivio: terrazze e grotta
             case 4: return new int[][] {{118, 152}};             // la cresta alta del gettone
             case 14: return new int[][] {{70, 103}, {128, 146}}; // terrazze sospese e pilastri del gettone
+            case 6: return new int[][] {{136, 146}};             // il lastrone del gettone
             case 16: return new int[][] {{128, 146}};            // la quercia del gettone
             case 26: return new int[][] {{0, 999}};              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
             default: return new int[0][];
@@ -47,6 +48,7 @@ public final class Levels3N {
         switch (id) {
             case 2: LevelTwoN.build(w); break;
             case 4: base(w, 200); burroni(w); break;
+            case 6: base(w, 204); lagoGelato(w); break;
             case 14: base(w, 254); radure(w); break;
             case 16: base(w, 208); querceto(w); break;
             case 26: labirinto(w); break;
@@ -64,6 +66,11 @@ public final class Levels3N {
             case 4:
                 steel(w, 4, 136);
                 w.coin = new float[] {-2f, 5.9f, 149.5f};        // in fondo alla cresta alta, oltre la ghianda
+                break;
+            case 6:
+                steel(w, 0, 140);
+                w.coinCrate = 140 * w.W + 0;                     // la cassa rinforzata sul lastrone isolato nel crepaccio
+                steel(w, 4, 64);
                 break;
             case 14:
                 steel(w, 4, 57);
@@ -155,6 +162,64 @@ public final class Levels3N {
         w.flagZ = 192;
     }
 
+
+
+    // ------------------------------------------------------------------ LIVELLO 14 · Lago gelato (6)
+    /**
+     * L'idea: il crepaccio. Il lago gelato è spaccato e si passa saltando su lastroni e colonne di ghiaccio: prima lastroni larghi
+     * e bassi, poi colonne che salgono e scendono, poi colonne strette a zig-zag con la gazza che le sorvola; in mezzo, sulla neve,
+     * lepri e pinguini. Una diga di ghiaccio a gradini con la gazza in cima. Il gettone è in una cassa rinforzata su un lastrone
+     * isolato nel crepaccio laterale: ci si salta, la si apre con la giravolta stando in equilibrio, e si torna.
+     */
+    private static void lagoGelato(World3D w) {
+        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        // 1. il primo crepaccio: due lastroni larghi tre
+        pit(w, 14, 24, 0, 4);
+        for (int x = 1; x <= 3; x++) for (int z = 16; z <= 18; z++) set(w, x, z, 0);
+        for (int x = 0; x <= 2; x++) for (int z = 21; z <= 23; z++) set(w, x, z, 0);
+        gem(w, 0, 1.6f, 15f); gem(w, 0, 0.7f, 17.5f); gem(w, -0.5f, 1.6f, 20f); gem(w, -1, 0.7f, 22.5f);
+        // 2. colonne che salgono e scendono
+        pit(w, 30, 51, 0, 4);
+        for (int z = 32; z <= 34; z++) set(w, 2, z, 0);
+        for (int z = 37; z <= 39; z++) { set(w, 2, z, 1); set(w, 3, z, 1); }
+        for (int z = 42; z <= 44; z++) { set(w, 1, z, 2); set(w, 2, z, 2); }
+        for (int z = 47; z <= 49; z++) set(w, 2, z, 1);
+        gem(w, 0, 0.7f, 33.5f); gem(w, 0.5f, 1.7f, 38.5f); gem(w, -0.5f, 2.7f, 43.5f); gem(w, 0, 1.7f, 48.5f);
+        // 3. sulla neve: la lepre che balza di traverso, poi due pinguini che fanno la ronda tra le casse (una rinforzata)
+        acorn(w, 0, 56); gemLine(w, 0, 54, 58);
+        add(w, Enemy3.BEETLE, 0, 61, false, -2f, 2f, 0); crate(w, 0, 64); crate(w, 4, 64); gem(w, -2, 1.9f, 64.5f); gem(w, 2, 1.9f, 64.5f);
+        add(w, Enemy3.BEETLE, 0, 67, false, -2f, 2f, 0);
+        // 4. colonne strette a zig-zag, una casella ciascuna; la gazza vola di traverso in mezzo
+        pit(w, 72, 96, 0, 4);
+        int[][] cols = {{2, 73}, {3, 78}, {2, 83}, {1, 88}, {2, 93}};
+        for (int[] c : cols) { for (int z = c[1]; z <= c[1] + 2; z++) set(w, c[0], z, 0); gem(w, c[0] - 2, 0.7f, c[1] + 1.5f); }
+        crow(w, 0, 86f, false, -2f, 2f, 2.2f);
+        // 5. la diga di ghiaccio: si sale a gradini, in cima la gazza e la lepre, si riscende a gradini
+        for (int x = 0; x < W; x++) {
+            set(w, x, 98, 1); set(w, x, 99, 1); set(w, x, 100, 2); set(w, x, 101, 2);
+            for (int z = 102; z <= 113; z++) set(w, x, z, 3);
+            set(w, x, 114, 2); set(w, x, 115, 2); set(w, x, 116, 1); set(w, x, 117, 1);
+        }
+        gem(w, 0, 1.7f, 98.5f); gem(w, 0, 2.7f, 100.5f); crow(w, 0, 106, false, -2f, 2f, 5.2f); acorn(w, 0, 110);
+        gemLine3(w, -2, 3.7f, 103, 105); gemLine3(w, 2, 3.7f, 108, 111);
+        // il riccio di ghiaccio di traverso, un muretto col varco, due casse
+        hog(w, 0, 122, false, -2f, 2f); stones(w, 126, new int[] {1, 1, 0, 1, 1}); gem(w, 0, 0.7f, 126.5f); crate(w, 1, 130); crate(w, 3, 130); gem(w, -1, 1.9f, 130.5f); gem(w, 1, 1.9f, 130.5f);
+        // 6. il crepaccio laterale del gettone (facoltativo): a sinistra un vuoto largo due con un lastrone di una casella; sopra,
+        //    la cassa rinforzata col gettone. Il sentiero (corsie 2-4) ha un pinguino e una lepre
+        pit(w, 136, 146, 0, 1); set(w, 0, 140, 0); crate(w, 0, 140);
+        add(w, Enemy3.BEETLE, 1f, 138, false, 0f, 2f, 0); acorn(w, 1f, 144); gemLine(w, 1, 134, 136);
+        // 7. il finale: colonne che salgono (1, 2) e un ultimo crepaccio con lastroni stretti e la gazza
+        pit(w, 152, 162, 0, 4);
+        for (int x = 1; x <= 3; x++) { set(w, x, 154, 1); set(w, x, 155, 1); }
+        set(w, 2, 158, 2); set(w, 2, 159, 2); set(w, 3, 158, 2);
+        gem(w, 0, 1.7f, 154.5f); gem(w, 0, 2.7f, 158.5f);
+        pit(w, 168, 180, 0, 4);
+        for (int z = 170; z <= 172; z++) set(w, 1, z, 0);
+        for (int z = 175; z <= 177; z++) set(w, 2, z, 0);
+        gem(w, -1, 0.7f, 171.5f); gem(w, 0, 0.7f, 176.5f); crow(w, 0, 174, false, -2f, 2f, 2.2f);
+        gemLine(w, 0, 184, 188);
+        w.flagZ = 194;
+    }
 
     // ------------------------------------------------------------------ LIVELLO 10 · Querceto (16)
     /**

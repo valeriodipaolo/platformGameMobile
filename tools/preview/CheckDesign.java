@@ -6,7 +6,7 @@ import com.valeriodipaolo.platformgame.core3d.World3D;
 
 /**
  * Regole di design per i livelli 3D riprogettati (Levels3N):
- *  - nessun vuoto nelle 6 righe dopo una salita nella stessa corsia (dalla salita il vuoto non si vede), fuori dalle zone di sfida;
+ *  - nessun vuoto nelle 6 righe dopo una salita su un altopiano largo (dalla salita il vuoto non si vede), fuori dalle zone di sfida;
  *  - nessun fosso a tutta larghezza più lungo di 4 righe senza una molla subito prima;
  *  - nessun tratto di più di 12 righe senza niente da fare (nemico, cassa, vuoto, cambio di quota, molla, spine, getti, tronchi);
  *  - il gettone c'è.
@@ -28,6 +28,11 @@ public class CheckDesign {
                 if (w.cell(x, z) != World3D.PIT || w.cell(x, z - 1) == World3D.PIT) continue;
                 if (inZone(free, z)) continue;
                 int top = w.cell(x, z - 1);
+                // conta solo un altopiano largo (almeno tre corsie alla stessa quota o più): è la cresta larga che nasconde il vuoto;
+                // un pilastro o un ponte stretto in mezzo al burrone ha il vuoto tutto intorno, ben visibile
+                int wide = 0;
+                for (int q = 0; q < W; q++) { int hq = w.cell(q, z - 1); if (hq != World3D.PIT && hq >= top) wide++; }
+                if (wide < 3) continue;
                 for (int k = 2; k <= 7 && z - k >= 0; k++) {
                     int h = w.cell(x, z - k);
                     if (h == World3D.PIT) break;

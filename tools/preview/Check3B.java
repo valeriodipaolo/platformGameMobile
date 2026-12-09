@@ -348,6 +348,11 @@ public class Check3B {
     }
 
     public static void main(String[] a) {
+        for (int id : new int[] {2, 4, 6, 8, 10, 12}) {                // i primi livelli 3D: il robot solo sulle versioni nuove
+            if (!com.valeriodipaolo.platformgame.core3d.Levels3N.has(id) || Boolean.getBoolean("rj.old")) continue;
+            if (a.length > 0 && !a[0].equals("" + id)) continue;
+            run(id);
+        }
         for (int id : new int[] {14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 35, 36, 37, 38, 39, 40}) {
             if (a.length > 0 && !a[0].equals("" + id)) continue;
             run(id);
