@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 6: case 8: case 10: case 14: case 16: case 18: case 22: case 26: case 28: case 30: return true;
+            case 2: case 4: case 6: case 8: case 10: case 14: case 16: case 18: case 20: case 22: case 26: case 28: case 30: return true;
             default: return false;
         }
     }
@@ -41,6 +41,7 @@ public final class Levels3N {
             case 10: return new int[][] {{164, 176}};            // lo sperone del gettone nella fuga
             case 16: return new int[][] {{128, 146}};            // la quercia del gettone
             case 18: return new int[][] {{112, 150}, {156, 172}}; // la galleria di ghiaccio, la torre del gettone
+            case 20: return new int[][] {{100, 110}};
             case 22: return new int[][] {{108, 126}};            // la serra del gettone
             case 26: return new int[][] {{0, 999}};
             case 28: return new int[0][];
@@ -60,6 +61,7 @@ public final class Levels3N {
             case 14: base(w, 254); radure(w); break;
             case 16: base(w, 208); querceto(w); break;
             case 18: base(w, 232); ghiaccio(w); break;
+            case 20: base(w, 224); rogo(w); break;
             case 22: base(w, 196); giardino(w); break;
             case 26: labirinto(w); break;
             case 28: base(w, 224); arcipelago(w); break;
@@ -105,6 +107,10 @@ public final class Levels3N {
             case 28:
                 steel(w, 4, 125);
                 w.coin = new float[] {2f, 6.6f, 138.5f};          // alto a destra, sul volo della gazza: molla + doppio salto, sterzando
+                break;
+            case 20:
+                steel(w, 3, 126);
+                Coins3D.nook(w, 4, 104);                         // nicchia passata di corsa col fuoco alle spalle: ci si torna nella radura
                 break;
             case 22:
                 steel(w, 4, 116);
@@ -382,6 +388,48 @@ public final class Levels3N {
         hog(w, 0, 152, false, -2f, 2f); log(w, 158, 3.4f, 0f); log(w, 163, 3.4f, 1.7f); jet(w, 2, 168, 2.4f, 0f);
         gemLine(w, 0, 170, 176); acorn(w, 0, 180); gemLine(w, 0, 182, 184);
         w.flagZ = 188;
+    }
+
+
+    // ------------------------------------------------------------------ LIVELLO 31 · Rogo (20)
+    /**
+     * L'idea: la lava viva. La salamandra cammina e ogni tanto sputa fuoco davanti a sé (si passa quando ha appena finito, o le
+     * si salta in testa da dietro); il lapillo schizza dalla lava e ricade (si salta mentre ricade). Prima una salamandra, poi un
+     * lapillo, poi le salamandre nei varchi dei muri e il ponte con i lapilli ai lati, sempre col fuoco alle spalle. Il gettone è in
+     * una nicchia a destra che si passa di corsa: nella radura il fuoco si ferma, e chi ha coraggio torna indietro a prenderlo.
+     */
+    private static void rogo(World3D w) {
+        w.fireStart = -14f;
+        w.fireZones = new float[][] {{8, 1.7f, 20}, {60, 2.2f, 20}, {114, 0f}, {136, 2.6f, 18}, {186, 3.0f, 15}};
+        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        // 1. la salamandra viene incontro sulla corsia di sinistra; le gemme a destra
+        sala(w, 1, 18, 13, 24); gemLine(w, 1, 14, 24);
+        // 2. il lapillo: schizza dalla fossa di lava, si salta mentre ricade
+        pit(w, 29, 32, 0, 4); lap(w, 2, 30, 2.4f, 3.2f); arc(w, 0, 29, 32);
+        // 3. due muri con il varco, una salamandra davanti a ciascun varco
+        wall(w, 40, 4); sala(w, 4, 38, 36, 39); wall(w, 47, 0); sala(w, 0, 45, 43, 46);
+        gem(w, 2, 0.7f, 40.5f); gem(w, -2, 0.7f, 47.5f);
+        // 4. il ponte stretto con i lapilli che schizzano dalla lava ai lati, a tempi diversi
+        pit(w, 54, 70, 0, 1); pit(w, 54, 70, 3, 4); lap(w, 1, 57, 2.6f, 3.4f); lap(w, 3, 62, 2.2f, 3.4f); lap(w, 1, 67, 2.8f, 3.4f);
+        gemLine(w, 0, 54, 70);
+        // tronchi e getti, di corsa
+        log(w, 76, 3.8f, 0f); jet(w, 2, 80, 2.8f, 0.9f); log(w, 84, 3.6f, 1.6f); sala(w, 2, 92, 88, 96); gemLine(w, -1, 88, 96);
+        // 5. la nicchia del gettone (Coins3D.nook, corsia 4, riga 104): passandoci il fuoco incalza. Poi la radura: qui il fuoco
+        //    si ferma, e si può tornare indietro alla nicchia
+        gemLine(w, -1, 100, 108); crate(w, 0, 110); gem(w, -2, 1.9f, 110.5f);
+        for (int x = 1; x <= 3; x++) { set(w, x, 118, 1); for (int z = 119; z <= 124; z++) set(w, x, z, 2); set(w, x, 125, 1); }
+        sala(w, 2, 122, 119, 124, 2f); gemLine3(w, -2, 0.7f, 118, 124); crate(w, 1, 126); crate(w, 3, 126); gem(w, -1, 1.9f, 126.5f); gem(w, 1, 1.9f, 126.5f);
+        lap(w, 2, 131, 2.4f, 3.2f); pit(w, 130, 132, 0, 4); arc(w, -1, 130, 132);
+        // 6. il fuoco riparte: il fiume di lava con gli isolotti e un lapillo su ciascun salto
+        pit(w, 140, 160, 0, 4); island(w, 140, 143, 1, 3); island(w, 147, 151, 0, 2); island(w, 155, 160, 2, 4);
+        lap(w, 1, 145, 2.4f, 3.4f); lap(w, 3, 153, 2.6f, 3.4f); gem(w, 0, 0.7f, 141); gem(w, -1, 0.7f, 149); gem(w, 1, 0.7f, 157);
+        // 7. lo scatto finale: muri con varco e salamandre, getti, le due strisce di lava con i lapilli ai bordi
+        wall(w, 168, 2); sala(w, 2, 166, 164, 167); wall(w, 174, 0); jet(w, 0, 174, 2.6f, 0f); wall(w, 180, 4); sala(w, 4, 178, 176, 179);
+        gem(w, 0, 0.7f, 168.5f); gem(w, -2, 0.7f, 174.5f); gem(w, 2, 0.7f, 180.5f);
+        pit(w, 188, 204, 0, 0); pit(w, 188, 204, 4, 4); lap(w, 0, 191, 2.4f, 3f); lap(w, 4, 197, 2.4f, 3f); lap(w, 0, 202, 2.4f, 3f);
+        sala(w, 2, 196, 190, 202); gemLine(w, 1, 188, 204);
+        gemLine(w, 0, 208, 212);
+        w.flagZ = 216;
     }
 
     // ------------------------------------------------------------------ LIVELLO 22 · Primavera e api (10)
