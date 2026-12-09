@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 6: case 14: case 16: case 18: case 26: return true;
+            case 2: case 4: case 6: case 14: case 16: case 18: case 26: case 28: return true;
             default: return false;
         }
     }
@@ -39,7 +39,8 @@ public final class Levels3N {
             case 6: return new int[][] {{136, 146}};             // il lastrone del gettone
             case 16: return new int[][] {{128, 146}};            // la quercia del gettone
             case 18: return new int[][] {{112, 150}, {156, 172}}; // la galleria di ghiaccio, la torre del gettone
-            case 26: return new int[][] {{0, 999}};              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
+            case 26: return new int[][] {{0, 999}};
+            case 28: return new int[0][];              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
             default: return new int[0][];
         }
     }
@@ -54,6 +55,7 @@ public final class Levels3N {
             case 16: base(w, 208); querceto(w); break;
             case 18: base(w, 232); ghiaccio(w); break;
             case 26: labirinto(w); break;
+            case 28: base(w, 224); arcipelago(w); break;
             default: throw new IllegalArgumentException("livello senza versione nuova: " + id);
         }
     }
@@ -83,6 +85,10 @@ public final class Levels3N {
                 steel(w, 0, 196);
                 w.coinFoeIdx = coinFoe18;                        // prima della galleria: lei ricalcola l'indice se toglie nemici
                 Branches3D.tunnel(w, 112, "F3 RIDGE6 F2 GB3:3 F2 PIL6 F2 SPLIT6 F3");
+                break;
+            case 28:
+                steel(w, 4, 125);
+                w.coin = new float[] {2f, 6.6f, 138.5f};          // alto a destra, sul volo della gazza: molla + doppio salto, sterzando
                 break;
             case 16:
                 steel(w, 4, 138);
@@ -275,6 +281,41 @@ public final class Levels3N {
         gemLine(w, 0, 199, 213);
         pit(w, 217, 219, 0, 4); arc(w, 0, 217, 219);
         w.flagZ = 224;
+    }
+
+
+    // ------------------------------------------------------------------ LIVELLO 18 · Arcipelago (28)
+    /**
+     * L'idea: le molle sono i ponti tra le isole. Una molla su un'isola larga; una molla che porta in alto, su una terrazza; isole
+     * che si restringono con i pinguini; due molle di fila (si atterra e si riparte); il volo attraversato dalla gazza (si sterza o
+     * la si colpisce con la giravolta). Il gettone sta in alto sopra quel volo, a destra: serve il doppio salto in volo, sterzando.
+     * L'esame: l'arcipelago sparso con i pupazzi e l'ultima molla verso la riva.
+     */
+    private static void arcipelago(World3D w) {
+        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        // 1. la prima molla: si atterra su una riva larga
+        padRow(w, 16, 0, 4); pit(w, 17, 25, 0, 4); flight(w, 16); gemLine(w, 0, 28, 31); peng(w, 33, -2f, 2f);
+        // 2. la molla che porta in alto: una terrazza a quota 3, poi si scende a gradini
+        padRow(w, 40, 1, 3); pit(w, 41, 46, 0, 4);
+        for (int x = 0; x < W; x++) { for (int z = 47; z <= 54; z++) set(w, x, z, 3); set(w, x, 55, 2); set(w, x, 56, 1); }
+        gem(w, 0, 4.2f, 43.5f); gem(w, 0, 4.6f, 45.5f); gemLine3(w, 0, 3.7f, 48, 52); snowman(w, 4, 53, 3f);
+        // 3. isole che si restringono (quattro, tre, due corsie), un pinguino su ognuna
+        pit(w, 62, 65, 0, 4); arc(w, 0, 62, 65); island(w, 66, 71, 0, 3); pit(w, 66, 71, 4, 4); peng2(w, 1, 66, 71);
+        pit(w, 72, 75, 0, 4); arc(w, 0, 72, 75); pit(w, 76, 82, 0, 0); pit(w, 76, 82, 4, 4); peng2(w, 2, 76, 82);
+        pit(w, 83, 85, 0, 4); arc(w, 0, 83, 85); pit(w, 86, 91, 0, 1); pit(w, 86, 91, 4, 4); gemLine(w, 0.5f, 86, 91);
+        // 4. due molle di fila: si atterra su un'isola e la seconda molla è in fondo
+        padRow(w, 98, 0, 4); pit(w, 99, 107, 0, 4); island(w, 108, 112, 1, 3); pit(w, 108, 112, 0, 0); pit(w, 108, 112, 4, 4); padRow(w, 112, 1, 3); pit(w, 113, 120, 0, 4);
+        flight(w, 98); flight(w, 112); gemLine(w, 0, 122, 124);
+        crate(w, 0, 125); crate(w, 4, 125); gem(w, -2, 1.9f, 125.5f); gem(w, 2, 1.9f, 125.5f);
+        // 5. il volo con la gazza che lo attraversa; in alto a destra il gettone
+        padRow(w, 130, 0, 4); pit(w, 131, 139, 0, 4); flight(w, 130); crow(w, 0, 135.5f, false, -2f, 2f, 4.6f);
+        snowman(w, 2, 146); gemLine(w, -1, 142, 147);
+        // 6. l'esame: l'arcipelago sparso, un pupazzo su ogni isola e un pinguino sull'isola lunga; poi l'ultima molla
+        pit(w, 152, 186, 0, 4); island(w, 152, 156, 1, 3); island(w, 160, 164, 0, 2); island(w, 168, 172, 2, 4); island(w, 176, 182, 1, 3); island(w, 186, 186, 0, 4);
+        snowman(w, 0, 163); snowman(w, 4, 171); peng2(w, 2, 176, 182);
+        gem(w, 0, 0.7f, 154); gem(w, -1, 0.7f, 162); gem(w, 1, 0.7f, 170); gem(w, 0, 0.7f, 178);
+        padRow(w, 190, 0, 4); pit(w, 191, 199, 0, 4); flight(w, 190); gemLine(w, 0, 202, 206); snowman(w, 2, 210);
+        w.flagZ = 216;
     }
 
     // ------------------------------------------------------------------ LIVELLO 10 · Querceto (16)
