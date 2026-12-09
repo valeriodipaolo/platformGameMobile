@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 14: case 16: return true;
+            case 2: case 4: case 14: case 16: case 26: return true;
             default: return false;
         }
     }
@@ -37,6 +37,7 @@ public final class Levels3N {
             case 4: return new int[][] {{118, 152}};             // la cresta alta del gettone
             case 14: return new int[][] {{70, 103}, {128, 146}}; // terrazze sospese e pilastri del gettone
             case 16: return new int[][] {{128, 146}};            // la quercia del gettone
+            case 26: return new int[][] {{0, 999}};              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
             default: return new int[0][];
         }
     }
@@ -48,6 +49,7 @@ public final class Levels3N {
             case 4: base(w, 200); burroni(w); break;
             case 14: base(w, 254); radure(w); break;
             case 16: base(w, 208); querceto(w); break;
+            case 26: labirinto(w); break;
             default: throw new IllegalArgumentException("livello senza versione nuova: " + id);
         }
     }
@@ -195,6 +197,46 @@ public final class Levels3N {
         pit(w, 177, 179, 0, 4); arc(w, 0, 177, 179); owl(w, 0, 180, 190, 3.4f);
         pit(w, 186, 189, 0, 4); arc(w, 0, 186, 189); gemLine(w, 0, 193, 197);
         w.flagZ = 200;
+    }
+
+
+    // ------------------------------------------------------------------ LIVELLO 12 · Labirinto (26)
+    /**
+     * L'idea resta quella del labirinto di siepi da ricordare, ma in crescendo: uno piccolo (sei righe) per capire che le strade
+     * si biforcano e finiscono nei vicoli ciechi; una radura; uno medio con lumache e ricci nei corridoi; una seconda radura con le
+     * ghiande; poi il grande, con il gettone nel vicolo cieco più profondo. All'uscita niente più prato vuoto: pochi passi al portone.
+     */
+    private static void labirinto(World3D w) {
+        int len = 184;
+        w.length = len;
+        w.height = new int[len * w.W];
+        w.crate = new boolean[len * w.W];
+        w.gemsList.clear(); w.enemies.clear(); w.jets.clear(); w.logs.clear(); w.springs.clear(); w.thorns.clear();
+        w.chase = 0; w.fireStart = Float.NaN; w.fireZones = new float[0][]; w.hiveZ = Float.NaN;
+        int mid = w.W / 2;
+        for (int z = 1; z <= 7; z += 2) gem(w, 0, 0.7f, z + 0.5f);
+        crate(w, mid - 2, 9); crate(w, mid + 2, 9);
+        // 1. il labirinto piccolo
+        Levels3C.carveMaze(w, 15, 6, 3, new long[] {1048, 6}, false, false);
+        // la radura: un poggio con le gemme in cima e il gufo, casse ai lati
+        int r0 = 30;
+        for (int x = mid - 2; x <= mid + 2; x++) { set(w, x, r0 + 3, 1); for (int z = r0 + 4; z <= r0 + 8; z++) set(w, x, z, 2); set(w, x, r0 + 9, 1); }
+        for (int z = r0 + 5; z <= r0 + 7; z++) gem(w, 0, 2.7f, z + 0.5f);
+        add(w, Enemy3.OWL, Levels3C.cxw(w, mid), r0 + 7f, true, r0 + 3.5f, r0 + 10.5f, 4.1f);
+        for (int x = 1; x < w.W; x += 3) crate(w, x, r0 + 1);
+        // 2. il labirinto medio, con i nemici nei corridoi
+        Levels3C.carveMaze(w, 46, 12, 3, new long[] {162, 6}, false, true);
+        // la seconda radura: ghiande che balzano di traverso, lumache ai bordi
+        int q0 = 70;
+        add(w, Enemy3.ACORN, 0, q0 + 3f, false, -4f, 4f, 0); add(w, Enemy3.ACORN, 0, q0 + 7f, false, -4f, 4f, 0);
+        Levels3C.snailW(w, 1, q0 + 5, q0 + 2, q0 + 9); Levels3C.snailW(w, w.W - 2, q0 + 5, q0 + 2, q0 + 9);
+        for (int z = q0 + 1; z <= q0 + 9; z += 2) gem(w, 0, 0.7f, z + 0.5f);
+        // 3. il labirinto grande: gettone nel vicolo cieco più profondo, casse negli altri, nemici nei corridoi
+        Levels3C.carveMaze(w, 84, 22, 3, Levels3C.MAZE_B, true, true);
+        int e0 = 84 + 2 * 22 + 2;
+        for (int z = e0 + 2; z <= e0 + 8; z += 2) gem(w, 0, 0.7f, z + 0.5f);
+        add(w, Enemy3.HOG, 0, e0 + 6f, false, -4f, 4f, 0);
+        w.flagZ = e0 + 13;
     }
 
     // ------------------------------------------------------------------ LIVELLO 4 · Radure (14)

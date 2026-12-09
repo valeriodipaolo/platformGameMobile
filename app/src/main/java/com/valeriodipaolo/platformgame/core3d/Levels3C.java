@@ -82,7 +82,7 @@ public final class Levels3C {
     }
 
     /** x del centro della corsia c, nel sentiero largo w.W. */
-    private static float cxw(World3D w, int c) { return c - w.HALF + 0.5f; }
+    static float cxw(World3D w, int c) { return c - w.HALF + 0.5f; }
 
     /** I labirinti: {seme, colonna d'uscita}, scelti perché la strada giusta serpeggi e i vicoli ciechi siano lunghi e tanti. */
     static final long[] MAZE_A = {1048, 6}, MAZE_B = {162, 0};
@@ -123,7 +123,11 @@ public final class Levels3C {
      * uniforme in tutti i corridoi; casse in fondo ai vicoli ciechi più lunghi; nemici nei corridoi dritti; il gettone, se
      * richiesto, nel vicolo cieco più profondo.
      */
-    private static void carveMaze(World3D w, int z0, int rows, int cin, long[] spec, boolean big) {
+    private static void carveMaze(World3D w, int z0, int rows, int cin, long[] spec, boolean big) { carveMaze(w, z0, rows, cin, spec, big, big); }
+
+    /** Come sopra: coin = il gettone nel vicolo più profondo (e cinque casse), foes = nemici nei corridoi dritti. */
+    static void carveMaze(World3D w, int z0, int rows, int cin, long[] spec, boolean coin, boolean foes) {
+        boolean big = coin;
         int cols = MAZE_COLS, cout = (int) spec[1];
         int[] par = mazeTree(cols, rows, cin, spec[0]);
         int n = rows * cols, zEnd = z0 + 2 * rows - 1;
@@ -162,7 +166,7 @@ public final class Levels3C {
             w.gemsList.removeIf(g -> Math.abs(g[0] - x) < 0.3f && Math.abs(g[2] - z) < 0.3f);
             crate(w, 2 * (i % cols), z0 + 2 * (i / cols));
         }
-        if (!big) return;
+        if (!foes) return;
         // nemici: nei corridoi dritti di almeno tre celle (lungo z o di traverso), uno ogni tre, mai vicino all'ingresso
         int every = 0, placed = 0;
         for (int col = 0; col < cols; col++) {
@@ -183,7 +187,7 @@ public final class Levels3C {
     private static boolean linked(int[] par, int a, int b) { return par[a] == b || par[b] == a; }
 
     /** Lumaca che pattuglia lungo z sulla corsia c del sentiero largo. */
-    private static void snailW(World3D w, int c, int z, int z0, int z1) {
+    static void snailW(World3D w, int c, int z, int z0, int z1) {
         Enemy3 e = add(w, Enemy3.SNAIL, cxw(w, c), z + 0.5f, true, z0 + 0.5f, z1 + 0.5f, 0);
     }
 
