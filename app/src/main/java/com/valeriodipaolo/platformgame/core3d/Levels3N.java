@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 6: case 10: case 14: case 16: case 18: case 26: case 28: return true;
+            case 2: case 4: case 6: case 10: case 14: case 16: case 18: case 22: case 26: case 28: return true;
             default: return false;
         }
     }
@@ -40,6 +40,7 @@ public final class Levels3N {
             case 10: return new int[][] {{164, 176}};            // lo sperone del gettone nella fuga
             case 16: return new int[][] {{128, 146}};            // la quercia del gettone
             case 18: return new int[][] {{112, 150}, {156, 172}}; // la galleria di ghiaccio, la torre del gettone
+            case 22: return new int[][] {{108, 126}};            // la serra del gettone
             case 26: return new int[][] {{0, 999}};
             case 28: return new int[0][];              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
             default: return new int[0][];
@@ -56,6 +57,7 @@ public final class Levels3N {
             case 14: base(w, 254); radure(w); break;
             case 16: base(w, 208); querceto(w); break;
             case 18: base(w, 232); ghiaccio(w); break;
+            case 22: base(w, 196); giardino(w); break;
             case 26: labirinto(w); break;
             case 28: base(w, 224); arcipelago(w); break;
             default: throw new IllegalArgumentException("livello senza versione nuova: " + id);
@@ -95,6 +97,10 @@ public final class Levels3N {
             case 28:
                 steel(w, 4, 125);
                 w.coin = new float[] {2f, 6.6f, 138.5f};          // alto a destra, sul volo della gazza: molla + doppio salto, sterzando
+                break;
+            case 22:
+                steel(w, 4, 116);
+                w.coin = new float[] {-2f, 0.8f, 123.5f};        // in fondo alla serra stretta, oltre tre piante carnivore in fila
                 break;
             case 16:
                 steel(w, 4, 138);
@@ -372,6 +378,50 @@ public final class Levels3N {
         gem(w, -1, 0.7f, 210.5f); gem(w, 0, 0.7f, 214.5f); gem(w, 1, 0.7f, 218.5f);
         pit(w, 229, 231, 0, 4); arc(w, 0, 229, 231); gemLine(w, 0, 234, 238);
         w.flagZ = 244;
+    }
+
+
+    // ------------------------------------------------------------------ LIVELLO 24 · Giardino (22)
+    /**
+     * L'idea: le trappole del giardino. La pianta carnivora si schiaccia solo da chiusa (quando trema sta per scattare: si
+     * aspetta); la rana si gira verso di te e ti balza addosso (si salta o ci si sposta). Prima una alla volta, poi due piante a
+     * ritmi sfalsati, le rane sulle sponde del ruscello, le piante sulle terrazze fiorite, i varchi delle siepi con la pianta
+     * dentro. Il gettone sta in fondo a una serra stretta, larga una corsia, con tre piante in fila: niente scorciatoie, si
+     * schiacciano una dopo l'altra al momento giusto.
+     */
+    private static void giardino(World3D w) {
+        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        // 1. la pianta sola, con la gemma sopra: da chiusa la si schiaccia
+        plant(w, 2, 14); gem(w, 0, 1.4f, 14.5f); gemLine(w, 0, 11, 13);
+        // due piante sfalsate: si passa tra un morso e l'altro
+        plant(w, 1, 20); plant(w, 3, 23); gem(w, -1, 1.4f, 20.5f); gem(w, 1, 1.4f, 23.5f);
+        // 2. la rana: si gira verso di te e balza
+        frog(w, 2, 31); gemLine(w, -2, 28, 33);
+        // il ruscello con una rana per sponda
+        frog(w, 1, 37); pit(w, 40, 42, 0, 4); arc(w, 0, 40, 42); frog(w, 3, 45);
+        // 3. le terrazze fiorite: si sale, due piante sopra, si scende
+        for (int x = 0; x < W; x++) { set(w, x, 50, 1); set(w, x, 51, 1); for (int z = 52; z <= 61; z++) set(w, x, z, 2); set(w, x, 62, 1); set(w, x, 63, 1); }
+        plant(w, 1, 55, 2f); plant(w, 3, 58, 2f); gem(w, -1, 3.4f, 55.5f); gem(w, 1, 3.4f, 58.5f); gemLine3(w, 0, 2.7f, 53, 54);
+        // 4. tre siepi con un varco: nella prima il varco è libero, nella seconda c'è una rana dopo, nella terza la pianta nel varco
+        wall(w, 70, 2); gem(w, 0, 0.7f, 70.5f);
+        wall(w, 76, 0); gem(w, -2, 0.7f, 76.5f); frog(w, 1, 79);
+        wall(w, 84, 4); plant(w, 4, 84); gem(w, 2, 1.4f, 84.5f); frog(w, 2, 87);
+        // 5. il fiume col fiore a molla: sull'altra sponda una rana aspetta chi atterra
+        padRow(w, 93, 0, 4); pit(w, 94, 102, 0, 4); flight(w, 93); frog(w, 2, 106);
+        // 6. la serra del gettone (facoltativa): a sinistra un corridoio largo una corsia, chiuso da una siepe alta, con tre piante
+        //    in fila. Sul sentiero intanto casse (una rinforzata) e una rana
+        for (int z = 110; z <= 125; z++) set(w, 1, z, 5);             // siepe alta cinque: non la si scavalca, si entra solo dal fondo
+        set(w, 0, 125, 5);
+        plant(w, 0, 114); plant(w, 0, 117); plant(w, 0, 120);
+        crate(w, 3, 116); crate(w, 4, 116); gem(w, 1, 1.9f, 116.5f); gem(w, 2, 1.9f, 116.5f); frog(w, 3, 121); gemLine(w, 0.5f, 108, 111);
+        // 7. il delta: isolotti con rane e piante
+        pit(w, 132, 154, 0, 4); island(w, 132, 136, 1, 3); island(w, 140, 145, 0, 2); island(w, 149, 154, 2, 4);
+        frog(w, 2, 134); plant(w, 1, 143); frog(w, 3, 152); gem(w, 0, 0.7f, 135); gem(w, -1, 0.7f, 141); gem(w, 1, 0.7f, 150);
+        // 8. il finale: piante a coppie ai lati con la rana in mezzo, poi un muretto e l'ultimo ruscello
+        plant(w, 0, 161); plant(w, 4, 161); frog(w, 2, 164); plant(w, 1, 168); plant(w, 3, 168);
+        gem(w, 0, 0.7f, 160.5f); gem(w, 0, 0.7f, 168.5f);
+        stones(w, 173, new int[] {1, 1, 0, 1, 1}); pit(w, 177, 179, 0, 4); arc(w, 0, 177, 179); gemLine(w, 0, 182, 185);
+        w.flagZ = 188;
     }
 
     // ------------------------------------------------------------------ LIVELLO 10 · Querceto (16)
