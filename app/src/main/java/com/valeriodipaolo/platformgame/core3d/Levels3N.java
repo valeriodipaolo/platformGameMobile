@@ -25,8 +25,18 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 14: return true;
+            case 2: case 4: case 14: return true;
             default: return false;
+        }
+    }
+
+    /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */
+    public static int[][] challengeZones(int id) {
+        switch (id) {
+            case 2: return new int[][] {{91, 130}};              // il bivio: terrazze e grotta
+            case 4: return new int[][] {{118, 152}};             // la cresta alta del gettone
+            case 14: return new int[][] {{70, 103}, {128, 146}}; // terrazze sospese e pilastri del gettone
+            default: return new int[0][];
         }
     }
 
@@ -34,6 +44,7 @@ public final class Levels3N {
     static void build(World3D w, int id) {
         switch (id) {
             case 2: LevelTwoN.build(w); break;
+            case 4: base(w, 200); burroni(w); break;
             case 14: base(w, 254); radure(w); break;
             default: throw new IllegalArgumentException("livello senza versione nuova: " + id);
         }
@@ -45,6 +56,10 @@ public final class Levels3N {
             case 2:
                 steel(w, 4, 33);
                 Branches3D.fork(w, 91, -1, "F4 FORD F2 U U U3 G2 F4 B6 U U0 TOP", "F2 U U U7 G2 N6 F4 G3 F4 V V V4");
+                break;
+            case 4:
+                steel(w, 4, 136);
+                w.coin = new float[] {-2f, 5.9f, 149.5f};        // in fondo alla cresta alta, oltre la ghianda
                 break;
             case 14:
                 steel(w, 4, 57);
@@ -79,6 +94,59 @@ public final class Levels3N {
         w.crateKind[k] = World3D.C_STEEL;
     }
 
+
+    // ------------------------------------------------------------------ LIVELLO 8 · Bosco d'autunno (4)
+    /**
+     * L'idea: i ponti. Sentieri stretti sopra i burroni, presentati uno alla volta (un ponte, due ponti tra cui scegliere, un ponte
+     * largo due con il riccio sopra, un ponte che sale e scende, tre ponti sfalsati da collegare con salti di lato), poi combinati
+     * con i nemici dell'autunno. Il gettone sta in fondo a una cresta alta e stretta, con due buchi e una ghianda: parallela al
+     * sentiero, facoltativa, e chi cade perde una vita.
+     */
+    private static void burroni(World3D w) {
+        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        // 1. un ponte solo, al centro
+        pit(w, 14, 20, 0, 1); pit(w, 14, 20, 3, 4); gemLine(w, 0, 13, 20);
+        // 2. due ponti ai lati: si sceglie (a destra una cassa con la gemma sopra)
+        pit(w, 25, 33, 1, 3); gemLine(w, -2, 25, 33); crate(w, 4, 29); gem(w, 2, 1.9f, 29.5f);
+        // 3. il riccio: punge (non si schiaccia), sta su un ponte largo due; si passa accanto o lo si gira con la giravolta
+        pit(w, 38, 47, 0, 0); pit(w, 38, 47, 3, 4); hog(w, -1f, 42, true, 38.5f, 46.5f); gemLine(w, 0, 37, 47);
+        // ghianda che balza di traverso, poi un muretto
+        acorn(w, 0, 51); stones(w, 55, new int[] {1, 1, 0, 1, 1}); gem(w, 0, 0.7f, 55.5f);
+        // 4. un ponte che sale e scende (si vede tutto: il vuoto è ai lati, non davanti)
+        pit(w, 60, 67, 0, 1); pit(w, 60, 67, 3, 4);
+        set(w, 2, 60, 1); set(w, 2, 61, 1); set(w, 2, 62, 2); set(w, 2, 63, 2); set(w, 2, 64, 2); set(w, 2, 65, 2); set(w, 2, 66, 1); set(w, 2, 67, 1);
+        gem(w, 0, 1.7f, 60.5f); gem(w, 0, 2.7f, 63.5f); gem(w, 0, 2.3f, 66.2f);
+        // 5. tre ponti sfalsati: sinistra, centro, destra; si passa dall'uno all'altro con un salto di lato. Il corvo sul secondo
+        pit(w, 72, 89, 0, 4);
+        for (int z = 72; z <= 77; z++) set(w, 0, z, 0);
+        for (int z = 77; z <= 83; z++) set(w, 2, z, 0);
+        for (int z = 83; z <= 89; z++) set(w, 4, z, 0);
+        set(w, 0, 71, 0); set(w, 4, 90, 0);
+        gemLine(w, -2, 72, 76); gemLine(w, 0, 78, 82); gemLine(w, 2, 84, 88);
+        crow(w, 0, 80.5f, false, -1f, 1f, 2.0f);
+        // radura: due ricci di traverso, uno dietro l'altro, e casse
+        hog(w, 0, 96, false, -2f, 2f); crate(w, 0, 100); crate(w, 4, 100); hog(w, 0, 104, false, -2f, 2f);
+        gemLine(w, 0, 93, 95); gemLine(w, 0, 106, 108);
+        // 6. ponte largo tre con le ghiande che lo attraversano a balzi
+        pit(w, 111, 118, 0, 0); pit(w, 111, 118, 4, 4); acorn(w, -1f, 113); acorn(w, 1f, 116); gemLine(w, 0, 110, 118);
+        // 7. la cresta alta (facoltativa): a sinistra si sale a gradini fino a quota 5 e si corre su una cresta larga una corsia, con
+        //    due buchi e una ghianda; in fondo il gettone. Dal sentiero (a destra, oltre un vuoto largo due) la cresta è troppo alta
+        //    e lontana per saltarci sopra. Il sentiero intanto ha il suo da fare: riccio, casse, ghianda, corvo
+        set(w, 0, 119, 1); set(w, 0, 120, 2); set(w, 0, 121, 3); set(w, 0, 122, 4); set(w, 0, 123, 5);
+        for (int z = 124; z <= 150; z++) set(w, 0, z, 5);
+        pit(w, 124, 150, 1, 2); pit(w, 130, 131, 0, 0); pit(w, 138, 139, 0, 0);
+        add(w, Enemy3.ACORN, -2f, 145.5f, true, 143f, 148f, 0);
+        gem(w, -2, 1.7f, 119.5f); gem(w, -2, 2.7f, 120.5f); gem(w, -2, 3.7f, 121.5f); gem(w, -2, 4.7f, 122.5f); gem(w, -2, 6.4f, 130.5f); gem(w, -2, 6.4f, 138.5f);
+        hog(w, 1.5f, 128, false, 1f, 2f); crate(w, 3, 136); crate(w, 4, 136); gem(w, 1, 1.9f, 136.5f); gem(w, 2, 1.9f, 136.5f);
+        add(w, Enemy3.ACORN, 1.5f, 142, false, 1f, 2f, 0); crow(w, 1.5f, 147, false, 1f, 2f, 2.0f); gemLine(w, 1.5f, 131, 134); gemLine(w, 1.5f, 144, 146);
+        // 8. il finale: un ponte solo con una ghianda che ci balza sopra avanti e indietro, poi due fossi (3 e 4 righe) e il traguardo
+        pit(w, 156, 166, 0, 1); pit(w, 156, 166, 3, 4); add(w, Enemy3.ACORN, 0f, 161.5f, true, 157f, 165f, 0); gemLine(w, 0, 155, 157); gemLine(w, 0, 165, 167);
+        pit(w, 171, 173, 0, 4); arc(w, 0, 171, 173);
+        pit(w, 178, 181, 0, 4); arc(w, 0, 178, 181);
+        crow(w, 0, 185.5f, false, -2f, 2f, 2.0f); gemLine(w, 0, 184, 188);
+        w.flagZ = 192;
+    }
+
     // ------------------------------------------------------------------ LIVELLO 4 · Radure (14)
     private static void radure(World3D w) {
         // avvio: prato, gemme al centro, due casse
@@ -95,7 +163,7 @@ public final class Levels3N {
         pit(w, 50, 51, 0, 4); crow(w, 0, 50.5f, false, -2f, 2f, 2.2f); gem(w, 0, 1.4f, 48.5f); gem(w, 0, 1.4f, 53.5f);
         // casse: una semplice e una rinforzata
         crate(w, 0, 57); crate(w, 4, 57); gem(w, -2, 1.9f, 57.5f); gem(w, 2, 1.9f, 57.5f);
-        gemLine(w, 0, 62, 65);
+        gemLine(w, 0, 61, 63); crate(w, 1, 65); crate(w, 3, 65);
         // 4. le terrazze sospese (Passages3D, righe 70-103), poi la collina: si sale a gradoni, in cima il corvo, e si scende a gradoni
         //    (nessun burrone dietro la cresta: dal basso non si vedrebbe)
         for (int x = 0; x < W; x++) {

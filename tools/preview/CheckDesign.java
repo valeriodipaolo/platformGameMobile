@@ -1,0 +1,73 @@
+import com.valeriodipaolo.platformgame.core.Levels;
+import com.valeriodipaolo.platformgame.core.MemorySave;
+import com.valeriodipaolo.platformgame.core3d.Enemy3;
+import com.valeriodipaolo.platformgame.core3d.Levels3N;
+import com.valeriodipaolo.platformgame.core3d.World3D;
+
+/**
+ * Regole di design per i livelli 3D riprogettati (Levels3N):
+ *  - nessun vuoto nelle 6 righe dopo una salita nella stessa corsia (dalla salita il vuoto non si vede), fuori dalle zone di sfida;
+ *  - nessun fosso a tutta larghezza più lungo di 4 righe senza una molla subito prima;
+ *  - nessun tratto di più di 12 righe senza niente da fare (nemico, cassa, vuoto, cambio di quota, molla, spine, getti, tronchi);
+ *  - il gettone c'è.
+ */
+public class CheckDesign {
+    static int fails = 0;
+
+    static void fail(String m) { fails++; System.out.println("FALLITO: " + m); }
+
+    public static void main(String[] a) {
+        for (int id = 2; id <= 60; id++) {
+            if (!Levels3N.has(id)) continue;
+            World3D w = new World3D(new MemorySave(), id);
+            String t = Levels.title(id).replace("  ·  ", " ");
+            int[][] free = Levels3N.challengeZones(id);
+            int W = w.W, n = Math.min(w.length, (int) w.flagZ + 1);
+            // 1. vuoti dietro una salita
+            for (int x = 0; x < W; x++) for (int z = 2; z < n; z++) {
+                if (w.cell(x, z) != World3D.PIT || w.cell(x, z - 1) == World3D.PIT) continue;
+                if (inZone(free, z)) continue;
+                int top = w.cell(x, z - 1);
+                for (int k = 2; k <= 7 && z - k >= 0; k++) {
+                    int h = w.cell(x, z - k);
+                    if (h == World3D.PIT) break;
+                    if (h < top) { fail(t + ": vuoto alla riga " + z + " corsia " + x + " subito dopo una salita (riga " + (z - k) + ")"); break; }
+                }
+            }
+            // 2. fossi a tutta larghezza
+            for (int z = 0; z < n; ) {
+                if (!full(w, z)) { z++; continue; }
+                int s = z; while (z < n && full(w, z)) z++;
+                boolean spring = false;
+                for (float[] sp : w.springs) if (sp[1] < s && sp[1] > s - 5) spring = true;
+                if (z - s > 4 && !spring && !inZone(free, s)) fail(t + ": fosso di " + (z - s) + " righe alla " + s);
+            }
+            // 3. tratti vuoti
+            boolean[] ev = new boolean[n + 1];
+            for (int z = 1; z < n; z++) for (int x = 0; x < W; x++) if (w.cell(x, z) != w.cell(x, z - 1) || w.cell(x, z) == World3D.PIT) ev[z] = true;
+            for (int z = 0; z < n; z++) for (int x = 0; x < W; x++) if (w.crate[z * W + x]) ev[z] = true;
+            for (Enemy3 e : w.enemies) mark(ev, e.z, n);
+            for (float[] s : w.springs) mark(ev, s[1], n);
+            for (float[] s : w.thorns) mark(ev, s[1], n);
+            for (float[] s : w.jets) mark(ev, s[1], n);
+            for (float[] s : w.logs) mark(ev, s[0], n);
+            int run = 0, start = 0;
+            for (int z = 6; z < n - 4; z++) {
+                if (ev[z]) { run = 0; continue; }
+                if (run == 0) start = z;
+                if (++run == 13) fail(t + ": tratto vuoto dalla riga " + start);
+            }
+            // 4. gettone
+            if (w.coin == null && w.coinCrate < 0 && w.coinFoeIdx < 0) fail(t + ": manca il gettone");
+            System.out.println(t + ": controllato");
+        }
+        System.out.println(fails == 0 ? "TUTTO OK" : fails + " problemi");
+        if (fails > 0) System.exit(1);
+    }
+
+    static void mark(boolean[] ev, float z, int n) { int i = (int) Math.floor(z); if (i >= 0 && i < n) ev[i] = true; }
+
+    static boolean full(World3D w, int z) { for (int x = 0; x < w.W; x++) if (w.cell(x, z) != World3D.PIT) return false; return true; }
+
+    static boolean inZone(int[][] zs, int z) { for (int[] q : zs) if (z >= q[0] && z <= q[1]) return true; return false; }
+}
