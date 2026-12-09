@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 6: case 14: case 16: case 26: return true;
+            case 2: case 4: case 6: case 14: case 16: case 18: case 26: return true;
             default: return false;
         }
     }
@@ -38,6 +38,7 @@ public final class Levels3N {
             case 14: return new int[][] {{70, 103}, {128, 146}}; // terrazze sospese e pilastri del gettone
             case 6: return new int[][] {{136, 146}};             // il lastrone del gettone
             case 16: return new int[][] {{128, 146}};            // la quercia del gettone
+            case 18: return new int[][] {{112, 150}, {156, 172}}; // la galleria di ghiaccio, la torre del gettone
             case 26: return new int[][] {{0, 999}};              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
             default: return new int[0][];
         }
@@ -51,6 +52,7 @@ public final class Levels3N {
             case 6: base(w, 204); lagoGelato(w); break;
             case 14: base(w, 254); radure(w); break;
             case 16: base(w, 208); querceto(w); break;
+            case 18: base(w, 232); ghiaccio(w); break;
             case 26: labirinto(w); break;
             default: throw new IllegalArgumentException("livello senza versione nuova: " + id);
         }
@@ -76,6 +78,11 @@ public final class Levels3N {
                 steel(w, 4, 57);
                 Passages3D.place(w, 70, Passages3D.terraces());
                 w.coin = new float[] {-1f, 6.9f, 144.0f};        // sul quarto pilastro della sfida dopo la collina
+                break;
+            case 18:
+                steel(w, 0, 196);
+                w.coinFoeIdx = coinFoe18;                        // prima della galleria: lei ricalcola l'indice se toglie nemici
+                Branches3D.tunnel(w, 112, "F3 RIDGE6 F2 GB3:3 F2 PIL6 F2 SPLIT6 F3");
                 break;
             case 16:
                 steel(w, 4, 138);
@@ -219,6 +226,55 @@ public final class Levels3N {
         gem(w, -1, 0.7f, 171.5f); gem(w, 0, 0.7f, 176.5f); crow(w, 0, 174, false, -2f, 2f, 2.2f);
         gemLine(w, 0, 184, 188);
         w.flagZ = 194;
+    }
+
+
+    // ------------------------------------------------------------------ LIVELLO 16 · Ghiaccio (18)
+    /** Indice del pupazzo in cima alla torre (porta il gettone). */
+    private static int coinFoe18;
+
+    /**
+     * L'idea: leggere le traiettorie. Il pinguino scivola sulla pancia appena ti vede (lungo il sentiero: ti viene addosso, si
+     * schiva cambiando corsia o saltandolo); il pupazzo di neve tira palle (ci si ripara dietro i muretti o ci si sposta). Prima
+     * uno alla volta in piano, poi il pinguino su un ponte stretto (lo si salta), i pupazzi sui bordi di un fosso, la galleria di
+     * ghiaccio, e un finale in cui arrivano insieme. Il gettone lo porta il pupazzo in cima a una torre di ghiaccio accanto al
+     * sentiero: si sale sotto i suoi tiri e lo si schiaccia.
+     */
+    private static void ghiaccio(World3D w) {
+        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        // 1. il pinguino di traverso: si passa dietro di lui
+        peng(w, 14, -2f, 2f); gemLine(w, -2, 12, 17);
+        // il pinguino lungo il sentiero: appena ti vede scivola verso di te; le gemme dicono di spostarsi a destra
+        peng2(w, 2, 24, 30); gemLine(w, 0, 20, 23); gemLine(w, 2, 25, 30);
+        // 2. il pupazzo: tira dal fondo del prato; ci si ripara dietro i muretti a scacchi
+        snowman(w, 2, 44); stones(w, 36, new int[] {0, 1, 1, 0, 0}); stones(w, 40, new int[] {0, 0, 1, 1, 0}); gemLine(w, -1, 35, 40);
+        pit(w, 47, 49, 0, 4); arc(w, 0, 47, 49);
+        // 3. il ponte stretto con il pinguino che scivola: non c'è dove scansarlo, si salta
+        pit(w, 54, 66, 0, 1); pit(w, 54, 66, 3, 4); peng2(w, 2, 60, 65); gemLine(w, 0, 54, 57); gem(w, 0, 1.9f, 60.5f); gemLine(w, 0, 63, 66);
+        // due pupazzi sui bordi di un fosso: si salta tra un tiro e l'altro
+        snowman(w, 0, 74); snowman(w, 4, 74); pit(w, 76, 78, 0, 4); arc(w, 0, 76, 78); gemLine(w, 0, 71, 74);
+        // pista: tre pinguini di traverso a ritmi diversi, casse di riparo (una rinforzata)
+        peng(w, 86, -2f, 2f); crate(w, 0, 89); crate(w, 4, 89); peng(w, 92, -2f, 2f); peng(w, 97, -2f, 2f);
+        gem(w, -2, 1.9f, 89.5f); gem(w, 2, 1.9f, 89.5f); gemLine(w, 0, 99, 102);
+        // un muretto e il riccio di ghiaccio prima della galleria
+        stones(w, 102, new int[] {1, 1, 0, 1, 1}); gem(w, 0, 0.7f, 102.5f); hog(w, 0, 106, false, -2f, 2f);
+        // 4. la galleria di ghiaccio (Branches3D, righe 112-149)
+        // 5. la torre del gettone (facoltativa): a sinistra gradini fino a quota 4 e in cima il pupazzo che tira; il sentiero
+        //    intanto ha un pinguino e un muretto
+        int[] st = {1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4, 4};
+        for (int i = 0; i < st.length; i++) { set(w, 0, 158 + i, st[i]); set(w, 1, 158 + i, st[i]); }
+        coinFoe18 = w.enemies.size();
+        snowman(w, 0, 167, 4f);
+        gem(w, -1.5f, 1.7f, 158.5f); gem(w, -1.5f, 2.7f, 160.5f); gem(w, -1.5f, 3.7f, 162.5f);
+        peng2(w, 3, 160, 168); stones(w, 172, new int[] {0, 0, 1, 0, 1}); gemLine(w, 1, 156, 159); gem(w, 1, 0.7f, 172.5f);
+        // 6. il finale: fessure sempre più larghe (1, 2, 3 righe) con il pupazzo che tira dal fondo, la pista con quattro pinguini
+        //    lungo il sentiero (uno per corsia, si zigzaga) e l'ultimo fosso
+        pit(w, 180, 180, 0, 4); pit(w, 184, 185, 0, 4); pit(w, 189, 191, 0, 4); snowman(w, 2, 194); arc(w, 0, 189, 191);
+        crate(w, 0, 196); crate(w, 2, 196); crate(w, 4, 196);
+        peng2(w, 1, 200, 206); peng2(w, 3, 203, 209); peng2(w, 0, 206, 212); peng2(w, 4, 209, 214);
+        gemLine(w, 0, 199, 213);
+        pit(w, 217, 219, 0, 4); arc(w, 0, 217, 219);
+        w.flagZ = 224;
     }
 
     // ------------------------------------------------------------------ LIVELLO 10 · Querceto (16)
