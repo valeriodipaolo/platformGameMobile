@@ -32,10 +32,11 @@ public final class Levels3N {
 
     /**
      * Livelli in cui Valerio ha scelto la versione nuova: niente più selettore nel menu, si gioca solo quella.
-     * 8 (4): il nuovo è superiore; 10 (16): tracciato vecchio con il gettone nascosto; 12 (26): il nuovo è nettamente migliore.
+     * 8 (4): il nuovo è superiore; 10 (16): tracciato vecchio con il gettone nascosto; 12 (26): il nuovo è nettamente migliore;
+     * 14 (6): meglio il nuovo, allungato.
      */
     public static boolean decided(int id) {
-        return id == 4 || id == 16 || id == 26;
+        return id == 4 || id == 6 || id == 16 || id == 26;
     }
 
     /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */
@@ -68,7 +69,7 @@ public final class Levels3N {
         switch (id) {
             case 2: LevelTwoN.build(w); break;
             case 4: base(w, 200); burroni(w); break;
-            case 6: base(w, 204); lagoGelato(w); break;
+            case 6: base(w, 274); lagoGelato(w); break;
             case 8: base(w, 196); boscoInFiamme(w); break;
             case 10: base(w, 252); api(w); break;
             case 12: base(w, 204); nuvole(w); break;
@@ -340,17 +341,33 @@ public final class Levels3N {
         //    la cassa rinforzata col gettone. Il sentiero (corsie 2-4) ha un pinguino e una lepre
         pit(w, 136, 146, 0, 1); set(w, 0, 140, 0); crate(w, 0, 140);
         add(w, Enemy3.BEETLE, 1f, 138, false, 0f, 2f, 0); acorn(w, 1f, 144); gemLine(w, 1, 134, 136);
+        // 7. la piana innevata: lepri e riccio di ghiaccio tra le casse
+        acorn(w, 0, 153); crate(w, 0, 156); crate(w, 2, 156); crate(w, 4, 156); hog(w, 0, 159, false, -2f, 2f); acorn(w, 1f, 162);
+        gem(w, -2, 1.9f, 156.5f); gem(w, 0, 1.9f, 156.5f); gem(w, 2, 1.9f, 156.5f); gemLine(w, 0, 150, 152);
+        // 8. il grande crepaccio: lastroni che salgono e scendono e si stringono (tre, due, una corsia), con la gazza in mezzo
+        pit(w, 168, 196, 0, 4);
+        for (int x = 1; x <= 3; x++) for (int z = 169; z <= 171; z++) set(w, x, z, 0);
+        for (int x = 2; x <= 3; x++) for (int z = 174; z <= 176; z++) set(w, x, z, 1);
+        for (int x = 1; x <= 2; x++) for (int z = 179; z <= 181; z++) set(w, x, z, 2);
+        for (int z = 184; z <= 186; z++) set(w, 1, z, 1);
+        for (int x = 0; x <= 2; x++) for (int z = 189; z <= 191; z++) set(w, x, z, 0);
+        for (int z = 194; z <= 196; z++) set(w, 2, z, 0);
+        gem(w, 0, 0.7f, 170.5f); gem(w, 0.5f, 1.7f, 175.5f); gem(w, -0.5f, 2.7f, 180.5f); gem(w, -1, 1.7f, 185.5f); gem(w, -1, 0.7f, 190.5f); gem(w, 0, 0.7f, 195.5f);
+        crow(w, 0, 182.5f, false, -2f, 2f, 3.4f);
+        // 9. lo slalom tra i lastroni di ghiaccio piantati nella neve: muretti alti due con un varco che cambia lato, una lepre in mezzo
+        for (int[] q : new int[][] {{202, 1}, {207, 3}, {212, 0}}) { for (int x = 0; x < W; x++) if (x != q[1]) set(w, x, q[0], 2); gem(w, q[1] - 2, 0.7f, q[0] + 0.5f); }
+        acorn(w, 0, 209); add(w, Enemy3.BEETLE, 0, 216, false, -2f, 2f, 0);
         // 7. il finale: colonne che salgono (1, 2) e un ultimo crepaccio con lastroni stretti e la gazza
-        pit(w, 152, 162, 0, 4);
-        for (int x = 1; x <= 3; x++) { set(w, x, 154, 1); set(w, x, 155, 1); }
-        set(w, 2, 158, 2); set(w, 2, 159, 2); set(w, 3, 158, 2);
-        gem(w, 0, 1.7f, 154.5f); gem(w, 0, 2.7f, 158.5f);
-        pit(w, 168, 180, 0, 4);
-        for (int z = 170; z <= 172; z++) set(w, 1, z, 0);
-        for (int z = 175; z <= 177; z++) set(w, 2, z, 0);
-        gem(w, -1, 0.7f, 171.5f); gem(w, 0, 0.7f, 176.5f); crow(w, 0, 174, false, -2f, 2f, 2.2f);
-        gemLine(w, 0, 184, 188);
-        w.flagZ = 194;
+        pit(w, 222, 232, 0, 4);
+        for (int x = 1; x <= 3; x++) { set(w, x, 224, 1); set(w, x, 225, 1); }
+        set(w, 2, 228, 2); set(w, 2, 229, 2); set(w, 3, 228, 2);
+        gem(w, 0, 1.7f, 224.5f); gem(w, 0, 2.7f, 228.5f);
+        pit(w, 238, 250, 0, 4);
+        for (int z = 240; z <= 242; z++) set(w, 1, z, 0);
+        for (int z = 245; z <= 247; z++) set(w, 2, z, 0);
+        gem(w, -1, 0.7f, 241.5f); gem(w, 0, 0.7f, 246.5f); crow(w, 0, 244, false, -2f, 2f, 2.2f);
+        gemLine(w, 0, 254, 258);
+        w.flagZ = 264;
     }
 
 
