@@ -33,10 +33,10 @@ public final class Levels3N {
     /**
      * Livelli in cui Valerio ha scelto la versione nuova: niente più selettore nel menu, si gioca solo quella.
      * 8 (4): il nuovo è superiore; 10 (16): tracciato vecchio con il gettone nascosto; 12 (26): il nuovo è nettamente migliore;
-     * 14 (6): meglio il nuovo, allungato; 16 (18): prima metà nuova, seconda metà e gettone del vecchio.
+     * 14 (6): meglio il nuovo, allungato; 16 (18): prima metà nuova, seconda metà e gettone del vecchio; 18 (28): il nuovo, allungato.
      */
     public static boolean decided(int id) {
-        return id == 4 || id == 6 || id == 16 || id == 18 || id == 26;
+        return id == 4 || id == 6 || id == 16 || id == 18 || id == 26 || id == 28;
     }
 
     /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */
@@ -81,7 +81,7 @@ public final class Levels3N {
             case 22: base(w, 196); giardino(w); break;
             case 24: base(w, 220); cieloAlto(w); break;
             case 26: labirinto(w); break;
-            case 28: base(w, 224); arcipelago(w); break;
+            case 28: base(w, 304); arcipelago(w); break;
             case 30: base(w, 212); rovi(w); break;
             case 32: base(w, 240); fugaDalRogo(w); break;
             case 34: base(w, 256); vetta(w); break;
@@ -187,6 +187,50 @@ public final class Levels3N {
             default: break;
         }
         tidyEnemies(w);
+        if (id != 2 && id != 35) noGemsOnCrates(w);               // la gemma sopra la cassa è il tutorial del livello 2 (e delle casse dell'isola): altrove no
+        fillGems(w, 105);
+    }
+
+    /** Toglie le gemme messe sopra le casse. */
+    static void noGemsOnCrates(World3D w) {
+        w.gemsList.removeIf(g -> {
+            int col = World3D.xi5(g[0]), row = (int) Math.floor(g[2]);
+            if (col < 0 || col >= w.W || row < 0 || row >= w.length || !w.crate[row * w.W + col]) return false;
+            int h = Math.max(0, w.cell(col, row));
+            return g[1] > h + 1.2f;
+        });
+    }
+
+    /**
+     * Almeno cento gemme per livello (regola di Valerio). Se il livello ne ha meno, se ne aggiungono sulle righe piane e libere
+     * che non ne hanno vicino, nella corsia dell'ultima gemma incontrata: allungano le file che già indicano la strada.
+     */
+    static void fillGems(World3D w, int target) {
+        int need = target - w.gemsList.size();
+        if (need <= 0) return;
+        int n = Math.min(w.length - 2, (int) w.flagZ - 3);
+        boolean[] has = new boolean[w.length + 2];
+        float[] laneAt = new float[w.length + 2];
+        for (float[] g : w.gemsList) { int z = (int) Math.floor(g[2]); if (z >= 0 && z < w.length) { has[z] = true; laneAt[z] = g[0]; } }
+        java.util.List<int[]> cand = new java.util.ArrayList<>();
+        float lane = 0;
+        for (int z = 4; z < n; z++) {
+            if (has[z]) { lane = Math.round(laneAt[z]); continue; }
+            int col = (int) lane + 2, h = w.cell(col, z);
+            if (h == World3D.PIT || h >= 99 || w.crate[z * w.W + col]) { col = 2; lane = 0; h = w.cell(col, z); }
+            if (h == World3D.PIT || h >= 99 || w.crate[z * w.W + col]) continue;
+            boolean flat = true;                                       // terreno piano intorno (niente gradini, niente bordi di vuoto)
+            for (int dz = -1; dz <= 1 && flat; dz++) if (w.cell(col, z + dz) != h) flat = false;
+            for (int dz = 2; dz <= 4 && flat; dz++) { int hb = w.cell(col, Math.max(0, z - dz)); if (hb != World3D.PIT && hb > h) flat = false; }   // un gradino dietro la nasconderebbe alla camera
+            for (float[] t : w.thorns) if (Math.abs(t[0] - lane) < 0.6f && Math.abs(t[1] - (z + 0.5f)) < 1.2f) flat = false;
+            for (float[] sp : w.springs) if (Math.abs(sp[1] - (z + 0.5f)) < 1.5f) flat = false;
+            if (flat) cand.add(new int[] {z, (int) lane, h});
+        }
+        int step = Math.max(1, cand.size() / Math.max(1, need));
+        for (int i = 0; i < cand.size() && need > 0; i += step, need--) {
+            int[] c = cand.get(i);
+            gem(w, c[1], c[2] + 0.7f, c[0] + 0.5f);
+        }
     }
 
     // ------------------------------------------------------------------ comuni
@@ -250,7 +294,7 @@ public final class Levels3N {
      * sentiero, facoltativa, e chi cade perde una vita.
      */
     private static void burroni(World3D w) {
-        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        gemLine(w, 0, 2, 6);
         // 1. un ponte solo, al centro
         pit(w, 14, 20, 0, 1); pit(w, 14, 20, 3, 4); gemLine(w, 0, 13, 20);
         // 2. due ponti ai lati: si sceglie (a destra una cassa con la gemma sopra)
@@ -304,7 +348,7 @@ public final class Levels3N {
      * isolato nel crepaccio laterale: ci si salta, la si apre con la giravolta stando in equilibrio, e si torna.
      */
     private static void lagoGelato(World3D w) {
-        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        gemLine(w, 0, 2, 6);
         // 1. il primo crepaccio: due lastroni larghi tre
         pit(w, 14, 24, 0, 4);
         for (int x = 1; x <= 3; x++) for (int z = 16; z <= 18; z++) set(w, x, z, 0);
@@ -382,7 +426,7 @@ public final class Levels3N {
      * cecchino sul sentiero a zig-zag): scelta di Valerio.
      */
     private static void ghiaccio(World3D w) {
-        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        gemLine(w, 0, 2, 6);
         // 1. il pinguino di traverso: si passa dietro di lui
         peng(w, 14, -2f, 2f); gemLine(w, -2, 12, 17);
         // il pinguino lungo il sentiero: appena ti vede scivola verso di te; le gemme dicono di spostarsi a destra
@@ -433,7 +477,7 @@ public final class Levels3N {
      * L'esame: l'arcipelago sparso con i pupazzi e l'ultima molla verso la riva.
      */
     private static void arcipelago(World3D w) {
-        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        gemLine(w, 0, 2, 6);
         // 1. la prima molla: si atterra su una riva larga
         padRow(w, 16, 0, 4); pit(w, 17, 25, 0, 4); flight(w, 16); gemLine(w, 0, 28, 31); peng(w, 33, -2f, 2f);
         // 2. la molla che porta in alto: una terrazza a quota 3, poi si scende a gradini
@@ -451,12 +495,26 @@ public final class Levels3N {
         // 5. il volo con la gazza che lo attraversa; in alto a destra il gettone
         padRow(w, 130, 0, 4); pit(w, 131, 139, 0, 4); flight(w, 130); crow(w, 0, 135.5f, false, -2f, 2f, 4.6f);
         snowman(w, 2, 146); gemLine(w, -1, 142, 147);
+        // 6. le molle a quote diverse: una porta sulla terrazza a quota 2 (con un pinguino), un'altra dalla terrazza al balcone a
+        //    quota 4 (con un pupazzo); si scende a gradini
+        padRow(w, 152, 1, 3); pit(w, 153, 158, 0, 4);
+        for (int x = 0; x < W; x++) for (int z = 159; z <= 166; z++) set(w, x, z, 2);
+        gem(w, 0, 3.4f, 155.5f); gem(w, 0, 3.8f, 157.5f); gemLine3(w, 0, 2.7f, 160, 164); peng(w, 162, -2f, 2f);
+        padRow(w, 166, 1, 3); pit(w, 167, 172, 0, 4);
+        for (int x = 0; x < W; x++) { for (int z = 173; z <= 180; z++) set(w, x, z, 4); set(w, x, 181, 3); set(w, x, 182, 2); set(w, x, 183, 1); }
+        gem(w, 0, 5.4f, 169.5f); gem(w, 0, 5.8f, 171.5f); gemLine3(w, 0, 4.7f, 174, 179); snowman(w, 4, 178, 4f);
+        gem(w, 0, 3.7f, 181.5f); gem(w, 0, 2.7f, 182.5f); gem(w, 0, 1.7f, 183.5f);
+        // 7. tre molle di fila: due isole in mezzo, sulla seconda un pinguino; non ci si ferma
+        padRow(w, 190, 0, 4); pit(w, 191, 198, 0, 4); island(w, 199, 204, 1, 3); pit(w, 199, 204, 0, 0); pit(w, 199, 204, 4, 4); padRow(w, 204, 1, 3);
+        pit(w, 205, 212, 0, 4); island(w, 213, 218, 1, 3); pit(w, 213, 218, 0, 0); pit(w, 213, 218, 4, 4); padRow(w, 218, 1, 3); pit(w, 219, 226, 0, 4);
+        flight(w, 190); flight(w, 204); flight(w, 218); gem(w, 0, 0.7f, 201.5f); gem(w, 0, 0.7f, 215.5f); peng2(w, 2, 213, 216);
+        gemLine(w, 0, 228, 230);
         // 6. l'esame: l'arcipelago sparso, un pupazzo su ogni isola e un pinguino sull'isola lunga; poi l'ultima molla
-        pit(w, 152, 186, 0, 4); island(w, 152, 156, 1, 3); island(w, 160, 164, 0, 2); island(w, 168, 172, 2, 4); island(w, 176, 182, 1, 3); island(w, 186, 186, 0, 4);
-        snowman(w, 0, 163); snowman(w, 4, 171); peng2(w, 2, 176, 182);
-        gem(w, 0, 0.7f, 154); gem(w, -1, 0.7f, 162); gem(w, 1, 0.7f, 170); gem(w, 0, 0.7f, 178);
-        padRow(w, 190, 0, 4); pit(w, 191, 199, 0, 4); flight(w, 190); gemLine(w, 0, 202, 206); snowman(w, 2, 210);
-        w.flagZ = 216;
+        pit(w, 232, 266, 0, 4); island(w, 232, 236, 1, 3); island(w, 240, 244, 0, 2); island(w, 248, 252, 2, 4); island(w, 256, 262, 1, 3); island(w, 266, 266, 0, 4);
+        snowman(w, 0, 243); snowman(w, 4, 251); peng2(w, 2, 256, 262);
+        gem(w, 0, 0.7f, 234); gem(w, -1, 0.7f, 242); gem(w, 1, 0.7f, 250); gem(w, 0, 0.7f, 258);
+        padRow(w, 270, 0, 4); pit(w, 271, 279, 0, 4); flight(w, 270); gemLine(w, 0, 282, 286); snowman(w, 2, 290);
+        w.flagZ = 296;
     }
 
 
@@ -471,7 +529,7 @@ public final class Levels3N {
     private static void boscoInFiamme(World3D w) {
         w.fireStart = -14f;
         w.fireZones = new float[][] {{8, 1.5f, 20}, {44, 2.0f, 20}, {82, 0f}, {104, 2.5f, 18}, {150, 2.9f, 15}};
-        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        gemLine(w, 0, 2, 6);
         // 1. i tronchi: uno solo (le gemme dopo il suo passaggio), poi due a ritmi diversi
         log(w, 16, 3.8f, 0f); gemLine(w, 0, 18, 20);
         log(w, 25, 3.8f, 0.6f); log(w, 30, 3.6f, 2.4f); gem(w, 0, 0.7f, 27.5f); gem(w, 0, 0.7f, 32.5f);
@@ -512,7 +570,7 @@ public final class Levels3N {
     private static void rogo(World3D w) {
         w.fireStart = -14f;
         w.fireZones = new float[][] {{8, 1.7f, 20}, {60, 2.2f, 20}, {114, 0f}, {136, 2.6f, 18}, {186, 3.0f, 15}};
-        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        gemLine(w, 0, 2, 6);
         // 1. la salamandra viene incontro sulla corsia di sinistra; le gemme a destra
         sala(w, 1, 18, 13, 24); gemLine(w, 1, 14, 24);
         // 2. il lapillo: schizza dalla fossa di lava, si salta mentre ricade
@@ -554,7 +612,7 @@ public final class Levels3N {
     private static void fugaDalRogo(World3D w) {
         w.fireStart = -16f;
         w.fireZones = new float[][] {{8, 1.7f, 22}, {50, 2.2f, 20}, {96, 0f}, {114, 2.7f, 18}, {170, 3.1f, 15}};
-        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        gemLine(w, 0, 2, 6);
         // 1. riscaldamento: lapillo nella fossa, salamandra, una fila di getti
         pit(w, 16, 19, 0, 4); lap(w, 2, 17, 2.4f, 3.2f); arc(w, 0, 16, 19); sala(w, 3, 27, 23, 31); gemLine(w, -1, 23, 31);
         jet(w, 0, 36, 2.8f, 0f); jet(w, 2, 36, 2.8f, 0.9f); jet(w, 4, 36, 2.8f, 1.8f); gem(w, -1, 0.7f, 36.5f); gem(w, 1, 0.7f, 36.5f);
@@ -591,7 +649,7 @@ public final class Levels3N {
      * su uno sperone a sinistra durante la fuga: prenderlo costa un secondo di vantaggio sullo sciame.
      */
     private static void api(World3D w) {
-        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        gemLine(w, 0, 2, 6);
         // 1. i rovi: uno solo al centro (le gemme ci girano attorno), poi tre file a zig-zag con una corsia sempre libera
         thorn(w, 2, 15); gem(w, -1, 0.7f, 14.5f); gem(w, -1, 0.7f, 15.5f); gem(w, 1, 0.7f, 16.5f);
         thorn(w, 0, 21); thorn(w, 1, 21); thorn(w, 3, 25); thorn(w, 4, 25); thorn(w, 1, 29); thorn(w, 2, 29);
@@ -642,7 +700,7 @@ public final class Levels3N {
      * schiacciano una dopo l'altra al momento giusto.
      */
     private static void giardino(World3D w) {
-        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        gemLine(w, 0, 2, 6);
         // 1. la pianta sola, con la gemma sopra: da chiusa la si schiaccia
         plant(w, 2, 14); gem(w, 0, 1.4f, 14.5f); gemLine(w, 0, 11, 13);
         // due piante sfalsate: si passa tra un morso e l'altro
@@ -690,7 +748,7 @@ public final class Levels3N {
      * sentiero: ci si salta dentro con precisione e si risalta fuori.
      */
     private static void rovi(World3D w) {
-        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        gemLine(w, 0, 2, 6);
         // 1. il sentiero dritto, con una pianta in fondo
         thornPath(w, 14, 24, 2); gemLine(w, 0, 14, 24); plant(w, 2, 28); gem(w, 0, 1.4f, 28.5f);
         // 2. il sentiero che svolta due volte
@@ -775,7 +833,7 @@ public final class Levels3N {
      * gettone sta in fondo a un'isola a sinistra del sentiero dove due mulinelli fanno la ronda avanti e indietro, sfasati.
      */
     private static void nuvole(World3D w) {
-        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        gemLine(w, 0, 2, 6);
         // la scalinata di marmo, su e giù
         for (int x = 0; x < W; x++) { set(w, x, 13, 1); set(w, x, 14, 2); set(w, x, 15, 2); set(w, x, 16, 2); set(w, x, 17, 1); }
         gem(w, 0, 2.7f, 15.5f);
@@ -820,7 +878,7 @@ public final class Levels3N {
      * passaggio e l'altro.
      */
     private static void cieloAlto(World3D w) {
-        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        gemLine(w, 0, 2, 6);
         // 1. il solleone: gira attorno al centro del sentiero; le gemme ai lati
         sun(w, 0f, 1.8f, 18.5f, 1.3f, 2.2f); gem(w, -2, 0.7f, 18.5f); gem(w, 2, 0.7f, 18.5f); gemLine(w, 0, 14, 15); gemLine(w, 0, 22, 23);
         // 2. la stella cadente: arriva da destra in diagonale; poi due, da lati opposti
@@ -885,7 +943,7 @@ public final class Levels3N {
      * solleone e una stella; in fondo il gettone. Senza la molla la cresta è irraggiungibile.
      */
     private static void vetta(World3D w) {
-        gemLine(w, 2, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        gemLine(w, 2, 2, 6);
         // 1. primo piano: il gradino, la stella cadente, un vuoto corto più avanti
         riseTo(w, 14, 1); gemLine3(w, 0, 1.7f, 15, 19); star(w, 4, 6f, 22, -3f, -3.2f);
         pit(w, 29, 31, 0, 4); arcFrom(w, 29, 31, 1f); gemLine3(w, 0, 1.7f, 33, 36);
