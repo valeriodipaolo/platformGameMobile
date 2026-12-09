@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 6: case 8: case 10: case 12: case 14: case 16: case 18: case 20: case 22: case 26: case 28: case 30: case 32: return true;
+            case 2: case 4: case 6: case 8: case 10: case 12: case 14: case 16: case 18: case 20: case 22: case 24: case 26: case 28: case 30: case 32: return true;
             default: return false;
         }
     }
@@ -44,6 +44,7 @@ public final class Levels3N {
             case 18: return new int[][] {{112, 150}, {156, 172}}; // la galleria di ghiaccio, la torre del gettone
             case 20: return new int[][] {{100, 110}};
             case 22: return new int[][] {{108, 126}};            // la serra del gettone
+            case 24: return new int[][] {{98, 104}};
             case 26: return new int[][] {{0, 999}};
             case 28: return new int[0][];
             case 30: return new int[][] {{122, 136}};
@@ -66,6 +67,7 @@ public final class Levels3N {
             case 18: base(w, 232); ghiaccio(w); break;
             case 20: base(w, 224); rogo(w); break;
             case 22: base(w, 196); giardino(w); break;
+            case 24: base(w, 220); cieloAlto(w); break;
             case 26: labirinto(w); break;
             case 28: base(w, 224); arcipelago(w); break;
             case 30: base(w, 212); rovi(w); break;
@@ -111,6 +113,10 @@ public final class Levels3N {
                 steel(w, 0, 196);
                 w.coinFoeIdx = coinFoe18;                        // prima della galleria: lei ricalcola l'indice se toglie nemici
                 Branches3D.tunnel(w, 112, "F3 RIDGE6 F2 GB3:3 F2 PIL6 F2 SPLIT6 F3");
+                break;
+            case 24:
+                steel(w, 4, 96);
+                w.coin = new float[] {-2f, 2.8f, 101.0f};        // sul pilastro a sinistra, al centro dell'orbita di un solleone
                 break;
             case 28:
                 steel(w, 4, 125);
@@ -752,6 +758,51 @@ public final class Levels3N {
         wall(w, 178, 1); whirl(w, 0, 181, false, -2f, 2f); wall(w, 184, 3); storm(w, 0, 190, true, 187f, 193f, 2.9f);
         gem(w, -1, 0.7f, 178.5f); gem(w, 1, 0.7f, 184.5f); gemLine(w, 0, 187, 193);
         w.flagZ = 196;
+    }
+
+
+    // ------------------------------------------------------------------ LIVELLO 37 · Cielo alto (24)
+    /**
+     * L'idea: le orbite. Il solleone gira in tondo attorno a un punto (si passa quando è dall'altra parte); la stella cadente
+     * attraversa il cielo in diagonale (si legge da dove arriva). Prima uno alla volta sulla nuvola larga, poi le stelle sul ponte,
+     * i solleoni sui varchi dei muri, la stella sul volo della molla, la scalinata dei solleoni-lanterna, gli isolotti, il ponte a
+     * zig-zag. Il gettone sta su un pilastro a sinistra, proprio al centro dell'orbita di un solleone: si salta dentro tra un
+     * passaggio e l'altro.
+     */
+    private static void cieloAlto(World3D w) {
+        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        // 1. il solleone: gira attorno al centro del sentiero; le gemme ai lati
+        sun(w, 0f, 1.8f, 18.5f, 1.3f, 2.2f); gem(w, -2, 0.7f, 18.5f); gem(w, 2, 0.7f, 18.5f); gemLine(w, 0, 14, 15); gemLine(w, 0, 22, 23);
+        // 2. la stella cadente: arriva da destra in diagonale; poi due, da lati opposti
+        star(w, 4, 5f, 30, -3f, -3.2f); gemLine(w, 0, 27, 29); star(w, 4, 5f, 36, -3f, -3.2f); star(w, -4, 5f, 40, 3f, -3.2f); gemLine(w, 0, 37, 39);
+        // il ponte largo tre con le stelle che lo tagliano
+        pit(w, 45, 57, 0, 4); for (int z = 45; z <= 57; z++) for (int x = 1; x <= 3; x++) set(w, x, z, 0);
+        star(w, 4, 5f, 49, -3f, -3.2f); star(w, -4, 5f, 54, 3.2f, -3.2f); gem(w, 0, 0.7f, 47.5f); gem(w, 0, 0.7f, 51.5f); gem(w, 0, 0.7f, 56.5f);
+        // 3. i muri con il varco, un solleone che orbita sopra ogni varco
+        wall(w, 62, 4); sun(w, 4, 1.8f, 62, 1.0f, 2.6f); wall(w, 67, 0); sun(w, 0, 1.8f, 67, 1.0f, -2.6f); wall(w, 72, 2); sun(w, 2, 1.8f, 72, 1.0f, 2.8f);
+        gem(w, 2, 0.7f, 60.5f); gem(w, -2, 0.7f, 65.5f); gem(w, 0, 0.7f, 70.5f);
+        // 4. la nuvola a molla con la stella che attraversa il volo
+        padRow(w, 78, 0, 4); pit(w, 79, 87, 0, 4); flight(w, 78); star(w, 4, 7f, 83, -2.4f, -2.6f);
+        crate(w, 3, 96); crate(w, 4, 96); gem(w, 1, 1.9f, 96.5f); gem(w, 2, 1.9f, 96.5f); crow(w, 1f, 92, false, 0f, 2f, 2.1f);
+        // 5. il pilastro del gettone (facoltativo): a sinistra, alto due, con un solleone che gli gira attorno
+        set(w, 0, 100, 2); set(w, 0, 101, 2); sun(w, -2f, 3.4f, 101.0f, 1.3f, 2.4f);
+        storm(w, 1f, 101, true, 98f, 105f, 2.9f); gemLine(w, 1, 98, 99);
+        // 6. la scalinata alta: tre solleoni in fila come lanterne
+        for (int x = 0; x < W; x++) { set(w, x, 110, 1); for (int z = 111; z <= 124; z++) set(w, x, z, 2); set(w, x, 125, 1); }
+        sun(w, -1f, 3.2f, 114, 1.2f, 2.4f); sun(w, 1f, 3.2f, 118, 1.2f, -2.4f); sun(w, 0f, 3.2f, 122, 1.2f, 2.6f); gemLine3(w, 0, 2.7f, 111, 124);
+        // 7. gli isolotti, con le stelle e un temporale
+        pit(w, 132, 156, 0, 4); island(w, 132, 135, 1, 3); island(w, 139, 142, 2, 3); island(w, 146, 149, 1, 2); island(w, 153, 156, 0, 2);
+        gem(w, 0, 0.7f, 133.5f); gem(w, 1, 0.7f, 140.5f); gem(w, -1, 0.7f, 147.5f); gem(w, -1, 0.7f, 154.5f);
+        star(w, 4, 6f, 137, -2.4f, -2.4f); storm(w, 0, 144, false, -1.5f, 1.5f, 3.4f); star(w, 4, 6f, 151, -2.4f, -2.4f);
+        // 8. il ponte a zig-zag con stelle, un solleone e il temporale
+        pit(w, 162, 186, 0, 0); pit(w, 162, 186, 4, 4);
+        for (int z = 162; z <= 186; z++) { int lane = ((z - 162) / 6) % 2 == 0 ? 1 : 3; for (int x = 1; x <= 3; x++) if (x != lane && z % 6 == 2) set(w, x, z, World3D.PIT); }
+        star(w, 4, 5f, 166, -2.6f, -2.8f); star(w, -4, 5f, 174, 2.6f, -2.8f); sun(w, 2, 2.2f, 180, 1.2f, 2.4f);
+        for (int z = 162; z <= 186; z += 3) gem(w, 0, 0.7f, z + 0.5f);
+        // 9. il finale: muri con varco, una stella, il falco
+        wall(w, 192, 2); star(w, 3, 5f, 195, -2.6f, -3f); wall(w, 198, 0); crow(w, 0, 202, false, -2f, 2f, 2.1f); wall(w, 205, 4);
+        gem(w, 0, 0.7f, 192.5f); gem(w, -2, 0.7f, 198.5f); gem(w, 2, 0.7f, 205.5f); gemLine(w, 0, 208, 210);
+        w.flagZ = 212;
     }
 
     // ------------------------------------------------------------------ LIVELLO 4 · Radure (14)
