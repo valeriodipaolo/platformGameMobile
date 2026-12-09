@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 6: case 10: case 14: case 16: case 18: case 22: case 26: case 28: case 30: return true;
+            case 2: case 4: case 6: case 8: case 10: case 14: case 16: case 18: case 22: case 26: case 28: case 30: return true;
             default: return false;
         }
     }
@@ -37,6 +37,7 @@ public final class Levels3N {
             case 4: return new int[][] {{118, 152}};             // la cresta alta del gettone
             case 14: return new int[][] {{70, 103}, {128, 146}}; // terrazze sospese e pilastri del gettone
             case 6: return new int[][] {{136, 146}};             // il lastrone del gettone
+            case 8: return new int[][] {{84, 100}};              // la torre del gettone nella radura
             case 10: return new int[][] {{164, 176}};            // lo sperone del gettone nella fuga
             case 16: return new int[][] {{128, 146}};            // la quercia del gettone
             case 18: return new int[][] {{112, 150}, {156, 172}}; // la galleria di ghiaccio, la torre del gettone
@@ -54,6 +55,7 @@ public final class Levels3N {
             case 2: LevelTwoN.build(w); break;
             case 4: base(w, 200); burroni(w); break;
             case 6: base(w, 204); lagoGelato(w); break;
+            case 8: base(w, 196); boscoInFiamme(w); break;
             case 10: base(w, 252); api(w); break;
             case 14: base(w, 254); radure(w); break;
             case 16: base(w, 208); querceto(w); break;
@@ -81,6 +83,10 @@ public final class Levels3N {
                 steel(w, 0, 140);
                 w.coinCrate = 140 * w.W + 0;                     // la cassa rinforzata sul lastrone isolato nel crepaccio
                 steel(w, 4, 64);
+                break;
+            case 8:
+                steel(w, 3, 120);
+                w.coin = new float[] {-1.5f, 5.9f, 95.5f};       // in cima alla torre di massi nella radura, tra i getti di fiamma
                 break;
             case 10:
                 steel(w, 3, 120);
@@ -336,6 +342,47 @@ public final class Levels3N {
         w.flagZ = 216;
     }
 
+
+
+    // ------------------------------------------------------------------ LIVELLO 29 · Bosco in fiamme (8)
+    /**
+     * L'idea: la prima fuga dal fuoco, dove ogni ostacolo ha un ritmo da leggere. Il muro di fuoco parte piano: prima i tronchi
+     * che rotolano (uno, poi due a ritmi diversi), poi i getti di fiamma (in fila, poi a scacchiera). Nella radura il fuoco si
+     * ferma: lì una torre di massi con i getti sui gradini porta al gettone, senza fretta ma con attenzione. Poi il ponte sulla
+     * lava attraversato dai tronchi e lo scatto finale tra muri con un varco e getti, con il fuoco sempre più svelto.
+     */
+    private static void boscoInFiamme(World3D w) {
+        w.fireStart = -14f;
+        w.fireZones = new float[][] {{8, 1.5f, 20}, {44, 2.0f, 20}, {82, 0f}, {104, 2.5f, 18}, {150, 2.9f, 15}};
+        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        // 1. i tronchi: uno solo (le gemme dopo il suo passaggio), poi due a ritmi diversi
+        log(w, 16, 3.8f, 0f); gemLine(w, 0, 18, 20);
+        log(w, 25, 3.8f, 0.6f); log(w, 30, 3.6f, 2.4f); gem(w, 0, 0.7f, 27.5f); gem(w, 0, 0.7f, 32.5f);
+        acorn(w, 0, 37); gemLine(w, -1, 38, 41);
+        // 2. i getti di fiamma: una fila che si accende a turno, poi la scacchiera
+        jet(w, 1, 47, 2.8f, 0f); jet(w, 2, 47, 2.8f, 0.9f); jet(w, 3, 47, 2.8f, 1.8f); gem(w, 0, 0.7f, 45.5f); gem(w, 0, 0.7f, 49.5f);
+        for (int i = 0; i < 5; i++) { int a = (i * 2) % 5, b = (a + 2) % 5; float ph = (i % 2) * 1.4f; jet(w, a, 54 + i * 3, 2.8f, ph); jet(w, b, 54 + i * 3, 2.8f, ph + 1.4f); }
+        gemLine(w, 2, 53, 66); crow(w, 0, 70, false, -2f, 2f, 2.1f); gemLine(w, 0, 72, 76); log(w, 79, 3.6f, 1.0f);
+        // 3. la radura: il fuoco si ferma. A sinistra la torre di massi (facoltativa) fino a quota 5, con i getti sui gradini; in
+        //    cima il gettone. Sul sentiero due casse
+        int[] st = {1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5};
+        for (int i = 0; i < st.length; i++) { set(w, 0, 86 + i, st[i]); set(w, 1, 86 + i, st[i]); }
+        jet(w, 0, 88, 2.6f, 0f); jet(w, 1, 90, 2.6f, 1.3f); jet(w, 0, 92, 2.6f, 0.6f);
+        gem(w, -1.5f, 1.7f, 86.5f); gem(w, -1.5f, 3.7f, 90.5f);
+        crate(w, 2, 90); crate(w, 4, 90); gem(w, 0, 1.9f, 90.5f); gem(w, 2, 1.9f, 90.5f); gemLine(w, 1, 94, 100);
+        // 4. il ponte sulla lava, largo tre: i tronchi lo attraversano e cadono nella lava a destra; un getto in mezzo
+        pit(w, 106, 128, 0, 4);
+        for (int z = 106; z <= 128; z++) for (int x = 1; x <= 3; x++) set(w, x, z, 0);
+        log(w, 110, 3.6f, 0f); jet(w, 2, 114, 2.8f, 0.7f); log(w, 118, 3.6f, 1.8f); jet(w, 1, 122, 2.8f, 0f); jet(w, 3, 122, 2.8f, 1.4f); log(w, 126, 3.4f, 0.9f);
+        gem(w, 0, 0.7f, 108.5f); gem(w, 0, 0.7f, 112.5f); gem(w, 0, 0.7f, 116.5f); gem(w, 0, 0.7f, 120.5f); gem(w, 1, 0.7f, 124.5f);
+        crate(w, 1, 120); crate(w, 3, 120);
+        // 5. lo scatto finale: muri di tronchi con un varco che cambia lato, un getto in ogni varco a turno, l'ultimo tronco
+        wall(w, 136, 4); jet(w, 4, 136, 2.6f, 0f); wall(w, 141, 0); jet(w, 0, 141, 2.6f, 1.3f); wall(w, 146, 2); jet(w, 2, 146, 2.6f, 0.6f);
+        gem(w, 2, 0.7f, 134.5f); gem(w, -2, 0.7f, 139.5f); gem(w, 0, 0.7f, 144.5f);
+        hog(w, 0, 152, false, -2f, 2f); log(w, 158, 3.4f, 0f); log(w, 163, 3.4f, 1.7f); jet(w, 2, 168, 2.4f, 0f);
+        gemLine(w, 0, 170, 176); acorn(w, 0, 180); gemLine(w, 0, 182, 184);
+        w.flagZ = 188;
+    }
 
     // ------------------------------------------------------------------ LIVELLO 22 · Primavera e api (10)
     /**
