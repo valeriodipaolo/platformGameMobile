@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 14: return true;
+            case 2: case 4: case 14: case 16: return true;
             default: return false;
         }
     }
@@ -36,6 +36,7 @@ public final class Levels3N {
             case 2: return new int[][] {{91, 130}};              // il bivio: terrazze e grotta
             case 4: return new int[][] {{118, 152}};             // la cresta alta del gettone
             case 14: return new int[][] {{70, 103}, {128, 146}}; // terrazze sospese e pilastri del gettone
+            case 16: return new int[][] {{128, 146}};            // la quercia del gettone
             default: return new int[0][];
         }
     }
@@ -46,6 +47,7 @@ public final class Levels3N {
             case 2: LevelTwoN.build(w); break;
             case 4: base(w, 200); burroni(w); break;
             case 14: base(w, 254); radure(w); break;
+            case 16: base(w, 208); querceto(w); break;
             default: throw new IllegalArgumentException("livello senza versione nuova: " + id);
         }
     }
@@ -65,6 +67,10 @@ public final class Levels3N {
                 steel(w, 4, 57);
                 Passages3D.place(w, 70, Passages3D.terraces());
                 w.coin = new float[] {-1f, 6.9f, 144.0f};        // sul quarto pilastro della sfida dopo la collina
+                break;
+            case 16:
+                steel(w, 4, 138);
+                w.coin = new float[] {-1.5f, 6.9f, 142.0f};      // in cima alla quercia a gradoni, sotto le castagne
                 break;
             default: break;
         }
@@ -145,6 +151,50 @@ public final class Levels3N {
         pit(w, 178, 181, 0, 4); arc(w, 0, 178, 181);
         crow(w, 0, 185.5f, false, -2f, 2f, 2.0f); gemLine(w, 0, 184, 188);
         w.flagZ = 192;
+    }
+
+
+    // ------------------------------------------------------------------ LIVELLO 10 · Querceto (16)
+    /**
+     * L'idea: i pericoli dall'alto. La castagna appesa trema e cade quando le passi sotto (si passa di corsa, o ci si ferma e si
+     * aspetta, o si sceglie la corsia libera); il gufo si piazza davanti e picchia su di te (lo si schiva di lato). Prima uno alla
+     * volta su terreno facile, poi su un altopiano, su un ponte e nei varchi dei muri, infine tutto insieme. Il gettone sta in
+     * cima a una quercia a gradoni accanto al sentiero: si sale sotto le castagne che cadono.
+     */
+    private static void querceto(World3D w) {
+        gemLine(w, 0, 2, 6); crate(w, 1, 9); crate(w, 3, 9); gem(w, -1, 1.9f, 9.5f); gem(w, 1, 1.9f, 9.5f);
+        // 1. una castagna sola, sopra le gemme: passandoci sotto cade
+        chest(w, 2, 16, 3.4f); gemLine(w, 0, 13, 19);
+        // due castagne ai lati, le gemme nella corsia libera in mezzo
+        chest(w, 1, 24, 3.4f); chest(w, 3, 24, 3.4f); gemLine(w, 0, 22, 26);
+        // 2. il gufo: si piazza davanti e picchia; le gemme a sinistra e a destra dicono di spostarsi
+        owl(w, 0, 31, 41, 3.4f); gemLine(w, -2, 32, 35); gemLine(w, 2, 37, 40);
+        pit(w, 44, 46, 0, 4); arc(w, 0, 44, 46);
+        // 3. si sale su un altopiano con due castagne sopra, alternate, e si riscende a gradini
+        for (int x = 0; x < W; x++) { set(w, x, 51, 1); set(w, x, 52, 1); for (int z = 53; z <= 64; z++) set(w, x, z, 2); set(w, x, 65, 1); set(w, x, 66, 1); }
+        chest(w, 1, 57, 5.4f); chest(w, 3, 61, 5.4f); gemLine3(w, 1, 2.7f, 55, 58); gemLine3(w, -1, 2.7f, 60, 63);
+        // 4. il gufo sopra un ponte largo tre: ci si sposta senza cadere
+        pit(w, 71, 81, 0, 0); pit(w, 71, 81, 4, 4); owl(w, 0, 72, 80, 3.4f); gemLine(w, 0, 70, 72); gemLine(w, -1, 76, 78); gemLine(w, 1, 79, 81);
+        // 5. il viale delle querce: tre muretti con un varco, e sopra ogni varco una castagna; il terzo varco ha anche il gufo dopo
+        wall(w, 88, 1); chest(w, 1, 88, 3.4f); gem(w, -1, 0.7f, 88.5f);
+        wall(w, 95, 3); chest(w, 3, 95, 3.4f); gem(w, 1, 0.7f, 95.5f);
+        wall(w, 102, 2); chest(w, 2, 102, 3.4f); gem(w, 0, 0.7f, 102.5f); owl(w, 0, 104, 112, 3.4f);
+        acorn(w, 0, 116); hog(w, 0, 121, false, -2f, 2f); gemLine(w, 0, 117, 119);
+        // 6. la quercia del gettone (facoltativa): a sinistra gradini fino a quota 6, con tre castagne appese sopra la salita.
+        //    Il sentiero intanto ha il gufo, casse (una rinforzata) e una ghianda
+        int[] steps = {1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 6};
+        for (int i = 0; i < steps.length; i++) { set(w, 0, 130 + i, steps[i]); set(w, 1, 130 + i, steps[i]); }
+        chest(w, 0, 135, 6.4f); chest(w, 1, 139, 8.4f); chest(w, 0, 142, 9.4f);
+        gem(w, -1.5f, 2.7f, 132.5f); gem(w, -1.5f, 4.7f, 136.5f); gem(w, -1.5f, 6.7f, 140.5f);
+        owl(w, 1, 128, 136, 3.4f); crate(w, 3, 138); crate(w, 4, 138); gem(w, 1, 1.9f, 138.5f); gem(w, 2, 1.9f, 138.5f);
+        acorn(w, 1.5f, 146); gemLine(w, 1, 141, 144);
+        // 7. il finale: il ponte delle castagne (cinque, a ritmo sempre più fitto), poi il gufo sopra gli ultimi due fossi
+        pit(w, 156, 171, 0, 0); pit(w, 156, 171, 4, 4);
+        chest(w, 1, 159, 3.4f); chest(w, 3, 162, 3.4f); chest(w, 2, 165, 3.4f); chest(w, 1, 168, 3.4f); chest(w, 3, 168, 3.4f);
+        gem(w, 1, 0.7f, 159.5f); gem(w, -1, 0.7f, 162.5f); gem(w, 1, 0.7f, 165.5f); gem(w, 0, 0.7f, 168.5f);
+        pit(w, 177, 179, 0, 4); arc(w, 0, 177, 179); owl(w, 0, 180, 190, 3.4f);
+        pit(w, 186, 189, 0, 4); arc(w, 0, 186, 189); gemLine(w, 0, 193, 197);
+        w.flagZ = 200;
     }
 
     // ------------------------------------------------------------------ LIVELLO 4 · Radure (14)
