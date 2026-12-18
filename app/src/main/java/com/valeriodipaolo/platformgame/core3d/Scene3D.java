@@ -3348,7 +3348,10 @@ public final class Scene3D {
         for (int i = 0; i < w.springs.size(); i++) {
             float[] sp = w.springs.get(i);
             if (sp[1] < near || sp[1] > far) continue;
-            float gy = groundAt(sp[0], sp[1]);
+            // sul bordo di un rialzo il terreno disegnato si arrotonda verso il vuoto e la molla ci sprofondava dentro:
+            // la molla sta sempre sul piano della sua casella
+            int ch = w.cell((int) Math.floor(sp[0] + World3D.HALF5), (int) Math.floor(sp[1]));
+            float gy = ch == World3D.PIT || ch >= 90 ? groundAt(sp[0], sp[1]) : Math.max(groundAt(sp[0], sp[1]), ch);
             float k = i == w.springIdx ? Math.max(0f, 1f - (w.time - w.springAt) / 0.35f) : 0f;       // appena lanciato: si schiaccia
             float sq = 1f - 0.45f * (float) Math.sin(Math.PI * (1f - k)) * (k > 0 ? 1 : 0);
             float bob = 1f + 0.05f * (float) Math.sin(w.time * 3f + sp[1]);

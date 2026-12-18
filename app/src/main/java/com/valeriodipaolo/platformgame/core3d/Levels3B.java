@@ -116,7 +116,7 @@ public final class Levels3B {
         arc(w, 0, 184, 187); arc(w, 0, 193, 196); arc(w, 0, 202, 205);
         // il boschetto di funghi: casse con guardiani
         for (int x = 0; x < W; x += 2) { crate(w, x, 212); crate(w, x, 216); }
-        owl(w, 2, 210, 220, 3.4f); hog(w, 1, 214, false, -2f, 2f); acorn(w, 3f, 223);
+        owl(w, 2, 210, 220, 3.4f); hog(w, 1, 214, false, -2f, 2f); acorn(w, 2f, 223);
         // tratto stretto a zig-zag
         pit(w, 230, 238, 2, 4); pit(w, 241, 249, 0, 2); pit(w, 252, 260, 0, 0); pit(w, 252, 260, 4, 4);
         gemLine(w, -2, 231, 237); gemLine(w, 2, 242, 248); gemLine(w, 0, 253, 259);
@@ -139,12 +139,12 @@ public final class Levels3B {
         peng(w, 38, -2f, 2f); peng(w, 42, -2f, 2f); peng(w, 46, -2f, 2f); crate(w, 0, 40); crate(w, 4, 44);
         gem(w, 0, 0.7f, 39); gem(w, 2, 0.7f, 43); gem(w, -2, 0.7f, 47);
         // muretti di neve con due pupazzi che coprono i varchi
-        stones(w, 54, new int[] {1, 1, 0, 1, 1}); snowman(w, 2, 58); stones(w, 62, new int[] {1, 0, 1, 1, 1}); snowman(w, -2, 66);
+        stones(w, 54, new int[] {1, 1, 0, 1, 1}); snowman(w, 2, 58); stones(w, 62, new int[] {1, 0, 1, 1, 1}); snowman(w, 0, 66);
         // ponte di ghiaccio stretto sul vuoto: un pinguino ne pattuglia la lunghezza
         pit(w, 72, 86, 0, 1); pit(w, 72, 86, 3, 4); peng2(w, 2, 74, 85); gemLine(w, 2, 72, 86);
         // terrazza con la cella energetica: un pupazzo ai due lati
         for (int x = 1; x <= 3; x++) { set(w, x, 94, 1); for (int z = 95; z <= 101; z++) set(w, x, z, 2); set(w, x, 102, 1); }
-        snowman(w, -2, 98, 0f); gemLine3(w, 0, 2.7f, 96, 100);
+        snowman(w, 0, 98, 0f); gemLine3(w, 0, 2.7f, 96, 100);
         // la discesa: tre pinguini in fila che partono insieme, due burroni sul fondo
         peng(w, 108, -2f, 2f); peng(w, 111, -2f, 2f); pit(w, 116, 118, 0, 4); pit(w, 123, 125, 0, 4); snowman(w, 2, 120); arc(w, 0, 116, 118); arc(w, 0, 123, 125);
         // tratto di iceberg: isolotti sparsi, ognuno con un pinguino
@@ -166,7 +166,7 @@ public final class Levels3B {
         snowman(w, 0, 237, 0f); snowman(w, 4, 248, 0f); peng2(w, 2, 255, 261);
         // l'ultima distesa: pupazzi su isolotti, pinguini che passano sotto di essi
         for (int x = 0; x < W; x++) { set(w, x, 270, 1); for (int z = 271; z <= 278; z++) set(w, x, z, 2); set(w, x, 279, 1); }
-        snowman(w, -1, 273, 2f); snowman(w, 1, 277, 2f); gemLine3(w, 0, 2.7f, 271, 278);
+        snowman(w, 1, 273, 2f); snowman(w, 3, 277, 2f); gemLine3(w, 0, 2.7f, 271, 278);
         peng(w, 284, -2f, 2f); peng(w, 288, -2f, 2f); crate(w, 1, 292); crate(w, 3, 292); snowman(w, 2, 298);
         stones(w, 304, new int[] {1, 1, 0, 1, 1}); snowman(w, 0, 308); stones(w, 312, new int[] {1, 0, 1, 1, 1});
         gemLine(w, 0, 314, 318);

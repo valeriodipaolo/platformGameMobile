@@ -487,7 +487,7 @@ public final class Levels3N {
         coinFoe18 = w.enemies.size(); snowman(w, 0, 231, 0f); snowman(w, 4, 242, 0f); peng2(w, 2, 249, 255);
         // l'ultima distesa: pupazzi su isolotti, pinguini che passano sotto di essi
         for (int x = 0; x < W; x++) { set(w, x, 264, 1); for (int z = 265; z <= 272; z++) set(w, x, z, 2); set(w, x, 273, 1); }
-        snowman(w, -1, 267, 2f); snowman(w, 1, 271, 2f); gemLine3(w, 0, 2.7f, 265, 272);
+        snowman(w, 1, 267, 2f); snowman(w, 3, 271, 2f); gemLine3(w, 0, 2.7f, 265, 272);
         peng(w, 278, -2f, 2f); peng(w, 282, -2f, 2f); crate(w, 1, 286); crate(w, 3, 286); snowman(w, 2, 292);
         stones(w, 298, new int[] {1, 1, 0, 1, 1}); snowman(w, 0, 302); stones(w, 306, new int[] {1, 0, 1, 1, 1});
         gemLine(w, 0, 308, 312);

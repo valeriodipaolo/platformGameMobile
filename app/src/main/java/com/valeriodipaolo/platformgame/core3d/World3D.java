@@ -461,7 +461,14 @@ public final class World3D {
     public int debugSkipped() {
         float lim = pz - com.valeriodipaolo.platformgame.core.Debug.BEHIND;
         int n = 0;
-        for (float[] g : gemsList) if (g[2] < lim) n++;
+        // l'HUD gira sul thread della vista mentre il gioco raccoglie le gemme sul suo: niente iteratore (lanciava
+        // ConcurrentModificationException), si scorre per indice e una gemma tolta a metà conteggio non fa danni
+        List<float[]> gl = gemsList;
+        for (int i = 0; i < gl.size(); i++) {
+            float[] g;
+            try { g = gl.get(i); } catch (IndexOutOfBoundsException e) { break; }
+            if (g != null && g[2] < lim) n++;
+        }
         if (crate == null) return n;                                  // in carrello (miniere) non c'è la griglia delle casse
         for (int k = 0; k < crate.length; k++) {
             if (!crate[k] || k == coinCrate || (crateKind != null && crateKind[k] == C_BOUNCE) || hazardOnly(k)) continue;

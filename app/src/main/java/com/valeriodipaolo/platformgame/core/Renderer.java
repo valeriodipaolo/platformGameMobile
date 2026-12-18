@@ -454,6 +454,25 @@ public final class Renderer {
         int body = th == 1 ? 0x7a2f6f6a : th == 2 ? 0x7a5aa8d8 : th == 4 ? 0x7a2a9ab8 : 0x7a2a7fc0;
         int tx0 = (int) Math.floor(cam), tx1 = (int) Math.floor(cam + g.viewW) + 1;
         for (int ty = 0; ty < lv.h; ty++) for (int tx = tx0; tx <= tx1; tx++) {
+            if (lv.slope(tx, ty) && (lv.water(tx - 1, ty) || lv.water(tx + 1, ty) || lv.water(tx, ty - 1))) {
+                // pendio che scende nell'acqua: il triangolo vuoto sopra il pendio è acqua anche lui (prima restava scuro)
+                boolean up = lv.get(tx, ty) == Level.SLOPE_UP, topS = !lv.water(tx, ty - 1) && !lv.solid(tx, ty - 1);
+                float deepS = Math.min(1f, (ty - lv.surfaceH + 2) / 12f);
+                int aS = Math.min(0xd0, ((body >>> 24) & 0xff) + (int) (deepS * 70)), colS = (aS << 24) | (body & 0xffffff);
+                float bx = Math.round((tx - cam) * s), by = Math.round(ty * s), skip = topS ? 0.18f * s : 0f;
+                int n = 8;
+                for (int i = 0; i < n; i++) {
+                    float f = (i + 0.5f) / n, empty = (up ? 1f - f : f) * s - skip;                  // altezza libera sopra il pendio
+                    float sx0 = Math.round(bx + i * s / n), sx1 = Math.round(bx + (i + 1) * s / n);
+                    if (empty > 0) p.rect(sx0, by + skip, sx1 - sx0, empty, colS);
+                }
+                if (topS) {
+                    float wv = (float) Math.sin(g.time * 2.2f + tx * 0.9f) * 0.05f * s;
+                    float w0 = up ? bx : bx + 0.55f * s, ww = 0.45f * s;                            // la riga delle onde solo sulla parte libera
+                    p.image(Img.SP_WATER, w0, by + 0.08f * s + wv, ww, 0.3f * s, (tx & 1) == 1, 0.85f);
+                }
+                continue;
+            }
             if (!lv.water(tx, ty)) continue;
             float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s), y0 = Math.round(ty * s), y1 = Math.round((ty + 1) * s);
             boolean top = !lv.water(tx, ty - 1) && !lv.solid(tx, ty - 1);
