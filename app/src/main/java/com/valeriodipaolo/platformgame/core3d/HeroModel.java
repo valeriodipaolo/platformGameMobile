@@ -13,7 +13,7 @@ public final class HeroModel {
     private static final int CC = 8, CR = 9;                    // colonne e righe di quadrati del mantello
     private static final float CAPE_LEN = 0.66f;
 
-    private final Mesh robe, glow, cape, packRoll, packGlow, antenna, antennaTip;
+    private final Mesh robe, robeBot, glow, eyes, cape, packRoll, packGlow, antenna, antennaTip;
     private final Mesh turban, scarfWrap, scarf, sleeveLow, glove, pantThigh, pantShin;
     private final Mesh[] gear, pack, arm, fore, leg, shin, boot;
     private final float[] m2 = new float[16];
@@ -21,9 +21,10 @@ public final class HeroModel {
     private float lift, flare, lastTime = -1;
 
     public HeroModel() {
-        Mesh[] rb = buildRobe();
+        Mesh[] rb = buildRobe(null);
         robe = rb[0];
         packRoll = rb[1];
+        robeBot = buildRobe(BOT_SUIT)[0];
         Mesh[] gm = buildGear();
         gear = new Mesh[] {gm[0], gm[1], gm[2]};
         pack = new Mesh[] {gm[3], gm[4], gm[5]};
@@ -31,6 +32,7 @@ public final class HeroModel {
         glow = gw[0];
         packGlow = gw[1];
         antennaTip = gw[2];
+        eyes = gw[3];
         antenna = buildAntenna();
         Mesh[] am = buildArm();
         arm = new Mesh[] {am[0], am[1]};
@@ -52,7 +54,12 @@ public final class HeroModel {
         Mesh[] pm = buildPants();
         pantThigh = pm[0];
         pantShin = pm[1];
+        // luce di contorno sul protagonista (GlShaders: durezza negativa = personaggio)
+        rim(robe, robeBot, cape, packRoll, antenna, turban, scarfWrap, scarf, sleeveLow, glove, pantThigh, pantShin);
+        for (Mesh[] ms : new Mesh[][] {gear, pack, arm, fore, leg, shin, boot}) rim(ms);
     }
+
+    private static void rim(Mesh... ms) { for (Mesh m : ms) if (m != null) m.shine = -Math.abs(m.shine); }
 
     // ------------------------------------------------------------------ costume "Nomade" (skin 1)
     // Turbante indaco con un giro ricamato, sciarpa grossa di lana a righe con due lembi al vento, maniche lunghe, guanti di cuoio come gli
@@ -263,9 +270,19 @@ public final class HeroModel {
      * Veste di lino grezzo: tunica stretta in vita che si apre in una gonna a pieghe, orlo ricamato e impolverato, colletto arrotolato [0];
      * coperta arrotolata in cima allo zaino [1].
      */
-    private static Mesh[] buildRobe() {
+    /**
+     * Tuta del robot viandante: tela blu oltremare con le pieghe più scure, orlo e bordure color ocra, fascia di cuoio. Sul verde dei
+     * prati, sulla neve e sulla sabbia si stacca bene dal fondo (la veste bianca si confondeva col casco e col cielo).
+     */
+    private static final int[][] BOT_SUIT = {{70, 98, 142}, {34, 50, 80}, {204, 150, 58}, {92, 58, 34}, {96, 104, 118}};
+
+    private static Mesh[] buildRobe(int[][] pal) {
         MeshBuilder b = new MeshBuilder(), rb = new MeshBuilder();
-        final float[] white = rgb(206, 200, 186), shade = rgb(140, 138, 136), gold = rgb(150, 116, 50), blue = rgb(62, 92, 132), dust = rgb(170, 150, 120);
+        final float[] white = pal == null ? rgb(206, 200, 186) : rgb(pal[0][0], pal[0][1], pal[0][2]);
+        final float[] shade = pal == null ? rgb(140, 138, 136) : rgb(pal[1][0], pal[1][1], pal[1][2]);
+        final float[] gold = pal == null ? rgb(150, 116, 50) : rgb(pal[2][0], pal[2][1], pal[2][2]);
+        final float[] blue = pal == null ? rgb(62, 92, 132) : rgb(pal[3][0], pal[3][1], pal[3][2]);
+        final float[] dust = pal == null ? rgb(170, 150, 120) : rgb(pal[4][0], pal[4][1], pal[4][2]);
         float[] ys = {0.300f, 0.318f, 0.336f, 0.40f, 0.485f, 0.56f, 0.66f, 0.76f, 0.83f, 0.875f};
         float[] rx = {0.262f, 0.260f, 0.256f, 0.232f, 0.186f, 0.212f, 0.238f, 0.246f, 0.205f, 0.120f};
         float[] rz = {0.236f, 0.234f, 0.230f, 0.206f, 0.160f, 0.178f, 0.196f, 0.192f, 0.165f, 0.110f};
@@ -326,20 +343,30 @@ public final class HeroModel {
         // collo: soffietto di gomma
         FoeModels.tube(gl, 0, 0.9f, 0, 0, hy(1.0f), 0, 0.07f, 0.06f, 8, FoeModels.flat(dark));
         // testa: casco di lamiera smaltata a pannelli, con una striscia verniciata e il bordo inferiore annerito
-        FoeModels.ballY(mt, 0, hy(1.08f), 0, 0.33f * HS, 0.25f * HS, 0.29f * HS, 36, 20, new FoeModels.Paint() {
+        final float[] seam = rgb(96, 100, 108);
+        FoeModels.ballY(mt, 0, hy(1.07f), 0, 0.325f * HS, 0.255f * HS, 0.295f * HS, 44, 26, new FoeModels.Paint() {
             @Override void col(float t, float a, float x, float y, float z, float[] o) {
-                if (Math.abs(x) < 0.026f && y > hy(1.1f) && z < 0.2f * HS) { o[0] = orange[0]; o[1] = orange[1]; o[2] = orange[2]; return; }
-                FoeModels.mix(shellLo, shell, FoeModels.sm((y - hy(0.84f)) / 0.14f), o);
+                if (Math.abs(x) < 0.024f && y > hy(1.12f) && z < 0.24f * HS && z > -0.06f * HS) { o[0] = orange[0]; o[1] = orange[1]; o[2] = orange[2]; return; }   // striscia sul cranio
+                float gy = y - hy(1.06f) - 0.05f * z;                                                     // giunta tra calotta e mento, inclinata
+                if (z < 0.1f * HS && Math.abs(gy) < 0.007f) { o[0] = seam[0]; o[1] = seam[1]; o[2] = seam[2]; return; }
+                FoeModels.mix(shellLo, shell, FoeModels.sm((y - hy(0.86f)) / 0.16f), o);
+                float ao = 1f - 0.18f * (1f - FoeModels.sm((y - hy(0.84f)) / 0.1f));                    // sotto il mento un po' d'ombra
+                o[0] *= ao; o[1] *= ao; o[2] *= ao;
             }
         }, 4f, 2f);
-        gl.colorf(0.035f, 0.045f, 0.07f);
-        gl.ellipsoid(0, hy(1.07f), 0.13f * HS, 0.25f * HS, 0.13f * HS, 0.2f * HS, 24, 12);   // visiera di vetro scuro
-        for (int sd = -1; sd <= 1; sd += 2) {                                                // auricolari
-            FoeModels.ballZ(mt, sd * 0.318f * HS, hy(1.07f), 0, 0.05f * HS, 0.085f * HS, 0.085f * HS, 14, 8, FoeModels.flat(orange), 1f, 1f);
-            FoeModels.ballZ(mt, sd * 0.352f * HS, hy(1.07f), 0, 0.026f * HS, 0.04f * HS, 0.04f * HS, 10, 6, FoeModels.flat(steel), 1f, 1f);
+        // visiera di vetro scuro, larga e avvolgente, con una cornice di lamiera grigia
+        FoeModels.ballZ(gl, 0, hy(1.068f), 0.142f * HS, 0.268f * HS, 0.178f * HS, 0.168f * HS, 30, 14, FoeModels.flat(rgb(46, 50, 58)), 1f, 1f);
+        gl.colorf(0.02f, 0.028f, 0.05f);
+        gl.ellipsoid(0, hy(1.068f), 0.152f * HS, 0.258f * HS, 0.166f * HS, 0.166f * HS, 30, 14);
+        for (int sd = -1; sd <= 1; sd += 2) {                                                // auricolari: disco d'acciaio con l'anello arancio
+            FoeModels.ballZ(mt, sd * 0.30f * HS, hy(1.075f), -0.01f, 0.045f * HS, 0.072f * HS, 0.072f * HS, 16, 8, FoeModels.flat(orange), 1f, 1f);
+            FoeModels.ballZ(mt, sd * 0.33f * HS, hy(1.075f), -0.01f, 0.022f * HS, 0.05f * HS, 0.05f * HS, 14, 6, FoeModels.flat(steel), 1f, 1f);
         }
-        gl.colorf(dark[0], dark[1], dark[2]);
-        gl.roundBox(0, hy(1.08f), -0.262f * HS, 0.24f * HS, 0.17f * HS, 0.08f * HS, 0.03f * HS);   // pannello dietro la testa
+        // nuca: grata di ventilazione a tre feritoie (prima c'era un pannello con due luci che da dietro sembrava una faccia)
+        for (int i = 0; i < 3; i++) {
+            gl.colorf(dark[0], dark[1], dark[2]);
+            gl.roundBox(0, hy(1.13f) - i * 0.034f * HS, -0.272f * HS + i * 0.006f * HS, 0.15f * HS, 0.014f * HS, 0.05f * HS, 0.006f * HS);
+        }
 
         // cintura di cuoio con fibbia d'ottone e borsello
         float[][] bc = {{0, 0.455f, 0}, {0, 0.465f, 0}, {0, 0.505f, 0}, {0, 0.515f, 0}};
@@ -393,16 +420,22 @@ public final class HeroModel {
     /** Parti accese: occhi, gemma del fermaglio, punta dell'antenna, luci dietro il casco, vetro della lanterna. */
     private static Mesh[] buildGlow() {
         MeshBuilder b = new MeshBuilder().color(120, 236, 255);
-        b.ellipsoid(-0.085f * HS, hy(1.07f), 0.305f * HS, 0.036f * HS, 0.058f * HS, 0.03f * HS, 10, 6);
-        b.ellipsoid(0.085f * HS, hy(1.07f), 0.305f * HS, 0.036f * HS, 0.058f * HS, 0.03f * HS, 10, 6);
         b.bipyramid(0, 0.885f, 0.166f, 0.03f, 0.04f, 6);
-        b.box(-0.06f * HS, hy(1.08f), -0.304f * HS, 0.05f * HS, 0.03f * HS, 0.01f);
-        b.box(0.06f * HS, hy(1.08f), -0.304f * HS, 0.05f * HS, 0.03f * HS, 0.01f);
+        // occhi: due ovali grandi e ravvicinati, con un nucleo più chiaro e un riflesso; sbattono le palpebre (vedi draw)
+        MeshBuilder eb = new MeshBuilder();
+        for (int sd = -1; sd <= 1; sd += 2) {
+            eb.color(70, 200, 240);
+            eb.ellipsoid(sd * 0.082f * HS, hy(1.075f), 0.318f * HS, 0.052f * HS, 0.072f * HS, 0.02f * HS, 14, 8);
+            eb.color(190, 250, 255);
+            eb.ellipsoid(sd * 0.082f * HS, hy(1.08f), 0.326f * HS, 0.03f * HS, 0.048f * HS, 0.016f * HS, 12, 6);
+            eb.color(255, 255, 255);
+            eb.ellipsoid(sd * 0.082f * HS - 0.014f * HS, hy(1.105f), 0.334f * HS, 0.011f * HS, 0.011f * HS, 0.008f * HS, 6, 4);
+        }
         MeshBuilder tb = new MeshBuilder().color(255, 70, 60);                     // punta dell'antenna
         tb.ellipsoid(0, hy(1.49f), 0, 0.03f, 0.03f, 0.03f, 8, 5);
         MeshBuilder lb = new MeshBuilder().color(255, 214, 110);                  // vetro della lanterna, appesa allo zaino
         lb.box(-0.262f, 0.495f, -0.4f, 0.04f, 0.066f, 0.04f);
-        return new Mesh[] {b.build(-1, false, true), lb.build(-1, false, true), tb.build(-1, false, true)};
+        return new Mesh[] {b.build(-1, false, true), lb.build(-1, false, true), tb.build(-1, false, true), eb.build(-1, false, true)};
     }
 
     /**
@@ -538,9 +571,12 @@ public final class HeroModel {
                             float[] cc = layer == 1 ? NM_LINING : i == CR - 1 - cut ? NM_HEM : (i == 4 || i == 5) && j == 5 ? NM_PATCH : NM_CAPE;
                             float sh = (1f - 0.18f * fold) * (1f - 0.045f * ii) * (0.92f + 0.08f * (float) Math.sin(jj * 2.1f + ii * 1.3f));
                             r = cc[0] * sh; g = cc[1] * sh; b = cc[2] * sh;
-                        } else if (layer == 1) { r = 0.24f; g = 0.36f; b = 0.52f; }
-                        else if (i == CR - 1) { r = 0.59f; g = 0.455f; b = 0.2f; }
-                        else { r = 0.81f - 0.16f * fold; g = 0.785f - 0.15f * fold; b = 0.73f - 0.12f * fold; }
+                        } else if (layer == 1) { r = 0.30f; g = 0.12f; b = 0.09f; }                  // fodera bordeaux scuro
+                        else if (i == CR - 1) { r = 0.80f; g = 0.58f; b = 0.22f; }                  // orlo ocra
+                        else {                                                                       // panno rosso ruggine, pieghe più scure in basso
+                            float sh = (1f - 0.22f * fold) * (1f - 0.03f * ii);
+                            r = 0.74f * sh; g = 0.27f * sh; b = 0.17f * sh;
+                        }
                         v[o] = p[0] + n[0] * off; v[o + 1] = p[1] + n[1] * off; v[o + 2] = p[2] + n[2] * off;
                         v[o + 3] = n[0] * sg; v[o + 4] = n[1] * sg; v[o + 5] = n[2] * sg;
                         v[o + 6] = jj / (float) CC * 5f; v[o + 7] = ii / (float) CR * 4f;
@@ -818,10 +854,18 @@ public final class HeroModel {
             drawFox(g, amp, air);
             return;
         }
-        tint = nomad ? NM_ROBE : WHITE;
-        g.draw(robe, mt, tint[0] * fl, tint[1] * fl, tint[2] * fl, 1, flash);
+        tint = nomad ? NM_ROBE : BOT_SLEEVE;
+        if (nomad) g.draw(robe, mt, tint[0] * fl, tint[1] * fl, tint[2] * fl, 1, flash);
+        else g.draw(robeBot, mt, fl, fl, fl, 1, flash);
         for (Mesh gm : gear) g.draw(gm, mt, fl, fl, fl, 1, flash);
         if (glow != null) g.draw(glow, mt, 1, 1, 1, 1, 1);
+        // palpebre: ogni tre-quattro secondi gli occhi si chiudono per un attimo (schiacciati in altezza attorno al loro centro)
+        float bt = (pTime + 0.7f) % 3.7f, lid = bt < 0.14f ? Math.max(0.08f, Math.abs(bt - 0.07f) / 0.07f) : 1f;
+        System.arraycopy(mt, 0, m2, 0, 16);
+        Mat4.translate(m2, 0, hy(1.075f), 0);
+        Mat4.scale(m2, 1f, lid, 1f);
+        Mat4.translate(m2, 0, -hy(1.075f), 0);
+        g.draw(eyes, m2, 1, 1, 1, 1, 1);
         if (!nomad) {                                         // il robot viandante: zaino con coperta e lanterna, antenna
             g.draw(packRoll, mt, fl, fl, fl, 1, flash);
             for (Mesh pm : pack) g.draw(pm, mt, fl, fl, fl, 1, flash);
@@ -891,6 +935,8 @@ public final class HeroModel {
 
     /** Stinco e stivale della gamba appena disegnata (m2), piegati al ginocchio e alla caviglia. */
     private static final float[] WHITE = {1f, 1f, 1f};
+    /** Le maniche (di lino bianco) prendono questa tinta sul robot: lo stesso blu della tuta. */
+    private static final float[] BOT_SLEEVE = {0.36f, 0.49f, 0.76f};
     private float[] tint = WHITE;
 
     private void lowerLeg(Gfx3D g, float knee, float ank) {

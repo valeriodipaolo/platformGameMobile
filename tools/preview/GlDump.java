@@ -124,6 +124,10 @@ public class GlDump implements Gfx3D {
             com.valeriodipaolo.platformgame.core3d.Soccer.P q = w.soccer.p[com.valeriodipaolo.platformgame.core3d.Soccer.N];
             q.state = Integer.parseInt(f[0]); q.stT = Float.parseFloat(f[1]); q.vx = Float.parseFloat(f[2]); q.vz = 0;
         }
+        if (Boolean.getBoolean("clean")) {                         // primo piano del protagonista: via gemme, nemici e casse intorno
+            w.gemsList.clear(); w.enemies.clear();
+            if (w.crate != null) java.util.Arrays.fill(w.crate, false);
+        }
         if (System.getProperty("open") != null) w.gateOpen = 1f;
         if (System.getProperty("hcam") != null) {                  // inquadra da vicino il protagonista: angolo, distanza, altezza
             String[] f = System.getProperty("hcam").split(",");

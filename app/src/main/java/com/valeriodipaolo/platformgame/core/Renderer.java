@@ -265,9 +265,17 @@ public final class Renderer {
                 float bw = strike ? 0.9f * s : 0.5f * s;
                 p.image(Img.HV_BOLT, bx - bw / 2, by - 0.1f * s, bw, bot - by + 0.1f * s, ((int) (g.time * 30f) & 1) == 0, Math.max(0.05f, a));
             }
-            float sd = Float.isNaN(e.sdir) ? e.dir : e.sdir;                   // girandosi lo sprite si stringe e si ribalta a metà giro
-            float tw = w * (0.3f + 0.7f * Math.min(1f, Math.abs(sd)));
-            p.image(img, x - tw / 2, (e.y + e.h + 0.03f) * s - h, tw, h, sd > 0 || (sd == 0 && e.dir > 0), 1);
+            // girandosi il nemico non si assottiglia più come un foglio di carta: fa un saltello sul posto e si volta in aria
+            // (si ribalta quando è in alto); atterrando si schiaccia un poco, come un corpo con un po' di peso
+            float sd = Float.isNaN(e.sdir) ? e.dir : e.sdir;
+            float prog = Math.min(1f, Math.abs(sd));                           // il giro va da 0 (appena deciso) a 1 (finito)
+            boolean turning = !Float.isNaN(e.sdir) && prog < 0.999f && (sd == 0f || Math.signum(sd) == Math.signum(e.dir));
+            boolean airTurn = turning && e.type != Enemy.PLANT && e.type != Enemy.SNOWMAN && e.type != Enemy.LAPILLO && e.onGround;
+            float hop = airTurn ? 0.22f * s * (float) Math.sin(Math.PI * prog) : 0f;
+            float squash = airTurn ? 0.08f * (float) Math.abs(Math.cos(Math.PI * prog)) * (prog < 0.15f || prog > 0.85f ? 1f : 0f) : 0f;
+            float tw = w * (1f + squash * 0.6f), th2 = h * (1f - squash);
+            boolean faceR = turning && prog < 0.5f ? e.dir < 0 : (sd > 0 || (sd == 0 && e.dir > 0));    // si volta in cima al saltello
+            p.image(img, x - tw / 2, (e.y + e.h + 0.03f) * s - th2 - hop, tw, th2, faceR, 1);
             if (e == g.coinFoe) {                      // chi ha addosso il gettone luccica d'oro ogni tanto, per un attimo
                 float gl = (g.time + e.x0 * 0.37f) % 3.2f;
                 if (gl < 0.35f) {

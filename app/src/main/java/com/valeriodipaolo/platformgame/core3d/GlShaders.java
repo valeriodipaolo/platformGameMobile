@@ -153,8 +153,14 @@ public final class GlShaders {
             + "    vec3 h = normalize(uLightV + v);\n"
             + "    float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);\n"
             + "    float gloss = smoothstep(0.1, 0.55, lum);\n"               // lucido solo dove la superficie è liscia e chiara, opaco nelle crepe
-            + "    c += sun * uSpec.x * gloss * pow(max(dot(n, h), 0.0), uSpec.y * (0.5 + gloss)) * nl;\n"
+            + "    c += sun * uSpec.x * gloss * pow(max(dot(n, h), 0.0), abs(uSpec.y) * (0.5 + gloss)) * nl;\n"
             + "    c += vec3(" + SKY_R + ", " + SKY_G + ", " + SKY_B + ") * fres * gloss * 1.4 * max(0.0, uSpec.x - 0.35) / 0.65;\n"
+            + "  }\n"
+            // luce di contorno (solo i personaggi: durezza del riflesso negativa): il bordo controluce si accende del colore del cielo e
+            // del sole, la sagoma si stacca dal fondo anche quando il personaggio è piccolo sullo schermo
+            + "  if (uSpec.y < 0.0) {\n"
+            + "    float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);\n"
+            + "    c += (vec3(" + SKY_R + ", " + SKY_G + ", " + SKY_B + ") * 0.55 + sun * 0.35) * rim * (0.35 + 0.65 * hemi) * 0.55;\n"
             + "  }\n"
             + "  vec3 fogc = uFogColor * uFogColor;\n"
             + "  c = mix(c, fogc, vFog);\n"

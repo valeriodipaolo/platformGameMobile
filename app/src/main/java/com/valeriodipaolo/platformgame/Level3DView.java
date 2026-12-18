@@ -55,6 +55,22 @@ final class Level3DView extends FrameLayout {
         gl.setPreserveEGLContextOnPause(true);
         AndroidPainter.init(ctx);
         renderer = new GlRenderer(world, this);
+        // ritmo dello schermo: il passo di gioco si arrotonda ai suoi multipli (niente strappi). Sugli schermi a 90/120 Hz si chiede
+        // 60 Hz: il 3D non ci sta a 120 e saltare un fotogramma ogni tanto si vede di più di un ritmo costante a 60
+        float hz = 60f;
+        try {
+            if (ctx instanceof android.app.Activity) {
+                android.view.Window win = ((android.app.Activity) ctx).getWindow();
+                android.view.Display d = ((android.app.Activity) ctx).getWindowManager().getDefaultDisplay();
+                hz = d.getRefreshRate();
+                if (hz > 61f) {
+                    android.view.WindowManager.LayoutParams lp = win.getAttributes();
+                    lp.preferredRefreshRate = 60f;
+                    win.setAttributes(lp);
+                }
+            }
+        } catch (RuntimeException e) { hz = 60f; }
+        renderer.refresh = 1f / Math.max(30f, Math.min(144f, hz));
         gl.setRenderer(renderer);
         addView(gl, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         addView(new Hud(ctx), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));

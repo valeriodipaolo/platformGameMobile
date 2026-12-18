@@ -46,6 +46,19 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
     private final float[] view = new float[16], vp = new float[16], mvp = new float[16], mv = new float[16], ident = Mat4.identity();
     private float fogStart, fogEnd, fogMax, aspect = 2f;
     private long last;
+    /** Durata di un aggiornamento dello schermo (1/60 s, 1/90, 1/120...): la legge Level3DView dal display. */
+    volatile float refresh = 1f / 60f;
+    /** Tempo vero non ancora dato alla partita: il passo si arrotonda ai multipli del refresh e il resto si recupera dopo. */
+    private float owed;
+    /**
+     * Risoluzione della scena rispetto allo schermo. Prima si disegnava a piena risoluzione (2400x1080 con ombre, mappe di rilievo e
+     * bagliore): su molti telefoni non si stava nei 60 fotogrammi e il gioco scattava. La scena si disegna più piccola e la si allarga
+     * nell'ultimo passaggio; se i fotogrammi arrivano in ritardo si scende ancora, se avanzano si risale.
+     */
+    private float renderScale = 0.85f;
+    private float slowT, fastT, avgDt = 1f / 60f;
+    private int sceneW = 1, sceneH = 1;
+    private static final float SCALE_MIN = 0.6f, SCALE_MAX = 1f;
     /** Messaggio da mostrare a schermo se la grafica 3D non riesce a partire. */
     volatile String error;
 
@@ -89,15 +102,16 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         screenW = width;
         screenH = height;
         aspect = width / (float) Math.max(1, height);
-        makeTargets(width, height);
+        makeTargets(Math.round(width * renderScale), Math.round(height * renderScale));
     }
 
     @Override
     public void onDrawFrame(GL10 unused) {
         long now = System.nanoTime();
-        float dt = last == 0 ? 0 : (now - last) / 1e9f;
+        float raw = last == 0 ? 0 : Math.min(0.25f, (now - last) / 1e9f);
         last = now;
-        host.step(world, dt);
+        host.step(world, pace(raw));
+        adaptScale(raw);
         if (program == 0) {
             GLES20.glClearColor(0.745f, 0.847f, 0.933f, 1f);
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
@@ -105,6 +119,39 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         }
         nOps = 0;
         scene.render(world, this, aspect);
+    }
+
+    /**
+     * Passo di gioco regolare. Il tempo misurato tra due fotogrammi balla (14 ms, 19 ms, 16 ms...) anche quando lo schermo si aggiorna
+     * a ritmo fisso: dato così com'è alla partita, il robot e la camera avanzano a strappi. Si dà invece un numero intero di
+     * aggiornamenti dello schermo, il più vicino al tempo vero, e lo scarto si tiene da parte: nel complesso il tempo torna.
+     */
+    private float pace(float raw) {
+        if (raw <= 0f) { owed = 0f; return 0f; }
+        float p = refresh, want = raw + owed;
+        int n = Math.max(1, Math.round(want / p));
+        float dt = n * p;
+        if (Math.abs(want - dt) > 2f * p) dt = want;                        // un intoppo vero (pausa, caricamento): niente recuperi strani
+        owed = want - dt;
+        return dt;
+    }
+
+    /** Media dei fotogrammi: se per un secondo e mezzo si va più lenti dello schermo si scende di risoluzione; se per otto secondi si sta comodi, si risale. */
+    private void adaptScale(float raw) {
+        if (raw <= 0f || raw > 0.2f) return;
+        avgDt += (raw - avgDt) * 0.1f;
+        float p = Math.max(refresh, 1f / 60f);                          // l'obiettivo è 60 al secondo, anche sugli schermi più veloci
+        if (avgDt > p * 1.22f) { slowT += raw; fastT = 0f; }
+        else if (avgDt < p * 1.04f) { fastT += raw; slowT = 0f; }
+        else { slowT = 0f; fastT = 0f; }
+        float ns = renderScale;
+        if (slowT > 1.5f && renderScale > SCALE_MIN + 0.01f) ns = Math.max(SCALE_MIN, renderScale - 0.1f);
+        else if (fastT > 8f && renderScale < SCALE_MAX - 0.01f) ns = Math.min(SCALE_MAX, renderScale + 0.05f);
+        if (ns != renderScale) {
+            renderScale = ns;
+            slowT = fastT = 0f;
+            makeTargets(Math.round(screenW * ns), Math.round(screenH * ns));
+        }
     }
 
     // ------------------------------------------------------------------ Gfx3D
@@ -203,7 +250,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         boolean shadows = post && highp && shadowFbo != 0 && shadowProg != 0;
         if (shadows) shadowPass();
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, post ? sceneFbo : 0);
-        GLES20.glViewport(0, 0, screenW, screenH);
+        if (post) GLES20.glViewport(0, 0, sceneW, sceneH); else GLES20.glViewport(0, 0, screenW, screenH);
         GLES20.glClearColor(0.745f, 0.847f, 0.933f, 1f);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
         mainPass(shadows);
@@ -309,10 +356,10 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, quad);
         attribs(1);
         GLES20.glVertexAttribPointer(A_POS, 2, GLES20.GL_FLOAT, false, 8, 0);
-        pass(brightProg, bloomFbo[0], bloomW, bloomH, sceneTex, 1f / screenW, 1f / screenH, 0);
+        pass(brightProg, bloomFbo[0], bloomW, bloomH, sceneTex, 1f / sceneW, 1f / sceneH, 0);
         pass(blurProg, bloomFbo[1], bloomW, bloomH, bloomTex[0], 1f / bloomW, 0f, 0);
         pass(blurProg, bloomFbo[0], bloomW, bloomH, bloomTex[1], 0f, 1f / bloomH, 0);
-        pass(compProg, 0, screenW, screenH, sceneTex, 1f / screenW, 1f / screenH, bloomTex[0]);
+        pass(compProg, 0, screenW, screenH, sceneTex, 1f / sceneW, 1f / sceneH, bloomTex[0]);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
     }
 
@@ -338,6 +385,8 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         if (w == sizeW && h == sizeH) return;
         sizeW = w;
         sizeH = h;
+        sceneW = Math.max(1, w);
+        sceneH = Math.max(1, h);
         int[] t;
         if (shadowFbo == 0) {
             t = target(GlShaders.SHADOW_SIZE, GlShaders.SHADOW_SIZE, GLES20.GL_DEPTH_COMPONENT16, GLES20.GL_NEAREST);

@@ -194,7 +194,7 @@ public class Soft3D implements Gfx3D {
                     float hl = (float) Math.sqrt(hx * hx + hy * hy + hz * hz);
                     float nh = Math.max(0, (nx * hx + ny * hy + nz * hz) / hl);
                     float fres = (float) Math.pow(1 - Math.max(0, nx * vx + ny * vy + nz * vz), 3);
-                    float sp = spec * (float) Math.pow(nh, shine) * nl;
+                    float sp = spec * (float) Math.pow(nh, Math.abs(shine)) * nl;
                     cr += SUN_R * sp + SKY_R * fres * spec * 1.4f;
                     cg += SUN_G * sp + SKY_G * fres * spec * 1.4f;
                     cb += SUN_B * sp + SKY_B * fres * spec * 1.4f;
