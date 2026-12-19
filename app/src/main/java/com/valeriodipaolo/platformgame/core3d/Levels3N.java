@@ -316,7 +316,7 @@ public final class Levels3N {
         for (int z = 83; z <= 89; z++) set(w, 4, z, 0);
         set(w, 0, 71, 0); set(w, 4, 90, 0);
         gemLine(w, -2, 72, 76); gemLine(w, 0, 78, 82); gemLine(w, 2, 84, 88);
-        crow(w, 0, 80.5f, false, -1f, 1f, 2.0f);
+        crow(w, 0, 80.5f, true, 78f, 83f, 2.0f);                     // avanti e indietro lungo il ponte centrale
         // radura: due ricci di traverso, uno dietro l'altro, e casse
         hog(w, 0, 96, false, -2f, 2f); crate(w, 0, 100); crate(w, 4, 100); hog(w, 0, 104, false, -2f, 2f);
         gemLine(w, 0, 93, 95); gemLine(w, 0, 106, 108);
@@ -331,12 +331,12 @@ public final class Levels3N {
         add(w, Enemy3.ACORN, -2f, 145.5f, true, 143f, 148f, 0);
         gem(w, -2, 1.7f, 119.5f); gem(w, -2, 2.7f, 120.5f); gem(w, -2, 3.7f, 121.5f); gem(w, -2, 4.7f, 122.5f); gem(w, -2, 6.4f, 130.5f); gem(w, -2, 6.4f, 138.5f);
         hog(w, 1.5f, 128, false, 1f, 2f); crate(w, 3, 136); crate(w, 4, 136); gem(w, 1, 1.9f, 136.5f); gem(w, 2, 1.9f, 136.5f);
-        add(w, Enemy3.ACORN, 1.5f, 142, false, 1f, 2f, 0); crow(w, 0.5f, 147, false, -0.5f, 2f, 2.0f); gemLine(w, 1.5f, 131, 134); gemLine(w, 1.5f, 144, 146);   // la gazza vola anche sopra il vuoto (non fino alla cresta)
+        add(w, Enemy3.ACORN, 1.5f, 142, false, 1f, 2f, 0); crow(w, 1.5f, 146, true, 140.5f, 150.5f, 2.0f); gemLine(w, 1.5f, 131, 134); gemLine(w, 1.5f, 144, 146);   // la gazza va avanti e indietro sul sentiero, lontana dal muro
         // 8. il finale: un ponte solo con una ghianda che ci balza sopra avanti e indietro, poi due fossi (3 e 4 righe) e il traguardo
         pit(w, 156, 166, 0, 1); pit(w, 156, 166, 3, 4); add(w, Enemy3.ACORN, 0f, 161.5f, true, 157f, 165f, 0); gemLine(w, 0, 155, 157); gemLine(w, 0, 165, 167);
         pit(w, 171, 173, 0, 4); arc(w, 0, 171, 173);
         pit(w, 178, 181, 0, 4); arc(w, 0, 178, 181);
-        crow(w, 0, 185.5f, false, -2f, 2f, 2.0f); gemLine(w, 0, 184, 188);
+        crow(w, 0, 186f, true, 183f, 190f, 2.0f); gemLine(w, 0, 184, 188);
         // 9. i ponti che scivolano: largo due, si sposta di una corsia ogni cinque righe, con un riccio di traverso dove si sposta
         pit(w, 194, 218, 0, 4);
         int[] sl = {0, 1, 2, 3, 2};
@@ -351,7 +351,7 @@ public final class Levels3N {
         add(w, Enemy3.ACORN, 0f, 248.5f, true, 243f, 252f, 0); hog(w, -2f, 254, true, 252.5f, 261.5f); hog(w, 2f, 246, true, 242.5f, 251.5f);
         gemLine(w, -2, 242, 250); gemLine(w, 2, 253, 261);
         // il finale bis: corvo sopra il fosso lungo, il riccio sulla sponda, l'ultimo ponte stretto
-        pit(w, 268, 271, 0, 4); arc(w, 0, 268, 271); crow(w, 0, 269.5f, false, -2f, 2f, 2.4f); hog(w, 0, 275, false, -2f, 2f);
+        pit(w, 268, 271, 0, 4); arc(w, 0, 268, 271); crow(w, 0, 269.5f, true, 266.5f, 273.5f, 2.4f);              // fa la spola sopra il fosso: si salta quando è lontana hog(w, 0, 275, false, -2f, 2f);
         pit(w, 280, 286, 0, 1); pit(w, 280, 286, 3, 4); gemLine(w, 0, 280, 286); gemLine(w, 0, 290, 292);
         w.flagZ = 296;
     }
