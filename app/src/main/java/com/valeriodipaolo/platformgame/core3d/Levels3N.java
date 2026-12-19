@@ -146,7 +146,7 @@ public final class Levels3N {
                 Coins3D.nook(w, 4, 104);                         // nicchia passata di corsa col fuoco alle spalle: ci si torna nella radura
                 break;
             case 22:
-                w.coin = new float[] {-2f, 2.9f, 185.5f};        // sul pilastro isolato nel delta, sotto una pianta carnivora: va schiacciata al momento giusto
+                w.coin = null;                                   // dentro la pianta carnivora sul pilastro isolato nel delta: esce quando la si schiaccia (vedi sotto)
                 break;
             case 32:
                 steel(w, 0, 162);
@@ -189,6 +189,11 @@ public final class Levels3N {
             default: break;
         }
         tidyEnemies(w);
+        if (id == 22)                                            // dopo il riordino dei nemici, che può spostare gli indici
+            for (int i = 0; i < w.enemies.size(); i++) {
+                Enemy3 e = w.enemies.get(i);
+                if (e.type == Enemy3.PLANT && Math.abs(e.x + 2f) < 0.3f && Math.abs(e.z - 185.5f) < 0.6f) w.coinFoeIdx = i;
+            }
         if (id != 2 && id != 35) noGemsOnCrates(w);               // la gemma sopra la cassa è il tutorial del livello 2 (e delle casse dell'isola): altrove no
         fillGems(w, 105);
     }

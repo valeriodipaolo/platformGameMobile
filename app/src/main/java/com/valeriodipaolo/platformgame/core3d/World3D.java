@@ -1118,6 +1118,17 @@ public final class World3D {
         return false;
     }
 
+    /** Tra il pinguino e il robot (lungo z) c'è terreno continuo e almeno un metro e mezzo di pista? */
+    private boolean slideClear(Enemy3 e, float dzp) {
+        float d = Math.signum(dzp), len = Math.abs(dzp);
+        if (enemyBlocked(e, e.x, e.z + d * 1.5f)) return false;
+        for (float s = 0.5f; s < len; s += 0.5f) {
+            int h = cell(xi(e.x), zi(e.z + d * s));
+            if (h == PIT || h == 99 || Math.abs(h - e.y) > 0.3f) return false;
+        }
+        return true;
+    }
+
     /** Fa avanzare solo i nemici (serve ai controlli automatici). */
     public void advanceEnemies(float dt) {
         stepEnemies(dt);
@@ -1459,7 +1470,10 @@ public final class World3D {
             case Enemy3.PENGUIN: {                             // lungo il sentiero: zampetta su e giù, quando vede il robot si butta sulla pancia
                 if (!e.alongZ) return false;                   // di traverso: va avanti e indietro come sempre
                 if (e.mode == 0) {
-                    if (e.t > 0.8f && Math.abs(dxp) < 1.3f && Math.abs(dzp) < 7.5f) { e.dir = dzp > 0 ? 1 : -1; e.mode = 1; e.t = 0; }
+                    // si butta solo se il robot è raggiungibile scivolando (stesso lastrone, niente vuoto in mezzo) e dopo una pausa:
+                    // prima vedeva il robot al di là di un fosso, scivolava, si fermava subito sul bordo, tornava indietro e
+                    // ripartiva, tremando avanti e indietro sul bordo
+                    if (e.t > 1.6f && Math.abs(dxp) < 1.3f && Math.abs(dzp) < 7.5f && slideClear(e, dzp)) { e.dir = dzp > 0 ? 1 : -1; e.mode = 1; e.t = 0; }
                     else if (e.z < e.lo - 0.05f || e.z > e.hi + 0.05f) {   // dopo una scivolata fuori ronda torna indietro a piedi
                         e.dir = e.z < e.lo ? 1 : -1;
                         e.z += e.dir * ENEMY_SPEED * 0.6f * dt;
