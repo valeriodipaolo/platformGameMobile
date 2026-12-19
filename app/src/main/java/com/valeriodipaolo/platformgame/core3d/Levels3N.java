@@ -387,14 +387,14 @@ public final class Levels3N {
         pit(w, 72, 96, 0, 4);
         int[][] cols = {{2, 73}, {3, 78}, {2, 83}, {1, 88}, {2, 93}};
         for (int[] c : cols) { for (int z = c[1]; z <= c[1] + 2; z++) set(w, c[0], z, 0); gem(w, c[0] - 2, 0.7f, c[1] + 1.5f); }
-        crow(w, 0, 86f, false, -2f, 2f, 2.2f);
+        crow(w, -0.5f, 86f, true, 83f, 89.5f, 2.2f);         // la gazza fa la spola tra un lastrone e l'altro
         // 5. la diga di ghiaccio: si sale a gradini, in cima la gazza e la lepre, si riscende a gradini
         for (int x = 0; x < W; x++) {
             set(w, x, 98, 1); set(w, x, 99, 1); set(w, x, 100, 2); set(w, x, 101, 2);
             for (int z = 102; z <= 113; z++) set(w, x, z, 3);
             set(w, x, 114, 2); set(w, x, 115, 2); set(w, x, 116, 1); set(w, x, 117, 1);
         }
-        gem(w, 0, 1.7f, 98.5f); gem(w, 0, 2.7f, 100.5f); crow(w, 0, 106, false, -2f, 2f, 5.2f); acorn(w, 0, 110);
+        gem(w, 0, 1.7f, 98.5f); gem(w, 0, 2.7f, 100.5f); crow(w, 0, 106, true, 103f, 110f, 5.2f); acorn(w, 0, 110);
         gemLine3(w, -2, 3.7f, 103, 105); gemLine3(w, 2, 3.7f, 108, 111);
         // il riccio di ghiaccio di traverso, un muretto col varco, due casse
         hog(w, 0, 122, false, -2f, 2f); stones(w, 126, new int[] {1, 1, 0, 1, 1}); gem(w, 0, 0.7f, 126.5f); crate(w, 1, 130); crate(w, 3, 130); gem(w, -1, 1.9f, 130.5f); gem(w, 1, 1.9f, 130.5f);
@@ -414,7 +414,7 @@ public final class Levels3N {
         for (int x = 0; x <= 2; x++) for (int z = 189; z <= 191; z++) set(w, x, z, 0);
         for (int z = 194; z <= 196; z++) set(w, 2, z, 0);
         gem(w, 0, 0.7f, 170.5f); gem(w, 0.5f, 1.7f, 175.5f); gem(w, -0.5f, 2.7f, 180.5f); gem(w, -1, 1.7f, 185.5f); gem(w, -1, 0.7f, 190.5f); gem(w, 0, 0.7f, 195.5f);
-        crow(w, 0, 182.5f, false, -2f, 2f, 3.4f);
+        crow(w, -0.5f, 182.5f, true, 179.5f, 186f, 3.4f);
         // 9. lo slalom tra i lastroni di ghiaccio piantati nella neve: muretti alti due con un varco che cambia lato, una lepre in mezzo
         for (int[] q : new int[][] {{202, 1}, {207, 3}, {212, 0}}) { for (int x = 0; x < W; x++) if (x != q[1]) set(w, x, q[0], 2); gem(w, q[1] - 2, 0.7f, q[0] + 0.5f); }
         acorn(w, 0, 209); add(w, Enemy3.BEETLE, 0, 216, false, -2f, 2f, 0);
@@ -426,12 +426,12 @@ public final class Levels3N {
         pit(w, 238, 250, 0, 4);
         for (int z = 240; z <= 242; z++) set(w, 1, z, 0);
         for (int z = 245; z <= 247; z++) set(w, 2, z, 0);
-        gem(w, -1, 0.7f, 241.5f); gem(w, 0, 0.7f, 246.5f); crow(w, 0, 244, false, -2f, 2f, 2.2f);
+        gem(w, -1, 0.7f, 241.5f); gem(w, 0, 0.7f, 246.5f); crow(w, -0.5f, 244, true, 240.5f, 247.5f, 2.2f);
         // 10. il pupazzo sul ponte: un ponte stretto sul crepaccio e, in fondo, un pupazzo che tira palle di neve lungo il ponte
         pit(w, 254, 266, 0, 1); pit(w, 254, 266, 3, 4); snowman(w, 2, 270); gemLine(w, 0, 254, 260);
         // i lastroni alla deriva: isolotti stretti sfalsati, la lepre su quello lungo, la gazza sopra l'ultimo salto
         pit(w, 276, 298, 0, 4); island(w, 276, 279, 1, 2); island(w, 283, 289, 2, 4); island(w, 293, 295, 1, 2); island(w, 298, 298, 1, 3);
-        add(w, Enemy3.BEETLE, 1f, 286, false, 0f, 2f, 0); crow(w, 0, 296.5f, false, -2f, 2f, 2.2f);
+        add(w, Enemy3.BEETLE, 1f, 286, false, 0f, 2f, 0); crow(w, -0.5f, 296.5f, true, 293f, 300f, 2.2f);
         gem(w, -0.5f, 0.7f, 277.5f); gem(w, 1, 0.7f, 285.5f); gem(w, -0.5f, 0.7f, 294.5f);
         // il finale: due pupazzi ai lati del sentiero tra due muretti di ghiaccio, poi il portone
         for (int x = 0; x < W; x++) if (x != 2) set(w, x, 302, 2); snowman(w, 0, 305); snowman(w, 4, 308);

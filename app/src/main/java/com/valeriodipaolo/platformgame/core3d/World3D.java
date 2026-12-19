@@ -1171,12 +1171,17 @@ public final class World3D {
             } else if (e.type == Enemy3.CROW) {
                 // vola bassa rispetto a ciò che ha sotto: segue il profilo del terreno (anche le terrazze davanti a sé) senza attraversarlo
                 float ax = e.alongZ ? e.x : e.x + e.dir * 2.0f, az = e.alongZ ? e.z + e.dir * 2.0f : e.z;   // guarda avanti: comincia a salire prima del gradino
-                float gnd = Math.max(0f, Math.max(topAt(e.x, e.z), topAt(Math.max(-HALF, Math.min(HALF, ax)), az)));
+                float gnd = Math.max(topAt(e.x, e.z), topAt(Math.max(-HALF, Math.min(HALF, ax)), az));
                 for (int q = 0; q < 4; q++) {                                 // tutto il corpo, non solo il centro: niente ali dentro un gradino accanto
                     float qx = e.x + (q == 0 ? 0.5f : q == 1 ? -0.5f : 0f), qz = e.z + (q == 2 ? 0.5f : q == 3 ? -0.5f : 0f);
                     gnd = Math.max(gnd, topAt(Math.max(-HALF, Math.min(HALF, qx)), qz));
                 }
-                if (Float.isNaN(e.floor)) e.t = gnd;
+                // sopra il vuoto non c'è terreno da seguire: tiene la quota che aveva (prima scendeva al livello zero e, accanto a
+                // un ponte rialzato, passava sotto il robot)
+                boolean overVoid = gnd <= PIT + 1;
+                if (Float.isNaN(e.floor)) e.t = overVoid ? 0f : Math.max(0f, gnd);
+                if (overVoid) gnd = e.t;
+                gnd = Math.max(0f, gnd);
                 // sale e scende con una virata (prima saliva di colpo: sopra un muro sembrava teletrasportarsi)
                 e.t = gnd > e.t ? Math.min(gnd, e.t + 6f * dt) : Math.max(gnd, e.t - 3f * dt);
                 // sale e scende in picchiata fino all'altezza del robot (e poco sopra la sua testa), poi risale
