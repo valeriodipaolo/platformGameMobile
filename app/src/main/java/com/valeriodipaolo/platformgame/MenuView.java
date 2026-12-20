@@ -44,7 +44,7 @@ final class MenuView extends View {
     private float ctrlW() { return getWidth() * 0.1f; }
     private float ctrlX(int i) { return getWidth() * (0.44f + 0.106f * i); }
     private float ctrlY() { return getHeight() * 0.885f; }
-    private static final String[] CTRL = {"ANALOGICO", "DIGITALE", "CROCE"};
+    private static final String[] CTRL = {"PRECISO", "DIGITALE", "CROCE"};
 
     /**
      * Selettore dell'aspetto del protagonista, in basso a sinistra (con o senza zaino, per tutti i livelli; un tocco = il successivo).
@@ -56,7 +56,7 @@ final class MenuView extends View {
     /** Selettore di debug, in basso a destra: gemme saltate, gettone saltato e bagliore sul gettone. */
     private float dbgW() { return getWidth() * 0.1f; }
     private float dbgX() { return getWidth() * 0.97f - dbgW(); }
-    private static final String[] CTRL_HINT = {"più spingi, più corri", "levetta a otto direzioni, sempre a piena velocità", "croce direzionale, sempre a piena velocità"};
+    private static final String[] CTRL_HINT = {"come una croce, con un filo di obliquo per i salti in diagonale", "levetta a otto direzioni, sempre a piena velocità", "croce direzionale, sempre a piena velocità"};
 
     /** Versione vecchia scelta per il livello (solo per i livelli 3D riprogettati, vedi Levels3N). */
     private boolean isOld(int id) { return prefs.getBoolean(com.valeriodipaolo.platformgame.core3d.World3D.OLD_KEY_PREFIX + id, false); }

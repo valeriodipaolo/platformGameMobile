@@ -179,7 +179,7 @@ public final class Levels3N {
                 break;
             case 30:
                 steel(w, 4, 140);
-                w.coin = new float[] {-2f, 0.8f, 129.5f};        // nella radura di una casella in mezzo al roveto: ci si salta dentro
+                w.coin = new float[] {-2f, 0.8f, 130.0f};        // nella radura di due caselle in mezzo al roveto: ci si salta dentro in obliquo
                 break;
             case 16:
                 w.reinforceLikeOld();
@@ -858,27 +858,29 @@ public final class Levels3N {
     private static void rovi(World3D w) {
         gemLine(w, 0, 2, 6);
         // 1. il sentiero dritto, con una pianta in fondo
-        thornPath(w, 14, 24, 2); gemLine(w, 0, 14, 24); plant(w, 2, 28); gem(w, 0, 1.4f, 28.5f);
+        thornPath(w, 14, 24, 2); gemLine(w, 0, 14, 24); plant(w, 2, 28);
         // 2. il sentiero che svolta due volte
         thornPath(w, 34, 41, 1); thornPath(w, 42, 49, 3); gemLine(w, -1, 34, 41); gemLine(w, 1, 42, 49);
         // 3. il sentiero che si divide: a sinistra la rana e più gemme, a destra la pianta; in mezzo il roveto
         for (int z = 54; z <= 66; z += 2) for (int x = 1; x <= 3; x++) thorn(w, x, z);
-        frog(w, 0, 60); gemLine(w, -2, 54, 66); plant(w, 4, 61); gem(w, 2, 1.4f, 61.5f);
+        frog(w, 0, 60); gemLine(w, -2, 54, 66); plant(w, 4, 61);
         // 4. la terrazza spinosa: si sale, in cima il sentiero fa lo slalom tra i rovi, si scende
         for (int x = 0; x < W; x++) { set(w, x, 72, 1); set(w, x, 73, 1); for (int z = 74; z <= 83; z++) set(w, x, z, 2); set(w, x, 84, 1); set(w, x, 85, 1); }
         for (int z = 74; z <= 83; z++) { thorn(w, 0, z); thorn(w, 4, z); }
         thorn(w, 1, 76); thorn(w, 2, 76); thorn(w, 2, 79); thorn(w, 3, 79); thorn(w, 1, 82); thorn(w, 2, 82);
         gem(w, 1, 2.7f, 76.5f); gem(w, -1, 2.7f, 79.5f); gem(w, 1, 2.7f, 82.5f);
-        // 5. il roveto intero: il fiore a molla lo scavalca (ai lati dei fiori, rovi)
+        // 5. il roveto intero: il fiore a molla lo scavalca (ai lati dei fiori, rovi). Prima era lungo otto righe e chi arrivava piano
+        //    sul fiore atterrava dentro, colpito a ripetizione
         thorn(w, 0, 92); thorn(w, 4, 92); padRow(w, 92, 1, 3);
-        for (int z = 93; z <= 100; z++) for (int x = 0; x < W; x++) thorn(w, x, z);
+        for (int z = 93; z <= 98; z++) for (int x = 0; x < W; x++) thorn(w, x, z);   // sei righe: il volo atterra con tre righe di margine
         flight(w, 92);
         // 6. le rane abitano il sentiero: si salta loro in testa o si aspetta che balzino
         thornPath(w, 108, 120, 2); frog(w, 2, 111); frog(w, 2, 117); gemLine(w, 0, 108, 109); gemLine(w, 0, 119, 120);
-        // 7. il roveto del gettone (facoltativo) a sinistra: rovi fitti su due corsie, con una radura di una casella. Il sentiero a
+        // 7. il roveto del gettone (facoltativo) a sinistra: rovi fitti su due corsie, con una radura di due caselle: dal sentiero ci si
+        //    salta dentro in obliquo scavalcando la corsia di rovi, e si risalta fuori. Il sentiero a
         //    destra ha una pianta, casse (una rinforzata) e una rana
-        for (int z = 124; z <= 134; z++) for (int x = 0; x <= 1; x++) if (!(x == 0 && z == 129)) thorn(w, x, z);
-        plant(w, 3, 127); gem(w, 1, 1.4f, 127.5f); crate(w, 2, 140); crate(w, 4, 140); gem(w, 0, 1.9f, 140.5f); gem(w, 2, 1.9f, 140.5f); frog(w, 3, 134);
+        for (int z = 124; z <= 134; z++) for (int x = 0; x <= 1; x++) if (!(x == 0 && (z == 129 || z == 130))) thorn(w, x, z);
+        plant(w, 3, 127); crate(w, 2, 140); crate(w, 4, 140); frog(w, 3, 134);
         // 8. l'esame: il ponte stretto a zig-zag tra rovi e acqua, con pianta e rana; poi il fiume col fiore a molla
         pit(w, 148, 170, 0, 4);
         for (int z = 148; z <= 155; z++) set(w, 1, z, 0);

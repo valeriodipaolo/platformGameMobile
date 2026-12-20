@@ -171,6 +171,7 @@ public final class World3D {
     /** Fiori a molla {x, z} (lanciano in alto chi ci salta sopra) e cespugli di rovi {x, z} (pungono); livelli di primavera. */
     public final List<float[]> springs = new ArrayList<float[]>();
     public final List<float[]> thorns = new ArrayList<float[]>();
+    static final float THORN_R = 0.45f;
     private static final float SPRING_V = 15.5f, SPRING_H = 10f;
     private float springDx, springDz;
     /** Ultimo lancio da un fiore a molla: indice nella lista e istante, per l'animazione. */
@@ -919,9 +920,11 @@ public final class World3D {
             if (chase == 2) smash(fireZ + BOULDER_FRONT);
             if (pz < fireZ + 0.2f) { die(); return; }
         }
-        for (float[] t : thorns) {                         // rovi
+        // rovi: il rovo punge dentro la sua casella (prima 0,62 m dal centro, più largo della casella: nelle corsie libere tra due
+        // file di rovi bastava non essere perfettamente centrati per farsi pungere di continuo, senza capire da cosa)
+        for (float[] t : thorns) {
             if (Math.abs(t[1] - pz) > 2f) continue;
-            if (Math.abs(px - t[0]) < 0.62f && Math.abs(pz - t[1]) < 0.62f && py < topAt(t[0], t[1]) + 0.55f) hurtFrom(t[0], topAt(t[0], t[1]) + 0.15f, t[1]);
+            if (Math.abs(px - t[0]) < THORN_R && Math.abs(pz - t[1]) < THORN_R && py < topAt(t[0], t[1]) + 0.55f) hurtFrom(t[0], topAt(t[0], t[1]) + 0.15f, t[1]);
         }
         for (float[] j : jets) {
             if (Math.abs(j[1] - pz) > 3f) continue;
@@ -965,6 +968,17 @@ public final class World3D {
         float dx = tx - vx, dz = tz - vz;
         float dl = (float) Math.sqrt(dx * dx + dz * dz), stepV = rate * dt;
         if (dl <= stepV) { vx = tx; vz = tz; } else { vx += dx / dl * stepV; vz += dz / dl * stepV; }
+
+        // calamita di corsia: a terra, senza comando laterale, il robot scivola piano al centro della sua corsia. Tutto il gioco
+        // è fatto a caselle di un metro: così si atterra e si corre in mezzo alla corsia senza dover centrare col pollice
+        boolean pushedX = false;                                       // nastri di traverso e vento: la spinta laterale è il gioco, niente calamita
+        if (belt != null) { int b = belt[Math.max(0, Math.min(length - 1, zi(pz))) * W + Math.max(0, Math.min(W - 1, xi(px)))]; pushedX = b == 1 || b == 2; }
+        for (float[] wd : winds) if (pz >= wd[0] - 1f && pz < wd[1] + 1f) pushedX = true;
+        if (onGround && joyX == 0 && !pushedX && !cart && !flung && sky == null && soccer == null && !spinActive) {
+            float cxL = (float) Math.floor(px + HALF) + 0.5f - HALF, d = cxL - px;
+            int hc = cell(xi(px), zi(pz));                             // mai verso il centro di una casella vuota o di altra quota
+            if (Math.abs(d) > 0.01f && hc != PIT && hc < 90 && Math.abs(hc - py) < 0.3f) vx = Math.max(-2.2f, Math.min(2.2f, d * 9f));
+        }
 
         // a terra il robot si gira verso dove va; in aria non si volta
         float sp = (float) Math.sqrt(vx * vx + vz * vz);
@@ -1734,7 +1748,7 @@ public final class World3D {
 
     /** In questo punto chi raccoglie una gemma toccherebbe un rovo? (raggio di raccolta 0,65 + raggio del rovo 0,62) */
     private boolean nearThorn(float x, float z) {
-        for (float[] t : thorns) { float dx = t[0] - x, dz = t[1] - z; if (dx * dx + dz * dz < 1.3f * 1.3f) return true; }   // raccolta 0,65 + rovo 0,62, con margine
+        for (float[] t : thorns) { float dx = t[0] - x, dz = t[1] - z; if (dx * dx + dz * dz < 1.15f * 1.15f) return true; }   // raccolta 0,65 + rovo 0,45, con margine
         return false;
     }
 

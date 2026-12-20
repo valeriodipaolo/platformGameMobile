@@ -25,12 +25,12 @@ final class Level3DView extends FrameLayout {
     private final Runnable onExit;
     /** Schema di movimento (1..5, vedi MenuView): fisso = joystick sempre nello stesso punto; 4 direzioni = niente diagonali. */
 
-    // schema 6: angolo entro cui si blocca sull'asse, guadagno sulle diagonali, corsa del joystick per la piena velocità
     /** Comandi digitali: la levetta dà solo otto direzioni, sempre a piena velocità (niente pressione intermedia). */
     private final boolean digital;
     /** Croce direzionale: quattro bracci (le diagonali solo negli angoli), tutto o niente. */
     private final boolean dpad;
-    private static final float SNAP_DEG = 20f, DIAG_GAIN = 0.6f, FULL_X = 0.7f, FULL_Y = 0.5f;
+    /** Levetta precisa: sotto questo angolo dall'asse la direzione è pura; oltre, un filo di obliquo fino alla diagonale. */
+    private static final float OBLIQUE_DEG = 32f;
 
     // comandi: scritti dal thread dei tocchi, letti dal thread grafico
     private volatile float joyX, joyY;
@@ -243,17 +243,18 @@ final class Level3DView extends FrameLayout {
                 if (Math.abs(joyX) < 1e-3f) joyX = 0;
                 if (Math.abs(joyY) < 1e-3f) joyY = 0;
             } else {
-                // comandi: gli assi principali si "calamitano" e vanno a piena velocità; le diagonali sono più dolci.
-                // Il verticale arriva al massimo con poca corsa, l'orizzontale ne chiede di più (movimento laterale più fine).
+                // levetta "come una croce": nel 90% dei casi conta solo l'asse più vicino, a piena velocità (avanti, indietro,
+                // destra, sinistra puri: niente derive). Solo vicino alla diagonale (oltre 32° dall'asse) entra un filo di
+                // obliquo, che cresce fino alla diagonale piena a 45°: serve per i salti in diagonale, non per camminare storti.
                 float ax = Math.abs(dx), ay = Math.abs(dy);
                 float minor = Math.min(ax, ay), major = Math.max(ax, ay);
                 float angle = (float) Math.toDegrees(Math.atan2(minor, major));      // 0 = asse puro, 45 = diagonale
-                if (angle < SNAP_DEG) {
-                    if (ax >= ay) dy = 0; else dx = 0;
-                }
-                float diag = angle < SNAP_DEG ? 1f : 1f - (1f - DIAG_GAIN) * Math.min(1f, (angle - SNAP_DEG) / (45f - SNAP_DEG));
-                joyX = Math.signum(dx) * Math.min(1f, Math.abs(dx) / FULL_X) * diag;
-                joyY = -Math.signum(dy) * Math.min(1f, Math.abs(dy) / FULL_Y) * diag;
+                float mag = Math.min(1f, (len - 0.12f) / 0.23f);                     // piena velocità già a un terzo della corsa
+                float side = angle < OBLIQUE_DEG ? 0f : 0.35f + 0.65f * (angle - OBLIQUE_DEG) / (45f - OBLIQUE_DEG);
+                float mx = ax >= ay ? 1f : side, my = ax >= ay ? side : 1f;
+                float ml = (float) Math.sqrt(mx * mx + my * my);
+                joyX = Math.signum(dx) * mx / ml * mag;
+                joyY = -Math.signum(dy) * my / ml * mag;
                 joyDx = dx;
                 joyDy = dy;
             }
