@@ -928,7 +928,7 @@ public final class World3D {
         }
         for (float[] j : jets) {
             if (Math.abs(j[1] - pz) > 3f) continue;
-            if (jetPower(j, time) > 0.5f && Math.abs(px - j[0]) < 0.62f && Math.abs(pz - j[1]) < 0.62f && py < topAt(j[0], j[1]) + 2.4f) hurtFrom(j[0], py + 0.35f, j[1]);
+            if (jetPower(j, time) > 0.5f && Math.abs(px - j[0]) < 0.5f && Math.abs(pz - j[1]) < 0.5f && py < topAt(j[0], j[1]) + 2.4f) hurtFrom(j[0], py + 0.35f, j[1]);
         }
         for (float[] l : logs) {
             if (Math.abs(l[0] - pz) > 3f) continue;

@@ -84,6 +84,14 @@ public class CheckDesign {
                 int h = w.cell(ex, ez);
                 if (h != World3D.PIT && h < 90 && e.y < h - 0.3f) fail(t + ": nemico " + e.type + " sepolto a " + e.z + " (quota " + e.y + ", terreno " + h + ")");
             }
+            // 8. niente gemme sopra le casse (solo nel livello 2, tutorial, e nelle casse dell'isola) e niente tronchi che attraversano un muro
+            if (!Boolean.getBoolean("rj.old")) {
+                if (id != 2 && id != 35) for (float[] g : w.gemsList) {
+                    int gx = (int) Math.floor(g[0] + w.W / 2f), gz = (int) Math.floor(g[2]);
+                    if (gx >= 0 && gx < w.W && gz >= 0 && gz < w.length && w.crate[gz * w.W + gx] && g[1] > 1.2f) fail(t + ": gemma sopra la cassa a " + gz);
+                }
+                for (float[] l : w.logs) { int lo = 99, hi = -1; for (int x = 0; x < w.W; x++) { int h = w.cell(x, (int) Math.floor(l[0])); if (h == World3D.PIT) continue; lo = Math.min(lo, h); hi = Math.max(hi, h); } if (hi - lo > 1) fail(t + ": un tronco attraversa un muro a " + l[0]); }
+            }
             System.out.println(t + ": controllato");
         }
         // 6. la progressione: nell'ordine del menu, ogni livello 3D è lungo almeno quanto il più lungo dei precedenti (meno un

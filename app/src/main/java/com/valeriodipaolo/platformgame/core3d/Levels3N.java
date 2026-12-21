@@ -203,8 +203,7 @@ public final class Levels3N {
         w.gemsList.removeIf(g -> {
             int col = World3D.xi5(g[0]), row = (int) Math.floor(g[2]);
             if (col < 0 || col >= w.W || row < 0 || row >= w.length || !w.crate[row * w.W + col]) return false;
-            int h = Math.max(0, w.cell(col, row));
-            return g[1] > h + 1.2f;
+            return g[1] > 1.2f;                                    // le casse stanno a terra (la loro casella vale già 1): sopra la cassa = oltre 1,2
         });
     }
 
@@ -734,14 +733,14 @@ public final class Levels3N {
         log(w, 198, 3.4f, 0f); log(w, 202, 3.4f, 1.6f); sala(w, 1, 210, 206, 214); sala(w, 3, 214, 208, 218);
         pit(w, 222, 224, 0, 4); arc(w, 0, 222, 224); gemLine(w, 0, 227, 230);
         // 7. seconda parte. Il secondo bivio, più cattivo: un muro di basalto in mezzo; a sinistra gli isolotti con i lapilli
-        //    (corti ma rischiosi), a destra la passerella con i tronchi (sicura ma lenta). Prima, una sosta: il fuoco si ferma
+        //    (corti ma rischiosi), a destra la passerella con i getti a turno (sicura ma lenta). Prima, una sosta: il fuoco si ferma
         for (int x = 1; x <= 3; x++) { set(w, x, 234, 1); for (int z = 235; z <= 239; z++) set(w, x, z, 2); set(w, x, 240, 1); }
         sala(w, 2, 237, 235, 239, 2f); crate(w, 0, 238); crate(w, 4, 238); gem(w, 0, 2.7f, 235.5f);
         for (int z = 248; z <= 276; z++) set(w, 2, z, 4);
         pit(w, 250, 274, 0, 1); island(w, 253, 255, 0, 1); island(w, 259, 261, 0, 1); island(w, 265, 267, 0, 1); island(w, 271, 274, 0, 1);
         lap(w, 0, 257, 2.2f, 3.2f); lap(w, 1, 263, 2.2f, 3.2f); lap(w, 0, 269, 2.2f, 3.2f);
         gem(w, -1.5f, 0.7f, 254); gem(w, -1.5f, 0.7f, 260); gem(w, -1.5f, 0.7f, 266); gem(w, -1.5f, 0.7f, 272);
-        pit(w, 250, 274, 3, 3); log(w, 254, 3.4f, 0f); log(w, 260, 3.4f, 1.1f); log(w, 266, 3.4f, 2.2f); log(w, 272, 3.4f, 0.6f);
+        pit(w, 250, 274, 3, 3); jet(w, 4, 255, 2.4f, 0f); jet(w, 4, 261, 2.4f, 1.0f); jet(w, 4, 267, 2.4f, 0.3f); jet(w, 4, 273, 2.4f, 1.3f);   // non tronchi: passavano attraverso il muro in mezzo
         gemLine(w, 2, 250, 274);
         // la scala di basalto: tre gradini, su ognuno una salamandra di traverso al sentiero; in cima i getti, poi si scende
         for (int x = 0; x < W; x++) {
