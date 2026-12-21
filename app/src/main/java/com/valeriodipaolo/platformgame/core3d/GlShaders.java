@@ -164,7 +164,7 @@ public final class GlShaders {
             + "    vec2 e = vec2(q.x * cw - q.y * sw, (q.x * sw + q.y * cw) * (1.3 + 1.5 * abs(sin(w * 0.7))));\n"
             + "    float a = smoothstep(0.0, 0.25, 0.72 - length(e) + (fnoise(o + e * 2.6) - 0.5) * 0.7) * k;\n"
             + "    float g = fract(seed * 7.3);\n"
-            + "    return vec4(mix(vec3(0.012), vec3(0.46, 0.43, 0.41), g) * a, a);\n"
+            + "    return vec4(mix(vec3(0.012), vec3(0.58, 0.54, 0.51), g * g) * a, a);\n"
             + "  }\n"
             + "  if (type > 7.0) {\n"                                        // scintilla: nocciolo incandescente e alone morbido
             + "    float r = max(0.0, 1.0 - length(q)), a = r * r * k;\n"

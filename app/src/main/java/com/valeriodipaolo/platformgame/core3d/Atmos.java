@@ -43,7 +43,7 @@ final class Atmos {
         else if (night()) set(0.05f, 0.09f, 0.20f, 0.7f, 0.36f, 1f, 0.62f, 0.07f, 0.24f, 0.40f, 0.50f, 0.1f, 0.62f, 1f, 0.22f, 0.9f);
         else if (s.isle == 16) set(0.62f, 0.26f, 0.26f, 0.75f, 1f, 0.44f, 0.16f, 0.62f, 1f, 0.62f, 0.42f, 0.15f, 1f, 0.62f, 0.22f, 0.9f);
         else if (s.jungle) set(0.74f, 0.86f, 0.52f, 0.5f, 0.95f, 1f, 0.42f, 0.16f, 0.76f, 0.90f, 0.70f, 0.12f, 0.95f, 1f, 0.55f, 0.6f);
-        else if (s.dry == 20) set(0.92f, 0.46f, 0.26f, 0.6f, 1f, 0.56f, 0.22f, 0.34f, 1f, 0.76f, 0.48f, 0.12f, 1f, 0.80f, 0.46f, 0.7f);
+        else if (s.dry == 20) set(0.92f, 0.46f, 0.26f, 0.6f, 1f, 0.56f, 0.22f, 0.40f, 1f, 0.84f, 0.62f, 0.12f, 1f, 0.80f, 0.46f, 0.7f);
         else if (s.dry == 22) set(0.13f, 0.12f, 0.15f, 0.8f, 1f, 0.48f, 0.13f, 0.34f, 0.92f, 0.84f, 0.78f, 0.1f, 1f, 0.66f, 0.24f, 0.9f);
         else if (s.dry == 24) set(0.03f, 0.025f, 0.03f, 0.5f, 1f, 0.56f, 0.20f, 0.05f, 0.46f, 0.33f, 0.22f, 0.1f, 1f, 0.66f, 0.28f, 1f);
         else if (s.aurora) {                                             // l'aurora cambia: dal verde al turchese al viola, molto piano
@@ -59,7 +59,7 @@ final class Atmos {
     /** Strisce verticali lungo tutto il livello: nel rogo il fronte di fuoco e fumo che stringe il sentiero, altrove banchi di nebbia. */
     void build(World3D w, int z0, int z1) {
         curtain = null;
-        if (s.heaven || s.dry != 0 || Levels3W.isSki(w.levelNo)) return;
+        if (s.heaven || s.dry != 0 && s.dry != 20 || Levels3W.isSki(w.levelNo)) return;
         MeshBuilder b = new MeshBuilder();
         float[][] rows = s.fire ? new float[][] {{13.5f, 15f}, {8.6f, 9f}, {5.4f, 4.6f}} : new float[][] {{11.5f, 6.5f}, {6.2f, 3.6f}};
         for (int r = 0; r < rows.length; r++) for (int side = -1; side <= 1; side += 2) {
@@ -102,6 +102,9 @@ final class Atmos {
         return k;
     }
 
+    /** Sulla pista i veli sono radi (ostacoli e nemici devono vedersi), ai lati pieni: r = raggio dello sbuffo. */
+    private float offPath(World3D w, float x, float r) { return 0.28f + 0.72f * Math.max(0f, Math.min(1f, (Math.abs(x) - w.HALF + 0.4f) / r)); }
+
     private float ground(float x, float z) { return Math.max(-0.2f, s.groundAt(x, z)); }
 
     /** Pulviscolo, polline, lucciole, scintille ferme: puntini luminosi che vagano attorno al giocatore. */
@@ -126,11 +129,11 @@ final class Atmos {
             int c = (int) cyc;
             float h1 = hash(i, c, salt + 1), h2 = hash(i, c, salt + 2), h3 = hash(i, c, salt + 3);
             float z = s.camZ + (s.back ? -40f + 44f * h2 : 3f + 44f * h2 * (0.5f + 0.5f * h3)), sd = h1 < 0.5f ? -1f : 1f, u = Math.abs(h1 * 2f - 1f);
-            float x = (vx == 0 ? sd : -Math.signum(vx)) * (x0 + (x1 - x0) * u) + vx * a * l;
+            float x = (Math.abs(vx) < 1.2f ? sd : -Math.signum(vx)) * (x0 + (x1 - x0) * u) + vx * (a - 0.5f * (Math.abs(vx) < 1.2f ? 1f : 0f)) * l;     // vento lieve: nascono ai due lati; vento forte: arrivano da sopravvento
             z = (float) Math.floor(z);                                    // la riga resta quella di nascita: il banco non segue il giocatore
             z = zBorn(i, c, z, salt);
             float sz = size * (0.75f + 0.6f * h3) * (0.8f + 0.5f * a), y = ground(x, z) + sz * ay * 0.35f + high * h3;
-            float path = Math.abs(x) < w.HALF + 0.8f ? 0.5f : 1f;          // sulla pista a metà: ostacoli e nemici devono vedersi
+            float path = offPath(w, x, sz * 0.75f);
             fx.add(type, x, y, z, sz * 1.5f, sz * 1.5f * ay, h2, a, str * path * clear(w, x, y, z, sz));
         }
     }
@@ -212,23 +215,23 @@ final class Atmos {
         float t = w.time;
         // fuliggine e cenere: scaglie nere e grigie che cadono di traverso, tante, a tutte le distanze
         final float span = 30f;
-        for (int i = 0; i < 230; i++) {
+        for (int i = 0; i < 430; i++) {
             float hx = hash(i, 1, 801), hy = hash(i, 2, 802), hz = hash(i, 3, 803), hs = hash(i, 4, 804), fall = 0.9f + 1.1f * hs, per = 8.5f / fall;
             float a = (t + hy * per * 5f) / per; a -= (float) Math.floor(a);
             float zr = hz * span, z = zr + span * (float) Math.floor((s.camZ - 1f - zr) / span + 1f);
             float x = (hx * 2f - 1f) * 9f + 3.2f * a - 1.6f + 0.6f * (float) Math.sin(t * 1.5f + hs * 30f);
-            float y = ground(x, z) + 8.5f * (1f - a), sz = 0.09f + 0.17f * hs * hs;
+            float y = ground(x, z) + 8.5f * (1f - a), sz = 0.10f + 0.24f * hs * hs * hs + 0.06f * hy;
             fx.add(FireFx.ASH, x, y, z, sz, sz, hx, t * 0.06f * (0.6f + hs) % 1f, 0.95f * Math.min(1f, (1f - a) * 8f));
         }
         // fumo grigio basso che attraversa la pista, spinto dal calore; sotto i piedi resta leggibile
-        banks(w, FireFx.MIST, 20, 810, 3.4f, 0.5f, 2.5f, 9f, 0.5f, 0.75f, 6f, 0.5f);
+        banks(w, FireFx.MIST, 34, 810, 4.2f, 0.55f, 2.5f, 9f, 0.6f, 0.75f, 6f, 0.68f);
         // volute nere più in alto, sui fianchi e sopra la testa
-        for (int i = 0; i < 34; i++) {
+        for (int i = 0; i < 54; i++) {
             float l = 3.4f + 2.4f * hash(i, 1, 820), a = age(t, l, i, 821);
             int c = (int) cyc;
             float h1 = hash(i, c, 822), h2 = hash(i, c, 823), z = zBorn(i, c, s.camZ + 6f + 40f * h2, 824), sd = h1 < 0.5f ? -1f : 1f, u = Math.abs(h1 * 2f - 1f);
-            float x = sd * (3.4f + 7f * u) + 1.4f * a, sz = 2.2f + 3.6f * a, y = ground(x, z) + 1.6f + 5.5f * a;
-            fx.add(FireFx.SMOKE, x, y, z, sz, sz, h2, a, 0.8f * clear(w, x, y, z, sz));
+            float x = sd * (3.4f + 7f * u) + 1.4f * a, sz = 2.8f + 4.4f * a, y = ground(x, z) + 1.4f + 5.5f * a;
+            fx.add(FireFx.SMOKE, x, y, z, sz, sz, h2, a, 0.95f * offPath(w, x, sz * 0.4f) * clear(w, x, y, z, sz));
         }
     }
 
@@ -262,7 +265,7 @@ final class Atmos {
     // ------------------------------------------------------------------ deserto
     private void desert(World3D w) {
         float push = w.windPush(w.pz, w.time) / World3D.GUST_PUSH, k = Math.abs(push);
-        banks(w, FireFx.MIST, 26, 930, 2.8f, 0.2f, 2f, 10f, 0f, (push < 0 ? -1f : 1f) * (1.8f + 3f * k), 3.4f, 0.6f + 0.3f * k);      // sabbia radente
+        banks(w, FireFx.MIST, 48, 930, 3.6f, 0.27f, 2f, 10f, 0f, (push < 0 ? -1f : 1f) * (1.8f + 3f * k), 3.4f, 0.72f + 0.25f * k);      // sabbia radente
         motes(w, 60, 940, 0.07f, 9f, 3f, 1.5f, 0.7f, 0f);
         for (int d = 0; d < 2; d++) {                                      // due mulinelli lontani, uno per lato, che vagano tra le dune
             float per = 46f, zr = d * 23f, z = zr + per * (float) Math.floor((s.camZ + 12f - zr) / per + 1f), sd = ((int) Math.floor(z / per) + d) % 2 == 0 ? -1f : 1f;

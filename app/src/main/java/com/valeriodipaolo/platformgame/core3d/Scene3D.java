@@ -3050,7 +3050,7 @@ public final class Scene3D {
         if (isle == 14) grade(g, 0.74f, 0.80f, 0.62f);
         if (isle == 16) grade(g, 0.92f, 0.52f, 0.36f);
         if (isle == 18) grade(g, 0.17f, 0.27f, 0.50f);
-        if (dry == 20) grade(g, 0.58f, 0.40f, 0.25f);                     // deserto: tramonto nella sabbia
+        if (dry == 20) grade(g, 0.48f, 0.31f, 0.19f);                     // deserto: tramonto nella sabbia
         if (dry == 22) grade(g, 0.40f, 0.33f, 0.31f);                     // fabbrica: turno di notte
         if (dry == 24) grade(g, 0.86f, 0.64f, 0.48f);                     // miniera: la luce la fanno le lanterne
         if (caveK > 0.01f) g.grade(gR * (1 - 0.1f * caveK), gG * (1 - 0.08f * caveK), gB * (1 - 0.03f * caveK));   // dentro la grotta anche il robot sta in penombra
