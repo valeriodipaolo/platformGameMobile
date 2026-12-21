@@ -131,9 +131,10 @@ final class Decor {
             float h = 0.16f + 0.26f * r.nextFloat(), cr = 0.1f + 0.14f * r.nextFloat();
             light(mx, mz);
             float[] cap, dots = null;
-            if (s.aurora) {                                   // funghi azzurri che sembrano brillare nel buio
+            if (s.aurora || s.isle == 18) {                    // funghi azzurri che sembrano brillare nel buio
                 cap = kind == 0 ? lit(90, 200, 255, 1.25f) : lit(170, 120, 255, 1.25f);
                 dots = lit(240, 255, 255, 1.6f);
+                if (s.isle == 18 && i == 0 && r.nextFloat() < 0.6f) s.atmos.lamps.add(new float[] {mx, s.meshAt(mx, mz) + h + 0.15f, mz, 0.5f});
             } else if (kind == 0) {
                 cap = lit(214, 36, 30, 1.05f);
                 dots = lit(255, 250, 236, 1.1f);
@@ -289,6 +290,7 @@ final class Decor {
     private void crystals(float x, float z, Random r) {
         MeshBuilder b = s.mb(Scene3D.K_GLOW, z);
         float y = s.meshAt(x, z) - 0.08f;
+        s.atmos.lamps.add(new float[] {x, y + 0.7f, z, 0.55f});                    // il ghiaccio rischiara la neve attorno
         int n = 3 + r.nextInt(3);
         boolean violet = r.nextFloat() < 0.35f;
         for (int i = 0; i < n; i++) {

@@ -85,7 +85,7 @@ public final class World3D {
     public final List<float[]> crushers = new ArrayList<float[]>();
     /** Zattere sul fiume: {colonna, z, istante in cui qualcuno ci è salito (-1 = mai), periodo di riemersione}. */
     public final List<float[]> rafts = new ArrayList<float[]>();
-    private int[] raftIdx;
+    int[] raftIdx;
     /** La camera guarda il robot da davanti (fuga dal masso) finché pz < camBackUntil. */
     public float camBackUntil = -1f;
     private float bounceBoost;      // dopo un rimbalzo (molla, cassa, nemico): sale come un salto tenuto premuto, alto quanto un salto vero

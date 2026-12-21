@@ -104,6 +104,7 @@ public final class GlShaders {
             + "uniform vec3 uGrade;\n"
             + "uniform vec4 uFire[4];\n"                 // luci di fuoco nello spazio della camera: posizione e forza
             + "uniform float uFireOn;\n"
+            + "uniform vec4 uMood[4];\n"                 // atmosfera (Gfx3D.mood): foschia in alto, luci, nebbie e ombre, scintille e bordi
             + "uniform HP float uClock;\n"               // secondi: fa scorrere la lava
             + "varying vec3 vCol;\n"
             + "varying vec3 vN;\n"
@@ -144,7 +145,7 @@ public final class GlShaders {
             + "  float m = fn3(p * 2.3 + 7.0), n = fn3(p + (m - 0.5) * 0.5), g = fn3(p * 8.5);\n"
             + "  float r = abs(n - 0.5) + (m - 0.5) * 0.05, r2 = abs(m - 0.5);\n"
             + "  float heat = 1.0 - smoothstep(0.0, 0.075, r);\n"                      // spaccature larghe
-            + "  heat = max(heat, 0.75 * (1.0 - smoothstep(0.0, 0.035, r2)) * smoothstep(0.2, 0.08, r));\n"   // crepe sottili che partono da quelle
+            + "  heat = max(heat, 0.75 * (1.0 - smoothstep(0.0, 0.035, r2)) * (1.0 - smoothstep(0.08, 0.2, r)));\n"   // crepe sottili che partono da quelle
             + "  heat = max(heat, smoothstep(0.70, 0.80, n) * (0.7 + 0.5 * g));\n"       // chiazze dove la crosta manca
             + "  vec3 rock = mix(vec3(0.10, 0.08, 0.075), vec3(0.32, 0.25, 0.22), g * 0.65 + m * 0.35) * smoothstep(0.0, 0.2, r + 0.03);\n"
             + "  return vec4(rock, heat);\n"
@@ -152,9 +153,22 @@ public final class GlShaders {
             + "vec4 fireAt(vec2 q, float seed, float age, float kk) {\n"
             + "  float type = floor(kk * 0.5) * 2.0, k = kk - type;\n"
             + "  HP vec2 o = vec2(seed * 91.0, seed * 57.0);\n"
+            + "  if (type > 11.0) {\n"                                       // banco di nebbia, polvere o fumo basso: soffice, sfilacciato, si apre e si dissolve
+            + "    HP vec2 p = o + q * 1.15 + vec2(age * 0.9, 0.0);\n"
+            + "    float n = fnoise(p) * 0.55 + fnoise(p * 2.4) * 0.3 + fnoise(p * 5.3) * 0.15;\n"
+            + "    float a = smoothstep(0.02, 0.85, 1.0 - length(q) + (n - 0.5) * 0.9) * k * smoothstep(0.0, 0.25, age) * (1.0 - smoothstep(0.7, 1.0, age));\n"
+            + "    return vec4(uMood[2].rgb * (0.72 + 0.56 * n) * a, a);\n"
+            + "  }\n"
+            + "  if (type > 9.0) {\n"                                        // fiocco di fuliggine o cenere: scaglia irregolare che rotola, dal nero al grigio
+            + "    float w = seed * 40.0 + age * 14.0, sw = sin(w), cw = cos(w);\n"
+            + "    vec2 e = vec2(q.x * cw - q.y * sw, (q.x * sw + q.y * cw) * (1.3 + 1.5 * abs(sin(w * 0.7))));\n"
+            + "    float a = smoothstep(0.0, 0.25, 0.72 - length(e) + (fnoise(o + e * 2.6) - 0.5) * 0.7) * k;\n"
+            + "    float g = fract(seed * 7.3);\n"
+            + "    return vec4(mix(vec3(0.012), vec3(0.46, 0.43, 0.41), g) * a, a);\n"
+            + "  }\n"
             + "  if (type > 7.0) {\n"                                        // scintilla: nocciolo incandescente e alone morbido
             + "    float r = max(0.0, 1.0 - length(q)), a = r * r * k;\n"
-            + "    return vec4((vec3(1.0, 0.34, 0.06) * a + vec3(0.9, 0.62, 0.3) * smoothstep(0.55, 0.85, r) * k), a * 0.3);\n"
+            + "    return vec4(uMood[3].rgb * a + (uMood[3].rgb * 0.45 + 0.42) * smoothstep(0.55, 0.85, r) * k, a * 0.3);\n"
             + "  }\n"
             + "  if (type > 3.0) {\n"                                        // a terra: bagliore sul terreno, o terra bruciata con le braci
             + "    float r = 1.0 - min(1.0, length(q)), g = fnoise(o + q * 2.5) * 0.6 + fnoise(o + q * 7.0) * 0.4;\n"
@@ -197,7 +211,35 @@ public final class GlShaders {
             + "  c = mix(c, vec3(1.0, 0.42, 0.05), smoothstep(0.38, 0.72, heat));\n"
             + "  return mix(c, vec3(1.0, 0.82, 0.36), smoothstep(0.78, 1.12, heat));\n"
             + "}\n"
+            // cortina ai lati del percorso: uv = metri lungo il sentiero e in altezza; r = seme, g = altezza, b = 0 muro di fuoco e fumo, 1 nebbia
+            + "vec4 curtainAt(HP vec2 uv, vec3 v, HP float t) {\n"
+            + "  float h = uv.y / v.g;\n"
+            + "  if (v.b > 0.5) {\n"
+            + "    HP vec2 p = vec2(uv.x * 0.11 + v.r * 31.0 - t * 0.05, uv.y * 0.24 + t * 0.02);\n"
+            + "    float n = fnoise(p) * 0.5 + fnoise(p * 2.3 + 5.0) * 0.32 + fnoise(p * 5.1) * 0.18;\n"
+            + "    float a = smoothstep(0.42, 0.85, n + 0.10 - h * 0.30) * (1.0 - smoothstep(0.35, 1.0, h)) * smoothstep(0.0, 0.3, h);\n"
+            + "    return vec4(uMood[2].rgb * (0.8 + 0.4 * n) * a, a) * 0.55;\n"
+            + "  }\n"
+            + "  HP vec2 s = vec2(uv.x * 0.17 + v.r * 13.0 + t * 0.03, uv.y * 0.15 - t * 0.34);\n"
+            + "  float sn = fnoise(s) * 0.55 + fnoise(s * 2.3 + 3.0) * 0.3 + fnoise(s * 5.7) * 0.15;\n"
+            + "  float tall = 0.24 + 0.52 * fnoise(vec2(uv.x * 0.13 + v.r * 9.0, t * 0.22));\n"          // il fuoco cresce e cala lungo il fronte
+            + "  HP vec2 p = vec2(uv.x * 0.62 + v.r * 37.0, uv.y * 0.46 - t * 2.3);\n"
+            + "  float n = fnoise(p) * 0.46 + fnoise(p * 2.2 + 1.7) * 0.32 + fnoise(p * 4.9) * 0.22;\n"
+            + "  float heat = (1.0 - h / tall) * 0.95 + (n - 0.5) * 1.7;\n"
+            + "  float a = smoothstep(0.03, 0.55, heat);\n"
+            + "  vec3 c = mix(vec3(0.46, 0.05, 0.008), vec3(0.98, 0.31, 0.035), smoothstep(0.05, 0.5, heat));\n"
+            + "  c = mix(c, vec3(1.0, 0.70, 0.2), smoothstep(0.55, 1.1, heat));\n"
+            + "  float sa = smoothstep(0.26, 0.60, sn + 0.10) * smoothstep(0.02, 0.2, h) * (1.0 - smoothstep(0.6, 1.0, h + (sn - 0.5) * 0.5));\n"
+            + "  vec3 sc = mix(vec3(0.025, 0.022, 0.022), vec3(0.23, 0.215, 0.21), smoothstep(0.35, 0.75, sn));\n"
+            + "  sc += vec3(0.62, 0.16, 0.03) * sn * exp(-max(0.0, h - tall * 0.55) * 7.0);\n"          // il fumo è arrossato da sotto
+            + "  return vec4(mix(sc * sa, c, a), max(sa, a * 0.8));\n"
+            + "}\n"
             + "void main() {\n"
+            + "  if (uSpec.x < -2.5) {\n"
+            + "    vec4 k = curtainAt(vUV, vCol, uClock);\n"
+            + "    gl_FragColor = vec4(mix(k.rgb, uFogColor * k.a, vFog * 0.45), k.a);\n"
+            + "    return;\n"
+            + "  }\n"
             + "  if (uSpec.x < -1.5) {\n"
             + "    gl_FragColor = vec4(mix(lavaAt(vUV, uClock), uFogColor, vFog * 0.6), 1.0);\n"
             + "    return;\n"
@@ -231,7 +273,7 @@ public final class GlShaders {
             + "  vec3 amb = mix(vec3(" + GND_R + ", " + GND_G + ", " + GND_B + "), vec3(" + SKY_R + ", " + SKY_G + ", " + SKY_B + "), hemi);\n"
             + "  vec3 sun = vec3(" + SUN_R + ", " + SUN_G + ", " + SUN_B + ");\n"
             + "  float sh = nl > 0.0 ? sunLight(nl) : 1.0;\n"
-            + "  nl *= mix(sh, 0.4 + 0.6 * sh, uFireOn);\n"      // nel rogo la luce rimbalza ovunque: ombre meno nere
+            + "  nl *= mix(sh, 1.0, uMood[2].w);\n"               // dove la luce rimbalza ovunque le ombre sono meno nere
             + "  float lum = dot(srgb, vec3(0.299, 0.587, 0.114));\n"
             + "  float cav = smoothstep(0.03, 0.4, lum);\n"                 // le parti scure della trama sono incavi: prendono meno luce dal cielo
             + "  vec3 c = alb * (sun * (nl * 0.95) + amb * (1.6 * (0.62 + 0.38 * cav))) * uGrade;\n"
@@ -247,19 +289,21 @@ public final class GlShaders {
             // del sole, la sagoma si stacca dal fondo anche quando il personaggio è piccolo sullo schermo
             + "  if (uSpec.y < 0.0) {\n"
             + "    float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);\n"
-            + "    vec3 rc = mix((vec3(" + SKY_R + ", " + SKY_G + ", " + SKY_B + ") * 0.55 + sun * 0.35) * 0.55, vec3(0.95, 0.34, 0.09), uFireOn);\n"     // nel rogo il bordo è acceso dal fuoco
+            + "    vec3 rc = mix((vec3(" + SKY_R + ", " + SKY_G + ", " + SKY_B + ") * 0.55 + sun * 0.35) * 0.55, uMood[1].rgb * 0.95, uMood[3].w);\n"     // il bordo è acceso dalla luce del posto
             + "    c += rc * rim * (0.35 + 0.65 * hemi);\n"
             + "  }\n"
+            + "  c += alb * uMood[1].rgb * (uMood[1].w * abs(n.x) * (0.6 + 0.4 * hemi));\n"     // chiarore dai lati: il bosco in fiamme, l'aurora, il tramonto
             + "  if (uFireOn > 0.5) {\n"
             + "    for (int i = 0; i < 4; i++) {\n"
             + "      HP vec3 d = uFire[i].xyz - vP;\n"
             + "      HP float q = dot(d, d);\n"
             + "      float at = uFire[i].w / (1.0 + 0.16 * q) * (1.0 - smoothstep(90.0, 260.0, q));\n"
             + "      float fl = max(dot(n, d * inversesqrt(q + 0.01)), 0.0);\n"
-            + "      c += (alb + 0.012) * vec3(1.0, 0.36, 0.085) * at * (0.16 + 0.84 * fl);\n"
+            + "      c += (alb + 0.012) * uMood[1].rgb * at * (0.16 + 0.84 * fl);\n"
             + "    }\n"
             + "  }\n"
             + "  vec3 fogc = uFogColor * uFogColor;\n"
+            + "  fogc = mix(fogc, uMood[0].rgb * uMood[0].rgb, uMood[0].w * smoothstep(-5.0, 3.5, dot(vP, uUpV)));\n"   // in alto la foschia cambia colore
             + "  c = mix(c, fogc, vFog);\n"
             + "  c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);\n"
             + "  c = sqrt(clamp(c, 0.0, 1.0));\n"

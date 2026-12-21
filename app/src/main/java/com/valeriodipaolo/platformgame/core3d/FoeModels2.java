@@ -17,7 +17,7 @@ final class FoeModels2 {
 
     private static Mesh fin(MeshBuilder b, float spec, float shine) {
         Mesh m = b.build(-1, false, true);
-        m.spec = spec; m.shine = shine;
+        m.spec = spec; m.shine = -shine;                               // negativa: luce di contorno, come il protagonista
         return m;
     }
 
@@ -81,7 +81,7 @@ final class FoeModels2 {
 
     private static Mesh fin2(MeshBuilder b, int tex, float spec, float shine) {
         Mesh m = b.build(tex, false, true);
-        m.spec = spec; m.shine = shine;
+        m.spec = spec; m.shine = -shine;                               // negativa: luce di contorno, come il protagonista
         return m;
     }
 

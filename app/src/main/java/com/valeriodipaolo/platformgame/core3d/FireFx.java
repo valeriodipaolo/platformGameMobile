@@ -4,15 +4,18 @@ package com.valeriodipaolo.platformgame.core3d;
  * Fuoco a particelle: tutte le fiamme vicine (il fronte che insegue, i getti, i tronchi accesi) sono sbuffi morbidi rivolti alla
  * camera, sparsi in profondità, che nascono, salgono e si sfilacciano. La forma di ogni sbuffo la calcola lo shader (rumore che
  * scorre: GlShaders, spec = FIRE), quindi nessuno è uguale all'altro. Un'unica mesh aggiornata a ogni fotogramma: un solo disegno.
- * Nel colore del vertice viaggiano: rosso = seme, verde = età (0..1), blu = forza + tipo (0 fiamma, 2 fumo, 4 bagliore, 6 bruciato, 8 scintilla).
+ * Nel colore del vertice viaggiano: rosso = seme, verde = età (0..1), blu = forza + tipo (0 fiamma, 2 fumo, 4 bagliore, 6 bruciato, 8 scintilla, 10 fuliggine,
+ * 12 nebbia o polvere).
  */
 final class FireFx {
     /** Valore di Mesh.spec che accende il ramo "fuoco" dello shader. */
     static final float FIRE = -1f;
     /** Valore di Mesh.spec che accende il ramo "lava" (coordinate texture = posizione nel mondo). */
     static final float LAVA = -2f;
-    static final int FLAME = 0, SMOKE = 2, GLOW = 4, SCORCH = 6, SPARK = 8;
-    private static final int MAX = 900, VERTS = 6;
+    /** Valore di Mesh.spec delle cortine ai lati del percorso (muro di fuoco e fumo, nebbia). */
+    static final float CURTAIN = -3f;
+    static final int FLAME = 0, SMOKE = 2, GLOW = 4, SCORCH = 6, SPARK = 8, ASH = 10, MIST = 12;
+    private static final int MAX = 1500, VERTS = 6;
     final Mesh mesh;
     private final float[] v = new float[MAX * VERTS * Mesh.STRIDE];
     private final float[] px = new float[MAX], py = new float[MAX], pz = new float[MAX], sw = new float[MAX], sh = new float[MAX],

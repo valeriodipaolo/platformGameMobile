@@ -26,7 +26,7 @@ MEDIUM = ["r3_grass", "r3_forest", "r3_dirt", "r3a_grass", "r3a_forest", "r3a_fo
           "r3s_sand", "r3s_dune", "r3s_quick", "r3f_belt", "sc_dry", "r3h_cloud"]
 MILD = ["foe_fur", "foe_plume", "foe_nut", "foe_cap", "foe_chitin", "foe_skin", "foe_scale", "foe_shell", "foe_snow", "foe_down",
         "foe_petal", "foe_mahogany", "foe_owl", "foe_owlwing", "foe_pengfur", "foe_frog", "foe_trap", "r3h_body"]
-STRENGTH = {**{n: 3.2 for n in STRONG}, **{n: 2.0 for n in MEDIUM}, **{n: 1.2 for n in MILD}}
+STRENGTH = {**{n: 3.2 for n in STRONG}, **{n: 2.0 for n in MEDIUM}, **{n: 1.2 for n in MILD}, "r3d_foliage": 0.9}      # petali: rilievo leggero, forte sembrava lana
 ALL = STRONG + MEDIUM + MILD
 
 

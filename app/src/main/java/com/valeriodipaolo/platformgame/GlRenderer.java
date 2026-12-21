@@ -197,10 +197,17 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
     private boolean fireOn;
     private int uFire, uFireOn, uClock;
 
+    private final float[] moodV = new float[MOOD];
+    private int uMood;
+
+    @Override
+    public void mood(float[] m) { System.arraycopy(m, 0, moodV, 0, MOOD); }
+
     @Override
     public void lights(float[] l) {
         System.arraycopy(l, 0, fires, 0, fires.length);
         fireOn = false;
+        System.arraycopy(CALM, 0, moodV, 0, MOOD);
         for (int i = 0; i < LIGHTS; i++) if (fires[i * 4 + 3] > 0.01f) fireOn = true;
     }
 
@@ -323,6 +330,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glUniform1f(uTime, time);
         GLES20.glUniform1f(uClock, time % 600f);
         GLES20.glUniform1f(uFireOn, fireOn ? 1f : 0f);
+        GLES20.glUniform4fv(uMood, 4, moodV, 0);
         if (fireOn) {
             for (int i = 0; i < LIGHTS; i++) {                          // dal mondo alla camera
                 float x = fires[i * 4], y = fires[i * 4 + 1], z = fires[i * 4 + 2];
@@ -630,6 +638,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         uGrade = GLES20.glGetUniformLocation(p, "uGrade");
         uFire = GLES20.glGetUniformLocation(p, "uFire");
         uFireOn = GLES20.glGetUniformLocation(p, "uFireOn");
+        uMood = GLES20.glGetUniformLocation(p, "uMood");
         uClock = GLES20.glGetUniformLocation(p, "uClock");
         uMVP = GLES20.glGetUniformLocation(p, "uMVP");
         uMV = GLES20.glGetUniformLocation(p, "uMV");

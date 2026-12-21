@@ -451,6 +451,11 @@ final class DryDecor {
             gl.colorf(c[0], c[1], c[2]);
             gl.box(x - side * 0.05f, y + h * 0.55f + (i / 3) * 0.18f, z - 0.25f + (i % 3) * 0.25f, 0.02f, 0.08f, 0.08f);
         }
+        gl.colorf(1f, 0.5f, 0.12f);                                                         // lampeggiante arancione sul tetto
+        gl.ellipsoid(x + side * w * 0.5f, y + h + 0.12f, z, 0.11f, 0.13f, 0.11f, 10, 7);
+        p.colorf(0.12f, 0.12f, 0.13f);
+        p.cylinder(x + side * w * 0.5f, y + h, y + h + 0.05f, z, 0.14f, 0.13f, 10, true, true);
+        s.atmos.lamps.add(new float[] {x + side * w * 0.5f - side * 0.2f, y + h + 0.2f, z, 0.8f});
     }
 
     /** Ruota attorno all'asse y (angolo a) i vertici aggiunti dopo mark, poi li sposta in (tx, ty, tz). */
