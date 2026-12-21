@@ -88,12 +88,12 @@ public final class Scene3D {
     private Mesh crate, gem, coin, shadow, ring, gateStone, gateDoor, gateLight;
     private final HeroModel hero = new HeroModel();
     private int builtFor = -1;
-    /** Inquadrature a scelta del giocatore: distanza dietro il robot, altezza dell'occhio, quanto avanti guarda e a che quota. */
+    /** Inquadrature provate (il gioco usa la 4, "Alta"; le altre restano per le anteprime): distanza dietro il robot, altezza dell'occhio, quanto avanti guarda e a che quota. */
     public static final String[] CAM_NAMES = {"Classica", "Vicina", "Vicina e inclinata", "Alta", "Dall'alto"};
     private static final float[] CAM_BACK = {6.0f, 4.2f, 3.9f, 6.2f, 3.6f}, CAM_EYE = {3.3f, 2.9f, 4.3f, 6.0f, 7.2f},
             CAM_AHEAD = {5.0f, 4.5f, 3.0f, 4.5f, 2.2f}, CAM_LOOKY = {1.0f, 0.9f, 0.3f, 0.3f, -0.2f};
-    /** Inquadratura scelta (0..4). */
-    public static volatile int camPreset = 0;
+    /** Inquadratura del gioco (indice 0..4): scelta da Valerio, niente selettore. */
+    public static int camPreset = 3;
 
     private float camX, camY = 0, camZ, camEye, mazeK, caveK, forkK, forkOff, gR = 1, gG = 1, gB = 1;
     /** Luci delle grotte (i cristalli): {x, y, z, r, g, b}. */
