@@ -69,7 +69,7 @@ public final class Hud3D {
                 int glow = c == 1 ? 0xE0A800 : c == 2 ? 0x6A5A44 : c == 3 ? 0xCFE8FF : c == 4 ? 0xFF3A00 : 0xFF4A10;
                 String warn = c == 1 ? "API!" : c == 2 ? "IL MASSO!" : c == 3 ? "VALANGA!" : c == 4 ? "LAVA!" : "FUOCO!";
                 int txt = c == 1 ? 0xFFF176 : c == 3 ? 0xFFFFFF : 0xFFD54F;
-                for (int i = 0; i < 8; i++) p.rect(0, sh - (i + 1) * 0.16f * s, sw, 0.16f * s, ((int) (k * (150 - i * 17)) << 24) | glow);
+                for (int i = 0; i < 28; i++) { float q = 1f - i / 28f; p.rect(0, sh - (i + 1) * 0.055f * s, sw, 0.056f * s, ((int) (k * 135 * q * q) << 24) | glow); }   // sfumatura continua, senza gradini
                 if (d < 12f) p.text(warn, sw / 2, sh - 0.6f * s, 0.55f * s, Painter.ALIGN_CENTER, ((int) (k * 255) << 24) | txt);
             }
         }

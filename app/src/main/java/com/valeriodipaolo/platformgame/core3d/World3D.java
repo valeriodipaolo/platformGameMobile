@@ -240,6 +240,7 @@ public final class World3D {
             for (int i = 0; i < rafts.size(); i++) raftIdx[(int) rafts.get(i)[1] * W + (int) rafts.get(i)[0]] = i;
         }
         if (!redesigned) LevelFix.apply(this);
+        groundLogs();
         gateOpen = 0;
         sealed = true;
         noSidePaths();
@@ -793,21 +794,38 @@ public final class World3D {
         return left < 1.0f ? 1f - left / 1.0f : 0f;
     }
 
+    /**
+     * I tronchi rotolano solo dove c'è terreno. Tra la pila a sinistra e il sentiero, se c'è il vuoto (i ponti sulla lava), si mette
+     * una lingua di terra larga una riga; poi il tronco arriva alla prima casella vuota e lì cade. Prima attraversavano la lava in aria.
+     */
+    private void groundLogs() {
+        for (int i = 0; i < logs.size(); i++) {
+            float[] l = logs.get(i);
+            int z = (int) Math.floor(l[0]), first = 0;
+            while (first < W && cell(first, z) == PIT) first++;
+            if (first == W) continue;
+            for (int x = 0; x < first; x++) height[z * W + x] = cell(first, z);
+            int edge = first;
+            while (edge < W && cell(edge, z) != PIT) edge++;
+            logs.set(i, new float[] {l[0], l[1], l[2], edge - HALF + 0.05f});
+        }
+    }
+
     /** Velocità di rotolamento dei tronchi (m/s), partenza dalla pila a sinistra e bordo della fossa a destra. */
-    public static final float LOG_SPEED = 2.4f, LOG_X0 = -3.2f, LOG_EDGE = 1.55f;
+    public static final float LOG_SPEED = 2.4f, LOG_X0 = -3.2f, LOG_EDGE = 1.55f, LOG_FALL = 3.4f;
 
     /**
      * Posa di un tronco al tempo t: {x, scarto in quota, scala, visibile (0/1), pericoloso (0/1)}. Il tronco esce dalla pila di legna a
      * sinistra, rotola sul sentiero, arriva alla fossa di lava a destra, ci cade dentro e scompare; poi attende il ciclo successivo.
      */
     public static float[] logPose(float[] l, float t) {
-        float ph = (t + l[2]) % l[1], x = LOG_X0 + LOG_SPEED * ph, tEdge = (LOG_EDGE - LOG_X0) / LOG_SPEED;
+        float ph = (t + l[2]) % l[1], x = LOG_X0 + LOG_SPEED * ph, tEdge = ((l.length > 3 ? l[3] : LOG_EDGE) - LOG_X0) / LOG_SPEED;
         float dy = 0, sc = Math.min(1f, 0.35f + ph / 0.35f);
         boolean solid = ph < tEdge, vis = true;
         if (ph >= tEdge) {
             float tau = ph - tEdge;
             dy = -9f * tau * tau;
-            if (dy < -1.7f) vis = false;
+            if (dy < -LOG_FALL) vis = false;
         }
         return new float[] {x, dy, sc, vis ? 1f : 0f, solid ? 1f : 0f};
     }

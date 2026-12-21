@@ -13,6 +13,9 @@ public class GlDump implements Gfx3D {
     private final DataOutputStream out;
     private final IdentityHashMap<Mesh, Integer> ids = new IdentityHashMap<Mesh, Integer>();
 
+    private final IdentityHashMap<Mesh, Integer> vers = new IdentityHashMap<Mesh, Integer>();
+    private int nextId;
+
     GlDump(DataOutputStream out) { this.out = out; }
 
     static void str(DataOutputStream o, String s) throws IOException {
@@ -23,8 +26,9 @@ public class GlDump implements Gfx3D {
 
     private int mesh(Mesh m) {
         Integer id = ids.get(m);
-        if (id != null) return id;
-        id = ids.size();
+        if (id != null && !(m.dynamic && m.version != vers.get(m))) return id;      // mesh che cambiano (stoffe, fuoco): si registrano di nuovo
+        id = nextId++;
+        vers.put(m, m.version);
         ids.put(m, id);
         try {
             out.writeByte(1);

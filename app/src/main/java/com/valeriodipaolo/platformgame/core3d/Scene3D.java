@@ -3474,6 +3474,7 @@ public final class Scene3D {
     }
 
     private void drawFireHazards(World3D w, Gfx3D g) {
+        fx.clear();
         float near = w.pz - 8, far = w.pz + 70;
         for (float[] l : w.logs) {
             if (l[0] < near || l[0] > far) continue;
@@ -3488,7 +3489,7 @@ public final class Scene3D {
             }
             float[] lp = World3D.logPose(l, w.time);
             if (lp[3] < 0.5f) continue;
-            float gy = propY(w, Math.max(-2.4f, Math.min(2.4f, lp[0])), l[0]);
+            float gy = propY(w, Math.max(-2.4f, Math.min(l[3] - 0.3f, lp[0])), l[0]);   // cadendo la quota di partenza resta quella del bordo
             float sc = lp[2];
             Mat4.setIdentity(m);
             Mat4.translate(m, lp[0], gy + 0.42f * sc + lp[1], l[0]);
@@ -3496,20 +3497,15 @@ public final class Scene3D {
             Mat4.rotateY(m, lp[0] * 2.4f);
             Mat4.scale(m, sc, 1, sc);
             g.draw(logMesh, m, 1f, 0.85f, 0.7f, 1f, 0.3f);
-            if (lp[4] > 0.5f) for (int k = 0; k < 2; k++) {                  // fiamme sul dorso, solo finché rotola
-                float fl = 0.8f + 0.35f * (float) Math.sin(w.time * (9f + k * 4f) + l[0] + k);
-                Mat4.setIdentity(m);
-                Mat4.translate(m, lp[0], gy + 0.7f * sc, l[0] + (k - 0.5f) * 0.55f);
-                Mat4.rotateY(m, w.time * 0.7f + k * 1.5f);
-                Mat4.scale(m, 0.95f * fl * sc, 1.25f * fl * sc, 0.95f * fl * sc);
-                g.draw(flame, m, 1f, 1f, 1f, 0.92f, 1f);
+            float ly = gy + 0.42f * sc + lp[1];
+            for (int k = 0; k < 7; k++) {                                  // il fuoco avvolge il tronco e resta indietro mentre rotola
+                float life = 0.5f + 0.3f * hash(k, 3, 71), u = w.time / life + hash(k, 5, 72) + l[0], cyc = (float) Math.floor(u), ag = u - cyc;
+                float h1 = hash(k, (int) cyc, 73), h2 = hash(k, (int) cyc, 74), sz = (0.75f + 0.45f * h1) * sc;
+                fx.add(FireFx.FLAME, lp[0] - 0.1f - 0.55f * ag, ly + 0.25f + 0.65f * ag, l[0] + (h2 - 0.5f) * 1.1f, sz, sz * 1.35f, h1 + 0.13f * k, ag, 0.9f);
             }
-            if (lp[4] < 0.5f && lp[1] > -1.5f) {         // cade nella lava: fiammata e braci
-                Mat4.setIdentity(m);
-                Mat4.translate(m, lp[0], gy + 0.1f, l[0]);
-                Mat4.rotateY(m, w.time * 2f);
-                Mat4.scale(m, 1.3f, 1.0f + 1.6f * Math.min(1f, -lp[1]), 1.3f);
-                g.draw(flame, m, 1f, 1f, 1f, 0.8f, 1f);
+            if (lp[1] < -1.6f) for (int k = 0; k < 6; k++) {               // tocca la lava: fiammata
+                float u = Math.min(1f, (-lp[1] - 1.6f) / (World3D.LOG_FALL - 1.6f)), h1 = hash(k, 7, 75), sz = 1.1f + 0.8f * h1;
+                fx.add(FireFx.FLAME, lp[0] + (h1 - 0.5f) * 1.2f, gy - 2.6f + u * (1.2f + 1.6f * h1), l[0] + (hash(k, 8, 76) - 0.5f), sz, sz * 1.5f, h1, u * 0.9f, 1f);
             }
         }
         for (float[] j : w.jets) {
@@ -3538,24 +3534,90 @@ public final class Scene3D {
             float hgt = pw > 0 ? 2.5f * (0.45f + 0.55f * pw) : warn > 0 ? 0.25f + 0.45f * warn : 0f;
             if (hgt <= 0) continue;
             float gy = propY(w, j[0], j[1]);
-            for (int k = 0; k < 2; k++) {
-                Mat4.setIdentity(m);
-                Mat4.translate(m, j[0], gy, j[1]);
-                Mat4.rotateY(m, k * 0.9f + w.time * 0.5f);
-                Mat4.scale(m, 1.2f * (pw > 0 ? 1f : 0.6f), hgt, 1.2f * (pw > 0 ? 1f : 0.6f));
-                g.draw(flame, m, 1f, 1f, 1f, pw > 0 ? 0.95f : 0.45f + 0.45f * warn, 1f);
+            boolean full = pw > 0;
+            boolean near30 = j[1] - w.pz < 26f;
+            int np = full ? near30 ? 11 : 5 : near30 ? 4 : 2;
+            for (int k = 0; k < np; k++) {                                 // colonna di fiamma: sbuffi che salgono dalla bocca e si allargano
+                float life = full ? 0.42f + 0.2f * hash(k, 3, 81) : 0.5f, u = w.time / life + hash(k, 5, 82) + j[1] * 0.37f + j[0], cyc = (float) Math.floor(u), ag = u - cyc;
+                float h1 = hash(k, (int) cyc, 83), h2 = hash(k, (int) cyc, 84), sz = (full ? 0.62f + 0.5f * ag + 0.3f * h1 : 0.45f + 0.2f * h1) * (near30 ? 1f : 1.3f);
+                fx.add(FireFx.FLAME, j[0] + (h1 - 0.5f) * 0.28f * (1f + ag), gy + 0.18f + ag * hgt * 0.88f, j[1] + (h2 - 0.5f) * 0.28f * (1f + ag), sz, sz * 1.5f, h1 + 0.09f * k, ag * 0.85f,
+                        full ? 0.95f : 0.45f + 0.45f * warn);
             }
+            fx.add(FireFx.GLOW, j[0], gy + 0.07f, j[1], full ? 3.4f : 2f, full ? 3.4f : 2f, 0.3f, 0f, full ? 0.6f : 0.3f * warn);
         }
-        if (!Float.isNaN(w.fireZ) && w.fireZ > camZ - 12f) {
-            float low = chaserLow(w);                                      // tra la camera e il robot le fiamme si abbassano: non accecano
-            for (int i = -4; i <= 4; i++) {
-                float fl = 0.85f + 0.3f * (float) Math.sin(w.time * (6f + i * 0.7f) + i * 1.9f);
-                Mat4.setIdentity(m);
-                Mat4.translate(m, i * 1.3f, groundAt(Math.max(-2.4f, Math.min(2.4f, i * 1.3f)), Math.max(0f, w.fireZ)) - 0.3f, w.fireZ + 0.3f * (i % 2));
-                Mat4.scale(m, 3.2f, 6.5f * fl * (1f - 0.75f * low), 3.2f);
-                g.draw(flame, m, 1f, 1f, 1f, 0.95f - 0.35f * low, 1f);
+        if (!Float.isNaN(w.fireZ) && w.fireZ > camZ - 12f) chaseFire(w);
+        if (fx.any()) {
+            fx.build(view);
+            g.draw(fx.mesh, ident, 1f, 1f, 1f, 1f, 1f);
+        }
+    }
+
+    private final FireFx fx = new FireFx();
+
+    /**
+     * Il fronte dell'incendio che insegue: una fascia di fiamme profonda qualche metro, alta sui fianchi (il bosco) e più bassa sulla
+     * pista, dove non deve coprire il robot. Davanti lingue basse che si allungano, dietro terra bruciata con le braci, sopra il fumo.
+     */
+    private void chaseFire(World3D w) {
+        float low = chaserLow(w), f = w.fireZ, eyeZ = -(view[8] * view[12] + view[9] * view[13] + view[10] * view[14]);
+        float eyeX = -(view[0] * view[12] + view[1] * view[13] + view[2] * view[14]), eyeY = -(view[4] * view[12] + view[5] * view[13] + view[6] * view[14]);
+        for (int i = 0; i < 10; i++) {                                      // terreno: bruciato dietro, arroventato sotto e davanti al fronte
+            float x = (i % 5 - 2) * 3.1f, z = f - 1.6f - (i / 5) * 2.6f;
+            fx.add(FireFx.SCORCH, x, fireGround(w, x, z) + 0.06f, z, 5f, 4.4f, hash(i, 1, 90), w.time * 0.35f, fireOnFloor(w, x, z) ? 0.8f : 0f);
+            float zg = f + 0.8f + (i / 5) * 1.4f;
+            fx.add(FireFx.GLOW, x, fireGround(w, x, zg) + 0.08f, zg, 6f, 5f, hash(i, 2, 90), 0f, 0.42f + 0.1f * (float) Math.sin(w.time * 9f + i));
+        }
+        for (int i = 0; i < 190; i++) {
+            float life = 0.6f + 0.6f * hash(i, 1, 91), u = w.time / life + hash(i, 2, 91), cyc = (float) Math.floor(u), ag = u - cyc;
+            int c = (int) cyc;
+            float h1 = hash(i, c, 92), h2 = hash(i, c, 93), h3 = hash(i, c, 94);
+            boolean side = i % 5 < 3;                                       // tre su cinque nel bosco ai lati, due sulla pista
+            float x = side ? (h1 < 0.5f ? -1 : 1) * (2.3f + 6.2f * h2) : (h1 - 0.5f) * 5.4f;
+            float back = side ? 3.8f * h3 : 2.4f * h3;
+            float z = f + 0.45f - back - 0.9f * ag;                         // salendo resta indietro: il fronte avanza
+            float tall = side ? 1.3f + 1.9f * hash(i, c, 95) * Math.min(1f, (Math.abs(x) - 2f) / 2.5f) : 0.75f + 0.5f * hash(i, c, 95);
+            tall *= 1f - 0.6f * low;
+            float sz = (side ? 1.9f + 1.0f * h2 : 1.15f + 0.55f * h3) * (1f - 0.3f * ag);
+            float y = fireGround(w, x, z) + sz * 0.45f + ag * tall;
+            float dx = x - eyeX, dy = y - eyeY, dz = z - eyeZ, dist = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+            float str = Math.max(0f, Math.min(1f, (dist - 1.6f) / 2.6f));  // vicino alla camera svanisce: non acceca
+            float t = (z - eyeZ) / Math.max(0.5f, w.pz - eyeZ);             // sulla linea tra camera e robot si fa trasparente
+            if (t > 0.05f && t < 1f) {
+                float lx = eyeX + (w.px - eyeX) * t - x, lyy = eyeY + (w.py + 0.7f - eyeY) * t - y, off = (float) Math.sqrt(lx * lx + lyy * lyy);
+                str *= Math.max(0.04f, Math.min(1f, (off - 0.95f) / 1.1f));
             }
+            fx.add(FireFx.FLAME, x, y, z, sz, sz * 1.5f, h1 + 0.031f * (i % 7), ag, str * 0.95f);
         }
+        for (int i = 0; i < 26; i++) {                                      // lingue basse che corrono avanti sul terreno
+            float life = 0.45f + 0.3f * hash(i, 1, 96), u = w.time / life + hash(i, 2, 96), cyc = (float) Math.floor(u), ag = u - cyc;
+            float h1 = hash(i, (int) cyc, 97), h2 = hash(i, (int) cyc, 98), x = (h1 - 0.5f) * 9f, z = f + 0.2f + 1.3f * ag * (0.5f + h2);
+            float sz = 0.55f + 0.4f * h2;
+            fx.add(FireFx.FLAME, x, fireGround(w, x, z) + sz * 0.4f + 0.25f * ag, z, sz, sz * 1.25f, h1, ag, 0.85f);
+        }
+        for (int i = 0; i < 30; i++) {                                      // fumo sopra i fianchi
+            float life = 1.8f + 1.2f * hash(i, 1, 99), u = w.time / life + hash(i, 2, 99), cyc = (float) Math.floor(u), ag = u - cyc;
+            float h1 = hash(i, (int) cyc, 100), h2 = hash(i, (int) cyc, 101), x = (h1 < 0.5f ? -1 : 1) * (3f + 6f * h2), z = f - 1f - 3.5f * hash(i, (int) cyc, 102) - ag;
+            float sz = 1.8f + 2.4f * ag, y = fireGround(w, x, z) + 2.6f + 3.4f * ag;
+            float dz = z - eyeZ, dx = x - eyeX, dist = (float) Math.sqrt(dx * dx + dz * dz + (y - eyeY) * (y - eyeY));
+            fx.add(FireFx.SMOKE, x + 0.5f * (float) Math.sin(w.time + i), y, z, sz, sz, h2, ag, 0.55f * Math.max(0f, Math.min(1f, (dist - 2.5f) / 3f)));
+        }
+        for (int i = 0; i < 44; i++) {                                      // faville sparate in avanti e in alto
+            float life = 0.9f + 0.9f * hash(i, 1, 103), u = w.time / life + hash(i, 2, 103), cyc = (float) Math.floor(u), ag = u - cyc;
+            float h1 = hash(i, (int) cyc, 104), h2 = hash(i, (int) cyc, 105), x = (h1 - 0.5f) * 11f + 0.5f * (float) Math.sin(w.time * 3f + i), z = f + ag * (1f + 3.5f * h2);
+            float sz = 0.16f * (1f - 0.5f * ag);
+            fx.add(FireFx.FLAME, x, fireGround(w, x, z) + 0.6f + ag * (1.5f + 2.5f * h1), z, sz, sz, 0.5f, 0.15f, 1f - ag);
+        }
+    }
+
+    private boolean fireOnFloor(World3D w, float x, float z) {
+        return Math.abs(x) > HALF || w.cell((int) Math.floor(x + World3D.HALF5), (int) Math.floor(z)) != World3D.PIT;
+    }
+
+    /** Da dove si alza il fuoco: il terreno, il piano dei blocchi rialzati o, nei burroni, la lava. */
+    private float fireGround(World3D w, float x, float z) {
+        z = Math.max(0f, z);
+        if (Math.abs(x) > HALF) return groundAt(x, z);
+        return fireOnFloor(w, x, z) ? propY(w, x, z) : -2.2f;
     }
 
     // ------------------------------------------------------------------ isola tropicale
