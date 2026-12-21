@@ -24,7 +24,6 @@ final class MenuView extends View {
         super(ctx);
         this.listener = listener;
         prefs = ctx.getSharedPreferences("platformgame", Context.MODE_PRIVATE);
-        ctrl = Math.max(0, Math.min(2, prefs.getInt("ctrlmode", 0)));
         com.valeriodipaolo.platformgame.core.Debug.on = prefs.getBoolean("debug", false);
         com.valeriodipaolo.platformgame.core.Skin.hero = Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Skin.COUNT - 1, prefs.getInt("skin", 0)));
         painter = new AndroidPainter(ctx);
@@ -37,26 +36,21 @@ final class MenuView extends View {
     private float btnY(int i) { return getHeight() * (0.15f + 0.165f * (i / PER_ROW)); }
     private float btnX(int i) { return getWidth() * 0.5f + (i % PER_ROW - PER_ROW / 2f) * (btnW() + getWidth() * 0.0055f) + getWidth() * 0.003f; }
 
-    /** In basso: i comandi dei livelli 3D (levetta analogica, levetta digitale, croce direzionale). */
-    private int ctrl;
+    /** In basso: aspetto del protagonista e debug. */
     private float heroW() { return getHeight() * 0.11f; }
     private float heroY() { return getHeight() * 0.87f; }
-    private float ctrlW() { return getWidth() * 0.1f; }
-    private float ctrlX(int i) { return getWidth() * (0.44f + 0.106f * i); }
-    private float ctrlY() { return getHeight() * 0.885f; }
-    private static final String[] CTRL = {"PRECISO", "DIGITALE", "CROCE"};
+    private float barY() { return getHeight() * 0.885f; }
 
     /**
      * Selettore dell'aspetto del protagonista, in basso a sinistra (con o senza zaino, per tutti i livelli; un tocco = il successivo).
      */
     private float gaitW() { return getWidth() * 0.09f; }
     private float gaitX(int i) { return getWidth() * 0.03f + i * (gaitW() + getWidth() * 0.007f); }
-    private float gaitY(int i) { return ctrlY(); }
+    private float gaitY(int i) { return barY(); }
 
     /** Selettore di debug, in basso a destra: gemme saltate, gettone saltato e bagliore sul gettone. */
     private float dbgW() { return getWidth() * 0.1f; }
     private float dbgX() { return getWidth() * 0.97f - dbgW(); }
-    private static final String[] CTRL_HINT = {"come una croce, con un filo di obliquo per i salti in diagonale", "levetta a otto direzioni, sempre a piena velocità", "croce direzionale, sempre a piena velocità"};
 
     /** Versione vecchia scelta per il livello (solo per i livelli 3D riprogettati, vedi Levels3N). */
     private boolean isOld(int id) { return prefs.getBoolean(com.valeriodipaolo.platformgame.core3d.World3D.OLD_KEY_PREFIX + id, false); }
@@ -95,46 +89,32 @@ final class MenuView extends View {
                 painter.text(old ? "VECCHIO" : "NUOVO", x + btnW() / 2, by + bh * 0.74f, 0.17f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
             }
         }
-        painter.text("Comandi 3D: " + CTRL_HINT[ctrl], w / 2, heroY() - h * 0.015f, 0.3f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
         boolean dbg = com.valeriodipaolo.platformgame.core.Debug.on;
-        painter.rect(dbgX(), ctrlY(), dbgW(), heroW() * 0.7f, dbg ? 0xFFFF7043 : 0xCC3A2414);
-        painter.text(dbg ? "DEBUG ON" : "DEBUG OFF", dbgX() + dbgW() / 2, ctrlY() + heroW() * 0.47f, 0.3f * s, Painter.ALIGN_CENTER, dbg ? 0xFF1A0E05 : 0xFFFFCCBC);
+        painter.rect(dbgX(), barY(), dbgW(), heroW() * 0.7f, dbg ? 0xFFFF7043 : 0xCC3A2414);
+        painter.text(dbg ? "DEBUG ON" : "DEBUG OFF", dbgX() + dbgW() / 2, barY() + heroW() * 0.47f, 0.3f * s, Painter.ALIGN_CENTER, dbg ? 0xFF1A0E05 : 0xFFFFCCBC);
         {
             float gy = gaitY(0);
             painter.rect(gaitX(0), gy, gaitW(), heroW() * 0.7f, 0xCC2E2A50);
             painter.text("ASPETTO", gaitX(0) + gaitW() / 2, gy + heroW() * 0.28f, 0.22f * s, Painter.ALIGN_CENTER, 0xFFB39DDB);
             painter.text(com.valeriodipaolo.platformgame.core.Skin.NAMES[com.valeriodipaolo.platformgame.core.Skin.hero], gaitX(0) + gaitW() / 2, gy + heroW() * 0.58f, 0.27f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
         }
-        for (int i = 0; i < 3; i++) {
-            boolean on = i == ctrl;
-            painter.rect(ctrlX(i), ctrlY(), ctrlW(), heroW() * 0.7f, on ? 0xFF4FC3F7 : 0xCC14324A);
-            painter.text(CTRL[i], ctrlX(i) + ctrlW() / 2, ctrlY() + heroW() * 0.47f, 0.3f * s, Painter.ALIGN_CENTER, on ? 0xFF0B2233 : 0xFFFFFFFF);
-        }
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-            if (e.getX() >= dbgX() && e.getX() <= dbgX() + dbgW() && e.getY() >= ctrlY() - heroW() * 0.1f && e.getY() <= ctrlY() + heroW() * 0.8f) {
+            if (e.getX() >= dbgX() && e.getX() <= dbgX() + dbgW() && e.getY() >= barY() - heroW() * 0.1f && e.getY() <= barY() + heroW() * 0.8f) {
                 boolean v = !com.valeriodipaolo.platformgame.core.Debug.on;
                 com.valeriodipaolo.platformgame.core.Debug.on = v;
                 prefs.edit().putBoolean("debug", v).apply();
                 invalidate();
                 return true;
             }
-            if (e.getX() >= gaitX(0) && e.getX() <= gaitX(0) + gaitW() && e.getY() >= ctrlY() - heroW() * 0.1f && e.getY() <= ctrlY() + heroW() * 0.8f) {
+            if (e.getX() >= gaitX(0) && e.getX() <= gaitX(0) + gaitW() && e.getY() >= barY() - heroW() * 0.1f && e.getY() <= barY() + heroW() * 0.8f) {
                 com.valeriodipaolo.platformgame.core.Skin.hero = (com.valeriodipaolo.platformgame.core.Skin.hero + 1) % com.valeriodipaolo.platformgame.core.Skin.COUNT;
                 prefs.edit().putInt("skin", com.valeriodipaolo.platformgame.core.Skin.hero).apply();
                 invalidate();
                 return true;
-            }
-            for (int i = 0; i < 3; i++) {
-                if (e.getX() >= ctrlX(i) && e.getX() <= ctrlX(i) + ctrlW() && e.getY() >= ctrlY() - heroW() * 0.1f && e.getY() <= ctrlY() + heroW() * 0.8f) {
-                    ctrl = i;
-                    prefs.edit().putInt("ctrlmode", i).apply();
-                    invalidate();
-                    return true;
-                }
             }
             for (int i = 0; i < LEVELS; i++) {
                 if (e.getX() >= btnX(i) && e.getX() <= btnX(i) + btnW() && e.getY() >= btnY(i) && e.getY() <= btnY(i) + btnH()) {

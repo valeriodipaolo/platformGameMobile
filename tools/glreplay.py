@@ -131,7 +131,7 @@ class Replay:
         self.prog = prog
         gl.glUseProgram(prog)
         self.u = {}
-        for n in "uMVP uMV uTint uFog uTime uTex uFogColor uLightV uUpV uSpec uOpaque uCut uEmissive uAlpha uGrade uLightMVP uShadow uShadowOn uNorm uNM uBend uHill uHillK uMy uMz uUpClip uUpVv uZV".split():
+        for n in "uMVP uMV uTint uFog uTime uTex uFogColor uLightV uUpV uSpec uOpaque uCut uEmissive uAlpha uGrade uLightMVP uShadow uShadowOn uNorm uNM uBend uHill uHillK uMy uMz uUpClip uUpVv uZV uFire uFireOn uClock".split():
             self.u[n] = gl.glGetUniformLocation(prog, n.encode())
         self.a = dict(ATTR)
         self.meshes, self.tex = {}, {}
@@ -357,6 +357,16 @@ class Pipeline:
         rp.begin(*begin)
         gl.glUniform1f(rp.u["uTime"], f(t))
         gl.glUniform3f(rp.u["uGrade"], *[f(x) for x in grade])
+        gl.glUniform1f(rp.u["uClock"], f(t % 600))
+        fr = getattr(rp, "fires", None)
+        gl.glUniform1f(rp.u["uFireOn"], f(1 if fr and max(fr[3::4]) > 0.01 else 0))
+        if fr:
+            V = np.array(begin[0], np.float32).reshape(4, 4).T
+            q = []
+            for i in range(4):
+                p = V @ np.array([fr[i * 4], fr[i * 4 + 1], fr[i * 4 + 2], 1], np.float32)
+                q += [float(p[0]), float(p[1]), float(p[2]), fr[i * 4 + 3]]
+            gl.glUniform4fv(rp.u["uFire"], 4, (ctypes.c_float * 16)(*q))
         gl.glUniform1i(rp.u["uShadow"], 1)
         gl.glUniform1f(rp.u["uShadowOn"], f(1 if self.fx else 0))
         gl.glActiveTexture(0x84C1)
@@ -471,6 +481,8 @@ def main():
                 pipe.run(ops, begin, t, grade, light)
                 print("oggetti disegnati:", len(ops), "che fanno ombra:", sum(1 for o in ops if o[0] == "d" and rp.meshes[o[1]]["cast"] and not rp.meshes[o[1]]["blend"] and o[4] < 0.5 and in_area(rp.light, o[2], rp.meshes[o[1]]["sphere"], pipe.R)))
                 break
+        elif op == 11:
+            rp.fires = list(r.f(16))
         elif op == 10:
             z0, k = r.f(), r.f()
             vals = r.f(128)

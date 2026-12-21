@@ -30,6 +30,14 @@ public interface Gfx3D {
      */
     void bend(float[] hill, float z0, float k);
 
+    /**
+     * Luci di fuoco: LIGHTS sorgenti {x, y, z, forza} nello spazio del mondo (forza 0 = spenta). Illuminano gli oggetti opachi di
+     * arancio, più forte da vicino. Si chiama dopo begin(), che le spegne tutte.
+     */
+    void lights(float[] l);
+
+    int LIGHTS = 4;
+
     void end();
 
     /** La mesh non servirà più: libera la sua memoria sulla scheda grafica (e i vertici, se ancora in memoria). */

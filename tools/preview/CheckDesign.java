@@ -2,6 +2,7 @@ import com.valeriodipaolo.platformgame.core.Levels;
 import com.valeriodipaolo.platformgame.core.MemorySave;
 import com.valeriodipaolo.platformgame.core3d.Enemy3;
 import com.valeriodipaolo.platformgame.core3d.Levels3N;
+import com.valeriodipaolo.platformgame.core3d.Levels3W;
 import com.valeriodipaolo.platformgame.core3d.World3D;
 
 /**
@@ -19,7 +20,7 @@ public class CheckDesign {
     public static void main(String[] a) {
         java.util.List<Integer> ids = new java.util.ArrayList<>();
         if (a.length > 0) for (String q : a) ids.add(Integer.parseInt(q));      // analisi di livelli qualunque (anche vecchi)
-        else for (int id = 2; id <= 60; id++) if (Levels3N.has(id)) ids.add(id);
+        else for (int id = 2; id <= 60; id++) if (Levels3N.has(id) && !Levels3W.isRun(id)) ids.add(id);      // le corse hanno altre distanze (CheckRogo)
         for (int id : ids) {
             World3D w = new World3D(new MemorySave(), id);
             String t = Levels.title(id).replace("  ·  ", " ");
@@ -115,7 +116,7 @@ public class CheckDesign {
         if (a.length == 0) {
             int best = 0; String bestT = "";
             for (int id : Levels.ORDER) {
-                if (!Levels3N.has(id) || id == 26) continue;
+                if (!Levels3N.has(id) || id == 26 || Levels3W.isRun(id)) continue;
                 World3D w = new World3D(new MemorySave(), id);
                 String t = Levels.title(id).replace("  ·  ", " ");
                 if (w.length < best - 20) fail(t + ": lungo " + w.length + ", più corto di " + bestT + " (" + best + ")");

@@ -13,8 +13,6 @@ public final class Hud3D {
     public static float joyHomeX(float sw, float sh) { return 0.05f * sw + joyRadius(sw, sh); }
     public static float joyHomeY(float sw, float sh) { return sh - 0.07f * sh - joyRadius(sw, sh); }
 
-    /** Al posto del joystick si disegna una croce direzionale. */
-    public boolean dpad;
 
     /**
      * joyActive: un dito sta usando il joystick, con centro (joyCx, joyCy) e spostamento (joyDx, joyDy) da -1 a 1.
@@ -85,19 +83,14 @@ public final class Hud3D {
         float jr = joyRadius(sw, sh);
         float cx = joyHomeX(sw, sh), cy = joyHomeY(sw, sh);           // il joystick resta fermo nella sua posizione
         boolean sky = w.theme == 12;                       // sulle nuvole i comandi bianchi non si vedrebbero: fondo scuro
-        if (sky && !dpad && !w.inCart()) p.image(Img.HV_PAD, cx - jr * 1.05f, cy - jr * 1.05f, 2.1f * jr, 2.1f * jr, false, 1);
-        if (sky && dpad && !w.inCart()) {
-            float e = crossOff(sw, sh) + crossSize(sw, sh) * 0.6f;
-            p.image(Img.HV_PAD, crossX(sw, sh) - e, crossY(sw, sh) - e, 2 * e, 2 * e, false, 1);
-        }
+        if (sky && !w.inCart()) p.image(Img.HV_PAD, cx - jr * 1.05f, cy - jr * 1.05f, 2.1f * jr, 2.1f * jr, false, 1);
         boolean steer = w.inCart() && w.state == World3D.PLAYING;   // sul carrello o di corsa: si sterza soltanto, con destra e sinistra come nel 2D
         float bs0 = Controls.size(sw, sh), bty0 = Controls.btnY(sw, sh);
         if (steer) {
             if (sky) for (float bxx : new float[] {Controls.leftX(sw, sh), Controls.rightX(sw, sh)}) p.image(Img.HV_PAD, bxx - 0.1f * bs0, bty0 - 0.1f * bs0, 1.2f * bs0, 1.2f * bs0, false, 1);
             p.image(Img.BTN_LEFT, Controls.leftX(sw, sh), bty0, bs0, bs0, false, joyActive && joyDx < -0.3f ? 1f : 0.8f);
             p.image(Img.BTN_RIGHT, Controls.rightX(sw, sh), bty0, bs0, bs0, false, joyActive && joyDx > 0.3f ? 1f : 0.8f);
-        } else if (dpad) drawCross(p, sw, sh, joyActive ? joyDx : 0, joyActive ? joyDy : 0);
-        else {
+        } else {
             p.image(Img.JOY_BASE, cx - jr, cy - jr, 2 * jr, 2 * jr, false, joyActive ? 1f : 0.7f);
             float kr = jr * 0.46f;
             p.image(Img.JOY_KNOB, cx + (joyActive ? joyDx : 0) * jr * 0.75f - kr, cy + (joyActive ? joyDy : 0) * jr * 0.75f - kr,
@@ -237,36 +230,5 @@ public final class Hud3D {
             if (won) com.valeriodipaolo.platformgame.core.EndButtons.draw(p, sw, s, w.levelNo);
             else p.text("Tocca lo schermo per la rivincita", sw / 2, 9.4f * s, 0.5f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
         }
-    }
-
-    /** Geometria della croce: pulsanti grandi quasi come salto e giravolta, centro della croce in basso a sinistra. */
-    public static float crossSize(float sw, float sh) { return 0.19f * sh; }
-    public static float crossOff(float sw, float sh) { return 0.155f * sh; }
-    public static float crossX(float sw, float sh) { return 0.04f * sw + crossOff(sw, sh) + crossSize(sw, sh) / 2; }
-    public static float crossY(float sw, float sh) { return sh - 0.04f * sh - crossOff(sw, sh) - crossSize(sw, sh) / 2; }
-
-    /**
-     * Pulsanti della croce sotto il punto (x, y), come maschera di bit: 1 su, 2 giù, 4 sinistra, 8 destra. L'area di ogni pulsante
-     * sborda un poco oltre il disegno, così tra due pulsanti vicini (su e destra, per esempio) il pollice li preme entrambi e il
-     * robot va in obliquo; al centro della croce e fuori dai pulsanti non si preme niente.
-     */
-    public static int crossButtons(float x, float y, float sw, float sh) {
-        float cx = crossX(sw, sh), cy = crossY(sw, sh), off = crossOff(sw, sh), rr = 0.135f * sh;
-        float[][] c = {{cx, cy - off}, {cx, cy + off}, {cx - off, cy}, {cx + off, cy}};
-        int mask = 0;
-        for (int i = 0; i < 4; i++) {
-            float dx = x - c[i][0], dy = y - c[i][1];
-            if (dx * dx + dy * dy <= rr * rr) mask |= 1 << i;
-        }
-        return mask;
-    }
-
-    /** Croce direzionale: quattro pulsanti tondi come salto e giravolta, a croce; quello premuto è pieno, gli altri velati. */
-    private static void drawCross(Painter p, float sw, float sh, float dx, float dy) {
-        float bs = crossSize(sw, sh), off = crossOff(sw, sh), cx = crossX(sw, sh), cy = crossY(sw, sh);
-        p.image(Img.DPAD_UP, cx - bs / 2, cy - off - bs / 2, bs, bs, false, dy < -0.3f ? 1f : 0.7f);
-        p.image(Img.DPAD_DOWN, cx - bs / 2, cy + off - bs / 2, bs, bs, false, dy > 0.3f ? 1f : 0.7f);
-        p.image(Img.DPAD_LEFT, cx - off - bs / 2, cy - bs / 2, bs, bs, false, dx < -0.3f ? 1f : 0.7f);
-        p.image(Img.DPAD_RIGHT, cx + off - bs / 2, cy - bs / 2, bs, bs, false, dx > 0.3f ? 1f : 0.7f);
     }
 }

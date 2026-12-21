@@ -9,6 +9,10 @@ public final class Mesh {
     public boolean releasable;
     /** Numero di vertici (multiplo di 3). */
     public final int count;
+    /** Per le mesh che cambiano: quanti vertici si usano davvero in questo fotogramma (-1 = tutti). */
+    public int live = -1;
+
+    public int drawCount() { return live >= 0 ? live : count; }
     /** Indice dell'immagine in Img, oppure -1 per nessuna texture (solo colore). */
     public final int tex;
     /** Trasparenza sfumata (ombre, bandiera, anelli): si disegna dopo gli oggetti opachi. */

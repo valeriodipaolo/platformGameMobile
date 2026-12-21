@@ -20,8 +20,8 @@ public final class Levels3W {
 
     public static int theme(int id) { return id == 39 ? 22 : id == 40 ? 24 : id == 41 ? 2 : id == 42 ? 6 : id == 43 ? 12 : id == 44 ? 6 : id == 45 ? 8 : id == 46 ? 10 : id == 48 ? 12 : 20; }
 
-    /** Livelli di corsa (si va avanti da soli, si sterza a destra e a sinistra): la discesa sugli sci, la corsa tra le nuvole e le tre fughe. */
-    public static boolean isRun(int id) { return id >= 42 && id <= 46; }
+    /** Livelli di corsa (si va avanti da soli, si sterza a destra e a sinistra): la discesa sugli sci, la corsa tra le nuvole, le tre fughe e il Rogo. */
+    public static boolean isRun(int id) { return id >= 42 && id <= 46 || id == 20; }
 
     /** La discesa sugli sci (al posto del carrello nella neve): come una corsa, ma il robot scia giù dal monte. */
     public static boolean isSki(int id) { return id == 42; }
@@ -347,7 +347,7 @@ public final class Levels3W {
      * dopo, che cominciano oltre il punto dove atterra anche chi fa il doppio salto. Sopra la fossa niente: non si perde nulla
      * comunque si salti. Restituisce la riga dopo l'ultima gemma: fino a lì niente ostacoli, l'atterraggio è sempre sgombro.
      */
-    private static int jumpGems(World3D w, int z, float cx) {
+    static int jumpGems(World3D w, int z, float cx) {
         float spd = w.cartSpeed(z);
         gemLine(w, cx, z - 6, z - 3);
         int land = (int) Math.ceil(z - 1 + 1.3f * spd);
@@ -385,7 +385,7 @@ public final class Levels3W {
 
     private static void crusher(World3D w, int col, int z, float period, float phase) { w.crushers.add(new float[] {col, z, period, phase}); }
 
-    private static void cart(World3D w, int z0, int z1) { w.carts.add(new float[] {z0, z1}); }
+    static void cart(World3D w, int z0, int z1) { w.carts.add(new float[] {z0, z1}); }
 
     static Enemy3 skin(Enemy3 e, int s) { e.skin = s; return e; }
 

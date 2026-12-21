@@ -355,6 +355,7 @@ public class Check3B {
         }
         for (int id : new int[] {14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 35, 36, 37, 38, 39, 40}) {
             if (a.length > 0 && !a[0].equals("" + id)) continue;
+            if (id == 20 && !Boolean.getBoolean("rj.old")) continue;         // il 20 nuovo è una corsa: lo prova CheckRogo
             run(id);
         }
         if (a.length == 0 || a[0].equals("47")) soccer();

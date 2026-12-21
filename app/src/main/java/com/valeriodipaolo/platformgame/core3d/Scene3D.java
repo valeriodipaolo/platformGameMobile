@@ -7,7 +7,7 @@ import java.util.Random;
 /** Costruisce i modelli del livello 3D e disegna un fotogramma su un Gfx3D. */
 public final class Scene3D {
     private static final float FOG_R = 0.745f, FOG_G = 0.847f, FOG_B = 0.933f;
-    private static final float PIT_DEPTH = 5f;
+    private static final float PIT_DEPTH = 5f, LAVA_DEPTH = 3.2f;
     private static final float SEAM = 3.4f;                    // distanza dal sentiero a cui il prato lascia il posto al sottobosco
     private static final int CH = 16;                          // il paesaggio è diviso in blocchi lunghi 16 m: si disegnano solo quelli vicini
 
@@ -1262,7 +1262,7 @@ public final class Scene3D {
         else if (spring) { fogR = 0.80f; fogG = 0.90f; fogB = 0.97f; lip = 0.5f; }
         else if (autumn) { fogR = 0.90f; fogG = 0.79f; fogB = 0.64f; lip = 0.5f; }
         if (aurora) { fogR = 0.05f; fogG = 0.10f; fogB = 0.22f; lip = 0.5f; }
-        if (fire) { fogR = 0.36f; fogG = 0.15f; fogB = 0.08f; lip = 0.5f; }
+        if (fire) { fogR = 0.60f; fogG = 0.27f; fogB = 0.13f; lip = 0.5f; }
         if (lip == 0f) lip = 0.4f;                                    // bordo dei burroni arrotondato ovunque, non a spigolo vivo
         if (isle == 14) { fogR = 0.70f; fogG = 0.88f; fogB = 0.86f; }
         if (isle == 16) { fogR = 0.86f; fogG = 0.56f; fogB = 0.44f; }
@@ -1390,12 +1390,14 @@ public final class Scene3D {
             if (heaven) wallX(d, HALF, z, -1);
         }
 
-        b = fire ? new MeshBuilder().color(255, 96, 22) : new MeshBuilder().color(7, 6, 5);     // fondo dei burroni: buio (lava nell'incendio); prima verdastro, sembrava un buco
+        b = new MeshBuilder().color(7, 6, 5);                      // fondo dei burroni: buio (lava nell'incendio); prima verdastro, sembrava un buco
         // più largo del corridoio: il vuoto frastagliato entra nei lati; nei livelli bui (miniera, notte) arriva fin sotto le pareti,
         // così da una fessura tra due superfici si vede il fondo scuro e non il cielo chiaro
         float fw = dry == 24 || isle == 18 ? 30f : HALF + 1.4f;
-        stripZ(b, -fw, fw, -PIT_DEPTH, z0, z1, 0.5f, 0.5f, 0.5f, 0.5f);   // a strisce: segue i dossi del terreno
+        if (fire) stripZ(b, -fw - 1f, fw + 1f, -LAVA_DEPTH, z0, z1, -fw - 1f, z1, fw + 1f, z0);      // lava: la trama la calcola lo shader dalla posizione
+        else stripZ(b, -fw, fw, -PIT_DEPTH, z0, z1, 0.5f, 0.5f, 0.5f, 0.5f);   // a strisce: segue i dossi del terreno
         pitFloor = b.build(-1, false, true);
+        if (fire) { pitFloor.spec = FireFx.LAVA; pitFloor.castShadow = false; }
         if (heaven) {                                              // sotto le nuvole: un mare di nuvole lontano
             float zl = (z1 - z0) / 6f;
             b = new MeshBuilder();
@@ -1495,6 +1497,7 @@ public final class Scene3D {
         else if (dry != 0) buildDry(w, z0, z1);
         else {
             buildUndergrowth(w, z0, z1);
+            hot.clear();
             decor.build(w, z0, z1);
         }
         if (dry == 0) buildRays(z0, z1);
@@ -2271,7 +2274,7 @@ public final class Scene3D {
                 float size = 0.22f + 0.14f * r.nextFloat() + 0.2f * e * e * r.nextFloat();
                 if (aurora && r.nextFloat() < 0.82f) continue;                 // sulla neve spunta solo qualche ciuffo d'erba secca
                 tuft(K_TUFT, x, groundAt(x, zz), zz, size, 3, 0.35f, r);
-                if (r.nextFloat() < 0.07f) tuft(K_FLOWER, x, groundAt(x, zz), zz, 0.26f + 0.12f * r.nextFloat(), 3, 0.12f, r);
+                if (r.nextFloat() < 0.07f && !fire) tuft(K_FLOWER, x, groundAt(x, zz), zz, 0.26f + 0.12f * r.nextFloat(), 3, 0.12f, r);
             }
         }
         for (int side = -1; side <= 1; side += 2) {
@@ -2282,7 +2285,8 @@ public final class Scene3D {
                     float d = 0.02f + (float) Math.pow(r.nextFloat(), 1.9f) * 10f;
                     float x = side * (HALF + d), y = groundAt(x, z), q = r.nextFloat();
                     boolean patch = vnoise(x * 0.45f + 9, z * 0.45f, 41) > 0.6f;
-                    if (patch && q < 0.55f) tuft(K_FLOWER, x, y, z, 0.38f + r.nextFloat() * 0.3f, 3, 0.15f, r);
+                    if (fire && q < 0.4f) continue;                          // bosco bruciato: sottobosco rado, niente fiori
+                    if (patch && q < 0.55f && !fire) tuft(K_FLOWER, x, y, z, 0.38f + r.nextFloat() * 0.3f, 3, 0.15f, r);
                     else if (d > 0.9f && q < 0.2f) fern(x, y, z, 0.5f + r.nextFloat() * 0.5f, r);
                     else if (!aurora || r.nextFloat() < 0.35f) tuft(K_TUFT, x, y, z, 0.3f + r.nextFloat() * 0.45f + 0.03f * d, d < 2f ? 3 : 4, 0.32f, r);
                 }
@@ -2309,7 +2313,8 @@ public final class Scene3D {
                 float y = low + ry * 0.5f;
                 MeshBuilder rb = mb(K_ROCK, z);
                 lightAt(x, z, 1f);
-                rb.colorf(lt[0] * 0.95f, lt[1] * 0.95f, lt[2] * 0.95f);
+                float rt = fire ? 0.36f : 0.95f;                        // nel rogo i massi sono anneriti dalla fuliggine
+                rb.colorf(lt[0] * rt, lt[1] * rt, lt[2] * rt);
                 rb.rock(x, y, z, rx, ry, rz, (int) (z * 31) + side, 10, 7);
             }
         }
@@ -2367,7 +2372,7 @@ public final class Scene3D {
         d.colorf(1f, 0.95f, 0.9f);
         d.vert(ax, top, az, nx, 0, nz, 0, 0);
         d.vert(bx, top, bz, nx, 0, nz, 1, 0);
-        if (heaven) d.colorf(0.80f, 0.88f, 1f); else d.colorf(0.04f, 0.05f, 0.045f);
+        if (heaven) d.colorf(0.80f, 0.88f, 1f); else if (fire) d.colorf(1.2f, 0.3f, 0.08f); else d.colorf(0.04f, 0.05f, 0.045f);
         d.vert(bx, -pitD, bz, nx, 0, nz, 1, pitD);
         d.vert(bx, -pitD, bz, nx, 0, nz, 1, pitD);
         d.vert(ax, -pitD, az, nx, 0, nz, 0, pitD);
@@ -2515,7 +2520,11 @@ public final class Scene3D {
             for (int k : ord) {
                 float depth = -p[k][1] / pitD;
                 float c = heaven ? 1f - 0.2f * depth : 1f - 0.96f * (float) Math.pow(Math.max(0f, Math.min(1f, depth * 1.15f)), 0.7f);
-                if (heaven) d.colorf(c * 0.85f, c * 0.92f, c); else d.colorf(c, c * 0.95f, c * 0.9f);
+                if (heaven) d.colorf(c * 0.85f, c * 0.92f, c);
+                else if (fire) {                                        // la lava arroventa la parete dal basso
+                    float hot = Math.max(0f, Math.min(1f, (depth * pitD - 0.7f) / (LAVA_DEPTH - 0.7f)));
+                    d.colorf(Math.max(0.3f, c) + 0.85f * hot * hot, Math.max(0.24f, c * 0.95f) + 0.1f * hot * hot, Math.max(0.22f, c * 0.9f) * (1f - 0.7f * hot));
+                } else d.colorf(c, c * 0.95f, c * 0.9f);
                 d.vert(p[k][0], p[k][1], p[k][2], nx, ny, nz, u[k] * 0.5f, -p[k][1] * 0.5f);
             }
         }
@@ -2995,7 +3004,7 @@ public final class Scene3D {
         Mat4.perspective(proj, 58f, aspect, 0.3f, 400f);
         boolean dark = isle == 18 || dry == 24;
         float fk = 0.4f * caveK;                                      // in grotta la foschia è buio
-        g.begin(view, proj, fogR + (0.05f - fogR) * fk, fogG + (0.055f - fogG) * fk, fogB + (0.07f - fogB) * fk, dry == 24 ? 20f : dark ? 14f : heaven ? 45f : 30f, dry == 24 ? 85f : dark ? 62f : heaven ? 170f : 115f,
+        g.begin(view, proj, fogR + (0.05f - fogR) * fk, fogG + (0.055f - fogG) * fk, fogB + (0.07f - fogB) * fk, dry == 24 ? 20f : dark ? 14f : fire ? 9f : heaven ? 45f : 30f, dry == 24 ? 85f : fire ? 76f : dark ? 62f : heaven ? 170f : 115f,
                 dark ? 0.97f : heaven ? 0.62f : 0.9f);                     // cielo: foschia più rada, sennò tutto sbianca   // in miniera si vedono le pareti più lontano
         grade(g, 1.04f, 0.95f, 0.86f);                                   // estate: verde meno acido, luce più calda
         if (heaven) grade(g, 0.76f, 0.8f, 0.9f);                          // cielo: niente bianco bruciato, così le nuvole mostrano il loro volume
@@ -3003,7 +3012,7 @@ public final class Scene3D {
         else if (autumn) grade(g, 1.07f, 0.96f, 0.82f);
         if (hillsOn) g.bend(hill, hillZ0, hillK);
         if (aurora) grade(g, 0.34f, 0.52f, 0.88f);
-        if (fire) grade(g, 1.0f, 0.74f, 0.58f);
+        if (fire) grade(g, 1.55f, 1.02f, 0.78f);
         if (isle == 14) grade(g, 1.02f, 1.0f, 0.92f);
         if (isle == 16) grade(g, 1.2f, 0.86f, 0.66f);
         if (isle == 18) grade(g, 0.24f, 0.32f, 0.58f);
@@ -3012,6 +3021,7 @@ public final class Scene3D {
         if (dry == 24) grade(g, 1.0f, 0.86f, 0.72f);                     // miniera: luce calda di lanterna, la roccia si legge
         if (caveK > 0.01f) g.grade(gR * (1 - 0.1f * caveK), gG * (1 - 0.08f * caveK), gB * (1 - 0.03f * caveK));   // dentro la grotta anche il robot sta in penombra
         g.time(w.time);
+        if (fire) fireLights(w, g);
 
         g.backdrop(sky);
         if (aurora) {
@@ -3209,7 +3219,12 @@ public final class Scene3D {
             Mat4.scale(m, ss, 1, ss);
             g.draw(shadow, m, 1, 1, 1, 0.8f, 1);
         }
-        if (fire) { drawTreeFlames(w, g); drawFireHazards(w, g); }
+        if (fire) {                                                   // tutto il fuoco in un solo disegno, ordinato per distanza
+            fx.clear();
+            drawTreeFlames(w);
+            addEmbers(w);
+            drawFireHazards(w, g);
+        }
         if (spring || heaven || (!w.springs.isEmpty() && padDome != null)) drawSpringProps(w, g);
         if (jungle || dry != 0) drawIslandProps(w, g);
         if (dry != 0) drawDryProps(w, g);
@@ -3219,7 +3234,7 @@ public final class Scene3D {
         if (w.chase == 4) drawLavaFlood(w, g);
         for (int c = 0; c < nChunks; c++) {
             float cz0 = zBase + c * CH;
-            if (!back && land[K_RAY][c] != null && cz0 + CH > camZ - 6f && cz0 < camZ + 60f) g.draw(land[K_RAY][c], ident, 1, 1, 1, 0.15f, 1);
+            if (!back && !fire && land[K_RAY][c] != null && cz0 + CH > camZ - 6f && cz0 < camZ + 60f) g.draw(land[K_RAY][c], ident, 1, 1, 1, 0.15f, 1);
         }
         if (w.spinning()) {                             // dieci anelli tenui, stessa estensione di prima
             for (int i = 0; i < 10; i++) {
@@ -3248,7 +3263,7 @@ public final class Scene3D {
 
     /** Foglie che cadono dagli alberi, portate dal vento: si ripetono ogni 34 m attorno al giocatore. */
     private void drawLeaves(World3D w, Gfx3D g) {
-        if (fire) { drawEmbers(w, g); return; }
+        if (fire) return;                                             // le braci stanno con le fiamme (addEmbers)
         if (isle == 18) { drawFireflies(w, g); return; }
         if (dry == 20) { drawDust(w, g); return; }
         if (dry != 0) return;
@@ -3300,7 +3315,7 @@ public final class Scene3D {
     }
 
     /** Braci che salgono dal bosco in fiamme, portate dal vento: si ripetono ogni 34 m attorno al giocatore. */
-    private void drawEmbers(World3D w, Gfx3D g) {
+    private void addEmbers(World3D w) {
         final float span = 34f;
         for (int i = 0; i < 150; i++) {
             float hx = hash(i, 1, 201), hy = hash(i, 2, 202), hz = hash(i, 3, 203), hs = hash(i, 4, 204), hv = hash(i, 5, 205);
@@ -3311,12 +3326,72 @@ public final class Scene3D {
             float z = zr + span * (float) Math.floor((camZ - 4f - zr) / span + 1f);
             float x = (hx * 2f - 1f) * 9f + 1.8f * t + 0.8f * (float) Math.sin(w.time * 1.3f + hs * 6.283f);
             float y = groundAt(x, z) + 0.2f + 9f * t;
-            Mat4.setIdentity(m);
-            Mat4.translate(m, x, y, z);
-            Mat4.rotateY(m, w.time * 0.9f + hs * 6.283f);
-            float sz = (0.10f + 0.12f * hs) * (1f - 0.6f * t);
-            Mat4.scale(m, sz, sz, sz);
-            g.draw(ember, m, 1f, 0.75f + 0.2f * hs, 0.4f, 1f, 1f);
+            float sz = (0.15f + 0.12f * hs) * (1f - 0.5f * t), tw = 0.75f + 0.25f * (float) Math.sin(w.time * (6f + 5f * hv) + hs * 20f);
+            fx.add(FireFx.SPARK, x, y, z, sz * 1.5f, sz * 1.5f, 0.5f, 0f, tw * Math.min(1f, (1f - t) * 3f));
+        }
+    }
+
+    // ---- luci del fuoco: le quattro sorgenti che contano di più in questo fotogramma illuminano terreno, alberi e nemici
+    private final float[] fireLight = new float[Gfx3D.LIGHTS * 4], lightCand = new float[(Gfx3D.LIGHTS + 1) * 4];
+
+    /** Candidata: resta tra le migliori se conta (forza per vicinanza al punto guardato). La quinta serve per sfumare i cambi. */
+    private void lightAdd(World3D w, float x, float y, float z, float k) {
+        float dx = x - w.px, dz = z - (w.pz + 5f), d2 = dx * dx + dz * dz;
+        if (d2 > 900f || k <= 0.01f) return;
+        float s = k * (1f - d2 / 900f);
+        int n = Gfx3D.LIGHTS + 1, p = n;
+        while (p > 0 && lightCand[(p - 1) * 4 + 3] < s) p--;
+        if (p >= n) return;
+        System.arraycopy(lightCand, p * 4, lightCand, (p + 1) * 4 - (p == n - 1 ? 4 : 0), (n - 1 - p) * 4);
+        lightCand[p * 4] = x; lightCand[p * 4 + 1] = y; lightCand[p * 4 + 2] = z; lightCand[p * 4 + 3] = s;
+    }
+
+    private static float flick(float t, float seed) {
+        return 0.86f + 0.09f * (float) Math.sin(t * 11f + seed * 7f) + 0.05f * (float) Math.sin(t * 23f + seed * 3f);
+    }
+
+    private void fireLights(World3D w, Gfx3D g) {
+        java.util.Arrays.fill(lightCand, 0f);
+        float t = w.time;
+        if (!Float.isNaN(w.fireZ)) {                                    // il fronte: due luci larghe, ai lati della pista
+            float k = Math.max(0f, 1f - Math.max(0f, w.pz - w.fireZ - 6f) / 16f);
+            for (int s = -1; s <= 1; s += 2) lightAdd(w, s * 2.6f, fireGround(w, s * 2f, w.fireZ) + 1.7f, w.fireZ + 0.6f, 3.4f * k * flick(t, s));
+        }
+        for (float[] j : w.jets) {
+            if (Math.abs(j[1] - w.pz) > 32f) continue;
+            float pw = World3D.jetPower(j, t), warn = World3D.jetWarn(j, t);
+            lightAdd(w, j[0], propY(w, j[0], j[1]) + 0.5f + 0.7f * pw, j[1] - 0.2f, (0.35f + 0.6f * warn + 2.4f * pw) * flick(t, j[1]));
+        }
+        for (float[] l : w.logs) {
+            if (Math.abs(l[0] - w.pz) > 32f) continue;
+            float[] lp = World3D.logPose(l, t);
+            if (lp[3] < 0.5f) continue;
+            lightAdd(w, lp[0], propY(w, Math.max(-2.4f, Math.min(l[3] - 0.3f, lp[0])), l[0]) + 1.1f + lp[1], l[0] - 0.2f, 1.9f * flick(t, l[0]));
+        }
+        for (Enemy3 e : w.enemies) {
+            if (e.dead || Math.abs(e.z - w.pz) > 32f) continue;
+            if (e.type == Enemy3.LAPILLO && e.mode != 0) lightAdd(w, e.x, e.y + 0.4f, e.z, 1.5f * flick(t, e.z));
+            else if (e.type == Enemy3.SALAMANDER && e.mode != 0) lightAdd(w, e.x, e.y + 0.6f, e.z + (e.dir > 0 ? 1f : -1f), (e.mode == 2 ? 2.6f : 0.8f) * flick(t, e.z));
+            else if (e.type == Enemy3.ACORN && e.skin == 12) lightAdd(w, e.x, e.y + 0.6f, e.z, 0.9f * flick(t, e.z));
+        }
+        for (float[] h : hot) if (Math.abs(h[2] - w.pz) < 32f) lightAdd(w, h[0], h[1] + 0.5f, h[2], 1.1f * h[3] * flick(t, h[2]));
+        float cut = lightCand[Gfx3D.LIGHTS * 4 + 3];                     // sfuma verso zero chi sta per uscire: nessuno scatto quando cambiano
+        for (int i = 0; i < Gfx3D.LIGHTS; i++) {
+            System.arraycopy(lightCand, i * 4, fireLight, i * 4, 3);
+            fireLight[i * 4 + 3] = Math.max(0f, lightCand[i * 4 + 3] - cut);
+        }
+        g.lights(fireLight);
+    }
+
+    /** Punti del bosco che bruciano ancora (ceppi, tronchi caduti, tizzoni): x, y, z, grandezza. */
+    final java.util.ArrayList<float[]> hot = new java.util.ArrayList<float[]>();
+
+    /** Fiammelle che lambiscono un punto. */
+    private void flames(float t, float x, float y, float z, float size, float spread, int n, int seed) {
+        for (int k = 0; k < n; k++) {
+            float life = 0.55f + 0.35f * hash(k, seed, 121), u = t / life + hash(k, seed, 122), cyc = (float) Math.floor(u), ag = u - cyc;
+            float h1 = hash(k + seed * 7, (int) cyc, 123), h2 = hash(k + seed * 7, (int) cyc, 124), sz = size * (0.75f + 0.5f * h1) * (1f - 0.25f * ag);
+            fx.add(FireFx.FLAME, x + (h1 - 0.5f) * spread, y + sz * 0.4f + ag * size * 0.9f, z + (h2 - 0.5f) * spread, sz, sz * 1.45f, h1 + 0.07f * k, ag, 0.92f);
         }
     }
 
@@ -3471,7 +3546,6 @@ public final class Scene3D {
     }
 
     private void drawFireHazards(World3D w, Gfx3D g) {
-        fx.clear();
         float near = w.pz - 8, far = w.pz + 70;
         for (float[] l : w.logs) {
             if (l[0] < near || l[0] > far) continue;
@@ -3602,7 +3676,7 @@ public final class Scene3D {
             float life = 0.9f + 0.9f * hash(i, 1, 103), u = w.time / life + hash(i, 2, 103), cyc = (float) Math.floor(u), ag = u - cyc;
             float h1 = hash(i, (int) cyc, 104), h2 = hash(i, (int) cyc, 105), x = (h1 - 0.5f) * 11f + 0.5f * (float) Math.sin(w.time * 3f + i), z = f + ag * (1f + 3.5f * h2);
             float sz = 0.16f * (1f - 0.5f * ag);
-            fx.add(FireFx.FLAME, x, fireGround(w, x, z) + 0.6f + ag * (1.5f + 2.5f * h1), z, sz, sz, 0.5f, 0.15f, 1f - ag);
+            fx.add(FireFx.SPARK, x, fireGround(w, x, z) + 0.6f + ag * (1.5f + 2.5f * h1), z, sz * 1.6f, sz * 1.6f, 0.5f, 0f, 1f - ag);
         }
     }
 
@@ -4068,20 +4142,28 @@ public final class Scene3D {
 
     private static float hgtBase(float pw, float warn) { return pw > 0 ? 1f : warn > 0 ? 0.5f : 0f; }
 
-    /** Fiamme sulle chiome degli alberi più vicini al sentiero. */
-    private void drawTreeFlames(World3D w, Gfx3D g) {
+    /** Il bosco che brucia: fiamme lungo i tronchi e tra i rami degli alberi vicini, ceppi e tizzoni accesi, fumo che deriva. */
+    private void drawTreeFlames(World3D w) {
         for (int i = 0; i < trees.length; i++) {
             Tree t = trees[i];
-            if (t.row > 1 || t.z < w.pz - 4 || t.z > w.pz + 70 || (i * 7 + (int) t.z) % 3 != 0) continue;
-            for (int k = 0; k < 2; k++) {
-                float fl = 0.85f + 0.3f * (float) Math.sin(w.time * (7f + k * 3f) + i * 1.7f + k * 2f);
-                float h = t.h * (0.42f + 0.18f * k) * fl;
-                Mat4.setIdentity(m);
-                Mat4.translate(m, t.x + (k - 0.5f) * 0.5f, t.y + t.h * (0.35f + 0.2f * k), t.z + (0.5f - k) * 0.4f);
-                Mat4.rotateY(m, i * 0.9f + k * 1.2f + 0.15f * (float) Math.sin(w.time * 2f + i));
-                Mat4.scale(m, h * 0.62f, h, h * 0.62f);
-                g.draw(flame, m, 1f, 1f, 1f, 0.95f, 1f);
+            if (t.row > 1 || t.z < w.pz - 4 || t.z > w.pz + 62 || (i * 7 + (int) t.z) % 3 != 0) continue;
+            float d = t.z - w.pz;
+            int n = d < 14f ? 5 : d < 32f ? 3 : 2;
+            for (int k = 0; k < n; k++) {                                // più fuochi a quote diverse, ognuno con il suo ritmo
+                float life = 0.8f + 0.4f * hash(k, i, 131), u = w.time / life + hash(k, i, 132), cyc = (float) Math.floor(u), ag = u - cyc;
+                float h1 = hash(k + i * 5, (int) cyc, 133), up = (k + 0.35f + 0.4f * h1) / n, a = hash(k, i, 134) * 6.283f;
+                float r = 0.12f * t.h * (1f - 0.7f * up), sz = t.h * (0.30f - 0.12f * up) * (n == 2 ? 1.35f : 1f) * (1f - 0.2f * ag);
+                fx.add(FireFx.FLAME, t.x + r * (float) Math.cos(a), t.y + t.h * (0.12f + 0.72f * up) + ag * t.h * 0.16f, t.z + r * (float) Math.sin(a) - 0.2f, sz, sz * 1.55f, h1 + 0.05f * k, ag, 0.9f);
             }
+            if (d > 6f && d < 40f) {
+                float u = w.time / 3.2f + hash(i, 1, 135), ag = u - (float) Math.floor(u), sz = 1.6f + 2.4f * ag;
+                fx.add(FireFx.SMOKE, t.x + 0.6f * ag, t.y + t.h * (0.85f + 0.5f * ag), t.z, sz, sz, hash(i, (int) u, 136), ag, 0.42f);
+            }
+        }
+        for (int i = 0; i < hot.size(); i++) {
+            float[] h = hot.get(i);
+            if (h[2] < w.pz - 5 || h[2] > w.pz + 42) continue;
+            flames(w.time, h[0], h[1], h[2], h[3], h[3] * 0.7f, h[2] - w.pz < 20f ? 3 : 2, i);
         }
     }
 
@@ -4322,6 +4404,7 @@ public final class Scene3D {
         @Override public void time(float t) { g.time(t); }
         @Override public void grade(float r, float gg, float b) { g.grade(r, gg, b); }
         @Override public void bend(float[] hill, float z0, float k) { g.bend(hill, z0, k); }
+        @Override public void lights(float[] l) { g.lights(l); }
         @Override public void end() { g.end(); }
         @Override public void release(Mesh m) { g.release(m); }
     }

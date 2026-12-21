@@ -96,7 +96,34 @@ final class Decor {
         }
     }
 
+    /** Nel rogo al posto dei funghi: monconi e rametti carbonizzati piantati nella cenere, con la brace in punta o alla base. */
+    private void charred(float x, float z, Random r) {
+        light(x, z);
+        MeshBuilder tb = s.mb(Scene3D.K_TRUNK, z), gl = s.mb(Scene3D.K_GLOW, z);
+        final float[] c0 = {0.2f, 0.17f, 0.16f}, c1 = {0.1f, 0.085f, 0.08f};
+        int n = 2 + r.nextInt(3);
+        for (int i = 0; i < n; i++) {
+            float a = r.nextFloat() * 6.283f, h = 0.22f + 0.42f * r.nextFloat(), lean = 0.12f + 0.4f * r.nextFloat();
+            float bx = x + (r.nextFloat() - 0.5f) * 0.5f, bz = z + (r.nextFloat() - 0.5f) * 0.5f, y = s.meshAt(bx, bz);
+            float tx = bx + (float) Math.cos(a) * h * lean, tz = bz + (float) Math.sin(a) * h * lean, rad = 0.03f + 0.025f * r.nextFloat();
+            FoeModels.tube(tb, new float[][] {{bx, y - 0.05f, bz}, {(bx + tx) / 2 + 0.03f, y + h * 0.55f, (bz + tz) / 2}, {tx, y + h, tz}},
+                    new float[] {rad * 1.4f, rad, rad * 0.45f}, 5, FoeModels.along(c0, c1));
+            if (i == 0) {
+                gl.colorf(1f, 0.42f, 0.08f);
+                gl.bipyramid(tx, y + h, tz, rad * 0.7f, rad * 1.1f, 5);
+            }
+        }
+        for (int i = 0; i < 4; i++) {                                    // tizzoni sparsi: sassetti neri, uno su due ancora acceso
+            float bx = x + (r.nextFloat() - 0.5f) * 0.9f, bz = z + (r.nextFloat() - 0.5f) * 0.9f, rad = 0.03f + 0.035f * r.nextFloat();
+            boolean lit = r.nextBoolean();
+            MeshBuilder b = lit ? gl : s.mb(Scene3D.K_ROCK, z);
+            if (lit) b.colorf(1f, 0.32f + 0.2f * r.nextFloat(), 0.06f); else b.colorf(0.22f, 0.19f, 0.18f);
+            b.rock(bx, s.meshAt(bx, bz) + rad * 0.3f, bz, rad * 1.4f, rad * 0.8f, rad, i * 31 + (int) (z * 7), 5, 3);
+        }
+    }
+
     private void mushrooms(float x, float z, Random r) {
+        if (s.fire) { charred(x, z, r); return; }
         int n = 2 + r.nextInt(3);
         int kind = r.nextInt(3);
         for (int i = 0; i < n; i++) {
@@ -130,7 +157,7 @@ final class Decor {
         float ya = rest(ax, az, rad) + rad * 0.72f, yb = rest(bx, bz, rad) + rad * 0.72f;
         float ym = Math.max((ya + yb) / 2, rest(x, z, rad) + rad * 0.72f);
         light(x, z);
-        final float[] bark = lit(250, 236, 220, 0.95f), moss = s.spring ? lit(120, 205, 80, 1.25f) : s.fire ? lit(64, 46, 40, 1.0f) : s.aurora ? lit(236, 244, 255, 1.5f) : s.autumn ? lit(190, 170, 70, 1.1f) : lit(120, 190, 70, 1.2f);
+        final float[] bark = s.fire ? lit(120, 104, 96, 0.7f) : lit(250, 236, 220, 0.95f), moss = s.spring ? lit(120, 205, 80, 1.25f) : s.fire ? lit(64, 46, 40, 1.0f) : s.aurora ? lit(236, 244, 255, 1.5f) : s.autumn ? lit(190, 170, 70, 1.1f) : lit(120, 190, 70, 1.2f);
         final float[] under = lit(150, 140, 130, 0.6f);
         MeshBuilder tb = s.mb(Scene3D.K_TRUNK, z);
         int n = 6;
@@ -153,6 +180,11 @@ final class Decor {
         }, 2f, 0.6f);
         MeshBuilder pb = s.mb(Scene3D.K_PROP, z);
         float[] ring0 = lit(150, 104, 62, 0.9f), ring1 = lit(226, 190, 136, 1f), rimc = lit(96, 70, 48, 0.9f);
+        if (s.fire) {                                                   // nel rogo il cuore del tronco arde ancora
+            pb = s.mb(Scene3D.K_GLOW, z);
+            ring0 = new float[] {0.75f, 0.13f, 0.02f}; ring1 = new float[] {1f, 0.56f, 0.12f}; rimc = new float[] {0.1f, 0.07f, 0.06f};
+            if (r.nextFloat() < 0.6f) s.hot.add(new float[] {x, ym + rad * 0.6f, z, 0.55f + 0.3f * r.nextFloat()});
+        }
         disc(pb, c[0][0] - dx * 0.004f, c[0][1], c[0][2] - dz * 0.004f, -dx, 0, -dz, rr[0] * 0.9f, 10, ring0, ring1);
         disc(pb, c[0][0] - dx * 0.002f, c[0][1], c[0][2] - dz * 0.002f, -dx, 0, -dz, rr[0] * 1.0f, 10, rimc, rimc);
         disc(pb, c[n - 1][0] + dx * 0.004f, c[n - 1][1], c[n - 1][2] + dz * 0.004f, dx, 0, dz, rr[n - 1] * 0.9f, 10, ring0, ring1);
@@ -172,7 +204,7 @@ final class Decor {
         if (Math.abs(x) - half < need) x = Math.signum(x) * (half + need);
         float y = rest(x, z, rad * 1.5f);
         light(x, z);
-        final float[] bark = lit(250, 236, 220, 0.95f), dark = lit(170, 150, 130, 0.7f);
+        final float[] bark = s.fire ? lit(120, 104, 96, 0.7f) : lit(250, 236, 220, 0.95f), dark = s.fire ? lit(70, 60, 56, 0.6f) : lit(170, 150, 130, 0.7f);
         MeshBuilder tb = s.mb(Scene3D.K_TRUNK, z);
         float[] hs = {-0.25f, 0.04f, 0.2f, 0.6f, 1f}, ws = {1.75f, 1.45f, 1.12f, 1.0f, 0.96f};
         float[][] c = new float[hs.length][];
@@ -184,6 +216,11 @@ final class Decor {
         FoeModels.loft(tb, c, rr, rr, 0, 0, 1, 10, 1f, FoeModels.along(dark, bark), 2f, 0.8f);
         MeshBuilder pb = s.mb(Scene3D.K_PROP, z);
         float[] ring0 = lit(140, 98, 58, 0.9f), ring1 = lit(230, 196, 140, 1.05f), rimc = lit(96, 70, 48, 0.9f);
+        if (s.fire) {
+            pb = s.mb(Scene3D.K_GLOW, z);
+            ring0 = new float[] {0.75f, 0.13f, 0.02f}; ring1 = new float[] {1f, 0.56f, 0.12f}; rimc = new float[] {0.1f, 0.07f, 0.06f};
+            s.hot.add(new float[] {x, y + h, z, 0.6f + rad});
+        }
         disc(pb, x, y + h + 0.003f, z, 0, 1, 0, rad * 0.96f, 10, rimc, rimc);
         disc(pb, x, y + h + 0.006f, z, 0, 1, 0, rad * 0.84f, 10, ring0, ring1);
         if (s.aurora) snow(x, y + h + 0.02f, z, rad * 0.9f, 0.1f, rad * 0.9f);
@@ -215,7 +252,7 @@ final class Decor {
         float y = s.meshAt(x, z);
         light(x, z);
         MeshBuilder bb = s.mb(Scene3D.K_BLOB, z), pb = s.mb(Scene3D.K_PROP, z);
-        float[] tc = s.fire ? new float[] {0.42f * l[0], 0.32f * l[1], 0.26f * l[2]} : s.spring ? new float[] {0.6f * l[0], 1.0f * l[1], 0.46f * l[2]} : s.autumn ? new float[] {1.0f * l[0], 0.62f * l[1], 0.32f * l[2]} : new float[] {0.5f * l[0], 0.68f * l[1], 0.42f * l[2]};   // estate: verde bosco, non acido
+        float[] tc = s.fire ? new float[] {0.62f * l[0], 0.42f * l[1], 0.3f * l[2]} : s.spring ? new float[] {0.6f * l[0], 1.0f * l[1], 0.46f * l[2]} : s.autumn ? new float[] {1.0f * l[0], 0.62f * l[1], 0.32f * l[2]} : new float[] {0.5f * l[0], 0.68f * l[1], 0.42f * l[2]};   // estate: verde bosco, non acido
         float[] berry = s.spring ? lit(255, 130, 176, 1.3f) : s.autumn ? lit(250, 150, 30, 1.3f) : lit(236, 40, 60, 1.3f);
         int lobes = 3 + r.nextInt(2);
         for (int i = 0; i < lobes; i++) {
@@ -224,7 +261,7 @@ final class Decor {
             float cy = s.meshAt(cx, cz) + lr * 0.55f;
             s.foliageLobe(bb, cx, cy, cz, lr, lr * 0.85f, lr, 6, 3, tc, 0.95f + 0.2f * r.nextFloat(), 0.35f, r);
             pb.colorf(berry[0], berry[1], berry[2]);
-            for (int k = 0; k < 4; k++) {
+            for (int k = 0; k < 4 && !s.fire; k++) {
                 float ba = r.nextFloat() * 6.283f, bu = 0.1f + 0.75f * r.nextFloat(), bs = (float) Math.sqrt(1 - bu * bu);
                 pb.bipyramid(cx + (float) Math.cos(ba) * bs * lr * 1.02f, cy + bu * lr * 0.85f, cz + (float) Math.sin(ba) * bs * lr * 1.02f, 0.035f, 0.035f, 4);
             }
@@ -335,7 +372,8 @@ final class Decor {
             float rad = 0.05f + 0.07f * r.nextFloat();
             light(x, z);
             MeshBuilder rb = s.mb(Scene3D.K_ROCK, z);
-            rb.colorf(l[0] * 1.05f, l[1] * 1.05f, l[2] * 1.05f);
+            float rt = s.fire ? 0.4f : 1.05f;
+            rb.colorf(l[0] * rt, l[1] * rt, l[2] * rt);
             rb.rock(x, s.groundAt(x, z) + rad * 0.25f, z, rad * 1.3f, rad * 0.8f, rad, (int) (z * 17), 6, 4);
         }
     }

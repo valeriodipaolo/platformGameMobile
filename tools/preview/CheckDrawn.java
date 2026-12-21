@@ -19,6 +19,7 @@ public class CheckDrawn implements Gfx3D {
     @Override public void time(float t) {}
     @Override public void grade(float r, float g, float b) {}
     @Override public void bend(float[] h, float z0, float k) {}
+    @Override public void lights(float[] l) {}
     @Override public void end() {}
     @Override public void release(Mesh m) {}
 

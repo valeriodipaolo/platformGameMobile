@@ -33,7 +33,7 @@ public class GlDump implements Gfx3D {
         try {
             out.writeByte(1);
             out.writeInt(id);
-            out.writeInt(m.count);
+            out.writeInt(m.drawCount());
             str(out, m.tex < 0 ? "" : Img.NAMES[m.tex]);
             out.writeByte((m.blend ? (m.overlay ? 2 : 1) : 0) | (m.noBend ? 4 : 0));
             out.writeByte(m.cutout ? 1 : 0);
@@ -42,7 +42,7 @@ public class GlDump implements Gfx3D {
             out.writeFloat(m.cx); out.writeFloat(m.cy); out.writeFloat(m.cz); out.writeFloat(m.radius);
             out.writeFloat(m.spec);
             out.writeFloat(m.shine);
-            int n = m.v == null ? 0 : Math.min(m.v.length, m.count * Mesh.STRIDE);
+            int n = m.v == null ? 0 : Math.min(m.v.length, m.drawCount() * Mesh.STRIDE);
             out.writeInt(n);
             for (int i = 0; i < n; i++) out.writeFloat(m.v[i]);
         } catch (IOException e) { throw new RuntimeException(e); }
@@ -88,6 +88,10 @@ public class GlDump implements Gfx3D {
 
     @Override public void bend(float[] h, float z0, float k) {
         try { out.writeByte(10); out.writeFloat(z0); out.writeFloat(k); for (int i = 0; i < 128; i++) out.writeFloat(h[i]); } catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    @Override public void lights(float[] l) {
+        try { out.writeByte(11); for (int i = 0; i < 16; i++) out.writeFloat(l[i]); } catch (IOException e) { throw new RuntimeException(e); }
     }
 
     @Override public void release(Mesh m) {}

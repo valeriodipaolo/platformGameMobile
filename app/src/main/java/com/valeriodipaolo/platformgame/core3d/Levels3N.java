@@ -52,7 +52,7 @@ public final class Levels3N {
             case 10: return new int[][] {{0, 999}};              // tracciato vecchio: regole vecchie
             case 16: return new int[][] {{0, 999}};              // tracciato vecchio: regole vecchie
             case 18: return new int[][] {{112, 150}, {150, 320}};  // la galleria; la seconda metà è quella vecchia
-            case 20: return new int[][] {{100, 110}};
+            case 20: return new int[][] {{0, 999}};              // è una corsa: tre corsie a tutta velocità, come 27, 33 e 45
             case 22: return new int[][] {{178, 190}};            // il pilastro del gettone nel delta
             case 24: return new int[][] {{98, 104}};
             case 26: return new int[][] {{0, 999}};
@@ -79,7 +79,7 @@ public final class Levels3N {
             // il 10: il tracciato vecchio è migliore del nuovo (parere di Valerio); cambia solo il gettone, nascosto
             case 16: Levels3B.build(w, 16); LevelFix.apply(w); break;
             case 18: base(w, 318); ghiaccio(w); break;
-            case 20: base(w, 396); rogo(w); break;
+            case 20: base(w, ROGO_LEN + 10); rogo(w); break;
             case 22: base(w, 366); giardino(w); break;
             case 24: base(w, 414); cieloAlto(w); break;
             case 26: labirinto(w); break;
@@ -142,8 +142,7 @@ public final class Levels3N {
                 w.coin = new float[] {2f, 6.6f, 138.5f};          // alto a destra, sul volo della gazza: molla + doppio salto, sterzando
                 break;
             case 20:
-                steel(w, 3, 126);
-                Coins3D.nook(w, 4, 104);                         // nicchia passata di corsa col fuoco alle spalle: ci si torna nella radura
+                w.coin = new float[] {-1f, 0.8f, ROGO_COIN + 0.5f};   // sull'isolotto in mezzo alla lava, dall'altra parte della strada
                 break;
             case 22:
                 w.coin = null;                                   // dentro la pianta carnivora sul pilastro isolato nel delta: esce quando la si schiaccia (vedi sotto)
@@ -645,72 +644,93 @@ public final class Levels3N {
 
 
     // ------------------------------------------------------------------ LIVELLO 31 · Rogo (20)
+    static final int ROGO_LEN = 640;
+    /** Riga del gettone: il centro dell'isolotto sulla corsia di sinistra. */
+    static final int ROGO_COIN = 268;
+
     /**
-     * L'idea: la lava viva. La salamandra cammina e ogni tanto sputa fuoco davanti a sé (si passa quando ha appena finito, o le
-     * si salta in testa da dietro); il lapillo schizza dalla lava e ricade (si salta mentre ricade). Prima una salamandra, poi un
-     * lapillo, poi le salamandre nei varchi dei muri e il ponte con i lapilli ai lati, sempre col fuoco alle spalle. Il gettone è in
-     * una nicchia a destra che si passa di corsa: nella radura il fuoco si ferma, e chi ha coraggio torna indietro a prenderlo.
+     * L'idea: la lava viva, di corsa. Come nelle altre corse il robot va da solo (da 10 a 13 m/s) sulle tre corsie centrali; il
+     * fuoco è alle calcagna. Gli ostacoli sono quelli del rogo: salamandre che sputano fuoco, lapilli che schizzano dalla lava,
+     * getti, tronchi che rotolano, ponti che si stringono. Due regole perché si possa prendere tutto in un passaggio solo:
+     * accanto a ogni ostacolo a tempo c'è sempre una corsia libera, ed è quella con le gemme; dove si salta, le gemme stanno
+     * prima dello stacco e oltre l'atterraggio (Levels3W.jumpGems). Il gettone è su un isolotto dall'altra parte della lava:
+     * due salti di traverso di fila, nel tratto in cui la strada non ha gemme.
      */
     private static void rogo(World3D w) {
-        // fuga: il robot corre da solo (6 m/s) e il fuoco gli sta addosso, appena più lento; nelle due radure rallenta e dà respiro.
-        // Chi frena o sbatte lo sente arrivare
-        w.autoRun = 6f;
-        w.fireStart = -12f;
-        w.fireZones = new float[][] {{0, 4.6f, 13}, {60, 4.8f, 12}, {114, 3.4f, 15}, {136, 5.0f, 11}, {186, 5.2f, 10}, {212, 3.4f, 14}, {230, 5.2f, 10}, {316, 5.4f, 9}};
-        gemLine(w, 0, 2, 6);
-        // 1. la salamandra viene incontro sulla corsia di sinistra; le gemme a destra
-        sala(w, 1, 18, 13, 24); gemLine(w, 1, 14, 24);
-        // 2. il lapillo: schizza dalla fossa di lava, si salta mentre ricade
-        pit(w, 29, 32, 0, 4); lap(w, 2, 30, 2.4f, 3.2f); arc(w, 0, 29, 32);
-        // 3. due muri con il varco, una salamandra davanti a ciascun varco
-        wall(w, 40, 4); sala(w, 4, 38, 36, 39); wall(w, 47, 0); sala(w, 0, 45, 43, 46);
-        gem(w, 2, 0.7f, 40.5f); gem(w, -2, 0.7f, 47.5f);
-        // 4. il ponte stretto con i lapilli che schizzano dalla lava ai lati, a tempi diversi
-        pit(w, 54, 70, 0, 1); pit(w, 54, 70, 3, 4); lap(w, 1, 57, 2.6f, 3.4f); lap(w, 3, 62, 2.2f, 3.4f); lap(w, 1, 67, 2.8f, 3.4f);
-        gemLine(w, 0, 54, 70);
-        // tronchi e getti, di corsa
-        log(w, 76, 3.8f, 0f); jet(w, 2, 80, 2.8f, 0.9f); log(w, 84, 3.6f, 1.6f); sala(w, 2, 92, 88, 96); gemLine(w, -1, 88, 96);
-        // 5. la nicchia del gettone (Coins3D.nook, corsia 4, riga 104): passandoci il fuoco incalza. Poi la radura: qui il fuoco
-        //    si ferma, e si può tornare indietro alla nicchia
-        gemLine(w, -1, 100, 108); crate(w, 0, 110); gem(w, -2, 1.9f, 110.5f);
-        for (int x = 1; x <= 3; x++) { set(w, x, 118, 1); for (int z = 119; z <= 124; z++) set(w, x, z, 2); set(w, x, 125, 1); }
-        sala(w, 2, 122, 119, 124, 2f); gemLine3(w, -2, 0.7f, 118, 124); crate(w, 1, 126); crate(w, 3, 126); gem(w, -1, 1.9f, 126.5f); gem(w, 1, 1.9f, 126.5f);
-        lap(w, 2, 131, 2.4f, 3.2f); pit(w, 130, 132, 0, 4); arc(w, -1, 130, 132);
-        // 6. il fuoco riparte: il fiume di lava con gli isolotti e un lapillo su ciascun salto
-        pit(w, 140, 160, 0, 4); island(w, 140, 143, 1, 3); island(w, 147, 151, 0, 2); island(w, 155, 160, 2, 4);
-        lap(w, 1, 145, 2.4f, 3.4f); lap(w, 3, 153, 2.6f, 3.4f); gem(w, 0, 0.7f, 141); gem(w, -1, 0.7f, 149); gem(w, 1, 0.7f, 157);
-        // 7. lo scatto finale: muri con varco e salamandre, getti, le due strisce di lava con i lapilli ai bordi
-        wall(w, 168, 2); sala(w, 2, 166, 164, 167); wall(w, 174, 0); jet(w, 0, 174, 2.6f, 0f); wall(w, 180, 4); sala(w, 4, 178, 176, 179);
-        gem(w, 0, 0.7f, 168.5f); gem(w, -2, 0.7f, 174.5f); gem(w, 2, 0.7f, 180.5f);
-        pit(w, 188, 204, 0, 0); pit(w, 188, 204, 4, 4); lap(w, 0, 191, 2.4f, 3f); lap(w, 4, 197, 2.4f, 3f); lap(w, 0, 202, 2.4f, 3f);
-        sala(w, 2, 196, 190, 202); gemLine(w, 1, 188, 204);
-        // 8. seconda parte. La terrazza di basalto: il fuoco si ferma; sopra, due salamandre che si incrociano
-        for (int x = 0; x < W; x++) { set(w, x, 212, 1); for (int z = 213; z <= 222; z++) set(w, x, z, 2); set(w, x, 223, 1); }
-        sala(w, 1, 215, 213, 222, 2f); sala(w, 3, 220, 213, 222, 2f); gemLine3(w, 0, 2.7f, 214, 221); crate(w, 0, 226); crate(w, 4, 226);
-        // il fuoco riparte: la passerella di una corsia sulla lava, i lapilli che schizzano da entrambi i lati a turno
-        pit(w, 232, 252, 0, 4); for (int z = 232; z <= 252; z++) set(w, 2, z, 0);
-        lap(w, 1, 235, 2.2f, 3.2f); lap(w, 3, 239, 2.2f, 3.2f); lap(w, 1, 243, 2.0f, 3.2f); lap(w, 3, 247, 2.0f, 3.2f); lap(w, 1, 251, 2.2f, 3.2f);
-        gemLine(w, 0, 232, 252);
-        // la gola dei getti: il sentiero è stretto tra due muri alti, una salamandra lo percorre incontro e i getti si accendono a turno
-        for (int z = 258; z <= 276; z++) { set(w, 0, z, 3); set(w, 4, z, 3); }
-        sala(w, 2, 272, 260, 276); jet(w, 1, 262, 2.4f, 0f); jet(w, 3, 266, 2.4f, 0.8f); jet(w, 2, 270, 2.4f, 1.6f);
-        gemLine(w, -1, 258, 261); gemLine(w, 1, 263, 265); gemLine(w, -1, 267, 269);
-        // il fiume con gli isolotti: su ogni isolotto una salamandra, tra l'uno e l'altro un lapillo
-        pit(w, 284, 312, 0, 4); island(w, 284, 288, 1, 3); island(w, 292, 297, 0, 2); island(w, 301, 306, 2, 4); island(w, 310, 312, 1, 3);
-        sala(w, 2, 287, 284, 288); sala(w, 1, 295, 292, 297); sala(w, 3, 304, 301, 306);
-        lap(w, 2, 290, 2.4f, 3.4f); lap(w, 2, 299, 2.4f, 3.4f); lap(w, 2, 308, 2.4f, 3.4f);
-        gem(w, 0, 0.7f, 285.5f); gem(w, -1, 0.7f, 293.5f); gem(w, 1, 0.7f, 302.5f); gem(w, 0, 0.7f, 311.5f);
-        // i muri di lava a tre: ogni varco ha un tronco che rotola davanti e una salamandra dietro
-        wall(w, 320, 4); log(w, 318, 3.4f, 0f); sala(w, 4, 323, 321, 325);
-        wall(w, 330, 0); log(w, 328, 3.4f, 1.0f); sala(w, 0, 333, 331, 335);
-        wall(w, 340, 2); log(w, 338, 3.4f, 2.0f); sala(w, 2, 343, 341, 345);
-        gem(w, 2, 0.7f, 320.5f); gem(w, -2, 0.7f, 330.5f); gem(w, 0, 0.7f, 340.5f);
-        // 9. lo scatto finale: i fossi sempre più lunghi, ciascuno con il suo lapillo, poi la salamandra davanti al portone
-        pit(w, 352, 353, 0, 4); lap(w, 2, 352, 2.2f, 3f); arc(w, 0, 352, 353);
-        pit(w, 358, 360, 0, 4); lap(w, 1, 359, 2.2f, 3f); arc(w, 0, 358, 360);
-        pit(w, 365, 368, 0, 4); lap(w, 3, 366, 2.2f, 3f); arc(w, 0, 365, 368);
-        sala(w, 2, 376, 372, 380); gemLine(w, -1, 372, 380); gemLine(w, 0, 384, 386);
-        w.flagZ = 390;
+        final int end = ROGO_LEN - 12;
+        Levels3W.cart(w, 0, ROGO_LEN + 10);
+        w.autoZ = end - 10;
+        w.fireStart = -14f;
+        w.fireZones = new float[][] {{0, World3D.CART_SPEED - 1.2f, Levels3W.RUN_GAP}};
+        gemLine(w, 0, 6, 14);
+        // 1. le salamandre: una da scansare, il primo salto col lapillo, poi due affiancate
+        sala(w, 1, 27, 23, 31); gemLine(w, 1, 23, 30);
+        pit(w, 42, 44, 0, 4); lap(w, 1, 43, 2.4f, 3.2f); Levels3W.jumpGems(w, 42, 1f);
+        sala(w, 1, 70, 66, 74); sala(w, 2, 72, 67, 75); gemLine(w, 1, 66, 74);
+        // 2. il ponte stretto tra i lapilli: una corsia sola, si va dritti
+        pit(w, 86, 106, 0, 1); pit(w, 86, 106, 3, 4); lap(w, 1, 90, 2.6f, 3.4f); lap(w, 3, 95, 2.2f, 3.4f); lap(w, 1, 100, 2.8f, 3.4f); lap(w, 3, 104, 2.4f, 3.4f);
+        for (int z = 86; z <= 106; z += 2) gem(w, 0, 0.7f, z + 0.5f);
+        // 3. il tronco che attraversa: si salta; poi i getti a due a due, la corsia libera cambia ogni volta
+        log(w, 121, 3.6f, 0f); Levels3W.jumpGems(w, 121, 0f);
+        jet(w, 1, 150, 2.6f, 0f); jet(w, 2, 150, 2.6f, 1.3f); gemLine(w, 1, 148, 152);
+        jet(w, 2, 161, 2.6f, 0.6f); jet(w, 3, 161, 2.6f, 1.9f); gemLine(w, -1, 159, 163);
+        jet(w, 1, 172, 2.6f, 0f); jet(w, 3, 172, 2.6f, 1.3f); gemLine(w, 0, 170, 174);
+        // 4. la strada a zig-zag sulla lava
+        zigzag(w, 186, new int[] {2, 3, 2, 1, 2}, 6);
+        lap(w, 1, 194, 2.4f, 3.4f); lap(w, 3, 206, 2.4f, 3.4f);
+        gemLine(w, 0, 222, 228);
+        // 5. l'isolotto del gettone: la strada è a destra, il gettone a sinistra, in mezzo la lava. Lungo l'isolotto la strada non ha
+        //    gemme: chi va a prenderlo non perde niente
+        pit(w, 250, 286, 0, 2); pit(w, 250, 286, 4, 4);
+        for (int z = ROGO_COIN - 3; z <= ROGO_COIN + 3; z++) set(w, 1, z, 0);
+        lap(w, 0, 258, 2.4f, 3.4f); lap(w, 0, 279, 2.4f, 3.4f);
+        gemLine(w, 1, 244, 253); gemLine(w, 1, 283, 288);
+        // 6. tre salamandre a lati alterni
+        sala(w, 1, 302, 299, 305); gemLine(w, 1, 299, 304);
+        sala(w, 3, 314, 311, 317); gemLine(w, -1, 311, 316);
+        sala(w, 2, 326, 323, 329); gemLine(w, 1, 323, 328);
+        // 7. il primo fiume largo: serve il doppio salto, tra due lapilli
+        fiume(w, 342); lap(w, 0, 345, 2.2f, 3.6f); lap(w, 4, 350, 2.2f, 3.6f);
+        // 8. la gola: pareti alte ai fianchi e un getto a turno su ogni corsia
+        for (int z = 370; z <= 400; z++) { set(w, 0, z, 3); set(w, 4, z, 3); }
+        jet(w, 1, 375, 2.4f, 0f); jet(w, 2, 375, 2.4f, 1.2f); gemLine(w, 1, 373, 377);
+        jet(w, 3, 386, 2.4f, 0.8f); jet(w, 2, 386, 2.4f, 2.0f); gemLine(w, -1, 384, 388);
+        sala(w, 1, 396, 393, 399); gemLine(w, 0, 394, 398);
+        // 9. due tronchi di fila: due salti a tempo
+        log(w, 416, 3.4f, 0f); gemLine(w, 0, 408, 412); log(w, 431, 3.4f, 1.6f); { int land = (int) Math.ceil(431 + 1.3f * w.cartSpeed(431)); gemLine(w, 0, land, land + 4); }
+        // 10. il zig-zag veloce, poi un fosso con il lapillo sulla corsia senza gemme
+        zigzag(w, 462, new int[] {3, 2, 1, 2, 3}, 5);
+        lap(w, 3, 471, 2.2f, 3.4f); lap(w, 3, 475, 2.2f, 3.4f); lap(w, 1, 484, 2.2f, 3.4f);
+        pit(w, 500, 502, 0, 4); lap(w, 3, 501, 2.2f, 3.2f); Levels3W.jumpGems(w, 500, -1f);
+        // 11. getti e salamandre insieme: resta sempre una corsia
+        jet(w, 1, 534, 2.4f, 0f); sala(w, 2, 535, 532, 537); gemLine(w, 1, 531, 537);
+        jet(w, 3, 547, 2.4f, 0f); sala(w, 2, 548, 545, 550); gemLine(w, -1, 544, 550);
+        // 12. il secondo fiume largo, poi il ponte dei lapilli fino al portone
+        fiume(w, 566); lap(w, 0, 569, 2.0f, 3.6f); lap(w, 4, 575, 2.0f, 3.6f);
+        pit(w, 588, 610, 0, 1); pit(w, 588, 610, 3, 4); lap(w, 1, 591, 2.2f, 3.4f); lap(w, 3, 595, 2.0f, 3.4f); lap(w, 1, 599, 2.0f, 3.4f); lap(w, 3, 603, 2.0f, 3.4f); lap(w, 1, 607, 2.2f, 3.4f);
+        for (int z = 588; z <= 610; z += 2) gem(w, 0, 0.7f, z + 0.5f);
+        gemLine(w, 0, end + 2, end + 8);
+        w.flagZ = ROGO_LEN - 2;
+    }
+
+    /** Una corsia sola sulla lava, che si sposta di una alla volta; al cambio le due corsie restano unite per tre caselle, le gemme vengono dopo. */
+    private static void zigzag(World3D w, int z, int[] lanes, int seg) {
+        for (int k = 0; k < lanes.length; k++) {
+            int zs = z + k * seg;
+            for (int q = zs; q < zs + seg; q++) for (int c = 0; c < W; c++) {
+                if (c != lanes[k] && !(k > 0 && c == lanes[k - 1] && q < zs + 3)) pit(w, q, q, c, c);
+            }
+            for (int q = zs + seg - 1; q >= zs + 3; q -= 2) gem(w, lanes[k] - 2, 0.7f, q + 0.5f);
+        }
+    }
+
+    /** Fiume di lava largo quanto un doppio salto, con le gemme lungo la traiettoria. */
+    private static void fiume(World3D w, int z) {
+        int L = Math.max(9, Math.round(0.95f * w.cartSpeed(z)));
+        pit(w, z, z + L - 1, 0, 4);
+        gemLine(w, 0, z - 6, z - 3);
+        for (int k = 1; k < L; k += 2) { float u = k / (float) L; gem(w, 0, 1.6f + 2.2f * 4f * u * (1f - u), z + k + 0.5f); }
+        gemLine(w, 0, z + L + 1, z + L + 4);
     }
 
 

@@ -280,4 +280,5 @@ public class Soft3D implements Gfx3D {
         return b;
     }
     @Override public void bend(float[] h, float z0, float k) {}
+    @Override public void lights(float[] l) {}
 }

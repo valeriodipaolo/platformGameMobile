@@ -190,6 +190,18 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         this.fogMax = fogMax;
         gradeR = gradeG = gradeB = 1f;
         bendOn = false;
+        fireOn = false;
+    }
+
+    private final float[] fires = new float[LIGHTS * 4], firesV = new float[LIGHTS * 4];
+    private boolean fireOn;
+    private int uFire, uFireOn, uClock;
+
+    @Override
+    public void lights(float[] l) {
+        System.arraycopy(l, 0, fires, 0, fires.length);
+        fireOn = false;
+        for (int i = 0; i < LIGHTS; i++) if (fires[i * 4 + 3] > 0.01f) fireOn = true;
     }
 
     @Override
@@ -290,7 +302,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
             GLES20.glUniform1f(sCut, m.cutout ? 1f : 0f);
             Mat4.mul(mvp, light, o.model);
             GLES20.glUniformMatrix4fv(sMVP, 1, false, mvp, 0);
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, m.count);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, m.drawCount());
         }
     }
 
@@ -309,6 +321,16 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glUniform3f(uFogColor, fogR, fogG, fogB);
         GLES20.glUniform3f(uGrade, gradeR, gradeG, gradeB);
         GLES20.glUniform1f(uTime, time);
+        GLES20.glUniform1f(uClock, time % 600f);
+        GLES20.glUniform1f(uFireOn, fireOn ? 1f : 0f);
+        if (fireOn) {
+            for (int i = 0; i < LIGHTS; i++) {                          // dal mondo alla camera
+                float x = fires[i * 4], y = fires[i * 4 + 1], z = fires[i * 4 + 2];
+                for (int k = 0; k < 3; k++) firesV[i * 4 + k] = v[k] * x + v[4 + k] * y + v[8 + k] * z + v[12 + k];
+                firesV[i * 4 + 3] = fires[i * 4 + 3];
+            }
+            GLES20.glUniform4fv(uFire, LIGHTS, firesV, 0);
+        }
         GLES20.glUniform1i(uTex, 0);
         GLES20.glUniform1i(uShadow, 1);
         if (nmOn) GLES20.glUniform1i(uNorm, 2);
@@ -484,7 +506,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glUniform2f(uSpec, m.spec, m.shine);
         if (fog) GLES20.glUniform3f(uFog, fogStart, 1f / (fogEnd - fogStart), fogMax * m.fogK);
         else GLES20.glUniform3f(uFog, 0f, 0f, 0f);
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, m.count);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, m.drawCount());
     }
 
     // ------------------------------------------------------------------ risorse
@@ -495,10 +517,11 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
             int[] h = (int[]) m.handle;
             if (h[0] == generation) {
                 if (m.dynamic && h[2] != m.version) {             // stoffa: stessi vertici, posizioni nuove
+                    int n = Math.min(m.v.length, m.drawCount() * Mesh.STRIDE);        // solo i vertici in uso
                     FloatBuffer db = dynBuffer(m.v.length);
-                    db.put(m.v).position(0);
+                    db.put(m.v, 0, n).position(0);
                     GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, h[1]);
-                    GLES20.glBufferSubData(GLES20.GL_ARRAY_BUFFER, 0, m.v.length * 4, db);
+                    GLES20.glBufferSubData(GLES20.GL_ARRAY_BUFFER, 0, n * 4, db);
                     h[2] = m.version;
                 }
                 return h[1];
@@ -605,6 +628,9 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         uShadowOn = GLES20.glGetUniformLocation(p, "uShadowOn");
         uTime = GLES20.glGetUniformLocation(p, "uTime");
         uGrade = GLES20.glGetUniformLocation(p, "uGrade");
+        uFire = GLES20.glGetUniformLocation(p, "uFire");
+        uFireOn = GLES20.glGetUniformLocation(p, "uFireOn");
+        uClock = GLES20.glGetUniformLocation(p, "uClock");
         uMVP = GLES20.glGetUniformLocation(p, "uMVP");
         uMV = GLES20.glGetUniformLocation(p, "uMV");
         uLightV = GLES20.glGetUniformLocation(p, "uLightV");
