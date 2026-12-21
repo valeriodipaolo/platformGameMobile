@@ -34,6 +34,9 @@ final class Level3DView extends FrameLayout {
 
     // comandi: scritti dal thread dei tocchi, letti dal thread grafico
     private volatile float joyX, joyY;
+    /** Ultima direzione chiesta e quando: serve a riconoscere il rimbalzo del pollice al rilascio. */
+    private float flipX, flipY;
+    private long flipAt;
     private volatile boolean inJump, inSpin, tapped, exited;
     private volatile float tapX, tapY, viewW = 1, viewH = 1;
     private final Runnable onRestart;
@@ -222,6 +225,11 @@ final class Level3DView extends FrameLayout {
                 }
             }
             float len = (float) Math.sqrt(dx * dx + dy * dy);
+            // staccandosi dal vetro il pollice rotola e il punto di contatto può passare di poco oltre il centro: un'inversione
+            // conta solo se è decisa (oltre un terzo della corsa), altrimenti si sta fermi
+            boolean flips = !dpad && !digital && len < 0.34f && dx * joyX - dy * joyY < 0f;
+            if (joyX == 0 && joyY == 0 && !dpad && !digital && len < 0.34f && System.nanoTime() - flipAt < 250_000_000L && dx * flipX - dy * flipY < 0f) flips = true;
+            if (joyX != 0 || joyY != 0) { flipX = joyX; flipY = joyY; flipAt = System.nanoTime(); }
             joyDx = dx;
             joyDy = dy;
             // zona morta piccola e piena velocità già a poco più di metà corsa: risposta pronta
@@ -233,7 +241,7 @@ final class Level3DView extends FrameLayout {
                 if (jl > 1f) { joyX /= jl; joyY /= jl; }
                 joyDx = joyX;
                 joyDy = -joyY;
-            } else if (len < (digital ? 0.3f : 0.12f)) {
+            } else if (flips || len < (digital ? 0.3f : 0.12f)) {
                 joyX = joyY = 0;
             } else if (digital) {
                 // otto direzioni, tutto o niente: l'angolo si arrotonda al multiplo di 45° più vicino e la velocità è sempre piena

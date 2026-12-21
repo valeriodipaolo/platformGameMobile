@@ -563,16 +563,18 @@ final class FoeModels4 {
     // ================================================================== rovo in fiore (primavera)
 
     /** Fogliolina ovale seghettata lungo dir, a partire da (px,py,pz), con la piega della nervatura. */
-    private static void leaflet(MeshBuilder b, float px, float py, float pz, float dx, float dy, float dz, float len, float w, float[] c0, float[] c1) {
+    private static void leaflet(MeshBuilder b, float px, float py, float pz, float dx, float dy, float dz, float len, float w, float[] c0, float[] c1) { leaflet(b, px, py, pz, dx, dy, dz, len, w, c0, c1, 7); }
+
+    private static void leaflet(MeshBuilder b, float px, float py, float pz, float dx, float dy, float dz, float len, float w, float[] c0, float[] c1, int n) {
         float l = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
         dx /= l; dy /= l; dz /= l;
+        if (n == 1) n = 2;
         float sx = dz, sy = 0, sz = -dx;                                   // di traverso, orizzontale
         float sl = (float) Math.sqrt(sx * sx + sz * sz);
         if (sl < 1e-3f) { sx = 1; sz = 0; sl = 1; }
         sx /= sl; sz /= sl;
         float nx = sy * dz - sz * dy, ny = sz * dx - sx * dz, nzz = sx * dy - sy * dx;
         if (ny < 0) { nx = -nx; ny = -ny; nzz = -nzz; }
-        int n = 7;
         for (int side = -1; side <= 1; side += 2) {
             for (int i = 0; i < n; i++) {
                 float t0 = i / (float) n, t1 = (i + 1f) / n;
@@ -593,7 +595,7 @@ final class FoeModels4 {
     }
 
     /** Fiore di rovo: cinque petali bianco-rosati attorno al ciuffo di stami, rivolto verso (nx,ny,nz). */
-    private static void flower(MeshBuilder b, float px, float py, float pz, float nx, float ny, float nz, float r) {
+    private static void flower(MeshBuilder b, float px, float py, float pz, float nx, float ny, float nz, float r, int seg) {
         float l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
         nx /= l; ny /= l; nz /= l;
         float ux = -nz, uy = 0, uz = nx;
@@ -606,23 +608,26 @@ final class FoeModels4 {
             float an = k * 2 * PI / 5;
             float cx = (float) Math.cos(an), cy = (float) Math.sin(an);
             float dx = ux * cx + vx * cy, dy = uy * cx + vy * cy, dz = uz * cx + vz * cy;
-            leaflet(b, px, py, pz, dx + nx * 0.25f, dy + ny * 0.25f, dz + nz * 0.25f, r, r * 0.45f, white, pink);
+            leaflet(b, px, py, pz, dx + nx * 0.25f, dy + ny * 0.25f, dz + nz * 0.25f, r, r * 0.45f, white, pink, seg);
         }
         b.colorf(0.86f, 0.82f, 0.4f); b.ellipsoid(px + nx * 0.01f, py + ny * 0.01f, pz + nz * 0.01f, r * 0.3f, r * 0.3f, r * 0.3f, 6, 4);
     }
 
     /** Cespuglio di rovo selvatico in primavera: polloni arcuati pieni di spine, foglie composte, fiori e more acerbe. */
-    static Mesh bramble() {
+    /** lod 0 da vicino, 1 a mezza distanza, 2 lontano (meno polloni, più grossi, foglie più larghe: stessa massa, pochi triangoli). */
+    static Mesh bramble(int lod) {
         MeshBuilder b = new MeshBuilder();
         java.util.Random r = new java.util.Random(31);
         final float[] caneA = rgb(58, 30, 22), caneB = rgb(92, 56, 34), thornC = rgb(110, 62, 30), thornM = rgb(70, 38, 20), thornT = rgb(16, 12, 10);
         final float[] leafD = rgb(40, 70, 30), leafL = rgb(66, 100, 40), leafY = rgb(96, 120, 50);
-        int canes = 14;
+        int canes = lod == 0 ? 14 : lod == 1 ? 11 : 8;
+        final float fat = lod == 0 ? 1f : lod == 1 ? 1.25f : 1.7f;
+        final int seg = lod == 0 ? 3 : lod == 1 ? 2 : 1;
         for (int k = 0; k < canes; k++) {
             float ang = k * 2 * PI / canes + (r.nextFloat() - 0.5f) * 0.5f;
             float dx = (float) Math.cos(ang), dz = (float) Math.sin(ang);
             float L = 0.42f + 0.25f * r.nextFloat(), h = k % 2 == 0 ? 0.62f + 0.2f * r.nextFloat() : 0.32f + 0.18f * r.nextFloat();
-            int n = 8;
+            int n = lod == 0 ? 8 : lod == 1 ? 6 : 5;
             float[][] c = new float[n][];
             float[] rr = new float[n];
             for (int i = 0; i < n; i++) {
@@ -630,19 +635,19 @@ final class FoeModels4 {
                 float y = h * (float) Math.sin(PI * 0.8f * t) + 0.02f;
                 float side = 0.08f * (float) Math.sin(t * 5f + k);
                 c[i] = new float[] {dx * (0.04f + L * t) - dz * side, y, dz * (0.04f + L * t) + dx * side};
-                rr[i] = 0.03f * (1f - 0.6f * t);
+                rr[i] = 0.03f * fat * (1f - 0.6f * t);
             }
-            FoeModels.tube(b, c, rr, 6, FoeModels.along(caneA, caneB));
+            FoeModels.tube(b, c, rr, lod == 0 ? 5 : 3, FoeModels.along(caneA, caneB));
             // spine ricurve all'indietro lungo il pollone
-            for (int i = 1; i < n - 1; i++) for (int q = 0; q < 4; q++) {
-                float t = (i + q / 4f) / (n - 1f);
+            for (int i = 1; i < n - 1; i++) for (int q = 0; q < (lod == 0 ? 2 : lod == 1 ? 1 : 0); q++) {
+                float t = (i + q / 2f) / (n - 1f);
                 int i0 = Math.min(n - 2, (int) (t * (n - 1)));
                 float f = t * (n - 1) - i0;
                 float px = c[i0][0] + (c[i0 + 1][0] - c[i0][0]) * f, py = c[i0][1] + (c[i0 + 1][1] - c[i0][1]) * f, pz = c[i0][2] + (c[i0 + 1][2] - c[i0][2]) * f;
                 float tx = c[i0 + 1][0] - c[i0][0], ty = c[i0 + 1][1] - c[i0][1], tz = c[i0 + 1][2] - c[i0][2];
                 float sa = q * 2.1f + i;
                 float ox = (float) Math.cos(sa) * dz * -1f, oy = (float) Math.sin(sa), oz = (float) Math.cos(sa) * dx;
-                FoeModels.quill(b, px, py, pz, ox * 1f - tx * 3f, oy - ty * 3f, oz - tz * 3f, 0.075f, 0.017f, thornC, thornM, thornT);
+                FoeModels.quill(b, px, py, pz, ox * 1f - tx * 3f, oy - ty * 3f, oz - tz * 3f, 0.085f * fat, 0.02f * fat, thornC, thornM, thornT);
             }
             // foglie composte da tre (o cinque) foglioline, alternate
             for (int i = 2; i < n - 1; i += 2) {
@@ -650,33 +655,32 @@ final class FoeModels4 {
                 float sgn = (i + k) % 4 < 2 ? 1 : -1;
                 float lx = -dz * sgn + dx * 0.3f, lz = dx * sgn + dz * 0.3f;
                 float ex = px + lx * 0.06f, ey = py + 0.03f, ez = pz + lz * 0.06f;
-                FoeModels.tube(b, px, py, pz, ex, ey, ez, 0.006f, 0.005f, 4, FoeModels.flat(caneB));
+                if (lod == 0) FoeModels.tube(b, px, py, pz, ex, ey, ez, 0.006f, 0.005f, 4, FoeModels.flat(caneB));
                 float[] col = r.nextFloat() < 0.3f ? leafL : leafD;
-                leaflet(b, ex, ey, ez, lx, 0.25f, lz, 0.17f, 0.065f, rgb(30, 70, 26), col);
-                leaflet(b, ex, ey, ez, lx * 0.6f - lz * 0.8f, 0.15f, lz * 0.6f + lx * 0.8f, 0.12f, 0.045f, rgb(30, 70, 26), col);
-                leaflet(b, ex, ey, ez, lx * 0.6f + lz * 0.8f, 0.15f, lz * 0.6f - lx * 0.8f, 0.12f, 0.045f, rgb(30, 70, 26), leafY);
+                leaflet(b, ex, ey, ez, lx, 0.25f, lz, 0.17f * fat, 0.065f * fat, rgb(30, 70, 26), col, seg);
+                if (lod == 2) continue;
+                leaflet(b, ex, ey, ez, lx * 0.6f - lz * 0.8f, 0.15f, lz * 0.6f + lx * 0.8f, 0.12f * fat, 0.045f * fat, rgb(30, 70, 26), col, seg);
+                leaflet(b, ex, ey, ez, lx * 0.6f + lz * 0.8f, 0.15f, lz * 0.6f - lx * 0.8f, 0.12f * fat, 0.045f * fat, rgb(30, 70, 26), leafY, seg);
             }
             // in punta un mazzetto di fiori o qualche mora ancora verde e rossa
             float[] tip = c[n - 2];
             if (k % 3 == 0) {
-                flower(b, tip[0], tip[1] + 0.03f, tip[2], dx * 0.4f, 1f, dz * 0.4f, 0.045f);
-                flower(b, c[n - 3][0] - dz * 0.05f, c[n - 3][1] + 0.05f, c[n - 3][2] + dx * 0.05f, -dz, 0.8f, dx, 0.04f);
+                flower(b, tip[0], tip[1] + 0.03f, tip[2], dx * 0.4f, 1f, dz * 0.4f, 0.045f * fat, seg);
+                if (lod == 0) flower(b, c[n - 3][0] - dz * 0.05f, c[n - 3][1] + 0.05f, c[n - 3][2] + dx * 0.05f, -dz, 0.8f, dx, 0.04f, seg);
             } else {
                 for (int q = 0; q < 3; q++) {
                     float bx = tip[0] + (r.nextFloat() - 0.5f) * 0.08f, by = tip[1] - 0.02f - r.nextFloat() * 0.04f, bz = tip[2] + (r.nextFloat() - 0.5f) * 0.08f;
                     float[] bc = q == 0 ? rgb(170, 30, 40) : q == 1 ? rgb(120, 150, 60) : rgb(60, 14, 30);
-                    for (int d = 0; d < 5; d++) {
-                        float a2 = d * 1.256f;
-                        b.colorf(bc[0], bc[1], bc[2]);
-                        b.ellipsoid(bx + 0.013f * (float) Math.cos(a2), by + (d == 4 ? 0.015f : 0f), bz + 0.013f * (float) Math.sin(a2), 0.014f, 0.014f, 0.014f, 6, 4);
-                    }
+                    if (lod == 2) continue;
+                    b.colorf(bc[0], bc[1], bc[2]);
+                    b.ellipsoid(bx, by, bz, 0.024f * fat, 0.024f * fat, 0.024f * fat, 5, 3);
                 }
             }
         }
         // ciuffo di foglie basse al piede, per nascondere l'attacco dei polloni
-        for (int k = 0; k < 7; k++) {
-            float an = k * 0.9f;
-            leaflet(b, 0, 0.03f, 0, (float) Math.cos(an), 0.35f, (float) Math.sin(an), 0.2f, 0.07f, rgb(30, 64, 24), leafD);
+        for (int k = 0; k < (lod == 2 ? 4 : 7); k++) {
+            float an = k * (lod == 2 ? 1.57f : 0.9f);
+            leaflet(b, 0, 0.03f, 0, (float) Math.cos(an), 0.35f, (float) Math.sin(an), 0.2f * fat, 0.07f * fat, rgb(30, 64, 24), leafD, seg);
         }
         Mesh m = b.build(-1, false, true);
         m.spec = 0.2f; m.shine = 20f;

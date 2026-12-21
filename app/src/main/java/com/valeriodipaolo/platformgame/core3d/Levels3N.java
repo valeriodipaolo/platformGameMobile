@@ -1110,8 +1110,8 @@ public final class Levels3N {
         for (int z = 369; z <= 370; z++) for (int x = 0; x < W; x++) set(w, x, z, 2);
         for (int z = 371; z <= 372; z++) for (int x = 0; x < W; x++) set(w, x, z, 1);
         // 11. il finale: muri con varco, un solleone su ogni varco e una stella tra l'uno e l'altro
-        wall(w, 380, 1); sun(w, -1, 1.8f, 380, 1.0f, 2.6f); star(w, 4, 5f, 384, -2.6f, -3f); wall(w, 388, 3); sun(w, 1, 1.8f, 388, 1.0f, -2.6f);
-        star(w, -4, 5f, 392, 2.6f, -3f); wall(w, 396, 0); sun(w, -2, 1.8f, 396, 1.0f, 2.8f);
+        wall(w, 380, 1); sun(w, -1f, 1.8f, 380f, 1.0f, 2.6f); star(w, 4, 5f, 384, -2.6f, -3f); wall(w, 388, 3); sun(w, 1f, 1.8f, 388f, 1.0f, -2.6f);
+        star(w, -4, 5f, 392, 2.6f, -3f); wall(w, 396, 0); sun(w, -2f, 1.8f, 396f, 1.0f, 2.8f);
         gem(w, -1, 0.7f, 378.5f); gem(w, 1, 0.7f, 386.5f); gem(w, -2, 0.7f, 394.5f); gemLine(w, 0, 401, 404);
         w.flagZ = 408;
     }
@@ -1195,8 +1195,8 @@ public final class Levels3N {
         star(w, -4, 11f, 335, 2.4f, -2.4f); sun(w, -1.5f, 7.8f, 338.5f, 1.0f, 2.6f); star(w, 4, 11f, 342, -2.4f, -2.4f); sun(w, 1.5f, 7.8f, 345.5f, 1.0f, -2.6f);
         gem(w, 0, 6.7f, 331.5f); gem(w, -1.5f, 6.7f, 338.5f); gem(w, 1.5f, 6.7f, 345.5f); gem(w, 0, 6.7f, 351.5f);
         // settimo piano: l'ultimo gradino, i muri alti con un solleone per varco e il mulinello tra l'uno e l'altro
-        riseTo(w, 358, 7); wallUp(w, 366, 1, 4); sun(w, -1, 8.8f, 366, 0.9f, 2.6f); whirl(w, 0, 369, false, -2f, 2f);
-        wallUp(w, 372, 3, 4); sun(w, 1, 8.8f, 372, 0.9f, -2.6f); storm(w, 0, 377, true, 374f, 381f, 9.9f); wallUp(w, 384, 0, 4);
+        riseTo(w, 358, 7); wallUp(w, 366, 1, 4); sun(w, -1f, 8.8f, 366f, 0.9f, 2.6f); whirl(w, 0, 369, false, -2f, 2f);
+        wallUp(w, 372, 3, 4); sun(w, 1f, 8.8f, 372f, 0.9f, -2.6f); storm(w, 0, 377, true, 374f, 381f, 9.9f); wallUp(w, 384, 0, 4);
         gem(w, -1, 7.7f, 366.5f); gem(w, 1, 7.7f, 372.5f); gem(w, -2, 7.7f, 384.5f);
         // 7. la vetta: l'ultimo vuoto col doppio salto, la stella e il portone
         pit(w, 392, 395, 0, 4); arcFrom(w, 392, 395, 7f); star(w, 4, 12f, 400, -2.6f, -2.8f); gemLine3(w, 0, 7.7f, 402, 410);

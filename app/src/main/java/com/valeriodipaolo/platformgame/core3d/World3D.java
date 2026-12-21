@@ -937,6 +937,9 @@ public final class World3D {
         }
     }
 
+    /** Verso dell'ultimo comando laterale (0 = nessuno): la calamita di corsia non tira mai dalla parte opposta. */
+    private float lastSide;
+
     private void stepPlayer(float dt) {
         // giravolta: un tocco dura almeno SPIN_MIN, tenendo premuto continua fino a SPIN_MAX
         if (spinActive) {
@@ -970,14 +973,21 @@ public final class World3D {
         if (dl <= stepV) { vx = tx; vz = tz; } else { vx += dx / dl * stepV; vz += dz / dl * stepV; }
 
         // calamita di corsia: a terra, senza comando laterale, il robot scivola piano al centro della sua corsia. Tutto il gioco
-        // è fatto a caselle di un metro: così si atterra e si corre in mezzo alla corsia senza dover centrare col pollice
+        // è fatto a caselle di un metro: così si atterra e si corre in mezzo alla corsia senza dover centrare col pollice.
+        // È una spinta a parte (non tocca vx: il robot non si volta) e da fermo non riporta mai indietro: dopo un tocco leggero a
+        // destra il robot tornava a sinistra girandosi, come se i comandi avessero un'inerzia al contrario
+        float lanePull = 0f;
+        if (joyX != 0) lastSide = Math.signum(joyX);
+        boolean running = Math.abs(vz) > 2f && joyY != 0;
+        if (running && joyX == 0 && Math.abs(vx) < 0.3f) lastSide = 0f;
         boolean pushedX = false;                                       // nastri di traverso e vento: la spinta laterale è il gioco, niente calamita
         if (belt != null) { int b = belt[Math.max(0, Math.min(length - 1, zi(pz))) * W + Math.max(0, Math.min(W - 1, xi(px)))]; pushedX = b == 1 || b == 2; }
         for (float[] wd : winds) if (pz >= wd[0] - 1f && pz < wd[1] + 1f) pushedX = true;
-        if (onGround && joyX == 0 && !pushedX && !cart && !flung && sky == null && soccer == null && !spinActive) {
+        if (onGround && joyX == 0 && Math.abs(vx) < 0.3f && !pushedX && !cart && !flung && sky == null && soccer == null && !spinActive) {
             float cxL = (float) Math.floor(px + HALF) + 0.5f - HALF, d = cxL - px;
             int hc = cell(xi(px), zi(pz));                             // mai verso il centro di una casella vuota o di altra quota
-            if (Math.abs(d) > 0.01f && hc != PIT && hc < 90 && Math.abs(hc - py) < 0.3f) vx = Math.max(-2.2f, Math.min(2.2f, d * 9f));
+            float maxPull = running ? 1.4f : 1.8f;
+            if (Math.abs(d) > 0.01f && d * lastSide >= 0 && hc != PIT && hc < 90 && Math.abs(hc - py) < 0.3f) lanePull = Math.max(-maxPull, Math.min(maxPull, d * 8f));
         }
 
         // a terra il robot si gira verso dove va; in aria non si volta
@@ -1018,7 +1028,7 @@ public final class World3D {
             int bi = Math.max(0, Math.min(length - 1, zi(pz))) * W + Math.max(0, Math.min(W - 1, xi(px)));
             switch (belt[bi]) { case 1: ex = BELT_SIDE; break; case 2: ex = -BELT_SIDE; break; case 3: ez = BELT_SPEED; break; case 4: ez = -BELT_SPEED; break; default: break; }
         }
-        ex += windPush(pz, time);
+        ex += windPush(pz, time) + lanePull;
         // spostamento: un asse alla volta, fermandosi contro blocchi e casse più alti dei piedi
         float nx = px + (vx + ex) * dt;
         if (cart && Math.abs(nx) > CART_X) { nx = Math.signum(nx) * CART_X; vx = 0; }   // il carrello resta sui tre binari centrali

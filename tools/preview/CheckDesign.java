@@ -76,6 +76,14 @@ public class CheckDesign {
             if (w.gemsList.size() < 100) fail(t + ": solo " + w.gemsList.size() + " gemme (minimo 100)");
             // 5. gettone
             if (w.coin == null && w.coinCrate < 0 && w.coinFoeIdx < 0) fail(t + ": manca il gettone");
+            // 7. nessun nemico sepolto nel terreno o in un muro, né fermo fuori dalla pista: colpirebbe senza farsi vedere
+            if (!Boolean.getBoolean("rj.old")) for (Enemy3 e : w.enemies) {
+                int ex = (int) Math.floor(e.x + w.W / 2f), ez = (int) Math.floor(e.z);
+                if (ex < 0 || ex >= w.W) { if (e.type == Enemy3.SUNNY || e.type == Enemy3.PLANT || e.type == Enemy3.SNOWMAN) fail(t + ": nemico " + e.type + " fuori pista a " + e.z); continue; }
+                if (ez < 0 || ez >= w.length) continue;
+                int h = w.cell(ex, ez);
+                if (h != World3D.PIT && h < 90 && e.y < h - 0.3f) fail(t + ": nemico " + e.type + " sepolto a " + e.z + " (quota " + e.y + ", terreno " + h + ")");
+            }
             System.out.println(t + ": controllato");
         }
         // 6. la progressione: nell'ordine del menu, ogni livello 3D è lungo almeno quanto il più lungo dei precedenti (meno un

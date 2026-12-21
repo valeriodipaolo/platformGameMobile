@@ -61,7 +61,7 @@ public final class Scene3D {
     private final float[] view = new float[16], proj = new float[16], m = new float[16], m2 = new float[16];
     private final float[] ident = Mat4.identity();
 
-    private Mesh seaPlane, sky, mountains, pitFloor, pitWater, padDome, padTop, thornMesh, beeBody, beeWings, hiveMesh, hiveTree, hiveBranch, hiveRope;
+    private Mesh seaPlane, sky, mountains, pitFloor, pitWater, padDome, padTop, thornMesh, thornMid, thornFar, beeBody, beeWings, hiveMesh, hiveTree, hiveBranch, hiveRope;
     private Mesh[][] land;                       // [tipo][blocco]
     private MeshBuilder[][] mbs;
     private int zBase, nChunks;
@@ -770,6 +770,16 @@ public final class Scene3D {
     }
 
     /** Altezza del terreno: sentiero ondulato, sponde che salgono con una curva dolce, bosco a dossi. */
+    /**
+     * Quota su cui poggia un oggetto della pista (rovo, getto, tronco, molla, cactus): il piano della sua casella. groundAt da solo dà
+     * il prato e non i blocchi rialzati: sui rialzi i pericoli finivano disegnati dentro la pietra, invisibili, ma ferivano lo stesso.
+     */
+    private float propY(World3D w, float x, float z) {
+        int h = w.cell((int) Math.floor(x + World3D.HALF5), (int) Math.floor(z));
+        float g = groundAt(x, z);
+        return h == World3D.PIT || h >= 90 ? g : Math.max(g, h);
+    }
+
     float groundAt(float x, float z) {
         float y = groundBase(x, z);
         if (lip <= 0) return y;
@@ -2603,7 +2613,10 @@ public final class Scene3D {
             b = new MeshBuilder();                                     // corolla vista dall'alto
             b.quad(-0.82f, 0, -0.82f, -0.82f, 0, 0.82f, 0.82f, 0, 0.82f, 0.82f, 0, -0.82f, 0, 1, 0, 0, 0, 1, 1);
             padTop = b.build(heaven ? Img.R3H_SPRING : Img.R3D_SPRING, true, true);
-            thornMesh = FoeModels4.bramble();                          // cespuglio di rovo in fiore, spine vere
+            thornMid = FoeModels4.bramble(1);
+            thornFar = FoeModels4.bramble(2);
+            thornFar.castShadow = false;
+            thornMesh = FoeModels4.bramble(0);                          // cespuglio di rovo in fiore, spine vere
             b = new MeshBuilder().color(255, 198, 24);                 // ape: addome giallo a strisce nere, testa scura (asse lungo y)
             b.ellipsoid(0, 0, 0, 0.1f, 0.17f, 0.1f, 10, 7);
             b.colorf(0.1f, 0.07f, 0.03f);
@@ -3350,8 +3363,7 @@ public final class Scene3D {
             if (sp[1] < near || sp[1] > far) continue;
             // sul bordo di un rialzo il terreno disegnato si arrotonda verso il vuoto e la molla ci sprofondava dentro:
             // la molla sta sempre sul piano della sua casella
-            int ch = w.cell((int) Math.floor(sp[0] + World3D.HALF5), (int) Math.floor(sp[1]));
-            float gy = ch == World3D.PIT || ch >= 90 ? groundAt(sp[0], sp[1]) : Math.max(groundAt(sp[0], sp[1]), ch);
+            float gy = propY(w, sp[0], sp[1]);
             float k = i == w.springIdx ? Math.max(0f, 1f - (w.time - w.springAt) / 0.35f) : 0f;       // appena lanciato: si schiaccia
             float sq = 1f - 0.45f * (float) Math.sin(Math.PI * (1f - k)) * (k > 0 ? 1 : 0);
             float bob = 1f + 0.05f * (float) Math.sin(w.time * 3f + sp[1]);
@@ -3373,10 +3385,12 @@ public final class Scene3D {
         if (thornMesh != null) for (float[] t : w.thorns) {
             if (t[1] < near || t[1] > far) continue;
             Mat4.setIdentity(m);
-            Mat4.translate(m, t[0], groundAt(t[0], t[1]) - 0.02f, t[1]);
+            Mat4.translate(m, t[0], propY(w, t[0], t[1]) - 0.02f, t[1]);
             Mat4.rotateY(m, t[0] * 5f + t[1] * 3f);
             Mat4.scale(m, 1.15f, 1.15f, 1.15f);
-            g.draw(thornMesh, m, 1, 1, 1, 1, 0f);
+            // tre versioni secondo la distanza: nei roveti se ne vedono più di cento insieme, e a dettaglio pieno il telefono scattava
+            float td = t[1] - w.pz;
+            g.draw(td < 7f ? thornMesh : td < 18f ? thornMid : thornFar, m, 1, 1, 1, 1, 0f);
         }
     }
 
@@ -3474,7 +3488,7 @@ public final class Scene3D {
             }
             float[] lp = World3D.logPose(l, w.time);
             if (lp[3] < 0.5f) continue;
-            float gy = groundAt(Math.max(-2.4f, Math.min(2.4f, lp[0])), l[0]);
+            float gy = propY(w, Math.max(-2.4f, Math.min(2.4f, lp[0])), l[0]);
             float sc = lp[2];
             Mat4.setIdentity(m);
             Mat4.translate(m, lp[0], gy + 0.42f * sc + lp[1], l[0]);
@@ -3502,7 +3516,7 @@ public final class Scene3D {
             if (j[1] < near || j[1] > far) continue;
             float pw = World3D.jetPower(j, w.time), warn = World3D.jetWarn(j, w.time);
             Mat4.setIdentity(m);                            // la bocca si vede sempre, e si accende prima del getto
-            Mat4.translate(m, j[0], groundAt(j[0], j[1]) + 0.04f, j[1]);
+            Mat4.translate(m, j[0], propY(w, j[0], j[1]) + 0.04f, j[1]);
             float vs = 1f + 0.12f * warn + 0.05f * (float) Math.sin(w.time * 5f + j[1]);
             Mat4.scale(m, vs, 1, vs);
             g.draw(vent, m, 1f, 1f - 0.2f * warn, 1f - 0.5f * warn, 1f, 0.9f + 0.1f * Math.max(warn, pw));
@@ -3510,20 +3524,20 @@ public final class Scene3D {
                 for (int k = 0; k < 2; k++) {
                     float fl = 0.8f + 0.3f * (float) Math.sin(w.time * (8f + k * 5f) + j[1] * 3f + k);
                     Mat4.setIdentity(m);
-                    Mat4.translate(m, j[0] + (k - 0.5f) * 0.3f, groundAt(j[0], j[1]) + 0.02f, j[1] + (0.5f - k) * 0.2f);
+                    Mat4.translate(m, j[0] + (k - 0.5f) * 0.3f, propY(w, j[0], j[1]) + 0.02f, j[1] + (0.5f - k) * 0.2f);
                     Mat4.rotateY(m, k * 1.3f + w.time * 0.4f);
                     Mat4.scale(m, 0.5f, 0.28f * fl, 0.5f);
                     g.draw(flame, m, 1f, 1f, 1f, 0.75f, 1f);
                 }
                 float ph = (w.time * 0.9f + j[1] * 0.37f) % 1f;
                 Mat4.setIdentity(m);
-                Mat4.translate(m, j[0] + 0.25f * (float) Math.sin(w.time * 3f + j[1]), groundAt(j[0], j[1]) + 0.2f + ph * 1.1f, j[1]);
+                Mat4.translate(m, j[0] + 0.25f * (float) Math.sin(w.time * 3f + j[1]), propY(w, j[0], j[1]) + 0.2f + ph * 1.1f, j[1]);
                 Mat4.scale(m, 0.1f, 0.1f, 0.1f);
                 g.draw(ember, m, 1f, 0.8f, 0.4f, 1f - ph, 1f);
             }
             float hgt = pw > 0 ? 2.5f * (0.45f + 0.55f * pw) : warn > 0 ? 0.25f + 0.45f * warn : 0f;
             if (hgt <= 0) continue;
-            float gy = groundAt(j[0], j[1]);
+            float gy = propY(w, j[0], j[1]);
             for (int k = 0; k < 2; k++) {
                 Mat4.setIdentity(m);
                 Mat4.translate(m, j[0], gy, j[1]);
@@ -3830,7 +3844,7 @@ public final class Scene3D {
                 }
             }
             Mat4.setIdentity(m);                                         // ombra che si stringe mentre il blocco scende
-            Mat4.translate(m, x, groundAt(x, z) + 0.03f, z);
+            Mat4.translate(m, x, propY(w, x, z) + 0.03f, z);
             float sc = 1.6f - 0.25f * Math.min(1f, (bot - floor) / 3.1f);
             Mat4.scale(m, sc, 1, sc);
             g.draw(shadow, m, 1, 1, 1, 0.9f, 1);
@@ -4687,7 +4701,7 @@ public final class Scene3D {
         if (dry == 20) for (float[] t : w.thorns) {                    // nel deserto le spine sono cactus
             if (t[1] < nearZ || t[1] > farZ) continue;
             Mat4.setIdentity(m);
-            Mat4.translate(m, t[0], groundAt(t[0], t[1]), t[1]);
+            Mat4.translate(m, t[0], propY(w, t[0], t[1]), t[1]);
             Mat4.scale(m, 0.85f, 0.85f, 0.85f);
             g.draw(cactus, m, 1, 1, 1, 1, 0);
         }
