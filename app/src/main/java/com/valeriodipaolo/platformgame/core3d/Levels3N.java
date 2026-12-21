@@ -189,6 +189,7 @@ public final class Levels3N {
             default: break;
         }
         tidyEnemies(w);
+        sunsOutOfWalls(w);
         if (id == 22)                                            // dopo il riordino dei nemici, che può spostare gli indici
             for (int i = 0; i < w.enemies.size(); i++) {
                 Enemy3 e = w.enemies.get(i);
@@ -196,6 +197,20 @@ public final class Levels3N {
             }
         if (id != 2 && id != 35) noGemsOnCrates(w);               // la gemma sopra la cassa è il tutorial del livello 2 (e delle casse dell'isola): altrove no
         fillGems(w, 105);
+    }
+
+    /** I solleoni girano di traverso alla strada: se la loro riga è un muro col varco, per mezzo giro sparivano dentro la pietra. Si mettono davanti al muro. */
+    static void sunsOutOfWalls(World3D w) {
+        for (Enemy3 e : w.enemies) {
+            if (e.type != Enemy3.SUNNY) continue;
+            for (int k = 0; k < 4; k++) {
+                int z = (int) Math.floor(e.z);
+                boolean in = false;
+                for (int x = 0; x < w.W; x++) { int h = w.cell(x, z), h2 = w.cell(x, (int) Math.floor(e.z + 0.5f)); if ((h < 90 && h > e.y0 - 0.9f) || (h2 < 90 && h2 > e.y0 - 0.9f)) in = true; }
+                if (!in) break;
+                e.z -= 0.8f;
+            }
+        }
     }
 
     /** Toglie le gemme messe sopra le casse. */
@@ -713,12 +728,13 @@ public final class Levels3N {
         // 1. riscaldamento: lapillo nella fossa, salamandra, una fila di getti
         pit(w, 16, 19, 0, 4); lap(w, 2, 17, 2.4f, 3.2f); arc(w, 0, 16, 19); sala(w, 3, 27, 23, 31); gemLine(w, -1, 23, 31);
         jet(w, 0, 36, 2.8f, 0f); jet(w, 2, 36, 2.8f, 0.9f); jet(w, 4, 36, 2.8f, 1.8f); gem(w, -1, 0.7f, 36.5f); gem(w, 1, 0.7f, 36.5f);
-        // 2. il bivio: il canale di lava al centro; a sinistra la via diretta con i lapilli che schizzano dal canale, a destra muretti e getti
-        pit(w, 44, 78, 2, 2);
-        lap(w, 2, 50, 2.4f, 3.2f); lap(w, 2, 58, 2.2f, 3.2f); lap(w, 2, 66, 2.6f, 3.2f); lap(w, 2, 73, 2.3f, 3.2f);
-        gemLine(w, -1.5f, 44, 78);
-        for (int z : new int[] {50, 58, 66}) { set(w, 3, z, 1); set(w, 4, z, 1); }
-        jet(w, 3, 54, 2.8f, 0f); jet(w, 4, 62, 2.8f, 1.4f); jet(w, 3, 70, 2.8f, 0.7f); gem(w, 1.5f, 1.7f, 50.5f); gem(w, 1.5f, 1.7f, 58.5f); gem(w, 1.5f, 1.7f, 66.5f);
+        // 2. il canale di lava spacca la strada in due, con due ponti di terra. Le gemme sono una linea sola che passa da una riva
+        //    all'altra: col fuoco alle spalle non si torna indietro, quindi niente vie alternative con gemme da entrambe le parti
+        pit(w, 44, 54, 2, 2); pit(w, 57, 65, 2, 2); pit(w, 68, 78, 2, 2);
+        lap(w, 2, 50, 2.4f, 3.2f); lap(w, 2, 61, 2.2f, 3.2f); lap(w, 2, 73, 2.3f, 3.2f);
+        gemLine(w, -1.5f, 44, 53); gem(w, 0, 0.7f, 55.5f); gemLine(w, 1.5f, 58, 64); gem(w, 0, 0.7f, 66.5f); gemLine(w, -1.5f, 69, 78);
+        for (int z : new int[] {50, 72}) { set(w, 3, z, 1); set(w, 4, z, 1); }
+        jet(w, 0, 48, 2.8f, 0f); jet(w, 3, 60, 2.8f, 0.7f); jet(w, 4, 63, 2.8f, 2.1f); jet(w, 1, 71, 2.8f, 0f); jet(w, 0, 75, 2.8f, 1.4f);
         sala(w, 2, 84, 80, 88); gemLine(w, 1, 82, 88); log(w, 92, 3.6f, 0.8f);
         // 3. la radura: il fuoco si ferma; una terrazza e casse
         for (int x = 1; x <= 3; x++) { set(w, x, 98, 1); for (int z = 99; z <= 103; z++) set(w, x, z, 2); set(w, x, 104, 1); }
@@ -735,16 +751,18 @@ public final class Levels3N {
         gemLine(w, 1, 181, 193);
         log(w, 198, 3.4f, 0f); log(w, 202, 3.4f, 1.6f); sala(w, 1, 210, 206, 214); sala(w, 3, 214, 208, 218);
         pit(w, 222, 224, 0, 4); arc(w, 0, 222, 224); gemLine(w, 0, 227, 230);
-        // 7. seconda parte. Il secondo bivio, più cattivo: un muro di basalto in mezzo; a sinistra gli isolotti con i lapilli
-        //    (corti ma rischiosi), a destra la passerella con i getti a turno (sicura ma lenta). Prima, una sosta: il fuoco si ferma
+        // 7. seconda parte. Una sosta su una piazzola (il fuoco si ferma), poi i pilastri di basalto sulla lava: ognuno più alto e
+        //    spostato di lato, con un lapillo che schizza in mezzo a ogni salto. Dall'ultimo si scende a gradini, senza vuoti nascosti
         for (int x = 1; x <= 3; x++) { set(w, x, 234, 1); for (int z = 235; z <= 239; z++) set(w, x, z, 2); set(w, x, 240, 1); }
         sala(w, 2, 237, 235, 239, 2f); crate(w, 0, 238); crate(w, 4, 238); gem(w, 0, 2.7f, 235.5f);
-        for (int z = 248; z <= 276; z++) set(w, 2, z, 4);
-        pit(w, 250, 274, 0, 1); island(w, 253, 255, 0, 1); island(w, 259, 261, 0, 1); island(w, 265, 267, 0, 1); island(w, 271, 274, 0, 1);
-        lap(w, 0, 257, 2.2f, 3.2f); lap(w, 1, 263, 2.2f, 3.2f); lap(w, 0, 269, 2.2f, 3.2f);
-        gem(w, -1.5f, 0.7f, 254); gem(w, -1.5f, 0.7f, 260); gem(w, -1.5f, 0.7f, 266); gem(w, -1.5f, 0.7f, 272);
-        pit(w, 250, 274, 3, 3); jet(w, 4, 255, 2.4f, 0f); jet(w, 4, 261, 2.4f, 1.0f); jet(w, 4, 267, 2.4f, 0.3f); jet(w, 4, 273, 2.4f, 1.3f);   // non tronchi: passavano attraverso il muro in mezzo
-        gemLine(w, 2, 250, 274);
+        pit(w, 250, 276, 0, 4);
+        for (int z = 251; z <= 254; z++) for (int x = 1; x <= 3; x++) set(w, x, z, 1);
+        for (int z = 257; z <= 260; z++) for (int x = 0; x <= 2; x++) set(w, x, z, 2);
+        for (int z = 263; z <= 266; z++) for (int x = 2; x <= 4; x++) set(w, x, z, 3);
+        for (int z = 269; z <= 276; z++) for (int x = 0; x < W; x++) set(w, x, z, z <= 272 ? 3 : z <= 274 ? 2 : 1);
+        lap(w, 1, 255, 2.4f, 4.6f); lap(w, 3, 261, 2.2f, 5.6f); lap(w, 2, 267, 2.4f, 6.2f); jet(w, 1, 271, 2.4f, 0f); jet(w, 3, 271, 2.4f, 1.2f);
+        gem(w, 0, 1.7f, 252.5f); gem(w, 0, 1.7f, 253.5f); gem(w, -1, 2.7f, 258.5f); gem(w, -1, 2.7f, 259.5f); gem(w, 1, 3.7f, 264.5f); gem(w, 1, 3.7f, 265.5f);
+        gem(w, 0, 3.7f, 270.5f); gem(w, 0, 3.7f, 271.5f); gem(w, 0, 2.7f, 273.5f); gem(w, 0, 1.7f, 275.5f);
         // la scala di basalto: tre gradini, su ognuno una salamandra di traverso al sentiero; in cima i getti, poi si scende
         for (int x = 0; x < W; x++) {
             for (int z = 284; z <= 288; z++) set(w, x, z, 1);

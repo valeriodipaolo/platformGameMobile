@@ -92,6 +92,22 @@ public class CheckDesign {
                 }
                 for (float[] l : w.logs) { int lo = 99, hi = -1; for (int x = 0; x < w.W; x++) { int h = w.cell(x, (int) Math.floor(l[0])); if (h == World3D.PIT) continue; lo = Math.min(lo, h); hi = Math.max(hi, h); } if (hi - lo > 1) fail(t + ": un tronco attraversa un muro a " + l[0]); }
             }
+            // 9. con un inseguitore non si torna indietro: niente gemme da tutte e due le parti di una spaccatura (muro alto o vuoto)
+            //    lunga più di dodici righe, altrimenti prenderle tutte è impossibile
+            if (!Boolean.getBoolean("rj.old") && w.fireZones.length > 0) for (int c = 1; c < w.W - 1; c++) {
+                int from = -1;
+                for (int z = 0; z <= w.length; z++) {
+                    boolean cut = false;
+                    if (z < w.length) { int h = w.cell(c, z), l = w.cell(c - 1, z), r = w.cell(c + 1, z); cut = h == World3D.PIT || (h < 99 && h >= Math.max(l, r) + 3); }
+                    if (cut) { if (from < 0) from = z; continue; }
+                    if (from >= 0 && z - from > 12) {
+                        int left = 0, right = 0;
+                        for (float[] g : w.gemsList) if (g[2] >= from && g[2] < z) { if (g[0] + w.W / 2f < c) left++; else if (g[0] + w.W / 2f >= c + 1) right++; }
+                        if (left > 0 && right > 0) fail(t + ": bivio con gemme da entrambe le parti, righe " + from + "-" + (z - 1) + " (" + left + " e " + right + ")");
+                    }
+                    from = -1;
+                }
+            }
             System.out.println(t + ": controllato");
         }
         // 6. la progressione: nell'ordine del menu, ogni livello 3D è lungo almeno quanto il più lungo dei precedenti (meno un
