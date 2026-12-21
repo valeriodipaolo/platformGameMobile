@@ -37,7 +37,7 @@ public final class Levels3N {
      * 22 (10): il vecchio, con le gemme portate a cento.
      */
     public static boolean decided(int id) {
-        return id == 4 || id == 6 || id == 10 || id == 16 || id == 18 || id == 22 || id == 26 || id == 28;
+        return id == 4 || id == 6 || id == 10 || id == 16 || id == 18 || id == 20 || id == 22 || id == 26 || id == 28;
     }
 
     /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */
@@ -637,8 +637,11 @@ public final class Levels3N {
      * una nicchia a destra che si passa di corsa: nella radura il fuoco si ferma, e chi ha coraggio torna indietro a prenderlo.
      */
     private static void rogo(World3D w) {
-        w.fireStart = -14f;
-        w.fireZones = new float[][] {{8, 1.7f, 20}, {60, 2.2f, 20}, {114, 0f}, {136, 2.6f, 18}, {186, 3.0f, 15}, {212, 0f}, {230, 3.1f, 15}, {316, 3.3f, 14}};
+        // fuga: il robot corre da solo (6 m/s) e il fuoco gli sta addosso, appena più lento; nelle due radure rallenta e dà respiro.
+        // Chi frena o sbatte lo sente arrivare
+        w.autoRun = 6f;
+        w.fireStart = -12f;
+        w.fireZones = new float[][] {{0, 4.6f, 13}, {60, 4.8f, 12}, {114, 3.4f, 15}, {136, 5.0f, 11}, {186, 5.2f, 10}, {212, 3.4f, 14}, {230, 5.2f, 10}, {316, 5.4f, 9}};
         gemLine(w, 0, 2, 6);
         // 1. la salamandra viene incontro sulla corsia di sinistra; le gemme a destra
         sala(w, 1, 18, 13, 24); gemLine(w, 1, 14, 24);

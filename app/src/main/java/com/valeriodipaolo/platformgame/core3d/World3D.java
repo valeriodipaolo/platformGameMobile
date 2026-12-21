@@ -228,6 +228,7 @@ public final class World3D {
         lives = START_LIVES;
         sealed = false;
         crateKind = null; crateT = null; booms.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; camBackUntil = -1f;
+        autoRun = 0f; autoHold = 1f;
         belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
         setWidth(levelNo == 26 ? Levels3C.MAZE_W : W5);                 // il labirinto è largo, gli altri livelli hanno cinque corsie
@@ -263,6 +264,7 @@ public final class World3D {
         hits.clear();
         toast = null;
         toastTime = 0;
+        if (autoRun > 0) { toast = "Scappa! Tieni indietro per frenare"; toastTime = 3.5f; }
         cpX = 0;
         cpZ = 1.5f;
         fireZ = fireStart;
@@ -288,6 +290,7 @@ public final class World3D {
         crateKind = new byte[length * W];
         gemsList.clear(); enemies.clear(); jets.clear(); logs.clear(); springs.clear(); thorns.clear(); carts.clear(); mazes.clear();
         fireStart = fireZ = Float.NaN;
+        autoRun = 0f; autoHold = 1f;
         autoZ = Float.NaN;
         flagZ = length - 2;
         state = PLAYING;
@@ -683,6 +686,7 @@ public final class World3D {
                     hp = MAX_HP;
                     place();
                     invuln = 2.5f;
+                    autoHold = 0.8f;
                     if (!Float.isNaN(fireZ)) fireZ = Math.min(fireZ, cpZ - 14f);
                     if (breakH != null) unsmash();
                 } else {
@@ -955,6 +959,12 @@ public final class World3D {
         }
     }
 
+    /** Corsa automatica (m/s; 0 = si cammina coi comandi): il robot scappa da solo, il giocatore sterza, salta e può frenare. */
+    public float autoRun = 0f;
+    static final float AUTO_SIDE = 5f, AUTO_BRAKE = 0.5f;
+    /** Attesa prima di partire (inizio e ripartenza dopo una caduta): il tempo di guardare davanti. */
+    float autoHold = 1f;
+
     /** Verso dell'ultimo comando laterale (0 = nessuno): la calamita di corsia non tira mai dalla parte opposta. */
     private float lastSide;
 
@@ -982,6 +992,13 @@ public final class World3D {
         if (inQuick) max *= 0.38f;                         // sabbie mobili: si arranca
         boolean steering = joyX != 0 || joyY != 0;
         float tx = joyX * max, tz = joyY * max;
+        boolean auto = autoRun > 0 && !cart && sky == null && soccer == null && state == PLAYING && !autoFinish();
+        if (auto) {                                        // fuga: corre da solo; si sceglie la corsia, e tenendo indietro si frena
+            autoHold -= dt;
+            tx = Math.max(-1f, Math.min(1f, joyX * 1.3f)) * AUTO_SIDE;
+            tz = autoHold > 0 ? 0f : (joyY < -0.3f ? autoRun * AUTO_BRAKE : autoRun) * (inQuick ? 0.38f : 1f);
+            steering = true;
+        }
         if (cart) { tx = joyX * 6f; tz = cartSpeed(pz); steering = true; }     // il carrello va da solo: si sterza tra i binari
         boolean flung = springBoost > 0 && !onGround;            // lanciato dal fiore: tiene la spinta fino all'atterraggio, sterzando di poco
         if (flung) { tx = springDx + joyX * 3f; tz = springDz + joyY * 3f; steering = true; }
@@ -996,7 +1013,7 @@ public final class World3D {
         // destra il robot tornava a sinistra girandosi, come se i comandi avessero un'inerzia al contrario
         float lanePull = 0f;
         if (joyX != 0) lastSide = Math.signum(joyX);
-        boolean running = Math.abs(vz) > 2f && joyY != 0;
+        boolean running = Math.abs(vz) > 2f && (joyY != 0 || auto);
         if (running && joyX == 0 && Math.abs(vx) < 0.3f) lastSide = 0f;
         boolean pushedX = false;                                       // nastri di traverso e vento: la spinta laterale è il gioco, niente calamita
         if (belt != null) { int b = belt[Math.max(0, Math.min(length - 1, zi(pz))) * W + Math.max(0, Math.min(W - 1, xi(px)))]; pushedX = b == 1 || b == 2; }
