@@ -614,76 +614,87 @@ final class FoeModels4 {
     }
 
     /** Cespuglio di rovo selvatico in primavera: polloni arcuati pieni di spine, foglie composte, fiori e more acerbe. */
-    /** lod 0 da vicino, 1 a mezza distanza, 2 lontano (meno polloni, più grossi, foglie più larghe: stessa massa, pochi triangoli). */
-    static Mesh bramble(int lod) {
+    /**
+     * Cespuglio di rovo. Una massa piena di foglie larghe che si sovrappongono (normali "da sfera": si illumina come un volume solo e
+     * non sfarfalla da lontano) e cinque tralci rossi ad arco con spine chiare e grandi: si legge come pericolo anche da venti metri.
+     * Leggero abbastanza da usare lo stesso modello a ogni distanza: le versioni semplificate si vedevano cambiare avvicinandosi.
+     */
+    static Mesh bramble(int seed) {
         MeshBuilder b = new MeshBuilder();
-        java.util.Random r = new java.util.Random(31);
-        final float[] caneA = rgb(58, 30, 22), caneB = rgb(92, 56, 34), thornC = rgb(110, 62, 30), thornM = rgb(70, 38, 20), thornT = rgb(16, 12, 10);
-        final float[] leafD = rgb(40, 70, 30), leafL = rgb(66, 100, 40), leafY = rgb(96, 120, 50);
-        int canes = lod == 0 ? 14 : lod == 1 ? 11 : 8;
-        final float fat = lod == 0 ? 1f : lod == 1 ? 1.25f : 1.7f;
-        final int seg = lod == 0 ? 3 : lod == 1 ? 2 : 1;
+        java.util.Random r = new java.util.Random(31 + seed * 977);
+        final float R = 0.47f, H = 0.52f;
+        b.color(20, 44, 28);                                             // dentro è buio: tra una foglia e l'altra si vede ombra
+        b.ellipsoid(0, H * 0.42f, 0, R * 0.74f, H * 0.47f, R * 0.74f, 10, 6);
+        int[] ring = {14, 14, 12, 9, 5};
+        float[] lat = {0.04f, 0.34f, 0.66f, 1.0f, 1.32f};
+        for (int k = 0; k < ring.length; k++) for (int i = 0; i < ring[k]; i++) {
+            float an = (i + 0.5f * (k & 1) + 0.35f * (r.nextFloat() - 0.5f)) * 2 * PI / ring[k], la = lat[k] + 0.12f * (r.nextFloat() - 0.5f);
+            float ox = (float) (Math.cos(an) * Math.cos(la)), oy = (float) Math.sin(la), oz = (float) (Math.sin(an) * Math.cos(la));
+            float shade = (0.62f + 0.38f * oy) * (0.88f + 0.24f * r.nextFloat());
+            boldLeaf(b, ox * R * 0.82f, H * 0.36f + oy * H * 0.56f, oz * R * 0.82f, ox, oy, oz, 0.25f + 0.06f * r.nextFloat(), 0.105f, shade, r.nextFloat() < 0.10f);
+        }
+        // i tralci: archi che escono da un lato della massa, la scavalcano e rientrano dall'altro, intrecciandosi; due getti liberi
+        final float[] caneA = rgb(74, 24, 34), caneB = rgb(142, 50, 50), th0 = rgb(150, 84, 70), th1 = rgb(232, 202, 158), th2 = rgb(255, 244, 218);
+        int canes = 8;
         for (int k = 0; k < canes; k++) {
-            float ang = k * 2 * PI / canes + (r.nextFloat() - 0.5f) * 0.5f;
-            float dx = (float) Math.cos(ang), dz = (float) Math.sin(ang);
-            float L = 0.42f + 0.25f * r.nextFloat(), h = k % 2 == 0 ? 0.62f + 0.2f * r.nextFloat() : 0.32f + 0.18f * r.nextFloat();
-            int n = lod == 0 ? 8 : lod == 1 ? 6 : 5;
+            boolean free = k >= 6;
+            float a0 = (k * 0.618f + 0.08f * r.nextFloat()) * 2 * PI, a1 = a0 + (free ? 0.35f : (1.5f + 1.0f * r.nextFloat()) * (k % 2 == 0 ? 1 : -1));
+            float l0 = 0.25f + 0.5f * r.nextFloat(), lift = free ? 0.34f : 0.16f + 0.14f * r.nextFloat();
+            float sx = (float) Math.cos(a0) * R * 0.75f, sz = (float) Math.sin(a0) * R * 0.75f, ex = (float) Math.cos(a1) * R * (free ? 1.45f : 1.02f), ez = (float) Math.sin(a1) * R * (free ? 1.45f : 1.02f);
+            int n = 7;
             float[][] c = new float[n][];
             float[] rr = new float[n];
             for (int i = 0; i < n; i++) {
-                float t = i / (n - 1f);
-                float y = h * (float) Math.sin(PI * 0.8f * t) + 0.02f;
-                float side = 0.08f * (float) Math.sin(t * 5f + k);
-                c[i] = new float[] {dx * (0.04f + L * t) - dz * side, y, dz * (0.04f + L * t) + dx * side};
-                rr[i] = 0.03f * fat * (1f - 0.6f * t);
+                float t = i / (n - 1f), x = sx + (ex - sx) * t, z = sz + (ez - sz) * t;
+                float q = Math.min(1f, (x * x + z * z) / (R * R * 1.1f)), dome = H * (0.34f + 0.60f * (float) Math.sqrt(1 - q));     // sopra la massa
+                float y = dome * (free ? 1f - 0.35f * t : 1f) + lift * (float) Math.sin(PI * Math.min(1f, 0.1f + 0.95f * t)) - (1 - t) * l0 * 0.1f;
+                c[i] = new float[] {x, Math.max(0.05f, y), z};
+                rr[i] = 0.027f * (1f - 0.5f * t);
             }
-            FoeModels.tube(b, c, rr, lod == 0 ? 5 : 3, FoeModels.along(caneA, caneB));
-            // spine ricurve all'indietro lungo il pollone
-            for (int i = 1; i < n - 1; i++) for (int q = 0; q < (lod == 0 ? 2 : lod == 1 ? 1 : 0); q++) {
-                float t = (i + q / 2f) / (n - 1f);
-                int i0 = Math.min(n - 2, (int) (t * (n - 1)));
-                float f = t * (n - 1) - i0;
-                float px = c[i0][0] + (c[i0 + 1][0] - c[i0][0]) * f, py = c[i0][1] + (c[i0 + 1][1] - c[i0][1]) * f, pz = c[i0][2] + (c[i0 + 1][2] - c[i0][2]) * f;
-                float tx = c[i0 + 1][0] - c[i0][0], ty = c[i0 + 1][1] - c[i0][1], tz = c[i0 + 1][2] - c[i0][2];
-                float sa = q * 2.1f + i;
-                float ox = (float) Math.cos(sa) * dz * -1f, oy = (float) Math.sin(sa), oz = (float) Math.cos(sa) * dx;
-                FoeModels.quill(b, px, py, pz, ox * 1f - tx * 3f, oy - ty * 3f, oz - tz * 3f, 0.085f * fat, 0.02f * fat, thornC, thornM, thornT);
-            }
-            // foglie composte da tre (o cinque) foglioline, alternate
-            for (int i = 2; i < n - 1; i += 2) {
-                float px = c[i][0], py = c[i][1], pz = c[i][2];
-                float sgn = (i + k) % 4 < 2 ? 1 : -1;
-                float lx = -dz * sgn + dx * 0.3f, lz = dx * sgn + dz * 0.3f;
-                float ex = px + lx * 0.06f, ey = py + 0.03f, ez = pz + lz * 0.06f;
-                if (lod == 0) FoeModels.tube(b, px, py, pz, ex, ey, ez, 0.006f, 0.005f, 4, FoeModels.flat(caneB));
-                float[] col = r.nextFloat() < 0.3f ? leafL : leafD;
-                leaflet(b, ex, ey, ez, lx, 0.25f, lz, 0.17f * fat, 0.065f * fat, rgb(30, 70, 26), col, seg);
-                if (lod == 2) continue;
-                leaflet(b, ex, ey, ez, lx * 0.6f - lz * 0.8f, 0.15f, lz * 0.6f + lx * 0.8f, 0.12f * fat, 0.045f * fat, rgb(30, 70, 26), col, seg);
-                leaflet(b, ex, ey, ez, lx * 0.6f + lz * 0.8f, 0.15f, lz * 0.6f - lx * 0.8f, 0.12f * fat, 0.045f * fat, rgb(30, 70, 26), leafY, seg);
-            }
-            // in punta un mazzetto di fiori o qualche mora ancora verde e rossa
-            float[] tip = c[n - 2];
-            if (k % 3 == 0) {
-                flower(b, tip[0], tip[1] + 0.03f, tip[2], dx * 0.4f, 1f, dz * 0.4f, 0.045f * fat, seg);
-                if (lod == 0) flower(b, c[n - 3][0] - dz * 0.05f, c[n - 3][1] + 0.05f, c[n - 3][2] + dx * 0.05f, -dz, 0.8f, dx, 0.04f, seg);
-            } else {
-                for (int q = 0; q < 3; q++) {
-                    float bx = tip[0] + (r.nextFloat() - 0.5f) * 0.08f, by = tip[1] - 0.02f - r.nextFloat() * 0.04f, bz = tip[2] + (r.nextFloat() - 0.5f) * 0.08f;
-                    float[] bc = q == 0 ? rgb(170, 30, 40) : q == 1 ? rgb(120, 150, 60) : rgb(60, 14, 30);
-                    if (lod == 2) continue;
-                    b.colorf(bc[0], bc[1], bc[2]);
-                    b.ellipsoid(bx, by, bz, 0.024f * fat, 0.024f * fat, 0.024f * fat, 5, 3);
+            FoeModels.tube(b, c, rr, 5, FoeModels.along(caneA, caneB));
+            for (int i = 1; i < n; i++) {
+                float[] q = c[i], o = c[i - 1];
+                float tx = q[0] - o[0], ty = q[1] - o[1], tz = q[2] - o[2], tl = (float) Math.sqrt(tx * tx + tz * tz) + 1e-3f, sg = (i & 1) == 0 ? 1 : -1;
+                float px = -tz / tl * sg, pz = tx / tl * sg;
+                FoeModels.quill(b, q[0], q[1], q[2], px * 0.7f - tx * 2.5f, 0.9f - ty * 2.5f, pz * 0.7f - tz * 2.5f, 0.10f, 0.021f, th0, th1, th2);
+                if (i % 2 == 0) {                                           // foglie anche sul tralcio
+                    float ol = (float) Math.sqrt(px * px + 0.36f + pz * pz);
+                    boldLeaf(b, q[0], q[1], q[2], -px / ol, 0.6f / ol, -pz / ol, 0.19f, 0.075f, 1.0f, r.nextFloat() < 0.10f);
                 }
             }
         }
-        // ciuffo di foglie basse al piede, per nascondere l'attacco dei polloni
-        for (int k = 0; k < (lod == 2 ? 4 : 7); k++) {
-            float an = k * (lod == 2 ? 1.57f : 0.9f);
-            leaflet(b, 0, 0.03f, 0, (float) Math.cos(an), 0.35f, (float) Math.sin(an), 0.2f * fat, 0.07f * fat, rgb(30, 64, 24), leafD, seg);
+        for (int k = 0; k < 2; k++) {                                       // un paio di roselline
+            float an = r.nextFloat() * 2 * PI, la = 0.75f + 0.4f * r.nextFloat();
+            float ox = (float) (Math.cos(an) * Math.cos(la)), oy = (float) Math.sin(la), oz = (float) (Math.sin(an) * Math.cos(la));
+            flower(b, ox * R * 1.02f, H * 0.36f + oy * H * 0.72f, oz * R * 1.02f, ox, oy + 0.4f, oz, 0.10f, 2);
         }
         Mesh m = b.build(-1, false, true);
-        m.spec = 0.2f; m.shine = 20f;
+        m.spec = 0.12f; m.shine = 14f;
         return m;
+    }
+
+    /** Foglia larga a rombo con la nervatura in rilievo: nasce in (px, py, pz), si apre in fuori e in basso lungo la massa del cespuglio. */
+    private static void boldLeaf(MeshBuilder b, float px, float py, float pz, float ox, float oy, float oz, float len, float w, float shade, boolean young) {
+        // direzione: giù lungo la superficie (tangente) più un poco in fuori, come le tegole
+        float hx = ox, hz = oz, hl = (float) Math.sqrt(hx * hx + hz * hz);
+        if (hl < 0.15f) { hx = 1; hz = 0.3f; hl = 1.04f; }
+        hx /= hl; hz /= hl;
+        float dx = ox * 0.55f + hx * oy, dy = oy * 0.55f - (float) Math.sqrt(Math.max(0, 1 - oy * oy)) * 0.75f, dz = oz * 0.55f + hz * oy;
+        float dl = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        dx /= dl; dy /= dl; dz /= dl;
+        float sx = -hz, sz = hx;
+        float mx = px + dx * len * 0.45f + ox * 0.035f, my = py + dy * len * 0.45f + oy * 0.035f, mz = pz + dz * len * 0.45f + oz * 0.035f;   // nervatura
+        float tx = px + dx * len, ty = py + dy * len, tz = pz + dz * len;
+        float[] in = young ? rgb(74, 104, 40) : rgb(24, 62, 38), tip = young ? rgb(150, 176, 74) : rgb(70, 128, 62);
+        for (int s = -1; s <= 1; s += 2) {
+            float ex = px + dx * len * 0.42f + s * sx * w, ey = py + dy * len * 0.42f, ez = pz + dz * len * 0.42f + s * sz * w;
+            float nx = ox + s * sx * 0.45f, ny = oy + 0.25f, nz = oz + s * sz * 0.45f, k = s > 0 ? shade : shade * 0.84f;
+            b.colorf(in[0] * k, in[1] * k, in[2] * k); b.vert(px, py, pz, nx, ny, nz, 0, 0);
+            b.colorf(tip[0] * k * 0.8f, tip[1] * k * 0.8f, tip[2] * k * 0.8f); b.vert(ex, ey, ez, nx, ny, nz, 0, 0);
+            b.colorf(tip[0] * k, tip[1] * k, tip[2] * k); b.vert(mx, my, mz, nx, ny, nz, 0, 0);
+            b.vert(mx, my, mz, nx, ny, nz, 0, 0);
+            b.colorf(tip[0] * k * 0.8f, tip[1] * k * 0.8f, tip[2] * k * 0.8f); b.vert(ex, ey, ez, nx, ny, nz, 0, 0);
+            b.colorf(tip[0] * k * 1.12f, tip[1] * k * 1.12f, tip[2] * k * 1.05f); b.vert(tx, ty, tz, nx, ny, nz, 0, 0);
+        }
     }
 }

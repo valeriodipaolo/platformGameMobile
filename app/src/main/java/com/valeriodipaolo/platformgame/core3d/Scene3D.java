@@ -61,7 +61,7 @@ public final class Scene3D {
     private final float[] view = new float[16], proj = new float[16], m = new float[16], m2 = new float[16];
     private final float[] ident = Mat4.identity();
 
-    private Mesh seaPlane, sky, mountains, pitFloor, pitWater, padDome, padTop, thornMesh, thornMid, thornFar, beeBody, beeWings, hiveMesh, hiveTree, hiveBranch, hiveRope;
+    private Mesh seaPlane, sky, mountains, pitFloor, pitWater, padDome, padTop, beeBody, beeWings, hiveMesh, hiveTree, hiveBranch, hiveRope;
     private Mesh[][] land;                       // [tipo][blocco]
     private MeshBuilder[][] mbs;
     private int zBase, nChunks;
@@ -85,6 +85,7 @@ public final class Scene3D {
     /** Quanto il bordo dei burroni si arrotonda verso il basso (0 = spigolo vivo). */
     private float lip;
     private Mesh flame, ember, logMesh, vent;
+    private Mesh[] thornMesh;
     private Mesh crate, gem, coin, shadow, ring, gateStone, gateDoor, gateLight;
     private final HeroModel hero = new HeroModel();
     private int builtFor = -1;
@@ -2613,10 +2614,7 @@ public final class Scene3D {
             b = new MeshBuilder();                                     // corolla vista dall'alto
             b.quad(-0.82f, 0, -0.82f, -0.82f, 0, 0.82f, 0.82f, 0, 0.82f, 0.82f, 0, -0.82f, 0, 1, 0, 0, 0, 1, 1);
             padTop = b.build(heaven ? Img.R3H_SPRING : Img.R3D_SPRING, true, true);
-            thornMid = FoeModels4.bramble(1);
-            thornFar = FoeModels4.bramble(2);
-            thornFar.castShadow = false;
-            thornMesh = FoeModels4.bramble(0);                          // cespuglio di rovo in fiore, spine vere
+            thornMesh = new Mesh[] {FoeModels4.bramble(0), FoeModels4.bramble(1), FoeModels4.bramble(2)};   // tre cespugli diversi: a ogni casella sempre lo stesso
             b = new MeshBuilder().color(255, 198, 24);                 // ape: addome giallo a strisce nere, testa scura (asse lungo y)
             b.ellipsoid(0, 0, 0, 0.1f, 0.17f, 0.1f, 10, 7);
             b.colorf(0.1f, 0.07f, 0.03f);
@@ -3387,10 +3385,9 @@ public final class Scene3D {
             Mat4.setIdentity(m);
             Mat4.translate(m, t[0], propY(w, t[0], t[1]) - 0.02f, t[1]);
             Mat4.rotateY(m, t[0] * 5f + t[1] * 3f);
-            Mat4.scale(m, 1.15f, 1.15f, 1.15f);
-            // tre versioni secondo la distanza: nei roveti se ne vedono più di cento insieme, e a dettaglio pieno il telefono scattava
-            float td = t[1] - w.pz;
-            g.draw(td < 7f ? thornMesh : td < 18f ? thornMid : thornFar, m, 1, 1, 1, 1, 0f);
+            float ts = 1.0f + 0.14f * hash((int) t[1], (int) (t[0] * 2f), 612);
+            Mat4.scale(m, ts, ts, ts);
+            g.draw(thornMesh[(int) (hash((int) (t[0] * 2f), (int) t[1], 611) * 2.99f)], m, 1, 1, 1, 1, 0f);
         }
     }
 
