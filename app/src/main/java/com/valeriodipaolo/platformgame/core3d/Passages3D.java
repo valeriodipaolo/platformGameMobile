@@ -43,42 +43,13 @@ final class Passages3D {
 
     static void apply(World3D w) {
         switch (w.levelNo) {
-            case 4: place(w, 84, stairs()); break;
-            case 6: place(w, 99, beams()); break;
             case 10: place(w, 95, columns()); break;
-            case 14: place(w, 110, terraces()); break;
             case 16: place(w, 115, islands()); break;
-            case 22: place(w, 92, ridge()); break;
-            case 28: place(w, 142, tower()); break;
-            case 30: place(w, 138, stones()); break;
             default: break;
         }
     }
 
     // ------------------------------------------------------------------ i percorsi
-
-    /** Gradinata: si sale di tre a gradini larghi tutto il sentiero; in cima un altopiano con un buco in mezzo (si passa sui bordi
-     *  o lo si salta) e poi buchi ai lati (si passa sul ponticello in mezzo); un salto di due e si ridiscende. */
-    static Map5 stairs() {
-        Map5 m = new Map5(34, 0);
-        m.all(2, 3, 1).all(4, 5, 2).all(6, 19, 3);
-        m.rect(1, 3, 10, 11, P);                         // buco in mezzo all'altopiano
-        m.rect(0, 1, 15, 16, P).rect(3, 4, 15, 16, P);   // buchi ai lati: resta il ponticello
-        m.all(20, 21, P).all(22, 23, 2).all(24, 25, 1);
-        m.gem(2, 3).gem(2, 5).gem(2, 7).gem(0, 10).gem(4, 11).gem(2, 13).gem(2, 16).gem(2, 18).gem(2, 23).gem(2, 28);
-        return m;
-    }
-
-    /** Travi: un burrone lungo, passato su travi larghe una corsia, interrotte, che cambiano lato su due piazzole. */
-    static Map5 beams() {
-        Map5 m = new Map5(30, P);
-        m.all(0, 2, 0).all(27, 29, 0);
-        m.rect(0, 0, 3, 4, 0).rect(0, 0, 7, 8, 0).rect(0, 2, 9, 10, 0);        // trave a sinistra, piazzola
-        m.rect(2, 2, 11, 12, 0).rect(2, 2, 15, 16, 0).rect(2, 4, 17, 18, 0);   // trave in mezzo, piazzola
-        m.rect(4, 4, 19, 20, 0).rect(4, 4, 23, 24, 0).rect(2, 4, 25, 26, 0);   // trave a destra
-        m.gem(0, 3).gem(0, 8).gem(1, 9).gem(2, 11).gem(2, 16).gem(3, 18).gem(4, 19).gem(4, 24).gem(3, 26);
-        return m;
-    }
 
     /** Colonne: una scalinata stretta porta a quota tre, poi colonne due per due sopra il vuoto, sfalsate, sempre più basse. */
     static Map5 columns() {
@@ -115,44 +86,6 @@ final class Passages3D {
             m.gem(i[0] + 1, i[2] + 1);
         }
         m.crate(0, 5).crate(4, 10).crate(3, 15).crate(0, 20).crate(4, 25);
-        return m;
-    }
-
-    /** Cresta: una cresta stretta a quota due sopra il vuoto, con una breccia da saltare; si divide in due creste sui bordi e si
-     *  ricongiunge; poi un salto di due e si scende. */
-    static Map5 ridge() {
-        Map5 m = new Map5(36, P);
-        m.all(0, 1, 0).rect(1, 3, 2, 3, 1);
-        m.rect(2, 2, 4, 6, 2).rect(2, 2, 9, 13, 2);                       // la cresta, con la breccia
-        m.all(14, 15, 2).rect(0, 0, 16, 23, 2).rect(4, 4, 16, 23, 2).all(24, 25, 2);
-        m.all(28, 29, 1).all(30, 35, 0);
-        m.gem(2, 3).gem(2, 5).gem(2, 10).gem(2, 12).gem(2, 15).gem(0, 18).gem(4, 21).gem(2, 25).gem(2, 29);
-        return m;
-    }
-
-    /** Torre: una torre di pietra alta cinque in mezzo; a sinistra si sale a gradini fino a quota quattro, si passa davanti
-     *  alla torre e si scende a destra. Sulla torre, per chi ci salta su, una gemma. */
-    static Map5 tower() {
-        Map5 m = new Map5(26, P);
-        m.all(0, 1, 0).rect(2, 4, 2, 3, 0);
-        m.rect(0, 1, 2, 3, 1).rect(0, 1, 4, 5, 2).rect(0, 1, 6, 7, 3).rect(0, 1, 8, 9, 4);
-        m.rect(2, 2, 4, 9, 5);                                            // la torre, prima parte
-        m.all(10, 11, 4);                                                 // il passaggio in cima, davanti alla torre
-        m.rect(2, 2, 12, 17, 5);                                          // seconda parte
-        m.rect(3, 4, 12, 13, 3).rect(3, 4, 14, 15, 2).rect(3, 4, 16, 17, 1);
-        m.all(18, 25, 0);
-        m.gem(0, 3).gem(1, 5).gem(0, 7).gem(1, 9).gem(2, 7).gem(2, 11).gem(4, 13).gem(3, 15).gem(4, 17).gem(2, 20);
-        return m;
-    }
-
-    /** Pietre: un vuoto lungo passato su pietre larghe una corsia, a zig-zag da un bordo all'altro, con un isolotto a metà. */
-    static Map5 stones() {
-        Map5 m = new Map5(36, P);
-        m.all(0, 2, 0).all(33, 35, 0);
-        int[][] st = {{1, 3}, {2, 7}, {3, 11}, {3, 19}, {2, 23}, {1, 27}};
-        for (int[] s : st) { m.rect(s[0], s[0], s[1], s[1] + 1, 0); m.gem(s[0], s[1]); }
-        m.rect(2, 4, 15, 16, 0).gem(3, 15);
-        m.rect(0, 2, 31, 32, 0).gem(1, 31);
         return m;
     }
 

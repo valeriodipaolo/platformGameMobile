@@ -31,10 +31,6 @@ final class Branches3D {
     static void apply(World3D w) {
         if (off) return;
         switch (w.levelNo) {
-            // il solo bivio col gettone: grotta e terrazze; le due stringhe partono dalla riga del bivio, prima la grotta poi le terrazze
-            case 2: fork(w, 91, -1, "F4 FORD F2 U U U3 G2 F4 B6 U U0 TOP", "F2 U U U7 G2 N6 F4 G3 F4 V V V4"); break;
-            // la sola galleria (tutto il sentiero sotto la volta)
-            case 18: tunnel(w, 122, "F3 RIDGE6 F2 GB3:3 F2 PIL6 F2 SPLIT6 F3"); break;
             // negli altri livelli un percorso a cielo aperto, ognuno con la sua forma
             default: Passages3D.apply(w); break;
         }

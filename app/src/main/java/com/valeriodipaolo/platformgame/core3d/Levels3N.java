@@ -34,10 +34,11 @@ public final class Levels3N {
      * Livelli in cui Valerio ha scelto la versione nuova: niente più selettore nel menu, si gioca solo quella.
      * 8 (4): il nuovo è superiore; 10 (16): tracciato vecchio con il gettone nascosto; 12 (26): il nuovo è nettamente migliore;
      * 14 (6): meglio il nuovo, allungato; 16 (18): prima metà nuova, seconda metà e gettone del vecchio; 18 (28): il nuovo, allungato;
-     * 22 (10): il vecchio, con le gemme portate a cento.
+     * 22 (10): il vecchio, con le gemme portate a cento; 2, 4 (14), 26 (30), 29 (8) e 32 (32): nuovi. Restano da decidere, dopo il
+     * 34 del menu: 35 (12), 37 (24), 39 (34) e 42-46 (35-39).
      */
     public static boolean decided(int id) {
-        return id == 4 || id == 6 || id == 10 || id == 16 || id == 18 || id == 20 || id == 22 || id == 26 || id == 28;
+        return id <= 34 && id % 2 == 0 && id != 12 && id != 24 && id != 34;
     }
 
     /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */

@@ -18,22 +18,10 @@ final class Coins3D {
 
     static void place(World3D w) {
         switch (w.levelNo) {
-            case 2: break;                               // in fondo alla grotta di sfida del bivio (Branches3D)
-            case 4: w.coinFoeIdx = 2; break;              // il primo corvo
-            case 6: crate(w, 134); break;
-            case 8: sky(w, 0, 116, 4.0f); break;          // sopra il muro di pietra, con il fuoco alle spalle
             case 10: nook(w, 0, 180); break;
             case 12: w.coinFoeIdx = 3; break;             // il falco sopra le colonne
-            case 14: crate(w, 240); break;
             case 16: sky(w, 4, 97, 4.0f); break;          // sopra la collina
-            case 18: w.coinFoeIdx = 22; break;            // il pupazzo sulla collina
-            case 20: nook(w, 4, 160); break;
-            case 22: crate(w, 136); break;
             case 24: w.coinFoeIdx = 6; break;             // il falco tra le colonne
-            case 26: break;                               // nel vicolo cieco più profondo del labirinto grande (Levels3C)
-            case 28: w.coin = new float[] {0f, 6.0f, 135f}; break;   // alto oltre la terza molla: serve molla + doppio salto + planata in giravolta
-            case 30: w.coinFoeIdx = 5; break;             // una pianta carnivora
-            case 32: nook(w, 4, 121); break;          // nella radura, dietro i blocchi sul bordo destro: si entra col doppio salto
             case 34: sky(w, 0, 85, 4.0f); break;          // sopra l'altopiano più alto
             case 35: bounceCrate(w, 212); break;      // la cassa a molla sul bordo, verso la fine
             case 36: w.coinFoeIdx = 2; break;             // il totem nel cortile
