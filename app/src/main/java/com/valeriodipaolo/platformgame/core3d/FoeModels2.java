@@ -758,6 +758,7 @@ final class FoeModels2 {
 
     /** Modelli realistici che sostituiscono quelli vecchi (li passa FoeModels). */
     FoeModels4 s4;
+    FoeFire fire;
     private Mesh plantNeck;
 
     void draw(Gfx3D g, float[] m, Enemy3 e) {
@@ -869,7 +870,7 @@ final class FoeModels2 {
                 return;
             }
             case Enemy3.LAPILLO: {
-                if (s4 != null) { s4.drawLavaBomb(g, m, e); return; }
+                if (fire != null) { fire.drawBomb(g, m, e); return; }
                 if (e.mode == 0) return;
                 System.arraycopy(m, 0, a, 0, 16);
                 Mat4.translate(a, 0, 0.36f, 0);
@@ -880,17 +881,7 @@ final class FoeModels2 {
                 return;
             }
             case Enemy3.SALAMANDER: {
-                if (s4 != null) {
-                    s4.drawSalamander(g, m, e);
-                    if (e.mode == 2) {                                 // la fiammata dalla bocca
-                        System.arraycopy(m, 0, b2, 0, 16);
-                        Mat4.translate(b2, 0, 0.16f, 0.3f);
-                        float k = 1f + 0.1f * (float) Math.sin(an * 40f);
-                        Mat4.scale(b2, 0.8f * k, 0.8f * k, 1f);
-                        g.draw(flame, b2, 1, 1, 1, 1, 1f);
-                    }
-                    return;
-                }
+                if (fire != null) { fire.drawSalamander(g, m, e); return; }
                 System.arraycopy(m, 0, a, 0, 16);
                 float sw = e.mode == 1 ? 1f + 0.12f * (float) Math.sin(an * 30f) : 1f;
                 Mat4.scale(a, sw, sw, 1f);

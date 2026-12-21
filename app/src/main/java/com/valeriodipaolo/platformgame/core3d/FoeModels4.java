@@ -3,8 +3,7 @@ package com.valeriodipaolo.platformgame.core3d;
 import com.valeriodipaolo.platformgame.core.Img;
 
 /**
- * Gli ultimi nemici rifatti realistici: scoiattolo (autunno, salta come la ghianda), brace di legno (incendio), bomba di lava,
- * salamandra pezzata, nuvola temporalesca, tromba d'aria, meteora (al posto della stella cadente) e fulmine globulare (al posto
+ * Gli ultimi nemici rifatti realistici: scoiattolo (autunno, salta come la ghianda), nuvola temporalesca, tromba d'aria, meteora (al posto della stella cadente) e fulmine globulare (al posto
  * del solleone). In più il cespuglio di rovo in fiore della primavera. Ogni modello guarda verso +z con i piedi a y = 0.
  * Si costruiscono solo quando servono la prima volta.
  */
@@ -21,21 +20,6 @@ final class FoeModels4 {
     }
 
     private static float nz(float x, float y, float z, int seed) { return MeshBuilder.noise3(x, y, z, seed); }
-
-    /** Pietra o tizzone: crosta scura con crepe incandescenti dove il rumore passa per una sottile fascia. */
-    private static FoeModels.Paint crust(final float[] dark, final float[] dark2, final float[] hot, final float[] core, final float freq, final float crack, final int seed) {
-        return new FoeModels.Paint() {
-            @Override void col(float t, float an, float x, float y, float z, float[] o) {
-                float n = nz(x * freq, y * freq, z * freq, seed);
-                FoeModels.mix(dark, dark2, nz(x * freq * 3f, y * freq * 3f, z * freq * 3f, seed + 7), o);
-                float c = 1f - Math.abs(n - 0.5f) / crack;                     // vicino alla linea di livello 0,5: crepa
-                if (c > 0) {
-                    FoeModels.mix(o, hot, FoeModels.sm(c * 1.6f), o);
-                    FoeModels.mix(o, core, FoeModels.sm((c - 0.7f) * 3.3f), o);
-                }
-            }
-        };
-    }
 
     // ================================================================== scoiattolo
     private Mesh sqBody, sqTail, sqHind, sqFore, sqEyes;
@@ -136,167 +120,6 @@ final class FoeModels4 {
             Mat4.translate(b2, s * 0.045f, 0.14f - 0.03f * sit, 0.13f - 0.04f * sit);
             Mat4.rotateX(b2, -0.9f * air + 0.2f * crouch - 0.9f * sit);     // quelle davanti si tendono verso l'atterraggio; ritto, le zampine raccolte al petto
             g.draw(sqFore, b2, 1, 1, 1, 1, 0);
-        }
-    }
-
-    // ================================================================== brace e bomba di lava
-    private Mesh ember, lavaBomb, flameTongue, smokePuff;
-
-    /** Lingua di fuoco: cono ondulato dal giallo-bianco alla base al rosso in punta (semitrasparente, luminoso). */
-    private Mesh flame() {
-        if (flameTongue == null) {
-            MeshBuilder b = new MeshBuilder();
-            final float[] c0 = rgb(255, 240, 170), c1 = rgb(255, 140, 30), c2 = rgb(220, 50, 16);
-            FoeModels.loft(b, new float[][] {{0, 0, 0}, {0.01f, 0.08f, 0}, {-0.01f, 0.18f, 0.01f}, {0.015f, 0.28f, 0}, {0, 0.36f, 0}},
-                    new float[] {0.06f, 0.07f, 0.05f, 0.025f, 0.002f}, new float[] {0.05f, 0.06f, 0.045f, 0.02f, 0.002f}, 0, 0, 1, 10, 1f, new FoeModels.Paint() {
-                        @Override void col(float t, float an, float x, float y, float z, float[] o) {
-                            if (t < 0.45f) FoeModels.mix(c0, c1, t / 0.45f, o); else FoeModels.mix(c1, c2, (t - 0.45f) / 0.55f, o);
-                        }
-                    }, 0, 0);
-            flameTongue = b.build(-1, true, true);
-            b = new MeshBuilder();
-            b.colorf(0.32f, 0.3f, 0.3f);
-            int mk = b.mark();
-            b.ellipsoid(0, 0, 0, 0.1f, 0.08f, 0.1f, 10, 6);
-            b.ellipsoid(0.06f, 0.03f, 0.02f, 0.07f, 0.06f, 0.07f, 8, 5);
-            b.rough(mk, 0.02f, 12f, 9, false);
-            smokePuff = b.build(-1, true, true);
-        }
-        return flameTongue;
-    }
-
-    void drawEmber(Gfx3D g, float[] m, Enemy3 e) {
-        if (ember == null) {
-            MeshBuilder b = new MeshBuilder();
-            int m0 = b.mark();
-            // tizzone: un pezzo di ramo spezzato, carbonizzato a scaglie, con le crepe che ardono
-            FoeModels3.body(b, new float[][] {{0, 0.2f, -0.3f}, {0, 0.21f, -0.15f}, {0, 0.2f, 0.05f}, {0, 0.19f, 0.25f}, {0, 0.19f, 0.3f}},
-                    new float[] {0.02f, 0.17f, 0.19f, 0.16f, 0.02f}, new float[] {0.02f, 0.15f, 0.17f, 0.15f, 0.02f}, 26, 30,
-                    crust(rgb(16, 14, 13), rgb(40, 34, 30), rgb(255, 80, 10), rgb(255, 200, 90), 13f, 0.035f, 21), 1f, 1f);
-            b.rough(m0, 0.035f, 7f, 4);
-            ember = fin(b, -1, 0.15f, 12f);
-        }
-        float air = Math.max(0f, e.y - e.baseY);
-        System.arraycopy(m, 0, a, 0, 16);
-        if (air > 0.05f) { Mat4.translate(a, 0, 0.2f, 0); Mat4.rotateX(a, e.anim * 7f); Mat4.translate(a, 0, -0.2f, 0); }   // in volo rotola
-        float glow = 0.85f + 0.15f * (float) Math.sin(e.anim * 9f) + 0.06f * (float) Math.sin(e.anim * 23f);
-        g.draw(ember, a, glow, glow, glow, 1, 0.6f);
-        // fiammelle che lambiscono il tizzone e un filo di fumo che sale
-        Mesh fl = flame();
-        for (int k = 0; k < 5; k++) {
-            float z = -0.18f + k * 0.09f, f = 0.7f + 0.3f * (float) Math.sin(e.anim * (11f + k * 3f) + k);
-            System.arraycopy(a, 0, b2, 0, 16);
-            Mat4.translate(b2, 0.03f * (float) Math.sin(e.anim * 7f + k), 0.32f, z);
-            Mat4.rotateZ(b2, 0.2f * (float) Math.sin(e.anim * 5f + k * 2f));
-            Mat4.scale(b2, f, f * (0.8f + 0.5f * (k % 2)), f);
-            g.draw(fl, b2, 1, 1, 1, 0.75f, 1f);
-        }
-        for (int k = 0; k < 3; k++) {
-            float u = (e.anim * 0.6f + k / 3f) % 1f;
-            System.arraycopy(a, 0, b2, 0, 16);
-            Mat4.translate(b2, 0.08f * (float) Math.sin(u * 6f + k), 0.5f + u * 0.9f, 0);
-            float sc = 0.6f + u * 1.4f;
-            Mat4.scale(b2, sc, sc, sc);
-            g.draw(smokePuff, b2, 1, 1, 1, 0.35f * (1f - u), 0f);
-        }
-    }
-
-    void drawLavaBomb(Gfx3D g, float[] m, Enemy3 e) {
-        if (lavaBomb == null) {
-            MeshBuilder b = new MeshBuilder();
-            int m0 = b.mark();
-            // bomba vulcanica: roccia fusa a buccia di pane, crosta che si spacca mostrando il magma
-            FoeModels.ballY(b, 0, 0, 0, 0.34f, 0.32f, 0.36f, 34, 22,
-                    crust(rgb(26, 20, 18), rgb(56, 42, 36), rgb(255, 76, 10), rgb(255, 210, 110), 7.5f, 0.04f, 33), 1f, 1f);
-            b.rough(m0, 0.06f, 5f, 8);
-            lavaBomb = fin(b, -1, 0.2f, 14f);
-        }
-        if (e.mode == 0) return;
-        System.arraycopy(m, 0, a, 0, 16);
-        Mat4.translate(a, 0, 0.36f, 0);
-        Mat4.rotateX(a, e.anim * 3f);
-        Mat4.rotateZ(a, e.anim * 1.7f);
-        float f = 0.9f + 0.1f * (float) Math.sin(e.anim * 30f);
-        g.draw(lavaBomb, a, f, f, f, 1, 0.6f);
-        flame();
-        // scia di fumo nero e scintille dietro la bomba
-        for (int k = 0; k < 5; k++) {
-            float u = (e.anim * 1.4f + k / 5f) % 1f;
-            System.arraycopy(m, 0, b2, 0, 16);
-            Mat4.translate(b2, 0.1f * (float) Math.sin(k * 2.1f), 0.36f - u * 0.9f, -0.05f * k);
-            float sc = 1f + u * 2.2f;
-            Mat4.scale(b2, sc, sc, sc);
-            g.draw(smokePuff, b2, 0.5f, 0.45f, 0.42f, 0.5f * (1f - u), 0f);
-        }
-        for (int k = 0; k < 3; k++) {                                       // lingue di fuoco che avvolgono la crosta
-            System.arraycopy(a, 0, b2, 0, 16);
-            Mat4.rotateZ(b2, k * 2.1f + e.anim * 2f);
-            Mat4.translate(b2, 0, 0.26f, 0);
-            float s2 = 0.9f + 0.3f * (float) Math.sin(e.anim * 17f + k);
-            Mat4.scale(b2, s2, s2, s2);
-            g.draw(flameTongue, b2, 1, 1, 1, 0.7f, 1f);
-        }
-    }
-
-    // ================================================================== salamandra pezzata
-    private Mesh salBody, salLeg, salEyes;
-
-    private void buildSalamander() {
-        final float[] black = rgb(18, 16, 18), black2 = rgb(40, 36, 38), yellow = rgb(250, 196, 24), orange = rgb(236, 120, 20);
-        FoeModels.Paint skin = new FoeModels.Paint() {
-            @Override void col(float t, float an, float x, float y, float z, float[] o) {
-                FoeModels.mix(black, black2, FoeModels.sm((float) Math.sin(an) * 1.5f), o);
-                float n = nz(x * 7f, y * 4f, z * 7f, 11);                              // macchie irregolari, due file lungo la schiena
-                float sp = FoeModels.sm((n - 0.58f) * 14f) * FoeModels.sm((float) Math.sin(an) * 3f + 0.5f);
-                FoeModels.mix(o, n > 0.7f ? orange : yellow, sp, o);
-            }
-        };
-        MeshBuilder b = new MeshBuilder();
-        // corpo lungo e basso, testa larga e piatta, coda che si assottiglia e ondeggia di lato
-        FoeModels3.body(b, new float[][] {{0.0f, 0.1f, -1.1f}, {0.06f, 0.11f, -0.8f}, {0.0f, 0.13f, -0.45f}, {0, 0.17f, -0.15f}, {0, 0.19f, 0.15f}, {0, 0.19f, 0.4f}, {0, 0.18f, 0.52f}, {0, 0.17f, 0.66f}, {0, 0.15f, 0.76f}},
-                new float[] {0.01f, 0.045f, 0.09f, 0.15f, 0.16f, 0.13f, 0.12f, 0.15f, 0.05f}, new float[] {0.01f, 0.05f, 0.08f, 0.11f, 0.115f, 0.09f, 0.075f, 0.075f, 0.03f}, 34, 18, skin, 2f, 2f);
-        // ghiandole parotoidi gialle dietro gli occhi
-        for (int s = -1; s <= 1; s += 2) { b.colorf(0.96f, 0.74f, 0.1f); b.ellipsoid(s * 0.1f, 0.24f, 0.52f, 0.045f, 0.03f, 0.07f, 8, 5); }
-        b.colorf(0.25f, 0.2f, 0.18f); b.ellipsoid(0, 0.12f, 0.73f, 0.07f, 0.005f, 0.012f, 8, 3);      // bocca
-        salBody = fin(b, Img.FOE_FROG, 0.6f, 50f);
-        b = new MeshBuilder();
-        for (int s = -1; s <= 1; s += 2) {
-            b.colorf(0.03f, 0.03f, 0.03f); b.ellipsoid(s * 0.11f, 0.24f, 0.66f, 0.04f, 0.04f, 0.04f, 10, 7);
-            b.colorf(0.8f, 0.8f, 0.8f); b.ellipsoid(s * 0.125f, 0.26f, 0.685f, 0.007f, 0.007f, 0.005f, 4, 3);
-        }
-        salEyes = fin(b, -1, 1f, 90f);
-        // zampa divaricata: braccio verso il fuori, avambraccio giù, quattro dita (anca all'origine, lato destro)
-        b = new MeshBuilder();
-        FoeModels.tube(b, new float[][] {{0, 0, 0}, {0.1f, 0.0f, 0.02f}, {0.17f, -0.05f, 0.04f}, {0.2f, -0.15f, 0.06f}}, new float[] {0.045f, 0.035f, 0.03f, 0.025f}, 8, FoeModels.along(black2, black));
-        b.colorf(0.95f, 0.72f, 0.12f); b.ellipsoid(0.1f, 0.025f, 0.02f, 0.03f, 0.015f, 0.025f, 6, 4);
-        for (int k = 0; k < 4; k++) {
-            float an = -0.6f + k * 0.4f;
-            FoeModels.tube(b, 0.2f, -0.15f, 0.06f, 0.2f + 0.07f * (float) Math.sin(an), -0.165f, 0.06f + 0.07f * (float) Math.cos(an), 0.012f, 0.008f, 5, FoeModels.flat(black2));
-        }
-        salLeg = fin(b, Img.FOE_FROG, 0.5f, 40f);
-    }
-
-    /** mode 0 cammina, 1 si gonfia (la gola arde), 2 sputa fuoco (la fiamma la disegna chi chiama). */
-    void drawSalamander(Gfx3D g, float[] m, Enemy3 e) {
-        if (salBody == null) buildSalamander();
-        float an = e.anim, walk = e.mode == 0 ? an * 8f : 0f;
-        System.arraycopy(m, 0, a, 0, 16);
-        float sw = e.mode == 1 ? 1f + 0.08f * (float) Math.sin(an * 30f) : 1f;
-        Mat4.scale(a, sw, sw, 1f);
-        Mat4.rotateY(a, 0.12f * (float) Math.sin(walk));                       // il corpo serpeggia mentre cammina
-        float hot = e.mode == 1 ? 0.25f : e.mode == 2 ? 0.15f : 0f;
-        g.draw(salBody, a, 1f + hot, 1f, 1f - hot * 0.5f, 1, hot);
-        g.draw(salEyes, a, 1, 1, 1, 1, 0.05f);
-        float[][] hips = {{0.12f, 0.15f, 0.42f}, {0.12f, 0.15f, -0.2f}};
-        for (int i = 0; i < 4; i++) {
-            int s = i % 2 == 0 ? 1 : -1, k = i / 2;
-            float ph = walk + (s > 0 ? 0 : PI) + k * PI;
-            System.arraycopy(a, 0, b2, 0, 16);
-            Mat4.translate(b2, s * hips[k][0], hips[k][1], hips[k][2]);
-            if (s < 0) Mat4.scale(b2, -1, 1, 1);
-            Mat4.rotateY(b2, (k == 0 ? -0.3f : 0.4f) + 0.45f * (float) Math.sin(ph));
-            Mat4.rotateZ(b2, 0.15f * Math.max(0f, (float) Math.cos(ph)));
-            g.draw(salLeg, b2, 1, 1, 1, 1, 0);
         }
     }
 

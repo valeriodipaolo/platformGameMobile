@@ -131,6 +131,24 @@ public final class GlShaders {
             + "  HP vec2 i = floor(p); vec2 f = p - i; f = f * f * (3.0 - 2.0 * f);\n"
             + "  return mix(mix(fh(i), fh(i + vec2(1.0, 0.0)), f.x), mix(fh(i + vec2(0.0, 1.0)), fh(i + vec2(1.0, 1.0)), f.x), f.y);\n"
             + "}\n"
+            + "float fn3(HP vec3 p) {\n"
+            + "  HP vec3 i = floor(p); vec3 f = p - i; f = f * f * (3.0 - 2.0 * f);\n"
+            + "  HP vec2 a = i.xy + i.z * vec2(37.0, 17.0) + 311.0, b = a + vec2(37.0, 17.0);\n"
+            + "  vec4 l = vec4(fh(a), fh(a + vec2(1.0, 0.0)), fh(a + vec2(0.0, 1.0)), fh(a + 1.0));\n"
+            + "  vec4 h = vec4(fh(b), fh(b + vec2(1.0, 0.0)), fh(b + vec2(0.0, 1.0)), fh(b + 1.0));\n"
+            + "  l = mix(l, h, f.z);\n"
+            + "  return mix(mix(l.x, l.y, f.x), mix(l.z, l.w, f.x), f.y);\n"
+            + "}\n"
+            // crosta di magma (nemici del rogo): il colore del vertice è la posizione nel modello; rosso-verde-blu = roccia, w = calore
+            + "vec4 crustAt(HP vec3 p) {\n"
+            + "  float m = fn3(p * 2.3 + 7.0), n = fn3(p + (m - 0.5) * 0.5), g = fn3(p * 8.5);\n"
+            + "  float r = abs(n - 0.5) + (m - 0.5) * 0.05, r2 = abs(m - 0.5);\n"
+            + "  float heat = 1.0 - smoothstep(0.0, 0.075, r);\n"                      // spaccature larghe
+            + "  heat = max(heat, 0.75 * (1.0 - smoothstep(0.0, 0.035, r2)) * smoothstep(0.2, 0.08, r));\n"   // crepe sottili che partono da quelle
+            + "  heat = max(heat, smoothstep(0.70, 0.80, n) * (0.7 + 0.5 * g));\n"       // chiazze dove la crosta manca
+            + "  vec3 rock = mix(vec3(0.10, 0.08, 0.075), vec3(0.32, 0.25, 0.22), g * 0.65 + m * 0.35) * smoothstep(0.0, 0.2, r + 0.03);\n"
+            + "  return vec4(rock, heat);\n"
+            + "}\n"
             + "vec4 fireAt(vec2 q, float seed, float age, float kk) {\n"
             + "  float type = floor(kk * 0.5) * 2.0, k = kk - type;\n"
             + "  HP vec2 o = vec2(seed * 91.0, seed * 57.0);\n"
@@ -171,9 +189,9 @@ public final class GlShaders {
             + "  HP vec2 q = p * 0.62 + vec2(0.0, t * 0.05);\n"
             + "  vec2 w = vec2(fnoise(q * 0.8 + t * 0.035), fnoise(q * 0.8 + 17.3 - t * 0.03)) - 0.5;\n"
             + "  float a = abs(fnoise(q * 1.7 + w * 1.9) * 2.0 - 1.0), b = abs(fnoise(q * 3.9 - w * 2.6 + 5.1) * 2.0 - 1.0);\n"
-            + "  float open = smoothstep(0.42, 0.72, fnoise(q * 0.55 + w * 1.4 + vec2(t * 0.03, 9.7)));\n"
+            + "  float open = smoothstep(0.52, 0.80, fnoise(q * 0.55 + w * 1.4 + vec2(t * 0.03, 9.7)));\n"
             + "  float grain = fnoise(p * 7.0 + w * 3.0);\n"
-            + "  float heat = max(1.0 - smoothstep(0.0, 0.34, a * 0.75 + b * 0.25), open * (0.62 + 0.5 * grain));\n"
+            + "  float heat = max(1.0 - smoothstep(0.0, 0.34, a * 0.75 + b * 0.25), open * (0.50 + 0.42 * fnoise(p * 2.1 + w * 4.0 + vec2(0.0, t * 0.12)) + 0.10 * grain));\n"
             + "  heat = clamp(heat + 0.10 + 0.06 * sin(t * 1.3 + a * 9.0), 0.0, 1.2);\n"
             + "  vec3 c = mix(vec3(0.13, 0.035, 0.02) * (0.6 + 0.8 * grain), vec3(0.72, 0.12, 0.015), smoothstep(0.08, 0.42, heat));\n"
             + "  c = mix(c, vec3(1.0, 0.42, 0.05), smoothstep(0.38, 0.72, heat));\n"
@@ -204,6 +222,8 @@ public final class GlShaders {
             + "//NM\n"
             + "  vec3 tex = t.a > 0.001 ? t.rgb / t.a : t.rgb;\n"
             + "  vec3 srgb = min(tex * vCol, vec3(1.0));\n"
+            + "  float em = uEmissive, heat = 0.0;\n"
+            + "  if (uSpec.y < -99.0) { vec4 k = crustAt(vCol * (-uSpec.y - 100.0)); srgb = k.rgb; heat = k.a * em * 2.5; em = 0.0; }\n"
             + "  vec3 alb = srgb * srgb;\n"
             + "  vec3 v = -normalize(vP);\n"
             + "  float nl = max(dot(n, uLightV), 0.0);\n"
@@ -211,7 +231,7 @@ public final class GlShaders {
             + "  vec3 amb = mix(vec3(" + GND_R + ", " + GND_G + ", " + GND_B + "), vec3(" + SKY_R + ", " + SKY_G + ", " + SKY_B + "), hemi);\n"
             + "  vec3 sun = vec3(" + SUN_R + ", " + SUN_G + ", " + SUN_B + ");\n"
             + "  float sh = nl > 0.0 ? sunLight(nl) : 1.0;\n"
-            + "  nl *= sh;\n"
+            + "  nl *= mix(sh, 0.4 + 0.6 * sh, uFireOn);\n"      // nel rogo la luce rimbalza ovunque: ombre meno nere
             + "  float lum = dot(srgb, vec3(0.299, 0.587, 0.114));\n"
             + "  float cav = smoothstep(0.03, 0.4, lum);\n"                 // le parti scure della trama sono incavi: prendono meno luce dal cielo
             + "  vec3 c = alb * (sun * (nl * 0.95) + amb * (1.6 * (0.62 + 0.38 * cav))) * uGrade;\n"
@@ -227,7 +247,8 @@ public final class GlShaders {
             // del sole, la sagoma si stacca dal fondo anche quando il personaggio è piccolo sullo schermo
             + "  if (uSpec.y < 0.0) {\n"
             + "    float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);\n"
-            + "    c += (vec3(" + SKY_R + ", " + SKY_G + ", " + SKY_B + ") * 0.55 + sun * 0.35) * rim * (0.35 + 0.65 * hemi) * 0.55;\n"
+            + "    vec3 rc = mix((vec3(" + SKY_R + ", " + SKY_G + ", " + SKY_B + ") * 0.55 + sun * 0.35) * 0.55, vec3(0.95, 0.34, 0.09), uFireOn);\n"     // nel rogo il bordo è acceso dal fuoco
+            + "    c += rc * rim * (0.35 + 0.65 * hemi);\n"
             + "  }\n"
             + "  if (uFireOn > 0.5) {\n"
             + "    for (int i = 0; i < 4; i++) {\n"
@@ -243,7 +264,13 @@ public final class GlShaders {
             + "  c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);\n"
             + "  c = sqrt(clamp(c, 0.0, 1.0));\n"
             + "  c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.9);\n"
-            + "  c = mix(c, srgb, uEmissive);\n"
+            + "  c = mix(c, srgb, em);\n"
+            + "  if (uSpec.y < 0.0) {\n"                              // personaggi: un colore oltre 1 arde di luce propria (crepe, occhi, punte)
+            + "    float mx = uSpec.y < -99.0 ? 0.0 : max(vCol.r, max(vCol.g, vCol.b));\n"
+            + "    c = mix(c, vCol / max(mx, 1.0), smoothstep(1.0, 1.6, mx) * (1.0 - vFog));\n"
+            + "    vec3 lava = mix(vec3(0.85, 0.13, 0.01), vec3(1.0, 0.52, 0.07), smoothstep(0.25, 0.75, heat));\n"
+            + "    c = mix(c, mix(lava, vec3(1.0, 0.88, 0.5), smoothstep(0.8, 1.25, heat)), smoothstep(0.05, 0.45, heat) * (1.0 - vFog));\n"
+            + "  }\n"
             + "  gl_FragColor = vec4(c, 1.0);\n"
             + "}\n";
 

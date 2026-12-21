@@ -36,6 +36,7 @@ public final class FoeModels {
         buildSky();
         more = new FoeModels2();
         more.s4 = s4();
+        more.fire = fire();
     }
 
     /** Palla di neve in volo. */
@@ -830,6 +831,10 @@ public final class FoeModels {
 
     private FoeModels3 season3;
     private FoeModels3 s3() { if (season3 == null) season3 = new FoeModels3(); return season3; }
+    private FoeFire fireFoes;
+    private FoeFire fire() { if (fireFoes == null) fireFoes = new FoeFire(); return fireFoes; }
+    /** Livello del rogo: il pipistrello è quello di brace. */
+    boolean blaze;
     private FoeModels4 season4;
     FoeModels4 s4() { if (season4 == null) season4 = new FoeModels4(); return season4; }
 
@@ -840,7 +845,7 @@ public final class FoeModels {
         switch (skin) {
             case Enemy3.SKIN_FROG: e.type = Enemy3.FROG; e.mode = e.y > e.baseY + 0.05f ? 1 : 0; more.draw(g, m, e); break;
             case Enemy3.SKIN_HARE: more.drawHare(g, m, e); break;
-            case Enemy3.SKIN_EMBER: s4().drawEmber(g, m, e); break;
+            case Enemy3.SKIN_EMBER: fire().drawEmber(g, m, e); break;
             case Enemy3.SKIN_PENGUIN: e.type = Enemy3.PENGUIN; e.mode = 0; more.draw(g, m, e); break;
             case Enemy3.SKIN_ICE: hr = 0.72f; hg = 0.92f; hb = 1.45f; he = 0.3f; drawHog(g, m, e); hr = hg = hb = 1; he = 0; break;   // brina luccicante
             case Enemy3.SKIN_HOPPER: s3().drawHopper(g, m, e); break;
@@ -852,7 +857,7 @@ public final class FoeModels {
             case Enemy3.SKIN_SWALLOW: s3().drawBird(g, m, e, 0); break;
             case Enemy3.SKIN_MAGPIE: s3().drawBird(g, m, e, 1); break;
             case Enemy3.SKIN_HAWK: s3().drawBird(g, m, e, 2); break;
-            case Enemy3.SKIN_MAGMA: hr = 0.5f; hg = 0.24f; hb = 0.16f; he = 0.4f + 0.12f * (float) Math.sin(e.anim * 6f); drawHog(g, m, e); hr = hg = hb = 1; he = 0; break;   // brace viva che pulsa
+            case Enemy3.SKIN_MAGMA: fire().drawHog(g, m, e); break;
             default: break;
         }
         e.type = type; e.mode = mode; e.skin = skin;
@@ -869,6 +874,7 @@ public final class FoeModels {
 
     public void draw(Gfx3D g, float[] m, Enemy3 e) {
         if (e.skin >= Enemy3.SKIN_FROG) { drawSeason(g, m, e); return; }
+        if (blaze && e.skin == Enemy3.SKIN_BAT) { fire().drawBat(g, m, e); return; }
         if (e.skin != 0) { if (island == null) island = new FoeIsland(); island.draw(g, m, e); return; }
         switch (e.type) {
             case Enemy3.HOG: drawHog(g, m, e); break;
