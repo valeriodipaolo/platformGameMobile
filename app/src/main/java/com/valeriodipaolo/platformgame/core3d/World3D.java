@@ -216,12 +216,8 @@ public final class World3D {
     /** Caduta dal cielo: al posto del percorso la discesa verso l'isola (vedi Skyfall e SkyfallScene). */
     public Skyfall sky;
 
-    /** Livello di calcetto: al posto del percorso c'è la partita (vedi Soccer e SoccerScene). */
-    public Soccer soccer;
-
 
     public void newGame() {
-        if (levelNo == Soccer.LEVEL) { newMatch(); return; }
         if (levelNo == Skyfall.LEVEL) { newFall(); return; }
         score = 0;
         gems = 0;
@@ -272,17 +268,16 @@ public final class World3D {
         place();
     }
 
-    private void newMatch() {
-        soccer = new Soccer();
+    /** Un percorso finto, piatto (per chi interroga il terreno: test, anteprime), e tutti gli azzeramenti di una partita nuova. */
+    private void flatPath() {
         score = 0;
         gems = 0;
-        gemTotal = 3;                                   // la gemma: segnare tre gol
         lives = START_LIVES;
         hp = MAX_HP;
         coinOwned = gemOwned = false;
         toast = null;
         toastTime = 0;
-        setWidth(W5);                                   // un percorso finto, piatto, per chi interroga il terreno (test, anteprime)
+        setWidth(W5);
         length = 40;
         height = new int[length * W];
         crate = new boolean[length * W];
@@ -297,8 +292,7 @@ public final class World3D {
     }
 
     private void newFall() {
-        newMatch();                                     // stesso percorso finto e stessi azzeramenti del calcetto
-        soccer = null;
+        flatPath();
         sky = new Skyfall();
         gemTotal = sky.gems.size();
         px = sky.x; py = sky.y; pz = sky.z;
@@ -339,34 +333,6 @@ public final class World3D {
         if (s.landed && s.landT > 1.0f) { state = WON; stateTime = 0; }
     }
 
-    private void stepMatch(float dt) {
-        boolean bTap = spin && !spinWas;
-        Soccer s = soccer;
-        if (state != PLAYING) { s.step(dt, 0, 0, false, false); return; }
-        s.step(dt, joyX, joyY, jump, bTap);
-        Soccer.P c = s.controlled();
-        px = c.x; pz = c.z;
-        score = s.goalsR * 500;
-        gems = Math.min(gemTotal, s.goalsR);
-        if (!gemOwned && s.goalsR >= gemTotal) {
-            gemOwned = true;
-            save.set(id + "_gem");
-            score += 1000;
-            toast = "Gemma completa: tre gol!";
-            toastTime = 2.2f;
-        }
-        if (s.longGoal && !coinOwned) {
-            coinOwned = true;
-            save.set(id + "_coin");
-            toast = "Gettone d'oro: gol dalla tua metà campo!";
-            toastTime = 2.4f;
-        }
-        if (s.phase == Soccer.END) {
-            state = s.goalsR > s.goalsM ? WON : GAME_OVER;
-            stateTime = 0;
-        }
-    }
-
     private void place() {
         px = cpX;
         pz = cpZ;
@@ -398,9 +364,9 @@ public final class World3D {
         this.spin = spin;
     }
 
-    /** La camera guarda il robot da davanti (fuga dal masso): i comandi vanno girati. Mai nel calcetto e nella caduta. */
+    /** La camera guarda il robot da davanti (fuga dal masso): i comandi vanno girati. Mai nella caduta. */
     public boolean camFacing() {
-        return soccer == null && sky == null && pz < camBackUntil;
+        return sky == null && pz < camBackUntil;
     }
 
     public boolean spinning() {
@@ -652,12 +618,6 @@ public final class World3D {
         }
         if (sky != null) {
             stepFall(dt);
-            jumpWas = jump;
-            spinWas = spin;
-            return;
-        }
-        if (soccer != null) {
-            stepMatch(dt);
             jumpWas = jump;
             spinWas = spin;
             return;
@@ -1002,7 +962,7 @@ public final class World3D {
         boolean pushedX = false;                                       // nastri di traverso e vento: la spinta laterale è il gioco, niente calamita
         if (belt != null) { int b = belt[Math.max(0, Math.min(length - 1, zi(pz))) * W + Math.max(0, Math.min(W - 1, xi(px)))]; pushedX = b == 1 || b == 2; }
         for (float[] wd : winds) if (pz >= wd[0] - 1f && pz < wd[1] + 1f) pushedX = true;
-        if (onGround && joyX == 0 && Math.abs(vx) < 0.3f && !pushedX && !cart && !flung && sky == null && soccer == null && !spinActive) {
+        if (onGround && joyX == 0 && Math.abs(vx) < 0.3f && !pushedX && !cart && !flung && sky == null && !spinActive) {
             float cxL = (float) Math.floor(px + HALF) + 0.5f - HALF, d = cxL - px;
             int hc = cell(xi(px), zi(pz));                             // mai verso il centro di una casella vuota o di altra quota
             float maxPull = running ? 1.4f : 1.8f;
@@ -2031,7 +1991,6 @@ public final class World3D {
      * come nel 2D dove il robot sparisce nell'oscurità.
      */
     public float fade() {
-        if (soccer != null) return 0f;
         if (sky != null) return state == WON ? Math.min(0.6f, stateTime) : 0f;
         if (state == WON) return Math.min(1f, 0.8f + stateTime / 0.6f * 0.2f);
         if (state != PLAYING || gateOpen < 0.6f) return 0f;

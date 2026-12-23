@@ -23,7 +23,7 @@ STRONG = ["r3_rock", "r3_bark", "r3_wood", "r3h_marble", "r3j_temple", "r3j_crat
           "r3s_stone", "r3f_floor", "r3f_panel", "r3f_block", "r3m_rock", "r3m_wall", "r3m_block", "r3m_timber", "r3j_steel"]
 MEDIUM = ["r3_grass", "r3_forest", "r3_dirt", "r3a_grass", "r3a_forest", "r3a_foliage", "r3b_grass", "r3b_forest", "r3b_ice",
           "r3c_grass", "r3c_forest", "r3d_grass", "r3d_forest", "r3d_foliage", "r3j_grass", "r3j_forest", "r3j_foliage", "r3j_sand",
-          "r3s_sand", "r3s_dune", "r3s_quick", "r3f_belt", "sc_dry", "r3h_cloud"]
+          "r3s_sand", "r3s_dune", "r3s_quick", "r3f_belt", "r3h_cloud"]
 MILD = ["foe_fur", "foe_plume", "foe_nut", "foe_cap", "foe_chitin", "foe_skin", "foe_scale", "foe_shell", "foe_snow", "foe_down",
         "foe_petal", "foe_mahogany", "foe_owl", "foe_owlwing", "foe_pengfur", "foe_frog", "foe_trap", "r3h_body"]
 STRENGTH = {**{n: 3.2 for n in STRONG}, **{n: 2.0 for n in MEDIUM}, **{n: 1.2 for n in MILD}, "r3d_foliage": 0.9}      # petali: rilievo leggero, forte sembrava lana

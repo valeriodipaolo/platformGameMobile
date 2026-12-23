@@ -3033,18 +3033,12 @@ public final class Scene3D {
 
     // ------------------------------------------------------------------ fotogramma
 
-    private SoccerScene soccerScene;
     private SkyfallScene skyScene;
 
     public void render(World3D w, Gfx3D g, float aspect) {
         if (w.sky != null) {                                          // caduta dal cielo: tutt'altra scena
             if (skyScene == null) skyScene = new SkyfallScene();
             skyScene.render(w, g, aspect);
-            return;
-        }
-        if (w.soccer != null) {                                       // calcetto: tutt'altra scena
-            if (soccerScene == null) soccerScene = new SoccerScene();
-            soccerScene.render(w, g, aspect);
             return;
         }
         if (builtFor != w.length) { cancelRestore(); build(w); }
