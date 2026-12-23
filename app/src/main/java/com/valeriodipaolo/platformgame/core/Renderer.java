@@ -33,7 +33,6 @@ public final class Renderer {
         int th = lv.theme;                          // 0 estate, 1 autunno, 2 aurora boreale, 3 incendio, 4 primavera, 5 cielo
         boolean au = th >= 1;
         layer(p, th == 5 ? Img.HV_SKY : th == 4 ? Img.SP_SKY : th == 3 ? Img.FR_SKY : th == 2 ? Img.AR_SKY : th == 1 ? Img.AU_SKY : Img.SKY, cam * s * 0.03f, 0, sh, sw);
-        if (th == 5) p.image(Img.HV_SUN, sw * 0.17f - 3.4f * s, 0.2f * s, 6.8f * s, 6.8f * s, false, 1f);       // il sole sta fermo nel cielo
         layer(p, th == 5 ? Img.HV_MOUNTAINS : th == 4 ? Img.SP_MOUNTAINS : th == 3 ? Img.FR_MOUNTAINS : th == 2 ? Img.AR_MOUNTAINS : th == 1 ? Img.AU_MOUNTAINS : Img.MOUNTAINS, cam * s * 0.12f, 3.9f * s, 6.6f * s, sw);
         layer(p, th == 5 ? Img.HV_HILLS : th == 4 ? Img.SP_HILLS : th == 3 ? Img.FR_HILLS : th == 2 ? Img.AR_HILLS : th == 1 ? Img.AU_HILLS : Img.HILLS, cam * s * 0.35f, 6.2f * s, 5.8f * s, sw);
 
@@ -85,8 +84,8 @@ public final class Renderer {
                 if (c == Level.EMPTY && ty >= lv.surfaceH && !lv.underground(tx)) c = Level.ROCK;   // fuori dalla grotta, sotto terra: roccia (solo disegnata)
                 if (c == Level.EMPTY || c == Level.DOOR || c == Level.FAKE || c == Level.FAKE_GROUND || c == Level.WATER) continue;      // la finta parete e l'acqua si disegnano dopo il robot
                 if (c == Level.CLOUD) {                                                   // nuvola: un batuffolo, più largo della casella
-                    float x0 = (tx - cam - 0.12f) * s, y0 = (ty - 0.15f) * s;
-                    p.image(Img.HV_GRASS, x0, y0, 1.24f * s, 0.75f * s, (tx & 1) == 1, 1);
+                    float x0 = (tx - cam - 0.35f) * s, y0 = (ty - 0.22f) * s;
+                    p.image(Img.HV_PUFF, x0, y0, 1.7f * s, 1.03f * s, (tx & 1) == 1, 1);
                     continue;
                 }
                 if (c == Level.SLOPE_UP || c == Level.SLOPE_DN) continue;                // i pendii si disegnano dopo (vedi sotto)
@@ -107,6 +106,7 @@ public final class Renderer {
                                     : img == Img.AU_GRASS_L ? Img.SP_GRASS_L : img == Img.AU_GRASS_R ? Img.SP_GRASS_R : Img.SP_GRASS;
                             if (th == 5) img = img == Img.AU_DIRT_L ? Img.HV_DIRT_L : img == Img.AU_DIRT_R ? Img.HV_DIRT_R : img == Img.AU_DIRT ? Img.HV_DIRT
                                     : img == Img.AU_GRASS_L ? Img.HV_GRASS_L : img == Img.AU_GRASS_R ? Img.HV_GRASS_R : Img.HV_GRASS;
+                            if (th == 5) img = Img.skyTile(img - Img.HV_GRASS, tx, ty);
                             softEdge = el || er;
                         } else {
                             img = under ? Img.DIRT : Img.GRASS;
@@ -145,7 +145,7 @@ public final class Renderer {
                 p.image(img, x0 + cj, y0 + off, x1 - x0, y1 - y0, false, ca);
                 if (img == Img.GRASS && !lv.ground(tx, ty - 1)) {
                     p.image(Img.FRINGE, x0, y0 - 0.27f * s, x1 - x0, 0.29f * s, false, 1);
-                } else if ((img == Img.AU_GRASS || img == Img.AR_GRASS || img == Img.FR_GRASS || img == Img.SP_GRASS || img == Img.HV_GRASS) && !lv.ground(tx, ty - 1)) {
+                } else if ((img == Img.AU_GRASS || img == Img.AR_GRASS || img == Img.FR_GRASS || img == Img.SP_GRASS || img == Img.skyTile(0, tx, ty)) && !lv.ground(tx, ty - 1)) {
                     p.image(th == 5 ? Img.HV_FRINGE : th == 4 ? Img.SP_FRINGE : th == 3 ? Img.FR_FRINGE : th == 2 ? Img.AR_FRINGE : Img.AU_FRINGE, x0, y0 - 0.27f * s, x1 - x0, 0.29f * s, false, 1);
                 }
             }
@@ -158,7 +158,7 @@ public final class Renderer {
                 char c = lv.get(tx, ty);
                 if (c != Level.SLOPE_UP && c != Level.SLOPE_DN) continue;
                 float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s), y1 = Math.round((ty + 1) * s);
-                p.image(Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - SLOPE_TOP * s, x1 - x0, (SLOPE_TOP + SLOPE_BOT) * s, c == Level.SLOPE_DN, 1);
+                p.image(th == 5 ? Img.skyTile(6, tx, ty) : Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - SLOPE_TOP * s, x1 - x0, (SLOPE_TOP + SLOPE_BOT) * s, c == Level.SLOPE_DN, 1);
             }
         }
 

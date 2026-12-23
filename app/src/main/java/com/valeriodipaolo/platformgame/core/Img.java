@@ -108,7 +108,7 @@ public final class Img {
     public static final int HERO_SWIM = CAVE_THEMED + 8, SWIM_FRAMES = 8;
     /** Cresta sopra le nuvole (tools/gen_cresta.py) e cumuli volumetrici (tools/gen_nubi.py); poi i rilievi delle tre trame. */
     public static final int R3H_ROCK = HERO_SWIM + 3 * SWIM_FRAMES, R3H_TURF = R3H_ROCK + 1, R3H_SLOPE = R3H_ROCK + 2, R3H_CUMULI = R3H_ROCK + 3;
-    public static final int COUNT = R3H_CUMULI + 4;
+    public static final int R3S_CUMULI = R3H_CUMULI + 4, R3S_ISLES = R3S_CUMULI + 1, R3S_ISLE = R3S_CUMULI + 2, HV_PUFF = R3S_CUMULI + 3, HV_VAR = HV_PUFF + 1, COUNT = HV_VAR + 21;
 
     /** Casella di roccia della grotta per il tema del livello 2D (0 estate .. 5 cielo). */
     public static int caveRock(int theme) { int k = caveIdx(theme); return k < 0 ? CAVE_ROCK : CAVE_THEMED + 2 * k; }
@@ -117,6 +117,16 @@ public final class Img {
     public static int caveBg(int theme) { int k = caveIdx(theme); return k < 0 ? CAVE_BG : CAVE_THEMED + 2 * k + 1; }
 
     private static int caveIdx(int theme) { return theme == 1 ? 0 : theme == 2 ? 1 : theme == 3 ? 2 : theme == 4 ? 3 : -1; }
+
+    /**
+     * Terreno del cielo: la roccia è un disegno di 2 x 2 caselle, quindi ogni casella ha quattro versioni secondo la sua posizione. k = 0..5 le
+     * caselle nell'ordine di HV_GRASS, 6 il pendio.
+     */
+    public static int skyTile(int k, int tx, int ty) {
+        int v = (tx & 1) + 2 * (ty & 1);
+        return v == 0 ? (k == 6 ? SLOPE + 5 : HV_GRASS + k) : HV_VAR + (v - 1) * 7 + k;
+    }
+
     private static int[] normalOf;
 
     /** La mappa di rilievo della trama img, o -1 se non ne ha. */
@@ -208,6 +218,6 @@ public final class Img {
         "hero_swim_0", "hero_swim_1", "hero_swim_2", "hero_swim_3", "hero_swim_4", "hero_swim_5", "hero_swim_6", "hero_swim_7",
         "heronp_swim_0", "heronp_swim_1", "heronp_swim_2", "heronp_swim_3", "heronp_swim_4", "heronp_swim_5", "heronp_swim_6", "heronp_swim_7",
         "herofx_swim_0", "herofx_swim_1", "herofx_swim_2", "herofx_swim_3", "herofx_swim_4", "herofx_swim_5", "herofx_swim_6", "herofx_swim_7",
-        "r3h_rock", "r3h_turf", "r3h_slope", "r3h_cumuli", "r3h_rock_n", "r3h_turf_n", "r3h_slope_n"
+        "r3h_rock", "r3h_turf", "r3h_slope", "r3h_cumuli", "r3h_rock_n", "r3h_turf_n", "r3h_slope_n", "r3s_cumuli", "r3s_isles", "r3s_isle", "hv_puff", "hv_grass_v1", "hv_grass_l_v1", "hv_grass_r_v1", "hv_dirt_v1", "hv_dirt_l_v1", "hv_dirt_r_v1", "slope_hv_v1", "hv_grass_v2", "hv_grass_l_v2", "hv_grass_r_v2", "hv_dirt_v2", "hv_dirt_l_v2", "hv_dirt_r_v2", "slope_hv_v2", "hv_grass_v3", "hv_grass_l_v3", "hv_grass_r_v3", "hv_dirt_v3", "hv_dirt_l_v3", "hv_dirt_r_v3", "slope_hv_v3"
     };
 }

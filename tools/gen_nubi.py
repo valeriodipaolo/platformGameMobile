@@ -4,9 +4,10 @@ sole basso con diffusione multipla) e ne sviluppa le immagini come una pellicola
 
 - r3h_sea   mare di nuvole ripetibile, disegnato già inclinato come lo vede la telecamera del gioco
 - r3h_cumuli quattro cumuli con trasparenza (2 x 2)
+- r3s_cumuli gli stessi visti dall'alto, per la caduta
 - hv_sky    orizzonte dei livelli 2D
 
-Uso:  python3 tools/gen_nubi.py [mare] [cumuli] [cielo] [--rifai]      (qualche minuto)
+Uso:  python3 tools/gen_nubi.py [mare] [cumuli] [alto] [cielo] [--rifai]      (qualche minuto)
 """
 import os
 import subprocess
@@ -53,7 +54,7 @@ def save(name, a):
 def main():
     os.makedirs(TMP, exist_ok=True)
     subprocess.check_call(["gcc", "-O3", "-march=native", "-ffast-math", os.path.join(HERE, "nubi", "nubi.c"), "-o", os.path.join(TMP, "nubi"), "-lm", "-lpthread"])
-    what = [a for a in sys.argv[1:] if a[0] != "-"] or ["mare", "cumuli", "cielo"]
+    what = [a for a in sys.argv[1:] if a[0] != "-"] or ["mare", "cumuli", "alto", "cielo"]
     if "mare" in what:
         save("r3h_sea", print_film(run("mare", 1024, 1024)[..., :3]))
     if "cumuli" in what:
@@ -70,8 +71,19 @@ def main():
             y, x = (k // 2) * 512, (k % 2) * 512
             atlas[y:y + 512, x:x + 512] = np.dstack([col, al])
         save("r3h_cumuli", atlas)
+    if "alto" in what:
+        atlas = np.zeros((1024, 1024, 4))
+        for k, seed in enumerate((2, 5, 7, 11)):
+            a = run("alto", 512, 512, seed)
+            al = a[..., 3:4]
+            col = print_film(a[..., :3] / np.maximum(al, 1e-3))
+            yy, xx = np.mgrid[0:512, 0:512] / 255.5 - 1
+            rim = np.clip((1 - np.maximum(abs(xx), abs(yy))) / 0.10, 0, 1)[..., None]
+            y, x = (k // 2) * 512, (k % 2) * 512
+            atlas[y:y + 512, x:x + 512] = np.dstack([np.where(al > 0.004, col, 0.9), al * rim])
+        save("r3s_cumuli", atlas)
     if "cielo" in what:
-        save("hv_sky", film(run("panorama", 2048, 683)[..., :3]))
+        save("hv_sky", film(run("panorama", 2048, 683)[..., :3], 0.60))
 
 
 if __name__ == "__main__":

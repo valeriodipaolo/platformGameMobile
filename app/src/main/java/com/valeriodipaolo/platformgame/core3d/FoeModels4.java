@@ -177,6 +177,8 @@ final class FoeModels4 {
     /** ph 0 vaga, 1 si carica (lampi dentro la nuvola), 2 scarica (il fulmine lo disegna chi chiama). */
     /** Mondo del cielo: il temporale è una nuvola vera (le stesse immagini volumetriche del paesaggio), scura, che si illumina da dentro. */
     boolean sky;
+    /** Di quanto la nuvola è girata verso chi guarda dall'alto (radianti): nella caduta libera la si vede da sopra. */
+    float tilt;
     private Mesh head;
 
     private void drawThunderhead(Gfx3D g, float[] m, float[] face, Enemy3 e, float flash) {
@@ -197,11 +199,13 @@ final class FoeModels4 {
             head.spec = FireFx.CLOUDS; head.shine = 0.0026f; head.castShadow = false;
         }
         Mat4.setIdentity(b4);
-        Mat4.translate(b4, m[12], m[13] - 0.30f, m[14]);
+        Mat4.translate(b4, m[12], m[13] - (tilt > 0 ? 0f : 0.30f), m[14]);
         float sy = (float) Math.sqrt(m[4] * m[4] + m[5] * m[5] + m[6] * m[6]), sx = (float) Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
         float br = 1f + 0.03f * (float) Math.sin(e.anim * 1.7f);
+        if (tilt > 0) { Mat4.rotateX(b4, tilt); Mat4.translate(b4, 0, -0.5f * sy, 0); }
         Mat4.scale(b4, sx * br, sy / br, sx);
         g.draw(head, b4, 1f + flash * 1.5f, 1f + flash * 1.6f, 1f + flash * 1.9f, 1, 1);
+        if (tilt > 0) { Mat4.rotateY(b4, PI); Mat4.translate(b4, 0, 0, -0.1f); g.draw(cloudFace, b4, 1, 1, 1, 1, 0.7f); return; }
         g.draw(cloudFace, face, 1, 1, 1, 1, 0.7f);
     }
 

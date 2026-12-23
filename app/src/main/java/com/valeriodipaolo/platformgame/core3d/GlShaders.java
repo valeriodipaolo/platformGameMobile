@@ -234,7 +234,35 @@ public final class GlShaders {
             + "  sc += vec3(0.62, 0.16, 0.03) * sn * exp(-max(0.0, h - tall * 0.55) * 7.0);\n"          // il fumo è arrossato da sotto
             + "  return vec4(mix(sc * sa, c, a), max(sa, a * 0.8));\n"
             + "}\n"
+            // mare aperto: increspature di quattro taglie, le più fini solo da vicino
+            + "float seaH(HP vec2 p, HP float d) {\n"
+            + "  HP float t = uClock;\n"
+            + "  HP vec2 q = vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8), s = vec2(p.x * 0.34 + p.y * 0.94, p.y * 0.34 - p.x * 0.94);\n"      // ogni taglia girata per conto suo: niente quadretti
+            + "  float h = fnoise(p * 0.016 + t * 0.02) * 5.0 + fnoise(q * vec2(0.055, 0.075) + vec2(t * 0.10, -t * 0.07)) * 1.7;\n"
+            + "  h += (fnoise(s * vec2(0.19, 0.25) - vec2(t * 0.22, t * 0.16)) + 0.6 * fnoise(q * 0.37 + t * 0.2)) * 0.45 * (1.0 - smoothstep(160.0, 700.0, d));\n"
+            + "  h += fnoise(q * vec2(0.75, 0.62) + vec2(t * 0.5, t * 0.35)) * 0.16 * (1.0 - smoothstep(40.0, 180.0, d));\n"
+            + "  return h;\n"
+            + "}\n"
             + "void main() {\n"
+            + "  if (uSpec.x < -4.5) {\n"
+            + "    vec4 k = texture2D(uTex, vUV);\n"
+            + "    k.rgb /= max(k.a, 0.01);\n"
+            + "    float wet = clamp(k.a * 2.0 - 1.0, 0.0, 1.0);\n"
+            + "    HP vec2 p = (vUV - 0.5) * uSpec.y;\n"
+            + "    HP float d = length(vP), e = 0.35 + d * 0.004;\n"
+            + "    float h0 = seaH(p, d), hx = seaH(p + vec2(e, 0.0), d), hz = seaH(p + vec2(0.0, e), d);\n"
+            + "    vec3 zv = cross(vec3(1.0, 0.0, 0.0), uUpV);\n"
+            + "    vec3 n = normalize(uUpV + (vec3(1.0, 0.0, 0.0) * (h0 - hx) + zv * (h0 - hz)) * (0.95 / e));\n"
+            + "    vec3 v = -normalize(vP);\n"
+            + "    float sh = mix(0.66, 1.0, smoothstep(0.36, 0.58, fnoise(p * 0.0075 + vec2(uClock * 0.006, 3.0))));\n"      // ombre delle nuvole sul mare
+            + "    float fr = 0.05 + 0.95 * pow(1.0 - max(dot(n, v), 0.0), 4.0);\n"
+            + "    float sp = max(dot(n, normalize(v + uLightV)), 0.0);\n"
+            + "    vec3 w = k.rgb * (0.80 + 0.9 * (dot(n, uUpV) - 0.75)) + vec3(0.62, 0.66, 0.78) * (fr + 0.05);\n"
+            + "    w += vec3(1.0, 0.80, 0.55) * (pow(sp, 9.0) * 0.20 + pow(sp, 70.0) * 0.8);\n"                             // scia dorata del sole
+            + "    vec3 c = mix(k.rgb, w, wet) * sh;\n"
+            + "    gl_FragColor = vec4(mix(c, uFogColor, 0.75 * (1.0 - exp(-d * 0.00055))), 1.0);\n"
+            + "    return;\n"
+            + "  }\n"
             + "  if (uSpec.x < -3.5) {\n"                                    // nuvole volumetriche già illuminate: mare (opaco) e cumuli (trasparenti)
             + "    vec4 k = texture2D(uTex, vUV, -0.7);\n"
             + "    float f = 1.0 - exp(-length(vP) * uSpec.y);\n"

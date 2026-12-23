@@ -105,7 +105,7 @@ static float blob(float x, float y, float z) {                              /* >
 }
 static float dens(float x, float y, float z, int cheap) {
     float d;
-    if (mode == 1) {
+    if (mode == 1 || mode == 3) {
         if (y < -3) return 0;
         d = blob(x, y, z);
         if (d < -6) return 0;
@@ -171,8 +171,13 @@ static void *job(void *q) {
                 d[0] = 0; d[1] = -sinf(pitch); d[2] = cosf(pitch);
                 o[0] = u; o[1] = v * cosf(pitch) + 0 + sinf(pitch) * 45; o[2] = v * sinf(pitch) - cosf(pitch) * 45;
                 march(o, d, 8, 86, 0.55f, jit, out, &dist);
+            } else if (mode == 3) {                                          /* cumulo visto da chi ci cade sopra */
+                float u = ((i + 0.5f) / W * 2 - 1) * 35, v = (1 - 2 * (j + 0.5f) / H) * 35, pitch = 1.13f;
+                d[0] = 0; d[1] = -sinf(pitch); d[2] = cosf(pitch);
+                o[0] = u; o[1] = 11 + v * cosf(pitch) + sinf(pitch) * 48; o[2] = v * sinf(pitch) - cosf(pitch) * 48;
+                march(o, d, 8, 92, 0.55f, jit, out, &dist);
             } else {
-                float az = ((i + 0.5f) / W * 2 - 1) * 3.14159265f, el = 0.62f - (j + 0.5f) / H * 0.86f, ce = cosf(el);
+                float az = ((i + 0.5f) / W * 2 - 1) * 3.14159265f, el = 0.50f - (j + 0.5f) / H * 0.86f, ce = cosf(el);
                 /* si gira su un cerchio: il bordo destro combacia col sinistro */
                 d[0] = ce * sinf(az); d[1] = sinf(el); d[2] = ce * cosf(az); o[0] = 120; o[1] = 19; o[2] = 120;
                 float sk[3]; skycol(fmaxf(0, el), az - 1.1f, sk);
@@ -189,12 +194,14 @@ static void *job(void *q) {
     return 0;
 }
 int main(int n, char **a) {
-    mode = !strcmp(a[1], "mare") ? 0 : !strcmp(a[1], "cumulo") ? 1 : 2; W = atoi(a[2]); H = atoi(a[3]);
+    mode = !strcmp(a[1], "mare") ? 0 : !strcmp(a[1], "cumulo") ? 1 : !strcmp(a[1], "alto") ? 3 : 2; W = atoi(a[2]); H = atoi(a[3]);
     if (n > 5) SEED = atoi(a[5]);
     float l = sqrtf(SUN[0] * SUN[0] + SUN[1] * SUN[1] + SUN[2] * SUN[2]); for (int i = 0; i < 3; i++) SUN[i] /= l;
     shapeT = malloc(N * N * N * 4); detT = malloc(N * N * N * 4); img = malloc((size_t) W * H * 16);
     pthread_t t[2]; for (long i = 0; i < 2; i++) pthread_create(t + i, 0, fillT, (void *) i); for (int i = 0; i < 2; i++) pthread_join(t[i], 0);
+    int alto = mode == 3; if (alto) mode = 1;
     if (mode == 1) cumulus(SEED);
+    if (alto) mode = 3;
     for (long i = 0; i < 2; i++) pthread_create(t + i, 0, job, (void *) i); for (int i = 0; i < 2; i++) pthread_join(t[i], 0);
     FILE *f = fopen(a[4], "wb"); fwrite(img, 16, (size_t) W * H, f); fclose(f); return 0;
 }

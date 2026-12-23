@@ -3912,7 +3912,11 @@ public final class Scene3D {
 
     /** Palma: tronco ad arco a anelli e una corona di fronde che ricadono, fatte di foglioline. */
     private void palm(float x, float y, float z, float h, Random r) {
-        MeshBuilder tb = mb(K_TRUNK, z), fb = mb(K_BLOB, z);
+        lightAt(x, z, 1f);
+        palm(mb(K_TRUNK, z), mb(K_FROND, z), lt, x, y, z, h, r);
+    }
+
+    static void palm(MeshBuilder tb, MeshBuilder pb, float[] lt, float x, float y, float z, float h, Random r) {
         float lean = (x > 0 ? 1 : -1) * (0.4f + 0.5f * r.nextFloat()), rz = (r.nextFloat() - 0.5f) * 0.8f;
         int n = 7;
         float[][] c = new float[n][];
@@ -3922,13 +3926,11 @@ public final class Scene3D {
             c[i] = new float[] {x + lean * t * t * h * 0.35f, y + t * h, z + rz * t * t};
             rad[i] = 0.16f - 0.06f * t;
         }
-        lightAt(x, z, 1f);
         float[] bark = {lt[0] * 1.15f, lt[1] * 1.0f, lt[2] * 0.8f};
         FoeModels.tube(tb, c, rad, 7, FoeModels.flat(bark));
         float[] top = c[n - 1];
         // chioma: fronde pennate vere (r3j_frond), ognuna una striscia curva lungo il rachide piegata a V verso il basso,
         // le foglioline pendono dai due lati; quelle giovani in alto più dritte, le vecchie in basso ricadono e sono più scure
-        MeshBuilder pb = mb(K_FROND, z);
         int fronds = 10 + r.nextInt(4);
         float rot = r.nextFloat() * 6.283f;
         for (int k = 0; k < fronds; k++) {

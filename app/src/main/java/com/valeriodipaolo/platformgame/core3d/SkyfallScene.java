@@ -10,63 +10,37 @@ import java.util.Random;
  * gemme e gettone; vicino all'isola il paracadute e l'atterraggio sul bersaglio.
  */
 final class SkyfallScene {
-    private Mesh sea, swell, shallow, island, beach, target, palms, puff, streak, gem, coin, canopy, cords, rockTop;
-    private Mesh[] rockMesh;
-    private float[][][] cloudPuffs;
+    private Mesh sea, lagoon, island, beach, target, trunks, fronds, bush, stones, streak, gem, coin, canopy, cords;
+    private Mesh[] rockMesh, rockTop;
+    /** Nuvole a fette di quota: ogni fetta è una mesh, dalla più bassa alla più alta; slabY = quota della cima. */
+    private Mesh[] slab, veil;
+    private float[] slabY;
+    private static final float SLAB = 20f, PITCH = 1.14f;
     private final HeroModel hero = new HeroModel();
     private final FoeModels foes = new FoeModels();
-    private Mesh farIsles;
     private final float[] view = new float[16], proj = new float[16], m = new float[16], m2 = new float[16];
     private float camX, camZ, camY, lastT = -1;
     private boolean init;
 
     private void build() {
         MeshBuilder b = new MeshBuilder();
-        float r = 2600f;
-        b.colorf(0.3f, 0.55f, 0.8f);
-        b.quad(-r, 0, -r, r, 0, -r, r, 0, r, -r, 0, r, 0, 1, 0, -r / 14, -r / 14, r / 14, r / 14);
-        sea = b.build(Img.R3J_WATER, false, true);
-        sea.castShadow = false;
-        sea.fogK = 0.5f;                                               // il mare si vede blu sotto la foschia, non un velo bianco
-        // mare aperto a grande scala sopra le increspature: onde lunghe, chiazze di vento, schiuma sulle creste (un riquadro ogni 1400 m)
-        b = new MeshBuilder();
-        b.colorf(1f, 1f, 1f);
-        b.quad(-r, 0.05f, -r, r, 0.05f, -r, r, 0.05f, r, -r, 0.05f, r, 0, 1, 0, -r / 1400, -r / 1400, r / 1400, r / 1400);
-        swell = b.build(Img.R3S_OCEAN, false, true);
-        swell.castShadow = false;
-        swell.fogK = 0.5f;
-        swell.spec = 0f;                                               // niente riflesso del sole: da lassù sbiancava tutto il mare
-        // isole lontane all'orizzonte: colline verdi su un anello di sabbia, con la laguna chiara attorno
-        b = new MeshBuilder();
-        java.util.Random ri = new java.util.Random(57);
-        for (int k = 0; k < 9; k++) {
-            float an = ri.nextFloat() * 6.283f, d = 320f + 700f * ri.nextFloat(), rad = 18f + 40f * ri.nextFloat();
-            float x = (float) Math.cos(an) * d, z = (float) Math.sin(an) * d;
-            b.colorf(0.3f, 0.62f, 0.66f);
-            b.ring(x, 0.2f, z, rad * 1.15f, rad * 1.6f, 24);
-            b.colorf(0.86f, 0.78f, 0.58f);
-            b.ellipsoid(x, 0f, z, rad * 1.18f, rad * 0.12f, rad * 1.1f, 16, 5);
-            b.colorf(0.22f, 0.46f, 0.2f);
-            b.ellipsoid(x + rad * 0.1f, 0f, z, rad * 1.02f, rad * 0.5f, rad * 0.95f, 14, 7);
-            b.colorf(0.3f, 0.56f, 0.25f);
-            b.ellipsoid(x - rad * 0.25f, 0f, z + rad * 0.2f, rad * 0.6f, rad * 0.75f, rad * 0.6f, 12, 7);
+        final float r = 2690f, st = r / 18f, S1 = 1800f, S2 = 120f;                   // la veduta aerea (tools/gen_arcipelago.py): tutto l'arcipelago, e da vicino l'isola
+        for (int i = 0; i < 1296; i++) {                             // a caselle (precisione); coordinate sempre sopra -1, se no MeshBuilder le trasla e le onde non combaciano
+            float x = -r + (i % 36) * st, z = -r + (i / 36) * st;
+            b.quad(x, -0.05f, z, x + st, -0.05f, z, x + st, -0.05f, z + st, x, -0.05f, z + st, 0, 1, 0, x / S1 + 0.5f, (z + st) / S1 + 0.5f, (x + st) / S1 + 0.5f, z / S1 + 0.5f);
         }
-        farIsles = b.build(-1, false, true);
-        farIsles.castShadow = false;
-        farIsles.fogK = 0.6f;
-        b = new MeshBuilder();                                        // laguna chiara attorno all'isola
-        b.colorf(0.55f, 0.95f, 0.9f);
-        b.ring(0, 0.03f, 0, Skyfall.ISLE_R + 3.5f, Skyfall.ISLE_R + 14f, 48);
-        shallow = b.build(-1, true, true);
-        shallow.castShadow = false;
+        sea = b.build(Img.R3S_ISLES, false, true);
+        sea.castShadow = false; sea.spec = FireFx.OCEAN; sea.shine = S1;
+        b = new MeshBuilder();
+        for (float x = -60f; x < 60f; x += 15f) for (float z = -60f; z < 60f; z += 15f)
+            b.quad(x, 0, z, x + 15f, 0, z, x + 15f, 0, z + 15f, x, 0, z + 15f, 0, 1, 0, x / S2 + 0.5f, (z + 15f) / S2 + 0.5f, (x + 15f) / S2 + 0.5f, z / S2 + 0.5f);
+        lagoon = b.build(Img.R3S_ISLE, false, true);
+        lagoon.castShadow = false; lagoon.spec = FireFx.OCEAN; lagoon.shine = S2;
         island = buildIsland();
         beach = buildBeach();
         target = buildTarget();
-        palms = buildPalms();
-        b = new MeshBuilder();                                        // cumulo a batuffoli: cima luminosa, pancia piatta in ombra
-        Scene3D.cloudCluster(b, 0, 0, 0, 0.85f, 0.45f, 0.85f, 6, new java.util.Random(41), new float[] {1.12f, 1.12f, 1.12f});
-        puff = b.build(-1, true, true);
-        puff.castShadow = false;
+        buildPlants();
+        buildClouds();
         b = new MeshBuilder();
         b.colorf(1f, 1f, 1f);
         b.box(0, 0, 0, 0.025f, 1f, 0.025f);
@@ -82,175 +56,287 @@ final class SkyfallScene {
         cords = buildCords();
         rockMesh = new Mesh[4];
         for (int i = 0; i < 4; i++) rockMesh[i] = buildRock(31 + i * 17);
-        b = new MeshBuilder();
-        b.color(120, 180, 80);
-        int mk = b.mark();
-        b.ellipsoid(0, 0.42f, 0, 0.92f, 0.16f, 0.92f, 16, 6);
-        b.rough(mk, 0.04f, 3f, 5);
-        rockTop = b.build(Img.R3_GRASS, false, true);
-        Random rr = new Random(48);
-        cloudPuffs = new float[Skyfall.CLOUDS.length][46][];
-        for (int l = 0; l < Skyfall.CLOUDS.length; l++) {
-            for (int i = 0; i < cloudPuffs[l].length; i++) {
-                double a = rr.nextFloat() * 2 * Math.PI;
-                float d = 4f + (float) Math.sqrt(rr.nextFloat()) * 70f;
-                cloudPuffs[l][i] = new float[] {(float) Math.cos(a) * d, Skyfall.CLOUDS[l] + (rr.nextFloat() - 0.5f) * 10f, (float) Math.sin(a) * d, 5f + rr.nextFloat() * 9f};
-            }
-        }
+        rockTop = new Mesh[4];
+        for (int i = 0; i < 4; i++) rockTop[i] = buildCap(31 + i * 17);
+        foes.s4().sky = true;
+        foes.s4().tilt = PITCH;
     }
 
     // ------------------------------------------------------------------ modelli
 
-    private static Mesh buildIsland() {
-        MeshBuilder b = new MeshBuilder();
-        int n = 48, rings = 6;
-        float R = Skyfall.ISLE_R, H = Skyfall.ISLE_Y;
-        for (int i = 0; i < rings; i++) {
-            float r0 = R * i / rings, r1 = R * (i + 1) / rings;
-            float y0 = H + 0.6f * (1 - (r0 / R) * (r0 / R)), y1 = H + 0.6f * (1 - (r1 / R) * (r1 / R));
-            for (int j = 0; j < n; j++) {
-                double a0 = 2 * Math.PI * j / n, a1 = 2 * Math.PI * (j + 1) / n;
-                float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-                float k = 0.92f + 0.12f * (float) Math.sin(j * 1.7f + i * 2.3f);
-                b.colorf(0.62f * k, 0.86f * k, 0.46f * k);
-                b.quad(r0 * c0, y0 - 0.6f + 0.6f, r0 * s0, r0 * c1, y0, r0 * s1, r1 * c1, y1, r1 * s1, r1 * c0, y1, r1 * s0, 0, 1, 0, r0 * c0 / 3, r0 * s0 / 3, r1 * c1 / 3, r1 * s1 / 3);
+    /** Raggio della costa dell'isola d'arrivo (la stessa formula di tools/gen_arcipelago.py). */
+    private static float coast(double a) {
+        return (float) (21.5 + 1.6 * Math.sin(2 * a + 0.6) + 1.1 * Math.sin(3 * a + 2.1) + 0.7 * Math.sin(5 * a + 4.0));
+    }
+
+    private static float sm(float t) { t = Math.max(0f, Math.min(1f, t)); return t * t * (3 - 2 * t); }
+
+    /** Quota dell'isola: piana al centro (dove si atterra, uguale a prima), poi la spiaggia scende in acqua. */
+    private static float ground(float x, float z) {
+        float r = (float) Math.hypot(x, z), R = coast(Math.atan2(z, x)), F = Skyfall.ISLE_R, H = Skyfall.ISLE_Y;
+        if (r <= F) return H + 0.6f * (1 - (r / F) * (r / F));
+        float dune = 0.35f * (Scene3D.vnoise(x * 0.35f, z * 0.35f, 5) - 0.5f) * sm((r - F) / 2f);
+        if (r <= R + 1f) return (H + 0.05f) * (1f - sm((r - F) / (R + 1f - F))) + dune * (1f - sm((r - R + 1.5f) / 2.5f)) - 0.05f;
+        return -0.05f - 0.3f * (r - R - 1f);
+    }
+
+    /** Un pezzo di terreno a raggiera, da r0 a r1(angolo); trama in piano, normali dalla pendenza vera. */
+    private static void terrain(MeshBuilder b, int rings, int n, float up, boolean grass, float uv, float cr, float cg, float cb) {
+        for (int i = 0; i < rings; i++) for (int j = 0; j < n; j++) {
+            float[][] q = new float[4][];
+            for (int k = 0; k < 4; k++) {
+                double a = 2 * Math.PI * (j + (k == 1 || k == 2 ? 1 : 0)) / n;
+                float ca = (float) Math.cos(a), sa = (float) Math.sin(a);
+                float R = grass ? 13.2f + 3.4f * Scene3D.vnoise(ca * 3f + 9f, sa * 3f + 9f, 7) + 1.2f * Scene3D.vnoise(ca * 11f + 9f, sa * 11f + 9f, 8) : coast(a) + 3f;
+                float r = R * (float) Math.pow((i + (k >= 2 ? 1 : 0)) / (float) rings, grass ? 0.8 : 0.6), x = r * ca, z = r * sa;
+                q[k] = new float[] {x, ground(x, z) + (grass && r < 4.3f ? -0.15f : up), z};      // sotto la piazzola il prato sta più basso
+            }
+            for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
+                float x = q[k][0], z = q[k][2], e = 0.3f, nx = ground(x - e, z) - ground(x + e, z), nz = ground(x, z - e) - ground(x, z + e), l = (float) Math.sqrt(nx * nx + nz * nz + 4 * e * e);
+                float t = 0.70f + 0.32f * Scene3D.vnoise(x * 0.22f, z * 0.22f, 9) + 0.28f * Scene3D.vnoise(x * 0.9f, z * 0.9f, 10), wet = grass ? 1f : 1f - 0.35f * sm((0.55f - q[k][1]) / 0.5f);      // la battigia bagnata è più scura
+                b.colorf(cr * t * wet, cg * t * wet, cb * t * wet);
+                b.vert(x, q[k][1], z, nx / l, 2 * e / l, nz / l, x / uv, z / uv);
             }
         }
-        Mesh m = b.build(Img.R3_GRASS, false, true);
-        m.castShadow = false;
+    }
+
+    private static Mesh buildIsland() {
+        MeshBuilder b = new MeshBuilder();
+        terrain(b, 18, 96, 0.07f, true, 4.4f, 0.80f, 0.74f, 0.66f);
+        Mesh m = b.build(Img.R3J_GRASS, false, true);
+        m.castShadow = false; m.spec = 0.05f; m.shine = 10f;
         return m;
     }
 
     private static Mesh buildBeach() {
         MeshBuilder b = new MeshBuilder();
-        int n = 48;
-        float R = Skyfall.ISLE_R, H = Skyfall.ISLE_Y;
-        float[][] prof = {{R, H}, {R + 1.2f, H - 0.7f}, {R + 3.4f, 0.35f}, {R + 5f, -0.6f}};
-        for (int i = 0; i < prof.length - 1; i++) {
-            for (int j = 0; j < n; j++) {
-                double a0 = 2 * Math.PI * j / n, a1 = 2 * Math.PI * (j + 1) / n;
-                float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-                float ra = prof[i][0], ya = prof[i][1], rb = prof[i + 1][0], yb = prof[i + 1][1];
-                if (i == 0) b.colorf(0.62f, 0.56f, 0.44f); else b.colorf(1f, 0.94f, 0.8f);
-                float ny = 0.6f;
-                b.quad(ra * c0, ya, ra * s0, ra * c1, ya, ra * s1, rb * c1, yb, rb * s1, rb * c0, yb, rb * s0, c0 * 0.6f, ny, s0 * 0.6f, ra * c0 / 3, ra * s0 / 3, rb * c1 / 3, rb * s1 / 3);
-            }
-        }
+        terrain(b, 26, 96, 0f, false, 3.2f, 1.02f, 0.96f, 0.86f);
         Mesh m = b.build(Img.R3J_SAND, false, true);
         m.castShadow = false;
         return m;
     }
 
-    /** Bersaglio d'atterraggio: cerchi bianchi e rossi al centro dell'isola. */
+    /** Bersaglio d'atterraggio: una piazzola di pietra con i cerchi dipinti, consumati dal sole e dalla salsedine. */
     private static Mesh buildTarget() {
         MeshBuilder b = new MeshBuilder();
-        float y = Skyfall.ISLE_Y + 0.62f;
-        float[] rs = {0.9f, 2.0f, 3.1f, 4.2f};
-        for (int i = 0; i < rs.length; i++) {
-            if (i % 2 == 0) b.color(222, 40, 40); else b.color(248, 248, 244);
-            b.ring(0, y + 0.004f * (rs.length - i), 0, i == 0 ? 0f : rs[i - 1], rs[i], 40);
+        final float y = Skyfall.ISLE_Y + 0.66f;
+        final int n = 72, rings = 22;
+        for (int i = 0; i < rings; i++) for (int j = 0; j < n; j++) {
+            float[][] q = new float[4][];
+            for (int k = 0; k < 4; k++) {
+                double a = 2 * Math.PI * (j + (k == 1 || k == 2 ? 1 : 0)) / n;
+                float r = 4.4f * (i + (k >= 2 ? 1 : 0)) / rings;
+                q[k] = new float[] {r * (float) Math.cos(a), r * (float) Math.sin(a)};
+            }
+            float rm = 4.4f * (i + 0.5f) / rings;
+            int band = rm < 0.9f ? 0 : rm < 2f ? 1 : rm < 3.1f ? 2 : rm < 4.15f ? 3 : 4;
+            for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
+                float x = q[k][0], z = q[k][1], worn = 0.55f * sm((Scene3D.vnoise(x * 1.9f + 5f, z * 1.9f + 5f, 12) - 0.45f) * 4f);
+                float[] p = band == 4 ? new float[] {0.8f, 0.78f, 0.74f} : (band & 1) == 0 ? new float[] {1.05f, 0.22f, 0.16f} : new float[] {1.4f, 1.38f, 1.32f};
+                b.colorf(p[0] + (0.85f - p[0]) * worn, p[1] + (0.82f - p[1]) * worn, p[2] + (0.76f - p[2]) * worn);
+                b.vert(x, y, z, 0, 1, 0, x / 2.2f, z / 2.2f);
+            }
         }
-        Mesh m = b.build(-1, false, true);
-        m.castShadow = false;
+        b.colorf(0.7f, 0.68f, 0.64f);
+        for (int j = 0; j < n; j++) {
+            double a0 = 2 * Math.PI * j / n, a1 = 2 * Math.PI * (j + 1) / n;
+            float c0 = (float) Math.cos(a0) * 4.4f, s0 = (float) Math.sin(a0) * 4.4f, c1 = (float) Math.cos(a1) * 4.4f, s1 = (float) Math.sin(a1) * 4.4f;
+            b.quad(c0, y - 0.35f, s0, c1, y - 0.35f, s1, c1, y, s1, c0, y, s0, c0 / 4.4f, 0, s0 / 4.4f, j / 6f, 0.2f, (j + 1) / 6f, 0f);
+        }
+        Mesh m = b.build(Img.R3H_MARBLE, false, true);
+        m.castShadow = false; m.spec = 0.05f; m.shine = 12f;
         return m;
     }
 
-    private static Mesh buildPalms() {
-        MeshBuilder b = new MeshBuilder();
+    /** Palme vere, cespugli e ciuffi al margine del prato, scogli sulla riva. */
+    private void buildPlants() {
+        MeshBuilder tb = new MeshBuilder(), pb = new MeshBuilder(), gb = new MeshBuilder(), rb = new MeshBuilder();
         Random r = new Random(9);
-        for (int k = 0; k < 9; k++) {
-            double a = 2 * Math.PI * k / 9 + r.nextFloat() * 0.4f;
-            float d = 9f + r.nextFloat() * 5.5f, x = (float) Math.cos(a) * d, z = (float) Math.sin(a) * d;
-            float y = Skyfall.ISLE_Y + 0.6f * (1 - (d / Skyfall.ISLE_R) * (d / Skyfall.ISLE_R)) - 0.1f;
-            float h = 4.2f + r.nextFloat() * 1.8f, lx = (float) Math.cos(a) * 0.9f, lz = (float) Math.sin(a) * 0.9f;
-            int n = 7;
-            float[][] c = new float[n][];
-            float[] rad = new float[n];
-            for (int i = 0; i < n; i++) {
-                float t = i / (float) (n - 1);
-                c[i] = new float[] {x + lx * t * t * h * 0.35f, y + t * h, z + lz * t * t * h * 0.35f};
-                rad[i] = 0.2f - 0.08f * t;
-            }
-            FoeModels.tube(b, c, rad, 7, FoeModels.flat(FoeModels.rgb(150, 116, 80)));
-            float[] top = c[n - 1];
-            int fronds = 8;
-            for (int f = 0; f < fronds; f++) {
-                float az = f * 6.283f / fronds + r.nextFloat() * 0.3f, ca = (float) Math.cos(az), sa = (float) Math.sin(az);
-                float len = 2.2f + 0.6f * r.nextFloat(), up = 0.6f;
-                for (int i = 0; i < 8; i++) {
-                    float t0 = i / 8f, t1 = (i + 1) / 8f;
-                    float x0 = top[0] + ca * len * t0, z0 = top[2] + sa * len * t0, y0 = top[1] + up * t0 - 0.75f * t0 * t0 * len;
-                    float x1 = top[0] + ca * len * t1, z1 = top[2] + sa * len * t1, y1 = top[1] + up * t1 - 0.75f * t1 * t1 * len;
-                    float wl = 0.55f * (1 - t0 * 0.7f);
-                    for (int sg = -1; sg <= 1; sg += 2) {
-                        float px = (x0 + x1) / 2 - sa * sg * wl, pz = (z0 + z1) / 2 + ca * sg * wl, py = (y0 + y1) / 2 - wl * 0.6f;
-                        b.colorf(0.24f, 0.56f, 0.2f);
-                        b.vert(x0, y0, z0, 0, 1, 0, 0.5f, 0.5f);
-                        b.vert(x1, y1, z1, 0, 1, 0, 0.5f, 0.5f);
-                        b.vert(px, py, pz, 0, 1, 0, 0.5f, 0.5f);
-                        b.vert(x1, y1, z1, 0, 1, 0, 0.5f, 0.5f);
-                        b.vert(x0, y0, z0, 0, 1, 0, 0.5f, 0.5f);
-                        b.vert(px, py, pz, 0, 1, 0, 0.5f, 0.5f);
-                    }
+        float[] one = {0.62f, 0.62f, 0.55f};
+        for (int k = 0; k < 15; k++) {
+            double a = 2 * Math.PI * (k + 0.7f * r.nextFloat()) / 15;
+            float d = 8.5f + r.nextFloat() * 7.5f, x = (float) Math.cos(a) * d, z = (float) Math.sin(a) * d;
+            Scene3D.palm(tb, pb, one, x, ground(x, z) - 0.1f, z, 3.8f + 2.6f * r.nextFloat(), r);
+        }
+        for (int k = 0; k < 900; k++) {
+            double a = 2 * Math.PI * r.nextFloat();
+            float d = k < 300 ? 5f + 9f * r.nextFloat() : 12.5f + 4f * r.nextFloat(), x = (float) Math.cos(a) * d, z = (float) Math.sin(a) * d, y = ground(x, z) - 0.03f, h = 0.25f + 0.5f * r.nextFloat() * r.nextFloat() + (k >= 300 ? 0.15f : 0f), rot = 3.14f * r.nextFloat(), t = 0.75f + 0.4f * r.nextFloat();
+            for (int q = 0; q < 3; q++) {
+                float cx = (float) Math.cos(rot + q * 1.047f) * h * 0.8f, cz = (float) Math.sin(rot + q * 1.047f) * h * 0.8f;
+                for (int v : new int[] {0, 1, 2, 0, 2, 3}) {
+                    boolean top = v >= 2, rt = v == 1 || v == 2;
+                    float c = top ? t : t * 0.6f;
+                    b(gb, c, x + (rt ? cx : -cx), top ? y + h : y, z + (rt ? cz : -cz), rt ? 1 : 0, top ? 0 : 1, top ? 0.8f : 0f);
                 }
             }
         }
-        Mesh m = b.build(-1, false, true);
-        m.spec = 0.1f;
+        for (int k = 0; k < 34; k++) {
+            double a = 2 * Math.PI * r.nextFloat();
+            float R = coast(a), d = R - 2.5f + 4.5f * r.nextFloat(), x = (float) Math.cos(a) * d, z = (float) Math.sin(a) * d, q = 0.3f + 1.0f * r.nextFloat() * r.nextFloat(), t = 0.7f + 0.3f * r.nextFloat();
+            rb.colorf(t, t * 0.97f, t * 0.92f);
+            rb.rock(x, ground(x, z) + q * 0.1f, z, q * (0.9f + 0.4f * r.nextFloat()), q * (0.6f + 0.4f * r.nextFloat()), q * (0.9f + 0.4f * r.nextFloat()), 900 + k, 14, 9);
+        }
+        trunks = tb.build(Img.R3_BARK, false, true);
+        fronds = pb.build(Img.R3J_FROND, false, true);
+        fronds.cutout = true;
+        bush = gb.build(Img.R3J_TUFT, false, true);
+        bush.cutout = true; bush.castShadow = false;
+        stones = rb.build(Img.R3H_ROCK, false, true);
+        stones.spec = 0.12f; stones.shine = 20f;
+    }
+
+    private static void b(MeshBuilder gb, float c, float x, float y, float z, float u, float v, float sway) {
+        gb.colorf(c, c, c); gb.sway(sway);
+        gb.vert(x, y, z, 0, 1, 0, u, v);
+        gb.sway(0);
+    }
+
+    // isolotto sospeso: un pezzo di montagna strappato via, con il prato sopra (raggio 1); bordo e fianchi dallo stesso rumore
+    private static float rim(double a, int seed) {
+        float c = (float) Math.cos(a), s = (float) Math.sin(a);
+        return 0.80f + 0.30f * Scene3D.vnoise(c * 1.6f + 7f, s * 1.6f + 7f, seed) + 0.10f * Scene3D.vnoise(c * 5f + 7f, s * 5f + 7f, seed + 1);
+    }
+
+    private static float capY(float x, float z, int seed) {
+        float d = (float) Math.hypot(x, z);
+        return 0.30f + 0.16f * Scene3D.vnoise(x * 1.8f + 4f, z * 1.8f + 4f, seed + 2) + 0.06f * Scene3D.vnoise(x * 6f + 4f, z * 6f + 4f, seed + 3) - 0.10f * d * d * d;
+    }
+
+    private static Mesh buildCap(int seed) {
+        MeshBuilder b = new MeshBuilder();
+        final int n = 40, rings = 9;
+        for (int i = 0; i < rings; i++) for (int j = 0; j < n; j++) {
+            float[][] q = new float[4][];
+            for (int k = 0; k < 4; k++) {
+                double a = 2 * Math.PI * (j + (k == 1 || k == 2 ? 1 : 0)) / n;
+                float r = rim(a, seed) * (i + (k >= 2 ? 1 : 0)) / rings, x = r * (float) Math.cos(a), z = r * (float) Math.sin(a);
+                q[k] = new float[] {x, capY(x, z, seed), z};
+            }
+            for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
+                float x = q[k][0], z = q[k][2], e = 0.04f, nx = capY(x - e, z, seed) - capY(x + e, z, seed), nz = capY(x, z - e, seed) - capY(x, z + e, seed), l = (float) Math.sqrt(nx * nx + nz * nz + 4 * e * e);
+                b.colorf(0.62f, 0.70f, 0.66f);
+                b.vert(x, q[k][1], z, nx / l, 2 * e / l, nz / l, x * 1.1f, z * 1.1f);
+            }
+        }
+        Mesh m = b.build(Img.R3H_TURF, false, true);
+        m.spec = 0.05f; m.shine = 10f;
         return m;
     }
 
-    /** Isolotto sospeso: roccia rovesciata a punta (raggio 1), cima d'erba disegnata a parte. */
     private static Mesh buildRock(int seed) {
         MeshBuilder b = new MeshBuilder();
-        b.color(150, 140, 128);
-        b.rock(0, 0.05f, 0, 1f, 0.42f, 1f, seed, 14, 8);
-        b.color(128, 118, 106);
-        b.rock(0, -0.38f, 0, 0.62f, 0.5f, 0.62f, seed + 1, 12, 7);
-        b.color(110, 100, 92);
-        b.rock(0, -0.8f, 0, 0.3f, 0.32f, 0.3f, seed + 2, 10, 6);
-        Mesh m = b.build(Img.R3_ROCK, false, true);
-        m.spec = 0.1f;
-        return m;
-    }
-
-    /** Vela a spicchi rossi e bianchi, a cupola. */
-    private static Mesh buildChute() {
-        MeshBuilder b = new MeshBuilder();
-        int seg = 12, rings = 5;
-        for (int j = 0; j < seg; j++) {
-            if (j % 2 == 0) b.color(226, 54, 48); else b.color(250, 246, 236);
-            for (int i = 0; i < rings; i++) {
-                double p0 = Math.PI / 2 * i / rings, p1 = Math.PI / 2 * (i + 1) / rings;
-                double a0 = 2 * Math.PI * j / seg, a1 = 2 * Math.PI * (j + 1) / seg;
-                float[][] q = new float[4][];
-                double[][] pa = {{p0, a0}, {p0, a1}, {p1, a1}, {p1, a0}};
-                for (int k = 0; k < 4; k++) {
-                    float sp = (float) Math.sin(pa[k][0]), cp = (float) Math.cos(pa[k][0]);
-                    q[k] = new float[] {sp * (float) Math.cos(pa[k][1]) * 2.6f, cp * 1.3f, sp * (float) Math.sin(pa[k][1]) * 2.6f};
-                }
-                for (int f = 0; f < 2; f++) {
-                    float s = f == 0 ? 1 : -1;
-                    int[] o = f == 0 ? new int[] {0, 1, 2, 0, 2, 3} : new int[] {0, 2, 1, 0, 3, 2};
-                    for (int k : o) {
-                        float l = (float) Math.sqrt(q[k][0] * q[k][0] + q[k][1] * q[k][1] + q[k][2] * q[k][2]);
-                        b.vert(q[k][0], q[k][1], q[k][2], s * q[k][0] / l, s * q[k][1] / l, s * q[k][2] / l, 0.5f, 0.5f);
-                    }
+        final int n = 40, rings = 12;
+        float[][][] p = new float[rings + 1][n + 1][];
+        for (int i = 0; i <= rings; i++) for (int j = 0; j <= n; j++) {
+            double a = 2 * Math.PI * (j % n) / n;
+            float ca = (float) Math.cos(a), sa = (float) Math.sin(a), t = i / (float) rings, R = rim(a, seed);
+            float cr = 1f - Math.abs(2f * Scene3D.vnoise(ca * 2.6f + 9f, sa * 2.6f + t * 1.5f + 9f, seed + 4) - 1f), fine = Scene3D.vnoise(ca * 7f + 9f, sa * 7f + t * 9f + 9f, seed + 5);
+            float r = R * (float) Math.pow(1f - t, 0.62) * (1f + (0.42f * (cr - 0.6f) + 0.22f * (fine - 0.5f)) * sm(t * 6f));
+            float y = i == 0 ? capY(R * ca, R * sa, seed) + 0.01f : capY(R * ca, R * sa, seed) - 1.75f * t * (0.75f + 0.5f * cr);
+            p[i][j] = new float[] {r * ca, y, r * sa, (float) (j / (double) n * 4), t * 1.9f};
+        }
+        for (int i = 0; i < rings; i++) for (int j = 0; j < n; j++) {
+            int[][] o = {{i, j}, {i, j + 1}, {i + 1, j + 1}, {i, j}, {i + 1, j + 1}, {i + 1, j}};
+            for (int f = 0; f < 2; f++) {
+                float[] A = p[o[f * 3][0]][o[f * 3][1]], B = p[o[f * 3 + 1][0]][o[f * 3 + 1][1]], D = p[o[f * 3 + 2][0]][o[f * 3 + 2][1]];
+                float ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = D[0] - A[0], vy = D[1] - A[1], vz = D[2] - A[2];
+                float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-9f;
+                if (nx * A[0] + nz * A[2] - 0.3f * ny < 0) l = -l;
+                for (float[] v : new float[][] {A, B, D}) {
+                    float c = 1.05f - 0.35f * (v[4] / 1.9f);
+                    b.colorf(c, c * 0.97f, c * 0.93f);
+                    b.vert(v[0], v[1], v[2], nx / l, ny / l, nz / l, v[3], v[4]);
                 }
             }
         }
-        Mesh m = b.build(-1, false, true);
-        m.spec = 0.3f;
+        Mesh m = b.build(Img.R3H_ROCK, false, true);
+        m.spec = 0.07f; m.shine = 14f;
         return m;
+    }
+
+    /**
+     * Le nuvole: cumuli volumetrici visti da sopra (tools/gen_nubi.py), quadri rivolti alla telecamera, che in caduta guarda sempre con
+     * la stessa inclinazione. Quattro coltri fitte da attraversare, qualche nuvola sparsa tra l'una e l'altra, e un mare rado di cumuli
+     * bassi con un varco sopra l'isola. Quelle che passano davanti alla zona di gioco sono velate: ostacoli e gemme si vedono sempre.
+     */
+    private void buildClouds() {
+        Random r = new Random(48);
+        java.util.ArrayList<float[]> all = new java.util.ArrayList<>();
+        for (float cy : Skyfall.CLOUDS) for (int i = 0; i < 46; i++) {
+            float a = 6.283f * r.nextFloat(), d = 8f + 190f * (float) Math.sqrt(r.nextFloat());
+            all.add(new float[] {(float) Math.cos(a) * d, cy + 24f * (r.nextFloat() - 0.5f), (float) Math.sin(a) * d * 0.9f + 40f, 26f + 40f * r.nextFloat()});
+        }
+        for (float y = Skyfall.TOP - 60f; y > 220f; y -= 7f + 6f * r.nextFloat()) {
+            float s = 24f + 34f * r.nextFloat(), side = r.nextBoolean() ? 1 : -1, x = side * (s + 20f + 130f * r.nextFloat());
+            all.add(new float[] {x, y, -30f + 190f * r.nextFloat(), s});
+        }
+        for (int i = 0; i < 210; i++) {
+            float a = 6.283f * r.nextFloat(), d = 130f + 820f * (float) Math.sqrt(r.nextFloat());
+            all.add(new float[] {(float) Math.cos(a) * d, 84f + 40f * r.nextFloat(), (float) Math.sin(a) * d, 34f + 62f * r.nextFloat()});
+        }
+        final float sp = (float) Math.sin(PITCH), cp = (float) Math.cos(PITCH);
+        int n = (int) (Skyfall.TOP / SLAB) + 1;
+        slab = new Mesh[n]; veil = new Mesh[n]; slabY = new float[n];
+        for (int k = 0; k < n; k++) {
+            java.util.ArrayList<float[]> in = new java.util.ArrayList<>();
+            for (float[] c : all) if ((int) (c[1] / SLAB) == k) in.add(c);
+            slabY[k] = (k + 1) * SLAB;
+            if (in.isEmpty()) continue;
+            java.util.Collections.sort(in, new java.util.Comparator<float[]>() {                // dal più lontano al più vicino lungo lo sguardo
+                @Override public int compare(float[] a, float[] b) { return Float.compare(a[1] * sp - a[2] * cp, b[1] * sp - b[2] * cp); }
+            });
+            MeshBuilder full = new MeshBuilder(), thin = new MeshBuilder();
+            for (float[] c : in) {
+                int cell = r.nextInt(4);
+                float u0 = (cell % 2) * 0.5f + 0.002f, u1 = u0 + 0.496f, v0 = (cell / 2) * 0.5f + 0.002f, v1 = v0 + 0.496f, w = c[3];
+                if (r.nextBoolean()) { float q = u0; u0 = u1; u1 = q; }
+                MeshBuilder b = Math.abs(c[0]) < w * 0.9f + 15f && Math.abs(c[2]) < w * 0.45f + 18f ? thin : full;
+                float t = 0.78f + 0.12f * r.nextFloat();
+                b.colorf(t, t * 0.985f, t * 0.98f);
+                b.quad(c[0] - w, c[1] - w * cp, c[2] - w * sp, c[0] + w, c[1] - w * cp, c[2] - w * sp, c[0] + w, c[1] + w * cp, c[2] + w * sp, c[0] - w, c[1] + w * cp, c[2] + w * sp, 0, sp, -cp, u0, v0, u1, v1);
+            }
+            slab[k] = cloudMesh(full); veil[k] = cloudMesh(thin);
+        }
+    }
+
+    /** Vela a spicchi rossi e bianchi: ogni spicchio si gonfia tra due cuciture, l'orlo è festonato e in cima c'è il foro. */
+    private static Mesh buildChute() {
+        MeshBuilder b = new MeshBuilder();
+        final int gores = 16, per = 6, rings = 14;
+        for (int i = 0; i < rings; i++) for (int j = 0; j < gores * per; j++) {
+            float[][] q = {chute(i, rings, j, gores, per), chute(i, rings, j + 1, gores, per), chute(i + 1, rings, j + 1, gores, per), chute(i + 1, rings, j, gores, per)};
+            boolean red = (j / per) % 2 == 0;
+            for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
+                float[] v = q[k], n = {v[0] * 0.5f, v[1] * 2f, v[2] * 0.5f};
+                float e = v[3], a = v[4], l = (float) Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) + 1e-6f;
+                float side = (e - 0.5f) * 0.9f * v[5];                                   // la tela gira attorno al rigonfiamento
+                float nx = n[0] / l - (float) Math.sin(a) * side, nz = n[2] / l + (float) Math.cos(a) * side, ny = n[1] / l;
+                float ln = (float) Math.sqrt(nx * nx + ny * ny + nz * nz), seam = 1f - 0.45f * (float) Math.pow(Math.abs(e * 2f - 1f), 10), t = seam * (0.92f + 0.12f * Scene3D.vnoise(v[0] * 2f + 9f, v[2] * 2f + 9f, 14));
+                if (red) b.colorf(0.74f * t, 0.13f * t, 0.09f * t); else b.colorf(0.88f * t, 0.85f * t, 0.78f * t);
+                b.vert(v[0], v[1], v[2], nx / ln, ny / ln, nz / ln, 0.5f, 0.5f);
+            }
+        }
+        Mesh m = b.build(-1, false, true);
+        m.spec = 0.10f; m.shine = 16f;
+        return m;
+    }
+
+    /** Punto della vela: x, y, z, posizione nello spicchio 0..1, angolo, quanto è gonfio lì. */
+    private static float[] chute(int i, int rings, int j, int gores, int per) {
+        float t = 0.05f + 0.95f * i / rings, e = (j % per) / (float) per, bulge = (float) Math.sin(Math.PI * e), sw = sm(t * 1.6f);
+        double a = 2 * Math.PI * j / (gores * per), p = Math.PI * 0.54 * t;
+        float r = 2.6f * (float) Math.sin(p) * (1f + 0.055f * bulge * sw), y = 1.45f * (float) Math.cos(p) + 0.10f * bulge * sw * t - (i == rings ? 0.02f : 0f);
+        if (i == rings) y += 0.16f * bulge;                                      // orlo festonato: tra due cordini risale
+        return new float[] {r * (float) Math.cos(a), y, r * (float) Math.sin(a), e, (float) a, sw};
     }
 
     private static Mesh buildCords() {
         MeshBuilder b = new MeshBuilder();
         b.color(60, 60, 64);
-        for (int j = 0; j < 12; j += 2) {
-            double a = 2 * Math.PI * j / 12;
+        for (int j = 0; j < 16; j++) {
+            double a = 2 * Math.PI * j / 16;
             float ex = (float) Math.cos(a) * 2.6f, ez = (float) Math.sin(a) * 2.6f;
-            FoeModels.tube(b, ex, 0, ez, (j < 6 ? 0.25f : -0.25f), -2.6f, 0, 0.012f, 0.012f, 4, FoeModels.flat(FoeModels.rgb(60, 60, 64)));
+            FoeModels.tube(b, ex, 0, ez, (ez > 0 ? 0.25f : -0.25f) * (ex > 0 ? 1 : -1), -2.6f, 0, 0.012f, 0.012f, 4, FoeModels.flat(FoeModels.rgb(60, 60, 64)));
         }
         Mesh m = b.build(-1, false, true);
         m.castShadow = false;
@@ -279,18 +365,22 @@ final class SkyfallScene {
         Mat4.perspective(proj, 60f, aspect, 0.3f, 3000f);
         float alt = Math.max(0f, s.y);
         float fogEnd = 300f + alt * 1.1f;                              // il mare si vede anche da altissimo, velato
-        g.begin(view, proj, 0.7f, 0.84f, 0.98f, 60f + alt * 0.3f, fogEnd, 0.7f);
-        g.grade(1.04f, 1.02f, 0.98f);
+        g.begin(view, proj, 0.70f, 0.71f, 0.80f, 60f + alt * 0.3f, fogEnd, 0.55f);
+        g.grade(0.86f, 0.80f, 0.77f);
+        g.mood(MOOD);
         g.time(s.time);
         float[] id = Mat4.identity();
-        if (alt < 60f) g.draw(sea, id, 1, 1, 1, 1, 0);                // vicino all'acqua le increspature fini
-        else g.draw(swell, id, 1, 1, 1, 1, 0);                        // dall'alto le onde lunghe del mare aperto
-        g.draw(farIsles, id, 1, 1, 1, 1, 0);
-        g.draw(shallow, id, 1, 1, 1, 0.55f, 0.2f);
-        g.draw(island, id, 1, 1, 1, 1, 0);
-        g.draw(beach, id, 1, 1, 1, 1, 0);
-        g.draw(target, id, 1, 1, 1, 1, 0.2f);
-        g.draw(palms, id, 1, 1, 1, 1, 0);
+        g.draw(sea, id, 1, 1, 1, 1, 1);
+        if (alt < 900f) g.draw(lagoon, id, 1, 1, 1, 1, 1);
+        if (alt < 700f) {
+            g.draw(beach, id, 1, 1, 1, 1, 0);
+            g.draw(island, id, 1, 1, 1, 1, 0);
+            g.draw(target, id, 1, 1, 1, 1, 0);
+            g.draw(stones, id, 1, 1, 1, 1, 0);
+            g.draw(trunks, id, 1, 1, 1, 1, 0);
+            g.draw(fronds, id, 1, 1, 1, 1, 0);
+            if (alt < 160f) g.draw(bush, id, 1, 1, 1, 1, 0);
+        }
 
         float yMin = s.y - 160f, yMax = s.y + 14f;
         for (float[] r : s.rocks) {
@@ -300,7 +390,7 @@ final class SkyfallScene {
             Mat4.rotateY(m, r[4]);
             Mat4.scale(m, r[3], r[3] * 1.3f, r[3]);
             g.draw(rockMesh[(int) r[4] & 3], m, 1, 1, 1, 1, 0);
-            g.draw(rockTop, m, 1, 1, 1, 1, 0);
+            g.draw(rockTop[(int) r[4] & 3], m, 1, 1, 1, 1, 0);
         }
         for (Enemy3 e : s.foes) {
             if (e.y < yMin || e.y > yMax || (e.dead && !e.flung)) continue;
@@ -335,20 +425,16 @@ final class SkyfallScene {
 
         drawRobot(w, s, g);
 
-        // strati di nuvole: si attraversano (sbuffi trasparenti), sotto il robot e attorno
-        for (int l = 0; l < Skyfall.CLOUDS.length; l++) {
-            float cy = Skyfall.CLOUDS[l];
-            if (cy < s.y - 220f || cy > s.y + 30f) continue;
-            for (float[] p : cloudPuffs[l]) {
-                float near = Math.abs(p[1] - s.y) < p[3] * 0.6f && Math.hypot(p[0] - s.x, p[2] - s.z) < p[3] ? 0.5f : 1f;
-                for (int q = 0; q < 3; q++) {                       // tre gusci uno dentro l'altro: bordi sfumati, cuore pieno
-                    float sc = 1f - q * 0.22f;
-                    Mat4.setIdentity(m);
-                    Mat4.translate(m, p[0], p[1], p[2]);
-                    Mat4.scale(m, p[3] * sc, p[3] * sc, p[3] * sc);
-                    g.draw(puff, m, 1, 1, 1, 0.2f * near, 0.55f);
-                }
-            }
+        // nuvole, dalle più basse alle più alte: quelle che la telecamera sta per attraversare si aprono
+        float eye = camY + eyeUp;
+        for (int q = 0; q < slab.length; q++) {
+            float over = eye - slabY[q];
+            if (over < -4f) break;
+            float a = Math.min(1f, (over + 4f) / 22f);
+            if (low > 0) a *= Math.min(1f, Math.max(0f, (over - 40f) / 60f));          // sotto il paracadute la telecamera si abbassa: solo le lontane
+            if (a < 0.02f) continue;
+            if (slab[q] != null) g.draw(slab[q], id, 1, 1, 1, a, 1);
+            if (veil[q] != null) g.draw(veil[q], id, 1, 1, 1, a * 0.42f, 1);
         }
         // scie di velocità: righe bianche che salgono attorno al robot (più fitte in caduta libera)
         if (!s.landed && s.chuteT < 0) {
@@ -359,11 +445,21 @@ final class SkyfallScene {
                 Mat4.setIdentity(m);
                 Mat4.translate(m, (float) Math.cos(a) * d, s.y - 22f + off, (float) Math.sin(a) * d);
                 Mat4.scale(m, 1f, 1.5f + sp * 0.12f, 1f);
-                g.draw(streak, m, 1, 1, 1, 0.22f * Math.min(1f, sp / 20f), 1f);
+                g.draw(streak, m, 1, 1, 1, 0.13f * Math.min(1f, sp / 20f), 1f);
             }
         }
         g.end();
     }
+
+    private static Mesh cloudMesh(MeshBuilder b) {
+        if (b.mark() == 0) return null;
+        Mesh m = b.build(Img.R3S_CUMULI, true, true);
+        m.spec = FireFx.CLOUDS; m.shine = 0.0006f; m.castShadow = false;
+        return m;
+    }
+
+    /** Luce del tramonto, come nei livelli sopra le nuvole (Gfx3D.mood). */
+    private static final float[] MOOD = {0.85f, 0.78f, 0.78f, 0.2f, 1f, 0.66f, 0.38f, 0.22f, 0.86f, 0.77f, 0.73f, 0.06f, 1f, 0.86f, 0.62f, 0.7f, 0, 0, 0, 0};
 
     private static float hash(int i) {
         float h = (float) Math.sin(i * 127.1f + 311.7f) * 43758.5453f;
