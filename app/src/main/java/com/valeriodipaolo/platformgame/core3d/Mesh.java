@@ -28,6 +28,8 @@ public final class Mesh {
     public boolean overlay;
     /** Lontano e legato alla camera (montagne, aurora): non segue i dossi del terreno. */
     public boolean noBend;
+    /** Come lift, ma di lato: lo spostamento delle curve. */
+    public float slide;
     /** Per le mesh noBend sui livelli coi dossi: di quanto alzarle tutte intere (solo nel disegno, non nell'ombra: come i dossi). */
     public float lift;
     /** Getta un'ombra vera (il terreno, l'erba e i fiori no: non servono e costano). */

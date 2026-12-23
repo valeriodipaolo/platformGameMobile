@@ -804,7 +804,7 @@ public final class FoeModels {
     private void drawStorm(Gfx3D g, float[] m, Enemy3 e) {
         int ph = Enemy3.stormPhase(e.hopT);
         s4().drawStorm(g, m, e, ph);
-        if (ph > 0 && e.flatTime <= 0) {                                    // avviso tremolante, poi la scarica
+        if (ph > 0 && e.flatTime <= 0 && (!s4().sky || s4().tilt > 0)) {                                    // avviso tremolante, poi la scarica
             System.arraycopy(m, 0, b2, 0, 16);
             Mat4.translate(b2, 0, -0.3f, 0);
             Mat4.scale(b2, ph == 2 ? 1.2f : 0.55f, Math.max(1f, e.y + 0.3f), ph == 2 ? 1.2f : 0.55f);

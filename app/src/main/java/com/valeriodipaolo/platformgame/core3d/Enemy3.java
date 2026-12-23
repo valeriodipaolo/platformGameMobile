@@ -48,10 +48,15 @@ public final class Enemy3 {
     /** Quota del suolo su cui cammina (fissata alla prima mossa): niente salti nel vuoto né attraversamenti di blocchi. */
     public float floor = Float.NaN;
 
+    /** Ciclo del temporale: durata, inizio dell'avviso, istante della scarica. */
+    public static final float STORM_CYCLE = 3.6f, STORM_WARN = 2.2f, STORM_HIT = 3.0f;
+    /** Raggio dello scoppio a terra di fulmini e meteore. */
+    public static final float BLAST_R = 0.95f;
+
     /** Ciclo della nuvola temporalesca: 0 vaga, 1 si carica (avviso), 2 fulmine verticale. */
     public static int stormPhase(float t) {
-        float c = t % 3.6f;
-        return c < 2.4f ? 0 : c < 3.1f ? 1 : 2;
+        float c = t % STORM_CYCLE;
+        return c < STORM_WARN ? 0 : c < STORM_HIT ? 1 : 2;
     }
 
     /** Vola (corvo, nuvola temporalesca): non ha terreno sotto i piedi. */

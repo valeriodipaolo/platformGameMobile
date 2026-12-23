@@ -37,8 +37,8 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
     private final float[] light = new float[16], lmvp = new float[16];
     private float fogR, fogG, fogB, gradeR = 1, gradeG = 1, gradeB = 1, time;
     private int uMVP, uMV, uTint, uAlpha, uEmissive, uFog, uFogColor, uOpaque, uCut, uTex, uLightV, uUpV, uSpec, uNorm, uNM;
-    private int uBend, uLift, uHill, uHillK, uMy, uMz, uUpClip, uUpVv, uZV;
-    private final float[] hill = new float[128];
+    private int uTurn, uMx, uSideClip, uSideVv, uSlide, uBend, uLift, uHill, uHillK, uMy, uMz, uUpClip, uUpVv, uZV;
+    private final float[] hill = new float[256];
     private float hillZ0, hillK;
     private boolean bendOn;
     private boolean nmOn;
@@ -213,10 +213,19 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
 
     @Override
     public void bend(float[] h, float z0, float k) {
-        System.arraycopy(h, 0, hill, 0, 128);
+        System.arraycopy(h, 0, hill, 0, 256);
         hillZ0 = z0;
         hillK = k;
         bendOn = true;
+        float ez = -(view[8] * view[12] + view[9] * view[13] + view[10] * view[14]);
+        GlShaders.lightMatrix(view, light, table(128, ez), table(0, ez));
+    }
+
+    /** Valore della tabella (0 = dossi, 128 = curve) alla profondità z. */
+    private float table(int base, float z) {
+        float s = Math.max(0f, Math.min(126.99f, (z - hillZ0) * hillK));
+        int i = (int) s;
+        return hill[base + i] + (hill[base + i + 1] - hill[base + i]) * (s - i);
     }
 
     @Override
@@ -324,6 +333,9 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glUniform3f(uZV, v[8], v[9], v[10]);                   // il +z del mondo in coordinate di vista
         GLES20.glUniform4f(uUpClip, vp[4], vp[5], vp[6], vp[7]);       // e l'alto del mondo in coordinate di clip
         GLES20.glUniform4fv(uHill, 32, hill, 0);
+        GLES20.glUniform4fv(uTurn, 32, hill, 128);
+        GLES20.glUniform4f(uSideClip, vp[0], vp[1], vp[2], vp[3]);
+        GLES20.glUniform3f(uSideVv, v[0], v[1], v[2]);
         GLES20.glUniform3f(uHillK, hillZ0, hillK, 0f);
         GLES20.glUniform3f(uFogColor, fogR, fogG, fogB);
         GLES20.glUniform3f(uGrade, gradeR, gradeG, gradeB);
@@ -333,7 +345,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glUniform4fv(uMood, MOOD / 4, moodV, 0);
         if (fireOn) {
             for (int i = 0; i < LIGHTS; i++) {                          // dal mondo alla camera
-                float x = fires[i * 4], y = fires[i * 4 + 1], z = fires[i * 4 + 2];
+                float z = fires[i * 4 + 2], x = fires[i * 4] + (bendOn ? table(128, z) : 0f), y = fires[i * 4 + 1] + (bendOn ? table(0, z) : 0f);
                 for (int k = 0; k < 3; k++) firesV[i * 4 + k] = v[k] * x + v[4 + k] * y + v[8 + k] * z + v[12 + k];
                 firesV[i * 4 + 3] = fires[i * 4 + 3];
             }
@@ -499,10 +511,11 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glUniformMatrix4fv(uMVP, 1, false, mvpM, 0);
         GLES20.glUniformMatrix4fv(uMV, 1, false, mv, 0);
         boolean bd = bendOn && !m.noBend && model != ident;          // lo sfondo a tutto schermo non si piega
-        boolean rigid = bendOn && m.noBend && m.lift != 0f;
+        boolean rigid = bendOn && m.noBend && (m.lift != 0f || m.slide != 0f);
         GLES20.glUniform1f(uBend, bd ? 1f : rigid ? 2f : 0f);
-        if (rigid) GLES20.glUniform1f(uLift, m.lift);
+        if (rigid) { GLES20.glUniform1f(uLift, m.lift); GLES20.glUniform1f(uSlide, m.slide); }
         if (bd) {
+            GLES20.glUniform4f(uMx, model[0], model[4], model[8], model[12]);
             GLES20.glUniform4f(uMy, model[1], model[5], model[9], model[13]);
             GLES20.glUniform4f(uMz, model[2], model[6], model[10], model[14]);
         }
@@ -657,6 +670,11 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         uBend = GLES20.glGetUniformLocation(p, "uBend");
         uLift = GLES20.glGetUniformLocation(p, "uLift");
         uHill = GLES20.glGetUniformLocation(p, "uHill");
+        uTurn = GLES20.glGetUniformLocation(p, "uTurn");
+        uMx = GLES20.glGetUniformLocation(p, "uMx");
+        uSideClip = GLES20.glGetUniformLocation(p, "uSideClip");
+        uSideVv = GLES20.glGetUniformLocation(p, "uSideVv");
+        uSlide = GLES20.glGetUniformLocation(p, "uSlide");
         uHillK = GLES20.glGetUniformLocation(p, "uHillK");
         uMy = GLES20.glGetUniformLocation(p, "uMy");
         uMz = GLES20.glGetUniformLocation(p, "uMz");

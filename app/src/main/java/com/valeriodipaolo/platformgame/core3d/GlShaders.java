@@ -41,6 +41,12 @@ public final class GlShaders {
             + "uniform float uBend;\n"
             + "uniform float uLift;\n"
             + "uniform vec4 uHill[32];\n"
+            + "uniform vec4 uTurn[32];\n"                  // curve: di quanto il sentiero si sposta di lato, stessa tabella lungo z
+            + "uniform vec4 uMx;\n"
+            + "uniform vec4 uSideClip;\n"                 // il +x del mondo in coordinate di clip e di vista
+            + "uniform vec3 uSideVv;\n"
+            + "uniform float uSlide;\n"
+            + "varying highp float vWY;\n"
             + "uniform vec3 uHillK;\n"                    // z0, campioni per metro
             + "uniform vec4 uMy;\n"                       // righe y e z della matrice del modello
             + "uniform vec4 uMz;\n"
@@ -54,15 +60,23 @@ public final class GlShaders {
             + "  vec4 c = uHill[q];\n"
             + "  return r == 0 ? c.x : r == 1 ? c.y : r == 2 ? c.z : c.w;\n"
             + "}\n"
+            + "float ts(int i) {\n"
+            + "  int j = int(clamp(float(i), 0.0, 127.0));\n"
+            + "  int q = j / 4;\n"
+            + "  int r = j - q * 4;\n"
+            + "  vec4 c = uTurn[q];\n"
+            + "  return r == 0 ? c.x : r == 1 ? c.y : r == 2 ? c.z : c.w;\n"
+            + "}\n"
             + "void main() {\n"
             + "  vec3 p = aPos;\n"
+            + "  vWY = aPos.y;\n"
             + SWAY
             + "  vec4 vp = uMV * vec4(p, 1.0);\n"
             + "  vec3 nv = (uMV * vec4(aNormal, 0.0)).xyz;\n"
             + "  vec4 clip = uMVP * vec4(p, 1.0);\n"
             + "  if (uBend > 1.5) {\n"                                      // mesh rigida (il robot): alzata tutta intera
-            + "    vp.xyz += uUpVv * uLift;\n"
-            + "    clip += uUpClip * uLift;\n"
+            + "    vp.xyz += uUpVv * uLift + uSideVv * uSlide;\n"
+            + "    clip += uUpClip * uLift + uSideClip * uSlide;\n"
             + "  } else if (uBend > 0.5) {\n"
             + "    float s = (dot(uMz, vec4(p, 1.0)) - uHillK.x) * uHillK.y;\n"
             + "    float fi = floor(s), t = s - fi;\n"
@@ -73,6 +87,12 @@ public final class GlShaders {
             + "    vp.xyz += uUpVv * h;\n"
             + "    clip += uUpClip * h;\n"
             + "    nv -= uZV * (dh * dot(uMy.xyz, aNormal));\n"
+            + "    a = ts(i - 1); b = ts(i); c = ts(i + 1); d = ts(i + 2);\n"
+            + "    h = b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a)));\n"
+            + "    dh = 0.5 * (c - a + t * (2.0 * (2.0 * a - 5.0 * b + 4.0 * c - d) + 3.0 * t * (3.0 * (b - c) + d - a))) * uHillK.y;\n"
+            + "    vp.xyz += uSideVv * h;\n"
+            + "    clip += uSideClip * h;\n"
+            + "    nv -= uZV * (dh * dot(uMx.xyz, aNormal));\n"
             + "  }\n"
             + "  vP = vp.xyz;\n"
             + "  vN = nv;\n"
@@ -92,6 +112,7 @@ public final class GlShaders {
             + "uniform sampler2D uShadow;\n"
             + "uniform float uShadowOn;\n"
             + "varying HP vec3 vSh;\n"
+            + "varying HP float vWY;\n"                    // quota nel mondo prima dei dossi: precisa anche a mezza precisione, la trama non trema
             + "varying HP vec2 vUV;\n"                     // coordinate texture precise: niente strisce lontano dall'inizio
             + "uniform vec3 uFogColor;\n"
             + "uniform vec3 uLightV;\n"                     // verso il sole, nello spazio della camera
@@ -244,6 +265,17 @@ public final class GlShaders {
             + "  return h;\n"
             + "}\n"
             + "void main() {\n"
+            + "  if (uSpec.x < -5.5) {\n"                                    // cascata: fili d'acqua che corrono sempre più veloci, bordi sfilacciati, in fondo solo vapore
+            + "    HP float y = vUV.y * vCol.r * 10.0, run = sqrt(y + 0.4) * 2.6 - uClock * 3.4;\n"
+            + "    HP float x = vUV.x * vCol.b * 3.0 + vCol.g * 31.0;\n"
+            + "    float a1 = fnoise(vec2(x * 2.6, run)), a2 = fnoise(vec2(x * 6.5 + 7.0, run * 1.7)), a3 = fnoise(vec2(x * 0.9 + 3.0, run * 0.55));\n"
+            + "    float n = a1 * 0.45 + a2 * 0.30 + a3 * 0.25;\n"
+            + "    float edge = min(vUV.x, 1.0 - vUV.x) * 2.0;\n"
+            + "    float a = smoothstep(0.0, 0.45, edge + (n - 0.5) * 0.9) * smoothstep(0.22 + 0.25 * vUV.y, 0.72, n + 0.12) * (1.0 - smoothstep(0.62, 1.0, vUV.y + (a3 - 0.5) * 0.25));\n"
+            + "    vec3 c = mix(uMood[2].rgb * vec3(0.78, 0.86, 0.95), vec3(0.98, 0.98, 0.97), smoothstep(0.42, 0.75, n));\n"
+            + "    gl_FragColor = vec4(mix(c * a, uFogColor * a, vFog), a) * 0.92;\n"
+            + "    return;\n"
+            + "  }\n"
             + "  if (uSpec.x < -4.5) {\n"
             + "    vec4 k = texture2D(uTex, vUV);\n"
             + "    k.rgb /= max(k.a, 0.01);\n"
@@ -270,7 +302,7 @@ public final class GlShaders {
             + "      vec3 k2 = texture2D(uTex, vUV * 0.63 + vec2(0.31, 0.57), -0.7).rgb;\n"
             + "      k.rgb = mix(k.rgb, k2, smoothstep(0.35, 0.65, fnoise(vUV * 1.7)));\n"
             + "      float wide = texture2D(uTex, vUV * 0.13 + vec2(0.37 + uClock * 0.0004, 0.13)).g;\n"      // grandi zone in luce e in ombra: la ripetizione non si nota
-            + "      gl_FragColor = vec4(mix(k.rgb * mix(vec3(0.50, 0.54, 0.66), vec3(0.95, 0.90, 0.86), smoothstep(0.45, 0.95, wide)), uFogColor, f), 1.0);\n"
+            + "      gl_FragColor = vec4(mix(k.rgb * vCol * mix(vec3(0.50, 0.54, 0.66), vec3(0.95, 0.90, 0.86), smoothstep(0.45, 0.95, wide)), uFogColor, f), 1.0);\n"
             + "      return;\n"
             + "    }\n"
             + "    float a = k.a * uAlpha;\n"
@@ -297,12 +329,14 @@ public final class GlShaders {
             + "  vec3 n = normalize(vN), tw = vec3(0.0);\n"
             + "  HP vec2 ta = vec2(0.0), tb = ta, tc = ta;\n"
             + "  if (uSpec.y > 500.0) {\n"                                  // roccia scoscesa: trama proiettata dai tre assi (uv = x e z nel mondo), mai stirata
-            + "    HP float wy = dot(vP, uUpV) + uMood[4].w;\n"
+            + "    HP float wy = vWY;\n"
             + "    float ny = dot(n, uUpV);\n"
             + "    tw = vec3(abs(n.x), max(ny, 0.0), sqrt(max(0.0, 1.0 - n.x * n.x - ny * ny)));\n"
             + "    tw = tw * tw * tw; tw /= tw.x + tw.y + tw.z + 0.001;\n"
             + "    ta = vec2(vUV.y, -wy) * 0.42; tb = vUV * 0.42; tc = vec2(vUV.x, -wy) * 0.42;\n"
             + "    t = texture2D(uTex, ta) * tw.x + texture2D(uTex, tb) * tw.y + texture2D(uTex, tc) * tw.z;\n"
+            + "    float st = fnoise(vec2((vUV.x + vUV.y) * 0.42, wy * 0.16)) * 0.6 + fnoise(vec2((vUV.x - vUV.y) * 1.3 + 9.0, wy * 0.45)) * 0.4;\n"      // colature, strati, zone chiare e scure: la trama non si ripete
+            + "    t.rgb *= mix(mix(vec3(0.62, 0.60, 0.60), vec3(1.22, 1.17, 1.10), smoothstep(0.25, 0.75, st)), vec3(1.0), smoothstep(0.55, 0.85, ny));\n"
             + "    float l = dot(t.rgb, vec3(0.3, 0.6, 0.1));\n"
             + "    t = vec4(mix(l * vec3(1.02, 0.95, 0.88), t.rgb, smoothstep(0.50, 0.85, ny + (0.45 - l) * 0.5)), 1.0);\n"     // l'erba tiene solo dove non è ripido
             + "  } else t = texture2D(uTex, vUV);\n"
@@ -510,12 +544,17 @@ public final class GlShaders {
      * Matrice del sole per le ombre: proiezione parallela centrata davanti alla camera, agganciata alla griglia dei pixel della
      * mappa così le ombre non tremolano quando la camera si muove.
      */
-    public static void lightMatrix(float[] view, float[] out) {
+    public static void lightMatrix(float[] view, float[] out) { lightMatrix(view, out, 0f, 0f); }
+
+    /** offX, offY = di quanto curve e dossi spostano la telecamera: le ombre si calcolano sul mondo diritto. */
+    public static void lightMatrix(float[] view, float[] out, float offX, float offY) {
         float tx = view[12], ty = view[13], tz = view[14];
         float ex = -(view[0] * tx + view[1] * ty + view[2] * tz);
         float ey = -(view[4] * tx + view[5] * ty + view[6] * tz);
         float ez = -(view[8] * tx + view[9] * ty + view[10] * tz);
+        ex -= offX; ey -= offY;
         float fx = -view[2], fz = -view[10];
+        if (offX != 0f) { fx = 0f; fz = fz < 0 ? -1f : 1f; }
         float fl = (float) Math.sqrt(fx * fx + fz * fz);
         if (fl > 1e-4f) { fx /= fl; fz /= fl; }
         float cx = ex + fx * SHADOW_AHEAD, cy = ey - 2f, cz = ez + fz * SHADOW_AHEAD;

@@ -28,7 +28,7 @@ public interface Gfx3D {
      * Dossi del terreno: tutta la scena (tranne gli sfondi) si alza e si abbassa con la quota h(z), interpolata tra 128 campioni
      * a passo costante a partire da z0 (k = campioni per metro). Solo grafica: il gioco resta in piano.
      */
-    void bend(float[] hill, float z0, float k);
+    void bend(float[] table, float z0, float k);
 
     /**
      * Luci di fuoco: LIGHTS sorgenti {x, y, z, forza} nello spazio del mondo (forza 0 = spenta). Illuminano gli oggetti opachi di

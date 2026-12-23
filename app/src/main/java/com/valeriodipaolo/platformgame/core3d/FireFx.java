@@ -16,6 +16,8 @@ final class FireFx {
     static final float CURTAIN = -3f;
     /** Valore di Mesh.spec del mare di nuvole e dei cumuli: immagini già illuminate, che sfumano nella foschia dell'orizzonte (shine = quanto per metro). */
     static final float CLOUDS = -4f;
+    /** Valore di Mesh.spec delle cascate: tinta = {lunghezza in decine di metri, seme, larghezza}. */
+    static final float WATER = -6f;
     /** Valore di Mesh.spec del mare visto dall'alto: la trama è la veduta aerea (alfa 1 = acqua), lo shader ci mette onde e sole; shine = metri per ripetizione. */
     static final float OCEAN = -5f;
     static final int FLAME = 0, SMOKE = 2, GLOW = 4, SCORCH = 6, SPARK = 8, ASH = 10, MIST = 12;

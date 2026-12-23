@@ -55,6 +55,7 @@ public class GlDump implements Gfx3D {
     static float[] CAM;
     static Scene3D SCENE;          // per alzare la camera ravvicinata sui dossi del terreno, come tutto il resto
 
+    private float[] VIEW;
     @Override public void begin(float[] view, float[] proj, float fr, float fg, float fb, float fs, float fe, float fm) {
         if (CAM != null) {
             view = new float[16]; proj = new float[16];
@@ -63,7 +64,7 @@ public class GlDump implements Gfx3D {
             Mat4.perspective(proj, 28f, 1280f / 576f, 0.1f, 400f);
         }
         try { out.writeByte(2); floats(view); floats(proj); out.writeFloat(fr); out.writeFloat(fg); out.writeFloat(fb); out.writeFloat(fs); out.writeFloat(fe); out.writeFloat(fm);
-              float[] l = new float[16]; GlShaders.lightMatrix(view, l); floats(l); }
+              float[] l = new float[16]; GlShaders.lightMatrix(view, l); floats(l); VIEW = view.clone(); }
         catch (IOException e) { throw new RuntimeException(e); }
     }
 
@@ -75,7 +76,7 @@ public class GlDump implements Gfx3D {
     @Override public void draw(Mesh m, float[] model, float r, float g, float b, float a, float em) {
         if (m == null || m.count == 0) return;
         int id = mesh(m);
-        if (m.noBend && m.lift != 0f) { model = model.clone(); model[13] += m.lift; }   // anteprima: il robot alzato sui dossi (anche nell'ombra)
+        if (m.noBend && (m.lift != 0f || m.slide != 0f)) { model = model.clone(); model[13] += m.lift; model[12] += m.slide; }   // anteprima: il robot alzato sui dossi (anche nell'ombra)
         try { out.writeByte(4); out.writeInt(id); floats(model); out.writeFloat(r); out.writeFloat(g); out.writeFloat(b); out.writeFloat(a); out.writeFloat(em); }
         catch (IOException e) { throw new RuntimeException(e); }
     }
@@ -87,7 +88,9 @@ public class GlDump implements Gfx3D {
     }
 
     @Override public void bend(float[] h, float z0, float k) {
-        try { out.writeByte(10); out.writeFloat(z0); out.writeFloat(k); for (int i = 0; i < 128; i++) out.writeFloat(h[i]); } catch (IOException e) { throw new RuntimeException(e); }
+        try { out.writeByte(10); out.writeFloat(z0); out.writeFloat(k); for (int i = 0; i < 256; i++) out.writeFloat(h[i]);
+              float[] v = VIEW, l = new float[16]; float ez = -(v[8] * v[12] + v[9] * v[13] + v[10] * v[14]); int q = Math.max(0, Math.min(127, Math.round((ez - z0) * k)));
+              GlShaders.lightMatrix(v, l, h[128 + q], h[q]); floats(l); } catch (IOException e) { throw new RuntimeException(e); }
     }
 
     @Override public void mood(float[] m) {

@@ -101,6 +101,17 @@ public final class World3D {
     public boolean[] quick;
     public float sinkT;
     public static final float SINK_TIME = 3.0f;
+    /** Cielo: pareti di roccia che salgono di fianco al sentiero {z0, z1, lato (-1 sinistra, +1 destra), altezza}. Solo grafica. */
+    public final List<float[]> cliffs = new ArrayList<float[]>();
+    /** Cielo: andamento del percorso deciso dal livello, a nodi {z, quota} e {z, scarto di lato} (null = generato). Solo grafica. */
+    public float[][] relief, turns;
+    /** Cielo: quanto è cupo il tempo lungo il percorso, a nodi {z, 0..1} (null = sereno). Solo grafica. */
+    public float[][] weather;
+    /** Cielo: aspetto speciale di una casella di terreno (LOOK_*), null = nessuna. */
+    public byte[] look;
+    public static final byte LOOK_BRIDGE = 1;
+    /** Cielo: scenografia attorno al percorso {tipo (SkyDecor), x, y, z, grandezza, giro}. */
+    public final List<float[]> sights = new ArrayList<float[]>();
     /** Raffiche di vento: {z0, z1, periodo, fase, verso (+1 destra, -1 sinistra)}. */
     public final List<float[]> winds = new ArrayList<float[]>();
     public static final float GUST = 1.7f, GUST_PUSH = 1.3f;     // raffica leggera: sposta di poco, si corregge senza fatica
@@ -224,6 +235,7 @@ public final class World3D {
         lives = START_LIVES;
         sealed = false;
         crateKind = null; crateT = null; booms.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; camBackUntil = -1f;
+        cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null;
         belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
         setWidth(levelNo == 26 ? Levels3C.MAZE_W : W5);                 // il labirinto è largo, gli altri livelli hanno cinque corsie
@@ -238,6 +250,11 @@ public final class World3D {
         }
         if (!redesigned) LevelFix.apply(this);
         groundLogs();
+        if (theme == 12) for (Enemy3 e : enemies) if (e.type == Enemy3.STORM) {      // temporali: alti sopra il sentiero, il fulmine scende fin qui
+            float g = 0f;
+            for (float q = e.lo; q <= e.hi + 0.01f; q += 0.5f) g = Math.max(g, e.alongZ ? topAt(e.x, q) : topAt(q, e.z));     // il terreno più alto della sua ronda
+            e.baseY = e.y = g + STORM_H;
+        }
         gateOpen = 0;
         sealed = true;
         noSidePaths();
@@ -1206,7 +1223,10 @@ public final class World3D {
             } else if (e.type == Enemy3.STORM) {                // la nuvola vaga lenta, poi si ferma, si carica e scaglia un fulmine verso il basso
                 e.hopT += dt;
                 e.y = e.baseY + 0.2f * (float) Math.sin(e.anim * 1.8f);
-                if (Enemy3.stormPhase(e.hopT) != 0) speed = 0;
+                int ph = Enemy3.stormPhase(e.hopT);
+                if (ph != 0) speed = 0;
+                if (ph == 2 && e.mode != 2 && Math.abs(e.z - pz) < 16f) shake = Math.max(shake, 0.55f * (1f - Math.abs(e.z - pz) / 22f));
+                e.mode = ph;
             }
             if (Float.isNaN(e.floor)) e.floor = e.type == Enemy3.ACORN ? e.baseY : e.y;
             float nx = e.x, nz = e.z, sd = steer(e, dt);
@@ -1224,6 +1244,12 @@ public final class World3D {
                 if (e.x > e.hi) { e.x = e.hi; e.dir = -1; } else if (e.x < e.lo) { e.x = e.lo; e.dir = 1; }
             }
             if (state != PLAYING) continue;
+            if (e.type == Enemy3.STORM) {                         // la nuvola è vapore: non la si colpisce e non ferisce; il fulmine sì, e lo scoppio a terra
+                float c = e.hopT % Enemy3.STORM_CYCLE - Enemy3.STORM_HIT;
+                float dx = e.x - px, dz = e.z - pz;
+                if (c >= 0f && c < 0.35f && dx * dx + dz * dz < Enemy3.BLAST_R * Enemy3.BLAST_R && py < e.y) hurtFrom(px, py + 3f, pz);
+                continue;
+            }
             boolean snail = e.type == Enemy3.SNAIL;
             if (e.grace > 0) e.grace -= dt;
             if (e.dudT > 0) e.dudT -= dt;
@@ -1275,8 +1301,6 @@ public final class World3D {
                 } else if (!(snail && e.grace > 0)) {
                     hurtFrom(e.x, e.y + 0.4f, e.z);
                 }
-            } else if (e.type == Enemy3.STORM && Enemy3.stormPhase(e.hopT) == 2 && ax < 0.55f && az < 0.55f && py < e.y) {
-                hurtFrom(px, py + 3f, pz);               // il fulmine colpisce tutta la colonna sotto la nuvola: la botta in testa
             } else if (e.type == Enemy3.SALAMANDER && e.mode == 2 && flameHits(e)) {
                 hurtFrom(e.x, py + 0.6f, e.z);           // il getto di fuoco davanti alla salamandra
             }
@@ -1351,6 +1375,30 @@ public final class World3D {
      * Comportamento dei nemici nuovi. Restituisce true se il nemico si muove da sé e il passo generico va saltato; i camminatori
      * (lumaca, pinguino, salamandra) restituiscono false e usano il pattugliamento comune.
      */
+    /** Terreno su cui si schianta una meteora: il corridoio, o la spalla della cresta accanto; -999 = sotto c'è il vuoto. */
+    float starFloor(float x, float z) {
+        float ax = Math.abs(x);
+        if (ax <= HALF) { float g = topAt(x, z); return g < -500f ? -999f : g; }
+        int xi = x < 0 ? 0 : W - 1, zi = (int) Math.floor(z);
+        for (int q = zi - 2; q <= zi + 2; q++) if (cell(xi, q) == PIT) return -999f;
+        return ax < HALF + 1.2f ? 0f : -0.9f * (ax - HALF - 1.2f);
+    }
+
+    /** Dove e fra quanto si schianterà la meteora: out = {x, secondi}; false se finisce nel vuoto. */
+    public boolean starHit(Enemy3 e, float[] out) {
+        float vx = e.lo != 0 ? e.lo : 3.2f, vy = e.hi != 0 ? e.hi : -4.6f;
+        for (float t = 0; t < 4f; t += 0.04f) {
+            float x = e.x + vx * t, y = e.y + vy * t;
+            if (y < -4f) return false;
+            float g = starFloor(x, e.z);
+            if (y <= g + 0.15f) { out[0] = x; out[1] = t; return Math.abs(x) < HALF + 1.5f; }
+        }
+        return false;
+    }
+
+    /** Quanto stanno alti i temporali sopra il terreno, nei livelli del cielo. */
+    static final float STORM_H = 6.5f;
+
     /** Pianta carnivora: distanza a cui scatta e lunghezza massima del morso. */
     static final float PLANT_RANGE = 2.6f, PLANT_REACH = 1.9f;
 
@@ -1607,8 +1655,19 @@ public final class World3D {
                 return true;
             }
             case Enemy3.STAR: {                                // stella cadente: attraversa il corridoio in diagonale e riparte
+                if (e.mode == 1) {                             // si è schiantata: lo scoppio ferisce solo all'inizio, poi il cratere si spegne e ne cade un'altra
+                    e.t += dt;
+                    float dx = e.x - px, dz = e.z - pz;
+                    if (state == PLAYING && e.t < 0.22f && dx * dx + dz * dz < 1.15f * 1.15f && py < e.y + 1.5f && py > e.y - 1.2f) hurtFrom(e.x, e.y + 0.2f, e.z);
+                    if (e.t > 1.6f) { e.mode = 0; e.t = 0; e.x = e.x0; e.y = e.y0; e.z = e.z0; }
+                    return true;
+                }
                 e.x += (e.lo != 0 ? e.lo : 3.2f) * dt; e.y += (e.hi != 0 ? e.hi : -4.6f) * dt;
-                if (e.y < -3f || e.x < -6f || e.x > 6f) { e.x = e.x0; e.y = e.y0; e.z = e.z0; }
+                float sg = starFloor(e.x, e.z);
+                if (e.y <= sg + 0.15f) {
+                    e.y = sg; e.mode = 1; e.t = 0;
+                    if (Math.abs(e.z - pz) < 16f) shake = Math.max(shake, 0.6f * (1f - Math.abs(e.z - pz) / 22f));
+                } else if (e.y < -9f) { e.x = e.x0; e.y = e.y0; e.z = e.z0; }       // nel vuoto: la inghiottono le nuvole
                 if (state == PLAYING) touch(e, false);
                 return true;
             }

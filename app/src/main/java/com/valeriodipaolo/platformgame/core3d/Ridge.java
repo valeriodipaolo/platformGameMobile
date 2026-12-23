@@ -49,7 +49,29 @@ final class Ridge {
         // accanto a un vuoto il fianco non c'è: sprofonda nelle nuvole già dal bordo; dove il sentiero riprende, risale a scarpata
         g += 0.9f * (Scene3D.vnoise(x * 0.8f, z * 0.8f, 98) - 0.5f) * sm(g);
         y -= 11f * sm((2.7f - g) / 2.7f) * sm((d + 0.02f) / (0.9f * g + 0.02f));
-        return Math.max(-13f, y);
+        for (float[] c : w.cliffs) {                                       // pareti: la montagna sale a picco di fianco al sentiero
+            if (c[2] * x < 0 || z < c[0] - 7f || z > c[1] + 7f) continue;
+            float k = sm((z - c[0] + 6f) / 9f) * sm((c[1] + 6f - z) / 9f);
+            if (k <= 0) continue;
+            float foot = 0.30f + 0.8f * Scene3D.vnoise(z * 0.23f + side, 9.1f, 101) + 1.1f * (1f - ridge(z * 0.31f + side, 4.4f, 107)) * Scene3D.vnoise(z * 0.11f + side, 1.4f, 108), v = Math.max(0f, d - foot);
+            float hh = c[3] * (0.62f + 0.62f * Scene3D.vnoise(z * 0.10f + side, 5.5f, 102));
+            float rise = hh * sm(v / (1.5f + 1.6f * Scene3D.vnoise(z * 0.17f + side, 2.2f, 103)));
+            float rock = 2.6f * (ridge(x * 0.45f, z * 0.42f, 104) - 0.5f) + 1.9f * (ridge(x * 0.95f, z * 0.90f, 105) - 0.5f) + 0.9f * (ridge(x * 2.1f, z * 1.9f, 106) - 0.5f);
+            float q = rise + rock * sm(v / 1.3f);
+            float tt = q / 1.7f, ff = (float) Math.floor(tt);                  // cenge
+            q += (1.7f * (ff + sm((tt - ff - 0.3f) / 0.5f)) - q) * 0.55f * sm(v / 1.2f);
+            q -= 1.9f * Math.max(0f, d - 7f);                               // dietro la cima scende di nuovo nelle nuvole
+            q -= 12f * sm((2.4f - g) / 2.4f) * sm((d + 0.02f) / (0.9f * g + 0.02f)) * (1f - sm((d - 0.5f) / 1.3f));   // accanto a un vuoto la parete sale dal fondo
+            y += (q - y) * k;
+        }
+        return Math.max(-19f, y);
+    }
+
+    /** Quanto è vicina una parete su quel lato (0 = nessuna, 1 = in piena parete): lì niente colonne né ciuffi in piedi sul vuoto. */
+    float cliffK(World3D w, float x, float z) {
+        float m = 0f;
+        for (float[] c : w.cliffs) if (c[2] * x > 0) m = Math.max(m, sm((z - c[0] + 6f) / 9f) * sm((c[1] + 6f - z) / 9f));
+        return m;
     }
 
     void build(World3D w, int z0, int z1) {
@@ -74,11 +96,12 @@ final class Ridge {
                 boolean flip = r.nextBoolean();
                 float u0 = (cell % 2) * 0.5f + 0.002f, u1 = u0 + 0.496f, v0 = (cell / 2) * 0.5f + 0.002f, v1 = v0 + 0.496f;
                 if (flip) { float q = u0; u0 = u1; u1 = q; }
+                x += s.turnAt(z);                                          // seguono le curve: il sentiero non ci passa mai attraverso
                 float y = SEA + 0.05f, hw = size * 0.5f, ty = y + size * 0.66f * cp, tz = z + size * 0.66f * sp, c = 0.92f + 0.12f * r.nextFloat();
                 puff(b, x, y, z, hw, ty, tz, c, u0, v0, u1, v1);
                 // brandelli di nuvola addosso alla roccia: nascondono dove il fianco entra nel mare
                 for (int k2 = 0; k2 < 2; k2++) {
-                    float ws = 5f + 4f * r.nextFloat(), wx = side * (8.5f + 5f * r.nextFloat()), wz = z - 1f - 2.5f * k2;
+                    float ws = 5f + 4f * r.nextFloat(), wz = z - 1f - 2.5f * k2, wx = side * (8.5f + 5f * r.nextFloat()) + s.turnAt(wz);
                     int wc = r.nextInt(4);
                     float a0 = (wc % 2) * 0.5f + 0.002f, a1 = a0 + 0.496f, b0 = (wc / 2) * 0.5f + 0.002f, b1 = b0 + 0.496f;
                     puff(b, wx, SEA + 0.05f, wz, ws * 0.8f, SEA + 0.05f + ws * 0.62f, wz + ws * 0.3f, 0.9f, a0, b0, a1, b1);
@@ -99,9 +122,10 @@ final class Ridge {
         }
     }
 
-    void draw(Gfx3D g, float[] ident) { g.draw(sea, ident, 1, 1, 1, 1, 1); }
+    /** flash = lampo in corso, gloom = cielo cupo: il mare di nuvole si fa di piombo. */
+    void draw(Gfx3D g, float[] ident, float flash, float gloom) { float k = (1f - 0.52f * gloom) + 0.38f * flash; g.draw(sea, ident, k * (1f - 0.10f * gloom), k * (1f - 0.02f * gloom), k * (1f + 0.10f * gloom), 1, 1); }
 
-    void drawCumuli(Gfx3D g, float[] ident) { g.draw(cumuli, ident, 1, 1, 1, 1, 1); }
+    void drawCumuli(Gfx3D g, float[] ident, float flash, float gloom) { float k = (1f - 0.60f * gloom) + 0.65f * flash; g.draw(cumuli, ident, k * (1f - 0.08f * gloom), k, k * (1f + 0.12f * gloom), 1, 1); }
 
     /** Spuntoni, massi, erba secca e rovine sulle spalle della cresta. */
     private void scatter(World3D w, int z0, int z1) {
@@ -112,7 +136,7 @@ final class Ridge {
                 float d = 0.15f + 5.5f * r.nextFloat() * r.nextFloat(), x = side * (H + d), zz = z + 0.5f * r.nextFloat();
                 if (gap(w, x, zz) < 0.7f) continue;
                 float y = s.meshAt(x, zz);
-                if (y < -3.6f) continue;
+                if (y < -3.6f || Math.abs(s.meshAt(x + 0.3f, zz) - y) + Math.abs(s.meshAt(x, zz + 0.3f) - y) > 0.45f) continue;     // niente ciuffi sulle pareti
                 s.tuft(Scene3D.K_TUFT, x, y, zz, 0.26f + 0.34f * r.nextFloat(), 3, 0.34f, r);
             }
             for (float z = z0; z < z1; z += 2.1f + 2.4f * r.nextFloat()) {        // massi e lastre che affiorano
@@ -127,7 +151,7 @@ final class Ridge {
             }
             for (float z = z0 + 9f + 7f * r.nextFloat(); z < z1 - 4f; z += 11f + 13f * r.nextFloat()) {   // resti di un colonnato
                 float d = 0.95f + 0.7f * r.nextFloat(), x = side * (H + d);
-                if (gap(w, x, z) < 1.4f) continue;
+                if (gap(w, x, z) < 1.4f || cliffK(w, x, z) > 0.2f) continue;
                 s.lightAt(x, z, 1f);
                 column(s.mb(Scene3D.K_STONE, z), s.lt[0] * 1.35f, s.lt[1] * 1.33f, s.lt[2] * 1.3f, x, s.meshAt(x, z), z, 0.30f + 0.05f * r.nextFloat(), 0.5f + 2.3f * r.nextFloat(), true, r);
                 if (r.nextFloat() < 0.6f) drum(side * (H + d + 1.1f + 0.8f * r.nextFloat()), z + 1.2f * (r.nextFloat() - 0.3f), 0.3f, 0.7f + 0.8f * r.nextFloat(), r);
@@ -244,13 +268,15 @@ final class Ridge {
     }
 
     /** Rocchio caduto, mezzo affondato nell'erba. */
-    private void drum(float x, float z, float rad, float len, Random r) {
+    private void drum(float x, float z, float rad, float len, Random r) { drumAt(x, z, rad, len, 3.1416f * r.nextFloat(), 1f); }
+
+    void drumAt(float x, float z, float rad, float len, float ang, float tone) {
         float y = s.meshAt(x, z);
         if (y < -4f) return;
         MeshBuilder b = s.mb(Scene3D.K_STONE, z);
         s.lightAt(x, z, 1f);
-        b.colorf(s.lt[0] * 1.35f, s.lt[1] * 1.33f, s.lt[2] * 1.3f);
-        float a = 3.1416f * r.nextFloat(), dx = (float) Math.cos(a), dz = (float) Math.sin(a), cy = y + rad * 0.55f;
+        b.colorf(s.lt[0] * 1.35f * tone, s.lt[1] * 1.33f * tone, s.lt[2] * 1.3f * tone);
+        float a = ang, dx = (float) Math.cos(a), dz = (float) Math.sin(a), cy = y + rad * 0.55f;
         final int seg = 28;
         for (int j = 0; j < seg; j++) {
             float[] c = new float[2], sn = new float[2], q = new float[2];

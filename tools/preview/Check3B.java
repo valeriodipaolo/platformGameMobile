@@ -200,7 +200,7 @@ public class Check3B {
     }
 
     public static void main(String[] a) {
-        for (int id : new int[] {2, 4, 6, 8, 10, 12}) {                // i primi livelli 3D: il robot solo sulle versioni nuove
+        for (int id : new int[] {2, 4, 6, 8, 10}) {                    // (il 12 lo prova CheckSky) i primi livelli 3D: il robot solo sulle versioni nuove
             if (!com.valeriodipaolo.platformgame.core3d.Levels3N.has(id) || Boolean.getBoolean("rj.old")) continue;
             if (a.length > 0 && !a[0].equals("" + id)) continue;
             run(id);

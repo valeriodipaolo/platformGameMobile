@@ -56,6 +56,12 @@ final class Atmos {
             float ey = -(v[4] * v[12] + v[5] * v[13] + v[6] * v[14]);
             mood[16] = -5.4f - ey; mood[17] = 1f / 3.4f; mood[18] = 0.92f; mood[19] = ey;
         }
+        if (s.heaven && s.skyGloom() > 0f) {                              // nella bufera: foschia di piombo, pioggia fredda, niente oro
+            float q = s.skyGloom();
+            float[] to = {0.36f, 0.38f, 0.46f, 0.7f, 0.80f, 0.62f, 0.50f, 0.10f, 0.50f, 0.52f, 0.60f, 0.10f, 0.66f, 0.76f, 0.95f, 0.7f};
+            for (int i = 0; i < 16; i++) mood[i] += (to[i] - mood[i]) * q;
+        }
+        if (s.heaven) { float f = s.skyFlash(); mood[4] += (0.72f - mood[4]) * f; mood[5] += (0.86f - mood[5]) * f; mood[6] += (1.25f - mood[6]) * f; }      // la luce del fulmine è fredda
         g.mood(mood);
     }
 

@@ -202,7 +202,7 @@ final class SkyfallScene {
         return 0.30f + 0.16f * Scene3D.vnoise(x * 1.8f + 4f, z * 1.8f + 4f, seed + 2) + 0.06f * Scene3D.vnoise(x * 6f + 4f, z * 6f + 4f, seed + 3) - 0.10f * d * d * d;
     }
 
-    private static Mesh buildCap(int seed) {
+    static Mesh buildCap(int seed) {
         MeshBuilder b = new MeshBuilder();
         final int n = 40, rings = 9;
         for (int i = 0; i < rings; i++) for (int j = 0; j < n; j++) {
@@ -223,7 +223,7 @@ final class SkyfallScene {
         return m;
     }
 
-    private static Mesh buildRock(int seed) {
+    static Mesh buildRock(int seed) {
         MeshBuilder b = new MeshBuilder();
         final int n = 40, rings = 12;
         float[][][] p = new float[rings + 1][n + 1][];

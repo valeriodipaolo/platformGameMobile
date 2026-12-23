@@ -46,7 +46,7 @@ public final class Levels3N {
         switch (id) {
             case 2: return new int[][] {{91, 130}};              // il bivio: terrazze e grotta
             case 4: return new int[][] {{118, 152}};             // la cresta alta del gettone
-            case 12: return new int[][] {{122, 138}};            // l'isola dei mulinelli
+            case 12: return new int[][] {{116, 152}, {354, 377}};   // l'arcipelago e la corsa sulle zolle che cedono
             case 14: return new int[][] {{70, 103}, {128, 146}}; // terrazze sospese e pilastri del gettone
             case 6: return new int[][] {{136, 146}};             // il lastrone del gettone
             case 8: return new int[][] {{84, 100}};              // la torre del gettone nella radura
@@ -75,7 +75,7 @@ public final class Levels3N {
             case 8: base(w, 390); boscoInFiamme(w); break;
             // il 22: il vecchio è nettamente migliore (parere di Valerio); resta il vecchio, con le gemme portate a cento
             case 10: LevelTen.build(w); LevelFix.apply(w); break;
-            case 12: base(w, 410); nuvole(w); break;
+            case 12: base(w, LevelSky.rows()); LevelSky.build(w); break;
             case 14: base(w, 254); radure(w); break;
             // il 10: il tracciato vecchio è migliore del nuovo (parere di Valerio); cambia solo il gettone, nascosto
             case 16: Levels3B.build(w, 16); LevelFix.apply(w); break;
@@ -122,8 +122,7 @@ public final class Levels3N {
                 Branches3D.apply(w);
                 break;
             case 12:
-                steel(w, 4, 74);
-                w.coin = new float[] {-2f, 0.8f, 133.5f};        // in fondo all'isola dei mulinelli, a sinistra del sentiero
+                w.coin = new float[] {2f, 2.8f, 146.0f};         // sul pilastro a destra dell'arcipelago: ci si arriva solo sulle zolle che cedono
                 break;
             case 14:
                 steel(w, 4, 57);
