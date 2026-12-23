@@ -14,6 +14,8 @@ final class FireFx {
     static final float LAVA = -2f;
     /** Valore di Mesh.spec delle cortine ai lati del percorso (muro di fuoco e fumo, nebbia). */
     static final float CURTAIN = -3f;
+    /** Valore di Mesh.spec del mare di nuvole e dei cumuli: immagini già illuminate, che sfumano nella foschia dell'orizzonte (shine = quanto per metro). */
+    static final float CLOUDS = -4f;
     static final int FLAME = 0, SMOKE = 2, GLOW = 4, SCORCH = 6, SPARK = 8, ASH = 10, MIST = 12;
     private static final int MAX = 1500, VERTS = 6;
     final Mesh mesh;

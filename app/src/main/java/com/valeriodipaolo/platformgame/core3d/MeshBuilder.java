@@ -30,6 +30,9 @@ public final class MeshBuilder {
     /** Quanti numeri sono già stati scritti (per deformare poi solo l'ultimo pezzo aggiunto). */
     public int mark() { return n; }
 
+    /** Al posto delle coordinate della trama, x e z nel mondo: la trama la proietta lo shader dai tre assi (Ridge.TRIPLANAR). */
+    void worldUV() { for (int i = 0; i < n; i += Mesh.STRIDE) { d[i + 6] = d[i]; d[i + 7] = d[i + 2]; } }
+
     /**
      * Rende irregolare l'ultimo pezzo (da mark in poi): ogni vertice si sposta secondo un rumore che dipende dalla sua posizione
      * nel mondo (così due pezzi che si toccano restano attaccati), poi le normali si ricalcolano per faccetta, come pietra sbozzata.

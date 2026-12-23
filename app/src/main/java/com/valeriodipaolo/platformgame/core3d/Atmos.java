@@ -28,7 +28,7 @@ final class Atmos {
 
     private static float hash(int a, int b, int c) { return Scene3D.hash(a, b, c); }
 
-    private void set(float... v) { System.arraycopy(v, 0, mood, 0, Gfx3D.MOOD); }
+    private void set(float... v) { java.util.Arrays.fill(mood, 0f); System.arraycopy(v, 0, mood, 0, v.length); }
 
     /** Il mondo attuale, per scegliere gli effetti. */
     private boolean night() { return s.isle == 18; }
@@ -38,7 +38,7 @@ final class Atmos {
         if (s.fire) {
             float fl = 0.9f + 0.07f * (float) Math.sin(t * 7.3f) + 0.05f * (float) Math.sin(t * 17f);
             set(0.12f, 0.10f, 0.095f, 0.85f, 1f, 0.36f, 0.085f, 0.75f * fl, 0.27f, 0.225f, 0.20f, 0.4f, 1f, 0.34f, 0.06f, 1f);
-        } else if (s.heaven) set(0.98f, 0.76f, 0.62f, 0.5f, 1f, 0.68f, 0.40f, 0.42f, 1f, 0.90f, 0.84f, 0.15f, 1f, 0.80f, 0.40f, 0.6f);
+        } else if (s.heaven) set(0.93f, 0.80f, 0.72f, 0.3f, 1f, 0.66f, 0.38f, 0.22f, 0.74f, 0.68f, 0.68f, 0.06f, 1f, 0.86f, 0.62f, 0.7f);
         else if (s.spring) set(0.99f, 0.80f, 0.72f, 0.6f, 1f, 0.60f, 0.62f, 0.26f, 1f, 0.86f, 0.88f, 0.12f, 1f, 0.84f, 0.62f, 0.6f);
         else if (night()) set(0.05f, 0.09f, 0.20f, 0.7f, 0.36f, 1f, 0.62f, 0.07f, 0.24f, 0.40f, 0.50f, 0.1f, 0.62f, 1f, 0.22f, 0.9f);
         else if (s.isle == 16) set(0.62f, 0.26f, 0.26f, 0.75f, 1f, 0.44f, 0.16f, 0.62f, 1f, 0.62f, 0.42f, 0.15f, 1f, 0.62f, 0.22f, 0.9f);
@@ -51,6 +51,11 @@ final class Atmos {
             set(0.06f, 0.30f + 0.12f * k, 0.34f, 0.7f, 0.16f + 0.5f * q * (1 - k), 0.5f + 0.5f * k, 0.98f - 0.3f * k, 0.42f, 0.62f, 0.80f, 1f, 0.1f, 0.86f, 0.95f, 1f, 0.9f);
         } else if (s.autumn) set(1f, 0.70f, 0.38f, 0.6f, 1f, 0.58f, 0.20f, 0.34f, 1f, 0.80f, 0.52f, 0.12f, 1f, 0.74f, 0.30f, 0.7f);
         else set(0.96f, 0.90f, 0.56f, 0.5f, 1f, 0.84f, 0.42f, 0.16f, 0.90f, 0.94f, 0.72f, 0.08f, 1f, 0.92f, 0.52f, 0.6f);
+        if (s.heaven) {                                                  // sotto la cresta: il mare di nuvole inghiotte la roccia
+            float[] v = s.view;
+            float ey = -(v[4] * v[12] + v[5] * v[13] + v[6] * v[14]);
+            mood[16] = -5.4f - ey; mood[17] = 1f / 3.4f; mood[18] = 0.92f; mood[19] = ey;
+        }
         g.mood(mood);
     }
 

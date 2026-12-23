@@ -330,7 +330,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glUniform1f(uTime, time);
         GLES20.glUniform1f(uClock, time % 600f);
         GLES20.glUniform1f(uFireOn, fireOn ? 1f : 0f);
-        GLES20.glUniform4fv(uMood, 4, moodV, 0);
+        GLES20.glUniform4fv(uMood, MOOD / 4, moodV, 0);
         if (fireOn) {
             for (int i = 0; i < LIGHTS; i++) {                          // dal mondo alla camera
                 float x = fires[i * 4], y = fires[i * 4 + 1], z = fires[i * 4 + 2];

@@ -175,6 +175,38 @@ final class FoeModels4 {
     }
 
     /** ph 0 vaga, 1 si carica (lampi dentro la nuvola), 2 scarica (il fulmine lo disegna chi chiama). */
+    /** Mondo del cielo: il temporale è una nuvola vera (le stesse immagini volumetriche del paesaggio), scura, che si illumina da dentro. */
+    boolean sky;
+    private Mesh head;
+
+    private void drawThunderhead(Gfx3D g, float[] m, float[] face, Enemy3 e, float flash) {
+        if (head == null) {
+            MeshBuilder b = new MeshBuilder();
+            // x, y base, z, mezza larghezza, altezza, casella dell'immagine; dal più lontano al più vicino a chi guarda
+            float[][] p = {{0.12f, -0.02f, 0.42f, 1.10f, 1.75f, 1}, {-0.42f, -0.12f, 0.2f, 0.85f, 1.25f, 2}, {0.48f, -0.10f, 0.05f, 0.82f, 1.15f, 0}, {0f, -0.16f, -0.2f, 1.02f, 1.12f, 3}};
+            for (float[] q : p) {
+                int c = (int) q[5];
+                float u0 = (c % 2) * 0.5f + 0.002f, v0 = (c / 2) * 0.5f + 0.002f, u1 = u0 + 0.496f, v1 = v0 + 0.496f;
+                float[][] k = {{q[0] - q[3], q[1], u0, v1}, {q[0] + q[3], q[1], u1, v1}, {q[0] + q[3], q[1] + q[4], u1, v0}, {q[0] - q[3], q[1] + q[4], u0, v0}};
+                for (int i : new int[] {0, 1, 2, 0, 2, 3}) {
+                    if (i < 2) b.colorf(0.17f, 0.18f, 0.22f); else b.colorf(0.60f, 0.60f, 0.61f);
+                    b.vert(k[i][0], k[i][1], q[2], 0, 0, -1, k[i][2], k[i][3]);
+                }
+            }
+            head = b.build(com.valeriodipaolo.platformgame.core.Img.R3H_CUMULI, true, true);
+            head.spec = FireFx.CLOUDS; head.shine = 0.0026f; head.castShadow = false;
+        }
+        Mat4.setIdentity(b4);
+        Mat4.translate(b4, m[12], m[13] - 0.30f, m[14]);
+        float sy = (float) Math.sqrt(m[4] * m[4] + m[5] * m[5] + m[6] * m[6]), sx = (float) Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
+        float br = 1f + 0.03f * (float) Math.sin(e.anim * 1.7f);
+        Mat4.scale(b4, sx * br, sy / br, sx);
+        g.draw(head, b4, 1f + flash * 1.5f, 1f + flash * 1.6f, 1f + flash * 1.9f, 1, 1);
+        g.draw(cloudFace, face, 1, 1, 1, 1, 0.7f);
+    }
+
+    private final float[] b4 = new float[16];
+
     void drawStorm(Gfx3D g, float[] m, Enemy3 e, int ph) {
         if (cloud == null) buildCloud();
         System.arraycopy(m, 0, a, 0, 16);
@@ -183,6 +215,7 @@ final class FoeModels4 {
         float flash = 0f;
         if (ph == 1) flash = Math.max(0f, (float) Math.sin(e.anim * 37f) * (float) Math.sin(e.anim * 11f)) * 0.6f;
         if (ph == 2) flash = 0.5f;
+        if (sky) { drawThunderhead(g, m, a, e, flash); return; }
         g.draw(cloud, a, 1f + flash * 0.4f, 1f + flash * 0.45f, 1f + flash * 0.6f, 1, flash * 0.5f);
         g.draw(cloudFace, a, 1, 1, 1, 1, 0.25f + flash);
         if (flash > 0.05f) g.draw(cloudGlow, a, 1, 1, 1, flash * 0.5f, 1f);
@@ -261,64 +294,24 @@ final class FoeModels4 {
     }
 
     // ================================================================== meteora
-    private Mesh meteor, trail, sparks;
+    private Mesh meteor;
 
+    /** Un masso di magma (la crosta la dipinge lo shader); la scia di fuoco e fumo sono particelle: Scene3D.meteorTrails. */
     private void buildMeteor() {
         MeshBuilder b = new MeshBuilder();
         int m0 = b.mark();
-        final float[] rock = rgb(48, 40, 36), rock2 = rgb(84, 70, 60), hot = rgb(255, 120, 30), white = rgb(255, 236, 190);
-        // il fronte (verso +z) è fuso e bianco, il dietro è roccia che si raffredda
-        FoeModels.ballZ(b, 0, 0, 0, 0.2f, 0.18f, 0.22f, 16, 12, new FoeModels.Paint() {
-            @Override void col(float t, float an, float x, float y, float z, float[] o) {
-                FoeModels.mix(rock, rock2, nz(x * 14f, y * 14f, z * 14f, 5), o);
-                FoeModels.mix(o, hot, FoeModels.sm(z / 0.2f + 0.6f), o);
-                FoeModels.mix(o, white, FoeModels.sm(z / 0.15f - 0.2f), o);
-                float crack = Math.abs(nz(x * 9f, y * 9f, z * 9f, 7) - 0.5f);           // crepe di magma che si aprono nella roccia
-                if (crack < 0.035f) FoeModels.mix(o, hot, 0.9f, o);
-            }
-        }, 1f, 1f);
-        b.rough(m0, 0.05f, 9f, 3);
-        int m1 = b.mark();                                                       // schegge staccate che lo accompagnano
-        for (int k = 0; k < 3; k++) { b.colorf(0.25f, 0.2f, 0.18f); b.rock(0.18f * (k - 1), 0.12f * ((k & 1) * 2 - 1), -0.25f - 0.12f * k, 0.05f, 0.045f, 0.05f, 30 + k, 7, 5); }
-        b.rough(m1, 0.01f, 20f, 4);
-        meteor = fin(b, -1, 0.1f, 10f);
-        // scia di fuoco: cono lungo dietro, dal giallo-bianco al rosso
-        b = new MeshBuilder();
-        final float[] c0 = rgb(255, 244, 200), c1 = rgb(255, 150, 40), c2 = rgb(200, 50, 20);
-        FoeModels.loft(b, new float[][] {{0, 0, -0.05f}, {0, 0, -0.2f}, {0, 0, -0.55f}, {0, 0, -1f}, {0, 0, -1.6f}},
-                new float[] {0.12f, 0.2f, 0.17f, 0.1f, 0.01f}, new float[] {0.11f, 0.18f, 0.15f, 0.09f, 0.01f}, 0, 1, 0, 12, 1f, new FoeModels.Paint() {
-                    @Override void col(float t, float an, float x, float y, float z, float[] o) {
-                        if (t < 0.4f) FoeModels.mix(c0, c1, t / 0.4f, o); else FoeModels.mix(c1, c2, (t - 0.4f) / 0.6f, o);
-                    }
-                }, 0, 0);
-        trail = b.build(-1, true, true);
-        b = new MeshBuilder();                                                   // scintille e lapilli lungo la scia
-        java.util.Random rs = new java.util.Random(23);
-        for (int k = 0; k < 26; k++) {
-            float zz = -0.2f - rs.nextFloat() * 1.5f, rad = 0.05f + 0.25f * rs.nextFloat() * (0.4f - zz * 0.4f), an = rs.nextFloat() * 6.283f, sz = 0.012f + 0.02f * rs.nextFloat();
-            if ((k & 1) == 0) b.colorf(1f, 0.9f, 0.5f); else b.colorf(1f, 0.45f, 0.1f);
-            b.ellipsoid((float) Math.cos(an) * rad, (float) Math.sin(an) * rad, zz, sz, sz, sz * 2.5f, 5, 3);
-        }
-        sparks = b.build(-1, false, true);
+        FoeModels.ballZ(b, 0, 0, 0, 0.23f, 0.20f, 0.25f, 26, 18, FoeFire.POS, 1f, 1f);
+        b.rough(m0, 0.06f, 7f, 3, false);
+        meteor = FoeFire.crust(b, 7.5f);
     }
 
     void drawMeteor(Gfx3D g, float[] m, Enemy3 e) {
         if (meteor == null) buildMeteor();
         float vx = e.lo != 0 ? e.lo : 3.2f, vy = e.hi != 0 ? e.hi : -4.6f;
         System.arraycopy(m, 0, a, 0, 16);
-        Mat4.rotateX(a, -(float) Math.atan2(vy, vx));                        // il muso nella direzione del volo
-        Mat4.scale(a, 1.3f, 1.3f, 1.3f);                                     // più grande: si vede arrivare
-        g.draw(meteor, a, 1, 1, 1, 1, 0.6f);
-        System.arraycopy(a, 0, b2, 0, 16);
-        Mat4.rotateZ(b2, e.anim * 6f);
-        Mat4.translate(b2, 0, 0, 0.15f * (float) Math.sin(e.anim * 13f));
-        g.draw(sparks, b2, 1, 1, 1, 1, 1f);
-        float f = 1f + 0.12f * (float) Math.sin(e.anim * 40f);
-        System.arraycopy(a, 0, b2, 0, 16);
-        Mat4.scale(b2, f, f, 1f + 0.15f * (float) Math.sin(e.anim * 27f));
-        g.draw(trail, b2, 1, 1, 1, 0.8f, 1f);
-        Mat4.scale(b2, 1.7f, 1.7f, 1.25f);
-        g.draw(trail, b2, 1, 0.8f, 0.6f, 0.25f, 1f);
+        Mat4.rotateX(a, -(float) Math.atan2(vy, vx) + e.anim * 5f);            // rotola mentre cade
+        Mat4.scale(a, 1.35f, 1.35f, 1.35f);                                  // più grande: si vede arrivare
+        g.draw(meteor, a, 1, 1, 1, 1, FoeFire.HEAT * 1.5f);
     }
 
     // ================================================================== fulmine globulare

@@ -25,12 +25,12 @@ final class FoeFire {
      * Crosta di magma: la dipinge lo shader punto per punto (GlShaders.crustAt) dalla posizione nel modello, che viaggia al posto del
      * colore. freq = quante placche. In questi pezzi l'emissione passata a draw è il calore delle crepe (HEAT = normale).
      */
-    private static final float HEAT = 0.4f;
-    private static final FoeModels.Paint POS = new FoeModels.Paint() {
+    static final float HEAT = 0.4f;
+    static final FoeModels.Paint POS = new FoeModels.Paint() {
         @Override void col(float t, float an, float x, float y, float z, float[] o) { o[0] = x; o[1] = y; o[2] = z; }
     };
 
-    private static Mesh crust(MeshBuilder b, float freq) {
+    static Mesh crust(MeshBuilder b, float freq) {
         Mesh m = b.build(-1, false, true);
         m.spec = 0.4f; m.shine = -100f - freq;
         return m;

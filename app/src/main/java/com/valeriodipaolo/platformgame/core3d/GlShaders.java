@@ -104,7 +104,7 @@ public final class GlShaders {
             + "uniform vec3 uGrade;\n"
             + "uniform vec4 uFire[4];\n"                 // luci di fuoco nello spazio della camera: posizione e forza
             + "uniform float uFireOn;\n"
-            + "uniform vec4 uMood[4];\n"                 // atmosfera (Gfx3D.mood): foschia in alto, luci, nebbie e ombre, scintille e bordi
+            + "uniform vec4 uMood[5];\n"                 // atmosfera (Gfx3D.mood): foschia in alto, luci, nebbie e ombre, scintille e bordi
             + "uniform HP float uClock;\n"               // secondi: fa scorrere la lava
             + "varying vec3 vCol;\n"
             + "varying vec3 vN;\n"
@@ -235,6 +235,21 @@ public final class GlShaders {
             + "  return vec4(mix(sc * sa, c, a), max(sa, a * 0.8));\n"
             + "}\n"
             + "void main() {\n"
+            + "  if (uSpec.x < -3.5) {\n"                                    // nuvole volumetriche già illuminate: mare (opaco) e cumuli (trasparenti)
+            + "    vec4 k = texture2D(uTex, vUV, -0.7);\n"
+            + "    float f = 1.0 - exp(-length(vP) * uSpec.y);\n"
+            + "    if (uOpaque > 0.5) {\n"
+            + "      vec3 k2 = texture2D(uTex, vUV * 0.63 + vec2(0.31, 0.57), -0.7).rgb;\n"
+            + "      k.rgb = mix(k.rgb, k2, smoothstep(0.35, 0.65, fnoise(vUV * 1.7)));\n"
+            + "      float wide = texture2D(uTex, vUV * 0.13 + vec2(0.37 + uClock * 0.0004, 0.13)).g;\n"      // grandi zone in luce e in ombra: la ripetizione non si nota
+            + "      gl_FragColor = vec4(mix(k.rgb * mix(vec3(0.50, 0.54, 0.66), vec3(0.95, 0.90, 0.86), smoothstep(0.45, 0.95, wide)), uFogColor, f), 1.0);\n"
+            + "      return;\n"
+            + "    }\n"
+            + "    float a = k.a * uAlpha;\n"
+            + "    if (a < 0.004) discard;\n"
+            + "    gl_FragColor = vec4(mix(k.rgb * vCol * uAlpha, uFogColor * a, f), a);\n"
+            + "    return;\n"
+            + "  }\n"
             + "  if (uSpec.x < -2.5) {\n"
             + "    vec4 k = curtainAt(vUV, vCol, uClock);\n"
             + "    gl_FragColor = vec4(mix(k.rgb, uFogColor * k.a, vFog * 0.45), k.a);\n"
@@ -250,8 +265,19 @@ public final class GlShaders {
             + "    gl_FragColor = f;\n"
             + "    return;\n"
             + "  }\n"
-            + "  vec4 t = texture2D(uTex, vUV);\n"
-            + "  vec3 n = normalize(vN);\n"
+            + "  vec4 t;\n"
+            + "  vec3 n = normalize(vN), tw = vec3(0.0);\n"
+            + "  HP vec2 ta = vec2(0.0), tb = ta, tc = ta;\n"
+            + "  if (uSpec.y > 500.0) {\n"                                  // roccia scoscesa: trama proiettata dai tre assi (uv = x e z nel mondo), mai stirata
+            + "    HP float wy = dot(vP, uUpV) + uMood[4].w;\n"
+            + "    float ny = dot(n, uUpV);\n"
+            + "    tw = vec3(abs(n.x), max(ny, 0.0), sqrt(max(0.0, 1.0 - n.x * n.x - ny * ny)));\n"
+            + "    tw = tw * tw * tw; tw /= tw.x + tw.y + tw.z + 0.001;\n"
+            + "    ta = vec2(vUV.y, -wy) * 0.42; tb = vUV * 0.42; tc = vec2(vUV.x, -wy) * 0.42;\n"
+            + "    t = texture2D(uTex, ta) * tw.x + texture2D(uTex, tb) * tw.y + texture2D(uTex, tc) * tw.z;\n"
+            + "    float l = dot(t.rgb, vec3(0.3, 0.6, 0.1));\n"
+            + "    t = vec4(mix(l * vec3(1.02, 0.95, 0.88), t.rgb, smoothstep(0.50, 0.85, ny + (0.45 - l) * 0.5)), 1.0);\n"     // l'erba tiene solo dove non è ripido
+            + "  } else t = texture2D(uTex, vUV);\n"
             + "  if (uOpaque < 0.5) {\n"                     // trasparenze semplici: ombre, anelli, bandiera
             + "    float l = mix(0.6 + 0.4 * max(dot(n, uLightV), 0.0), 1.0, uEmissive);\n"
             + "    float a = t.a * uAlpha;\n"
@@ -282,7 +308,7 @@ public final class GlShaders {
             + "    vec3 h = normalize(uLightV + v);\n"
             + "    float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);\n"
             + "    float gloss = smoothstep(0.1, 0.55, lum);\n"               // lucido solo dove la superficie è liscia e chiara, opaco nelle crepe
-            + "    c += sun * uSpec.x * gloss * pow(max(dot(n, h), 0.0), abs(uSpec.y) * (0.5 + gloss)) * nl;\n"
+            + "    c += sun * uSpec.x * gloss * pow(max(dot(n, h), 0.0), min(abs(uSpec.y), 200.0) * (0.5 + gloss)) * nl;\n"
             + "    c += vec3(" + SKY_R + ", " + SKY_G + ", " + SKY_B + ") * fres * gloss * 1.4 * max(0.0, uSpec.x - 0.35) / 0.65;\n"
             + "  }\n"
             // luce di contorno (solo i personaggi: durezza del riflesso negativa): il bordo controluce si accende del colore del cielo e
@@ -301,6 +327,10 @@ public final class GlShaders {
             + "      float fl = max(dot(n, d * inversesqrt(q + 0.01)), 0.0);\n"
             + "      c += (alb + 0.012) * uMood[1].rgb * at * (0.16 + 0.84 * fl);\n"
             + "    }\n"
+            + "  }\n"
+            + "  if (uMood[4].z > 0.0) {\n"                                 // chi sta in basso affonda nelle nuvole, con un orlo sfilacciato
+            + "    float lo = (uMood[4].x - dot(vP, uUpV)) * uMood[4].y + (fnoise(vUV * 1.4 + uClock * 0.05) - 0.5) * 0.7;\n"
+            + "    c = mix(c, uMood[2].rgb * uMood[2].rgb, smoothstep(0.0, 1.0, lo) * uMood[4].z);\n"
             + "  }\n"
             + "  vec3 fogc = uFogColor * uFogColor;\n"
             + "  fogc = mix(fogc, uMood[0].rgb * uMood[0].rgb, uMood[0].w * smoothstep(-5.0, 3.5, dot(vP, uUpV)));\n"   // in alto la foschia cambia colore
@@ -346,7 +376,10 @@ public final class GlShaders {
                     + "  return normalize(T * (k * m.x) + B * (k * m.y) + N * m.z);\n"
                     + "}\n"
                     + "void main() {\n")
-            .replace("//NM\n", "  if (uNM > 0.5) n = normalize(mix(bumped(n, vP, vUV), n, smoothstep(18.0, 40.0, -vP.z)));\n");
+            .replace("//NM\n", "  if (uNM > 0.5) {\n"
+                    + "    vec3 bn = uSpec.y > 500.0 ? bumped(n, vP, ta) * tw.x + bumped(n, vP, tb) * tw.y + bumped(n, vP, tc) * tw.z + n * 0.001 : bumped(n, vP, vUV);\n"
+                    + "    n = normalize(mix(bn, n, smoothstep(18.0, 40.0, -vP.z)));\n"
+                    + "  }\n");
 
 
     // ---- ombre: profondità vista dal sole, scritta in due canali (OpenGL ES 2 non garantisce le texture di profondità)

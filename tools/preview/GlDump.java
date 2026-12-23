@@ -91,7 +91,7 @@ public class GlDump implements Gfx3D {
     }
 
     @Override public void mood(float[] m) {
-        try { out.writeByte(12); for (int i = 0; i < 16; i++) out.writeFloat(m[i]); } catch (IOException e) { throw new RuntimeException(e); }
+        try { out.writeByte(12); for (int i = 0; i < MOOD; i++) out.writeFloat(m[i]); } catch (IOException e) { throw new RuntimeException(e); }
     }
 
     @Override public void lights(float[] l) {

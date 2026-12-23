@@ -40,8 +40,8 @@ public final class Scene3D {
             Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3F_PANEL, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE};
     private static final int[] K_TEX_MINE = {Img.R3M_ROCK, Img.R3M_WALL, Img.R3M_BLOCK, Img.R3M_ROCK, Img.R3M_WALL, Img.R3M_TIMBER,
             Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3M_WALL, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE};
-    private static final int[] K_TEX_HEAVEN = {Img.R3H_CLOUD, Img.R3H_BODY, Img.R3H_MARBLE, Img.R3H_CLOUD, Img.R3H_SEA, Img.R3_BARK,
-            Img.R3D_CROWN, Img.R3D_TUFT, Img.R3_FERN, Img.R3D_FLOWERS, Img.R3_ROCK, Img.R3_RAY, Img.R3D_TREE, Img.R3D_FOLIAGE};
+    private static final int[] K_TEX_HEAVEN = {Img.R3H_TURF, Img.R3H_ROCK, Img.R3H_MARBLE, Img.R3H_SLOPE, Img.R3H_ROCK, Img.R3_BARK,
+            Img.R3D_CROWN, Img.R3A_TUFT, Img.R3_FERN, Img.R3D_FLOWERS, Img.R3H_ROCK, Img.R3_RAY, Img.R3D_TREE, Img.R3D_FOLIAGE};
     /** Tinte delle chiome d'autunno: arancio, rosso, giallo, ruggine, verde, zucca. */
     static final float[][] AUTUMN_TINT = {{1.0f, 0.76f, 0.42f}, {1.0f, 0.50f, 0.38f}, {1.0f, 0.96f, 0.46f},
             {0.96f, 0.66f, 0.36f}, {0.76f, 0.9f, 0.40f}, {1.0f, 0.60f, 0.28f}};
@@ -62,7 +62,7 @@ public final class Scene3D {
     private final float[] proj = new float[16], m = new float[16], m2 = new float[16];
     private final float[] ident = Mat4.identity();
 
-    private Mesh seaPlane, sky, mountains, pitFloor, pitWater, padDome, padTop, beeBody, beeWings, hiveMesh, hiveTree, hiveBranch, hiveRope;
+    private Mesh sky, mountains, pitFloor, pitWater, padDome, padTop, beeBody, beeWings, hiveMesh, hiveTree, hiveBranch, hiveRope;
     private Mesh[][] land;                       // [tipo][blocco]
     private MeshBuilder[][] mbs;
     private int zBase, nChunks;
@@ -804,7 +804,6 @@ public final class Scene3D {
      * Solo grafica: chi gioca non cade prima, al massimo vede il vuoto un po' più largo.
      */
     float edgeField(float x, float z) {
-        if (heaven) return 2f;                                             // in cielo i bordi restano quelli delle nuvole
         int cx = (int) Math.floor(x + HALF), cz = (int) Math.floor(z);
         cx = Math.max(-1, Math.min(W, cx));
         float best = 2f;
@@ -845,7 +844,7 @@ public final class Scene3D {
     private float groundBase(float x, float z) {
         float d = Math.abs(x) - HALF, y = bumpAt(x, z);
         if (d <= 0) return y;
-        if (heaven) return y - 4.5f * sm(d / 0.9f) + 0.7f * (vnoise(x * 0.09f + 3, z * 0.09f, 31) - 0.5f) * sm(d / 5f);
+        if (heaven) return y + ridge.height(lvl, x, z, d);
         if (dry == 24) {                                                                     // la gola della miniera: pareti a picco
             float rock = 1.0f * ridge(x * 0.85f, z * 0.6f, 51) + 0.45f * ridge(x * 2.1f, z * 1.7f, 53) + 0.18f * ridge(x * 5f, z * 4.3f, 55);   // spuntoni e scaglie di roccia
             return y + 7.5f * sm((d - 1.6f) / 2.6f) + (1.2f * (vnoise(x * 0.4f, z * 0.3f, 41) - 0.5f) + 0.7f * (vnoise(x * 1.4f, z * 1.1f, 43) - 0.5f) + 0.25f * (vnoise(x * 3.7f, z * 3.1f, 47) - 0.5f)) * sm(d / 2f)
@@ -1252,7 +1251,7 @@ public final class Scene3D {
             for (int i = 0; i < w.height.length; i++) { standing[i] = w.height[i]; if (w.breakH[i] != 0) w.height[i] = w.breakFloor[i]; }
         }
         heaven = w.theme == 12;
-        pitD = heaven ? 2.2f : PIT_DEPTH;
+        pitD = heaven ? 11f : PIT_DEPTH;
         spring = w.theme == 10;
         jungle = w.theme == 14 || w.theme == 16 || w.theme == 18;
         isle = jungle ? w.theme : 0;
@@ -1262,7 +1261,7 @@ public final class Scene3D {
         fire = w.theme == 8;
         ktex = dry == 20 ? K_TEX_DESERT : dry == 22 ? K_TEX_FACTORY : dry == 24 ? K_TEX_MINE : jungle ? K_TEX_JUNGLE : heaven ? K_TEX_HEAVEN : spring ? K_TEX_SPRING : fire ? K_TEX_FIRE : aurora ? K_TEX_AURORA : autumn ? K_TEX_AUTUMN : K_TEX_SUMMER;
         if (!autumn && !heaven) { fogR = 0.56f; fogG = 0.62f; fogB = 0.38f; }      // estate: luce verde-oro tra i tronchi
-        if (heaven) { fogR = 0.84f; fogG = 0.80f; fogB = 0.92f; lip = 0.5f; }
+        if (heaven) { fogR = 0.93f; fogG = 0.80f; fogB = 0.70f; lip = 0.5f; }
         else if (spring) { fogR = 0.88f; fogG = 0.68f; fogB = 0.74f; lip = 0.5f; }
         else if (autumn) { fogR = 0.90f; fogG = 0.68f; fogB = 0.42f; lip = 0.5f; }
         if (aurora) { fogR = 0.13f; fogG = 0.30f; fogB = 0.46f; lip = 0.5f; }
@@ -1359,15 +1358,15 @@ public final class Scene3D {
                         if (vis(w, x, z + 1) > k) faces &= ~16;
                         if (z > 0 && vis(w, x, z - 1) > k) faces &= ~32;
                         int mk = s.mark();
-                        if (round) s.roundBox(fx + 0.5f, k + 0.5f, z + 0.5f, 0.98f, 0.98f, 0.98f, dry == 22 ? rr : rr + 0.1f, faces, lite ? 1 : 2);
-                        if (dry != 22) s.rough(mk, heaven ? 0.08f : 0.17f, 1.3f, 5);              // pietre sbozzate, non cubi (la fabbrica resta squadrata)
+                        if (round) s.roundBox(fx + 0.5f, k + 0.5f, z + 0.5f, 0.98f, 0.98f, 0.98f, dry == 22 ? rr : heaven ? 0.07f : rr + 0.1f, faces, lite ? 1 : 2);
+                        if (dry != 22) s.rough(mk, heaven ? 0.06f : 0.17f, 1.3f, 5);              // pietre sbozzate, non cubi (la fabbrica resta squadrata)
                         else s.box(fx + 0.5f, k + 0.5f, z + 0.5f, 1, 1, 1);
                         if (round && lite) {
-                            if (heaven) s.colorf(0.78f, 0.78f, 0.8f); else s.colorf(0.58f, 0.55f, 0.5f);
+                            if (heaven) s.colorf(0.62f, 0.58f, 0.52f); else s.colorf(0.58f, 0.55f, 0.5f);
                             mortar(s, fx, k, z, faces);
                         } else if (round) {       // nucleo scuro e giunti pieni: tra un masso arrotondato e l'altro non si vede attraverso
                             // giunti tra le pietre: pietra in ombra, non nero (con le pietre irregolari se ne vedono molti)
-                            if (heaven) s.colorf(0.78f, 0.78f, 0.8f); else s.colorf(0.58f, 0.55f, 0.5f);
+                            if (heaven) s.colorf(0.62f, 0.58f, 0.52f); else s.colorf(0.58f, 0.55f, 0.5f);
                             s.box(fx + 0.5f, k + 0.5f, z + 0.5f, 0.8f, 0.8f, 0.8f);
                             boolean nx = x + 1 < W && vis(w, x + 1, z) > k, nz = vis(w, x, z + 1) > k;
                             if (nx) s.box(fx + 1f, k + 0.5f, z + 0.5f, 0.42f, 0.8f, 0.8f);
@@ -1391,8 +1390,6 @@ public final class Scene3D {
                 if (x < W - 1 && vis(w, x + 1, z) == World3D.PIT) wallX(d, fx + 1, z, -1);
             }
             MeshBuilder d = mb(K_DIRT, z);
-            if (heaven) wallX(d, -HALF, z, 1);                 // altrove la parete segue il bordo frastagliato
-            if (heaven) wallX(d, HALF, z, -1);
         }
 
         b = new MeshBuilder().color(7, 6, 5);                      // fondo dei burroni: buio (lava nell'incendio); prima verdastro, sembrava un buco
@@ -1403,16 +1400,6 @@ public final class Scene3D {
         else stripZ(b, -fw, fw, -PIT_DEPTH, z0, z1, 0.5f, 0.5f, 0.5f, 0.5f);   // a strisce: segue i dossi del terreno
         pitFloor = b.build(-1, false, true);
         if (fire) { pitFloor.spec = FireFx.LAVA; pitFloor.castShadow = false; }
-        if (heaven) {                                              // sotto le nuvole: un mare di nuvole lontano
-            float zl = (z1 - z0) / 6f;
-            b = new MeshBuilder();
-            b.quad(-HALF, -PIT_DEPTH, z0, HALF, -PIT_DEPTH, z0, HALF, -PIT_DEPTH, z1, -HALF, -PIT_DEPTH, z1, 0, 1, 0, 0, 0, 1.2f, zl);
-            pitFloor = b.build(Img.R3H_SEA, false, true);
-            b = new MeshBuilder();                                 // il mare di nuvole fino all'orizzonte
-            b.quad(-420, -PIT_DEPTH + 0.4f, z0 - 30, 420, -PIT_DEPTH + 0.4f, z0 - 30, 420, -PIT_DEPTH + 0.4f, z1 + 330, -420, -PIT_DEPTH + 0.4f, z1 + 330,
-                   0, 1, 0, 0, 0, 90f, 150f);
-            seaPlane = b.build(Img.R3H_SEA, false, true);
-        }
         if (spring || jungle) {                                    // nei burroni scorre un fiume: due piani d'acqua, quello sopra trasparente e mosso
             float wy = -0.75f, zl = (z1 - z0) / 3f;
             b = new MeshBuilder();
@@ -1427,13 +1414,13 @@ public final class Scene3D {
 
         // ---- lati: un'unica superficie continua dal bordo del sentiero al bosco. Il prato sfuma nel sottobosco:
         //      le due texture si incontrano con lo stesso colore medio, così non si vede lo stacco.
-        float[] D = dry == 24 ? new float[] {0, 0.35f, 0.75f, 1.2f, 1.5f, 1.8f, 2.1f, 2.4f, 2.7f, 3.0f, SEAM, 3.7f, 4.0f, 4.4f, 4.8f, 6f, 8f, 11f, 15f, 20f, 27f, 36f}
+        float[] D = heaven ? new float[] {0, 0.35f, 0.75f, 1.2f, 1.7f, 2.3f, SEAM, 4.0f, 4.7f, 5.5f, 6.4f, 7.4f, 8.6f, 10f, 12f, 15f} : dry == 24 ? new float[] {0, 0.35f, 0.75f, 1.2f, 1.5f, 1.8f, 2.1f, 2.4f, 2.7f, 3.0f, SEAM, 3.7f, 4.0f, 4.4f, 4.8f, 6f, 8f, 11f, 15f, 20f, 27f, 36f}
                 : new float[] {0, 0.35f, 0.75f, 1.2f, 1.7f, 2.3f, SEAM, 4.6f, 6f, 8f, 11f, 15f, 20f, 27f, 36f};   // miniera: la parete fitta di vertici
         float[] seamG = autumn || aurora || fire || heaven ? new float[] {1f, 1f, 1f} : new float[] {1.214f, 1.064f, 1.073f};
         float[] seamF = autumn || aurora || fire || heaven ? new float[] {1f, 1f, 1f} : new float[] {0.850f, 0.943f, 0.936f};
-        for (int z = z0; z < (heaven ? z0 : z1); z++) {                    // in cielo non c'è terreno ai lati: si vede solo il cielo
+        for (int z = z0; z < z1; z++) {
             for (int side = -1; side <= 1; side += 2) {
-                boolean pitNear = !heaven && rowNearPit(w, side, z);
+                boolean pitNear = rowNearPit(w, side, z);
                 for (int k = 0; k + 1 < D.length; k++) {
                     boolean grassy = D[k + 1] <= SEAM + 0.01f;
                     MeshBuilder g = mb(grassy ? K_BANK : K_FOREST, z);
@@ -1443,6 +1430,7 @@ public final class Scene3D {
                                 Math.max(2, Math.round((D[k + 1] - D[k]) * 8)), 8, z, new Shade() {
                             public void vert(MeshBuilder g, float x, float zz) {
                                 float d = Math.abs(x) - HALF, t = d / SEAM, bs = (0.98f - 0.13f * t) * (1f - 0.7f * lipDrop(x, zz) / lip * 0.45f);
+                                if (heaven) ground(g, x, zz, zz * 0.5f, (d * 0.7f - groundAt(x, zz)) * 0.5f, bs, bs, bs); else
                                 ground(g, x, zz, x * 0.5f, zz * 0.5f, bs * (1 + (seamG[0] - 1) * t), bs * (1 + (seamG[1] - 1) * t), bs * (1 + (seamG[2] - 1) * t));
                             }
                         });
@@ -1460,15 +1448,18 @@ public final class Scene3D {
                     }
                     float[][] c = k == 0 ? new float[][] {{D[0], z}, {D[1], z}, {D[0], z + 0.5f}, {D[0], z + 0.5f}, {D[1], z}, {D[1], z + 1},
                             {D[0], z + 0.5f}, {D[1], z + 1}, {D[0], z + 1}}
-                            : dry == 24 ? new float[][] {{D[k], z}, {D[k + 1], z}, {D[k + 1], z + 0.5f}, {D[k], z}, {D[k + 1], z + 0.5f}, {D[k], z + 0.5f},
+                            : dry == 24 || heaven ? new float[][] {{D[k], z}, {D[k + 1], z}, {D[k + 1], z + 0.5f}, {D[k], z}, {D[k + 1], z + 0.5f}, {D[k], z + 0.5f},
                                     {D[k], z + 0.5f}, {D[k + 1], z + 0.5f}, {D[k + 1], z + 1}, {D[k], z + 0.5f}, {D[k + 1], z + 1}, {D[k], z + 1}}
                             : new float[][] {{D[k], z}, {D[k + 1], z}, {D[k + 1], z + 1}, {D[k], z}, {D[k + 1], z + 1}, {D[k], z + 1}};
                     for (int q = 0; q < c.length; q++) {
                         float d = c[q][0], x = side * (HALF + d), zz = c[q][1];
                         if (grassy) {
                             float t = d / SEAM, bs = 0.98f - 0.13f * t;
-                            if (dry == 24) ground(g, x, zz, zz * 0.5f, groundAt(x, zz) * 0.5f + d * 0.25f, bs, bs, bs);   // parete: la trama corre in verticale
+                            if (heaven) ground(g, x, zz, zz * 0.5f, (d * 0.7f - groundAt(x, zz)) * 0.5f, bs, bs, bs);      // fianchi: la trama scende con la roccia, senza stirarsi
+                            else if (dry == 24) ground(g, x, zz, zz * 0.5f, groundAt(x, zz) * 0.5f + d * 0.25f, bs, bs, bs);   // parete: la trama corre in verticale
                             else ground(g, x, zz, x * 0.5f, zz * 0.5f, bs * (1 + (seamG[0] - 1) * t), bs * (1 + (seamG[1] - 1) * t), bs * (1 + (seamG[2] - 1) * t));
+                        } else if (heaven) {
+                            ground(g, x, zz, zz * 0.4f, (d * 0.7f - groundAt(x, zz)) * 0.4f, 0.95f, 0.95f, 0.95f);
                         } else if (dry == 24) {
                             float t = Math.min(1f, (d - SEAM) / 4f), bs = 0.85f - 0.15f * t;
                             ground(g, x, zz, zz * 0.34f, groundAt(x, zz) * 0.34f + d * 0.15f, bs, bs, bs);
@@ -1483,7 +1474,7 @@ public final class Scene3D {
 
         // dove una riga ritagliata fitta (accanto a un vuoto) incontra una riga a maglia larga, le due superfici non combaciano del
         // tutto e si apriva una scheggia chiara: una striscia verticale dello stesso prato chiude la fessura
-        if (!heaven && dry != 24) for (int z = z0 + 1; z < z1; z++) for (int side = -1; side <= 1; side += 2) {
+        if (dry != 24) for (int z = z0 + 1; z < z1; z++) for (int side = -1; side <= 1; side += 2) {
             if (rowNearPit(w, side, z) == rowNearPit(w, side, z - 1)) continue;
             MeshBuilder g = mb(K_BANK, z);
             for (int k = 0; SIDE_D[k] < SEAM; k++) {
@@ -1505,7 +1496,7 @@ public final class Scene3D {
 
         // gonna scura sotto il bordo del corridoio: se tra il prato del sentiero e quello dei lati resta una fessura di un pixel,
         // si vede questa e non il cielo
-        if (!heaven) for (int z = z0; z < z1; z++) for (int side = -1; side <= 1; side += 2) {
+        for (int z = z0; z < z1; z++) for (int side = -1; side <= 1; side += 2) {
             int edge = side < 0 ? 0 : W - 1;
             if (vis(w, edge, z) == World3D.PIT || vis(w, edge, z - 1) == World3D.PIT || vis(w, edge, z + 1) == World3D.PIT) continue;
             MeshBuilder g = mb(K_BANK, z);
@@ -1521,13 +1512,13 @@ public final class Scene3D {
         hot.clear();
         atmos.build(w, z0, z1);
         buildTrees();
-        if (heaven) buildPuffs(w, z0, z1);
+        if (heaven) ridge.build(w, z0, z1);
         else if (dry != 0) buildDry(w, z0, z1);
         else {
             buildUndergrowth(w, z0, z1);
             decor.build(w, z0, z1);
         }
-        if (dry == 0) buildRays(z0, z1);
+        if (dry == 0 && !heaven) buildRays(z0, z1);
         if (!w.carts.isEmpty() && dry != 24 && !Levels3W.isRun(w.levelNo)) buildRails(w, z0, z1, new Random(77));     // varianti della miniera nei temi principali (nelle corse a piedi niente binari)     // varianti della miniera nei temi principali
         buildCaves(w);
         buildObjects();
@@ -1541,6 +1532,8 @@ public final class Scene3D {
         for (int k = 0; k < K_N; k++) {
             for (int c = 0; c < nChunks; c++) {
                 if (mbs[k][c] == null) continue;
+                boolean steep = heaven && (k == K_BANK || k == K_FOREST);
+                if (steep) mbs[k][c].worldUV();
                 Mesh mesh = mbs[k][c].build(k == K_TRAIL ? Img.R3_TRAIL : k == K_FROND ? Img.R3J_FROND : k < ktex.length ? ktex[k] : -1, k == K_RAY || k == K_TRAIL, true);
                 mbs[k][c] = null;                       // il builder non serve più: la memoria si libera subito, non a fine costruzione
                 mesh.releasable = true;
@@ -1554,6 +1547,7 @@ public final class Scene3D {
                     // il fogliame si vede da entrambi i lati: niente riflesso, che sul rovescio lo farebbe apparire grigio
                     default: break;
                 }
+                if (steep) { mesh.spec = 0.05f; mesh.shine = Ridge.TRIPLANAR; }
                 land[k][c] = mesh;
             }
         }
@@ -1716,37 +1710,6 @@ public final class Scene3D {
         }
     }
 
-    private void buildPuffs(World3D w, int z0, int z1) {
-        Random r = new Random(11);
-        for (float z = z0; z < z1; z += 1.5f) {                       // pancia della lastra: bolle sotto ai due bordi e sotto ai ponti
-            for (int side = -1; side <= 1; side += 2) {
-                float rad = 0.9f + 0.7f * r.nextFloat();
-                float px = side * (HALF - 0.3f + 0.5f * r.nextFloat()), pz = z + r.nextFloat();
-                MeshBuilder p = mb(K_PROP, (int) pz);
-                lightAt(px, pz, 1f);
-                cloudCluster(p, px, -pitD + 0.1f, pz, rad * 1.3f, rad * 0.8f, rad * 1.1f, 3, r, lt);
-            }
-        }
-        for (int side = -1; side <= 1; side += 2) {
-            for (float z = z0; z < z1; z += 1.25f) {                   // orlo di bolle lungo il bordo del sentiero, dove non c'è il vuoto
-                int zi = (int) Math.floor(z);
-                if (vis(w, side < 0 ? 0 : W - 1, zi) == World3D.PIT) continue;
-                float rad = 0.4f + 0.25f * r.nextFloat();
-                float px = side * (HALF + 0.02f), pz = z + 0.4f * r.nextFloat();
-                float py = groundAt(px, pz) - 0.12f + rad * 0.2f;
-                MeshBuilder p = mb(K_PROP, zi);
-                lightAt(px, pz, 1f);
-                cloudCluster(p, px, py, pz, rad * 1.2f, rad * 0.8f, rad, 1, r, lt);
-            }
-            for (float z = z0; z < z1; z += 7f + 6f * r.nextFloat()) {  // nuvole lontane, tanti metri più in basso
-                float rad = 5f + 8f * r.nextFloat();
-                float px = side * (HALF + 14f + 70f * r.nextFloat() * r.nextFloat()), pz = z + 4f * r.nextFloat();
-                MeshBuilder p = mb(K_PROP, (int) pz);
-                cloudCluster(p, px, -22f - 40f * r.nextFloat(), pz, rad * 1.5f, rad * 0.7f, rad, 7, r, null);
-            }
-        }
-    }
-
     /**
      * Gemma tagliata: corona a gradini (tavola piatta in cima, faccette a otto lati) e padiglione lungo che finisce a punta, ogni faccetta
      * piatta con la sua tinta (dall'acqua chiara al verde-azzurro profondo), più un cuore luminoso dentro che si vede tra le faccette.
@@ -1879,10 +1842,20 @@ public final class Scene3D {
     private void blockTop(World3D w, int x, int z, int h) {
         float fx = x - HALF;
         Random r = new Random(x * 131 + z * 17);
-        if (aurora || heaven) {
+        if (heaven) {                                                      // lastricato antico: lastre consumate, ognuna un po' fuori quota
+            MeshBuilder p = mb(K_STONE, z);
+            lightAt(fx + 0.5f, z + 0.5f, 1f);
+            float t = 0.92f + 0.2f * r.nextFloat();
+            p.colorf(lt[0] * t, lt[1] * t, lt[2] * t);
+            int mk = p.mark();
+            p.roundBox(fx + 0.5f, h + 0.012f * r.nextFloat(), z + 0.5f, 1.0f, 0.14f, 1.0f, 0.045f, 63, 2);
+            p.rough(mk, 0.025f, 1.9f, 7);
+            if (r.nextFloat() < 0.35f) tuft(K_TUFT, fx + (r.nextBoolean() ? 0.03f : 0.97f), h + 0.05f, z + r.nextFloat(), 0.12f + 0.1f * r.nextFloat(), 3, 0.3f, r);
+            return;
+        }
+        if (aurora) {
             MeshBuilder p = mb(K_PROP, z);
             lightAt(fx + 0.5f, z + 0.5f, 1f);
-            if (heaven) p.colorf(lt[0] * 1.15f, lt[1] * 1.15f, lt[2] * 1.15f); else
             p.colorf(lt[0] * 2.3f, lt[1] * 2.35f, lt[2] * 2.4f);
             p.roundBox(fx + 0.5f, h + 0.02f, z + 0.5f, 1.03f, 0.16f, 1.03f, 0.075f);
             return;
@@ -2258,7 +2231,7 @@ public final class Scene3D {
     }
 
     /** Ciuffo d'erba (o di fiori): cartoncini disposti a raggiera che si aprono verso l'esterno. */
-    private void tuft(int kind, float x, float y, float z, float size, int cards, float lean, Random r) {
+    void tuft(int kind, float x, float y, float z, float size, int cards, float lean, Random r) {
         if (lip > 0 && edgeField(x, z) < 0.05f) return;                // sopra il vuoto frastagliato non cresce niente
         MeshBuilder b = mb(kind, z);
         lightAt(x, z, 1f);
@@ -2395,6 +2368,7 @@ public final class Scene3D {
     /** Vertice del sottobosco ai lati (oltre la cucitura con il prato): a distanza d dal bordo del sentiero. */
     private void forestVert(MeshBuilder g, int side, float d, float zz, float[] seamF) {
         float x = side * (HALF + d);
+        if (heaven) { ground(g, x, zz, zz * 0.4f, (d * 0.7f - groundAt(x, zz)) * 0.4f, 0.95f, 0.95f, 0.95f); return; }
         float t = Math.min(1f, (d - SEAM) / 4f), bs = 0.85f - 0.15f * t;
         ground(g, x, zz, x * 0.34f, zz * 0.34f, bs * (seamF[0] + (1 - seamF[0]) * t), bs * (seamF[1] + (1 - seamF[1]) * t), bs * (seamF[2] + (1 - seamF[2]) * t));
     }
@@ -2405,7 +2379,7 @@ public final class Scene3D {
         d.colorf(1f, 0.95f, 0.9f);
         d.vert(ax, top, az, nx, 0, nz, 0, 0);
         d.vert(bx, top, bz, nx, 0, nz, 1, 0);
-        if (heaven) d.colorf(0.80f, 0.88f, 1f); else if (fire) d.colorf(1.2f, 0.3f, 0.08f); else d.colorf(0.04f, 0.05f, 0.045f);
+        if (heaven) d.colorf(0.6f, 0.58f, 0.56f); else if (fire) d.colorf(1.2f, 0.3f, 0.08f); else d.colorf(0.04f, 0.05f, 0.045f);
         d.vert(bx, -pitD, bz, nx, 0, nz, 1, pitD);
         d.vert(bx, -pitD, bz, nx, 0, nz, 1, pitD);
         d.vert(ax, -pitD, az, nx, 0, nz, 0, pitD);
@@ -2488,7 +2462,7 @@ public final class Scene3D {
      * nasconde il punto dove il prato si piega e la parete comincia.
      */
     private void fringe(float ax, float az, float bx, float bz, float nx, float nz) {
-        if (heaven || dry == 22 || dry == 24) return;
+        if (dry == 22 || dry == 24) return;
         float mx = (ax + bx) * 0.5f, mz = (az + bz) * 0.5f;
         if (lvl.inCave(mx, mz)) return;                                    // in grotta l'erba non cresce
         float ex = (bx - ax) * 0.45f, ez = (bz - az) * 0.45f;                // un po' più larga del segmento: la frangia non ha buchi
@@ -2514,7 +2488,7 @@ public final class Scene3D {
         t.sway(0);
         // cespuglio a cavallo del bordo, ogni tanto
         float hsh = vnoise(mx * 9.3f, mz * 9.3f, 83);
-        if (dry == 0 && !fire && Math.abs(mx) > 1.3f && hsh > 0.78f && Math.abs(Math.sin(mx * 12.9898f + mz * 78.233f) * 43758.5453f) % 1f < 0.07f) {
+        if (dry == 0 && !fire && !heaven && Math.abs(mx) > 1.3f && hsh > 0.78f && Math.abs(Math.sin(mx * 12.9898f + mz * 78.233f) * 43758.5453f) % 1f < 0.07f) {
             float rad = 0.22f + 0.2f * vnoise(mx * 2f, mz * 2f, 84);
             float[] tc = tints()[(int) (hsh * 997) % tints().length];
             float[] col = {tc[0] * lt[0] * 0.62f, tc[1] * lt[1] * 0.62f, tc[2] * lt[2] * 0.62f};
@@ -2525,10 +2499,14 @@ public final class Scene3D {
 
     /** Parete frastagliata sotto il segmento di bordo a-b: quattro fasce che sporgono e rientrano, faccette come roccia. */
     private void cliff(MeshBuilder d, float ax, float az, float bx, float bz) {
-        float[] ys = {0f, -0.9f, -2.0f, -pitD};
+        float[] ys = heaven ? new float[] {0f, -0.9f, -2.0f, -3.6f, -6.2f, -pitD} : new float[] {0f, -0.9f, -2.0f, -pitD};
         float ta = groundAt(ax, az), tb = groundAt(bx, bz);
-        for (int r = 0; r < 3; r++) {
+        for (int r = 0; r + 1 < ys.length; r++) {
             float ya0 = r == 0 ? ta : ys[r], yb0 = r == 0 ? tb : ys[r], y1 = ys[r + 1];
+            if (heaven) {                                                  // il fianco può essere già più in basso di questa fascia
+                ya0 = Math.min(ya0, ta); yb0 = Math.min(yb0, tb);
+                if (y1 >= Math.min(ya0, yb0)) continue;
+            }
             float[][] p = {
                 {ax + cliffDx(ax, az, r), ya0, az + cliffDz(ax, az, r)},
                 {bx + cliffDx(bx, bz, r), yb0, bz + cliffDz(bx, bz, r)},
@@ -2552,8 +2530,8 @@ public final class Scene3D {
             int[] ord = {0, 1, 2, 0, 2, 3};
             for (int k : ord) {
                 float depth = -p[k][1] / pitD;
-                float c = heaven ? 1f - 0.2f * depth : 1f - 0.96f * (float) Math.pow(Math.max(0f, Math.min(1f, depth * 1.15f)), 0.7f);
-                if (heaven) d.colorf(c * 0.85f, c * 0.92f, c);
+                float c = heaven ? 1f - 0.5f * depth : 1f - 0.96f * (float) Math.pow(Math.max(0f, Math.min(1f, depth * 1.15f)), 0.7f);
+                if (heaven) d.colorf(c, c * 0.98f, c * 0.96f);
                 else if (fire) {                                        // la lava arroventa la parete dal basso
                     float hot = Math.max(0f, Math.min(1f, (depth * pitD - 0.7f) / (LAVA_DEPTH - 0.7f)));
                     d.colorf(Math.max(0.3f, c) + 0.85f * hot * hot, Math.max(0.24f, c * 0.95f) + 0.1f * hot * hot, Math.max(0.22f, c * 0.9f) * (1f - 0.7f * hot));
@@ -2646,16 +2624,17 @@ public final class Scene3D {
             b.roundBox(0, 0.5f, 0, 0.96f, 0.96f, 0.96f, 0.16f, 63, 3);
             crate = b.build(heaven ? Img.HV_BONUS : Img.SP_BONUS, false, true);
             crate.spec = 0.3f; crate.shine = 24f;
-            b = new MeshBuilder().color(heaven ? 250 : 86, heaven ? 246 : 168, heaven ? 238 : 62);   // base del fiore a molla (nuvola in cielo), con anelli rosa o dorati
+            if (heaven) buildGong(); else {
+            b = new MeshBuilder().color(86, 168, 62);   // base del fiore a molla, con anelli rosa
             b.cylinder(0, 0, 0.17f, 0, 0.68f, 0.5f, 14, true, true);
-            if (heaven) b.colorf(1f, 0.82f, 0.3f); else
             b.colorf(0.95f, 0.38f, 0.6f);
             b.cylinder(0, 0.17f, 0.24f, 0, 0.52f, 0.56f, 14, true, true);
             padDome = b.build(-1, false, true);
             padDome.spec = 0.25f; padDome.shine = 18f;
             b = new MeshBuilder();                                     // corolla vista dall'alto
             b.quad(-0.82f, 0, -0.82f, -0.82f, 0, 0.82f, 0.82f, 0, 0.82f, 0.82f, 0, -0.82f, 0, 1, 0, 0, 0, 1, 1);
-            padTop = b.build(heaven ? Img.R3H_SPRING : Img.R3D_SPRING, true, true);
+            padTop = b.build(Img.R3D_SPRING, true, true);
+            }
             thornMesh = new Mesh[] {FoeModels4.bramble(0), FoeModels4.bramble(1), FoeModels4.bramble(2)};   // tre cespugli diversi: a ogni casella sempre lo stesso
             b = new MeshBuilder().color(255, 198, 24);                 // ape: addome giallo a strisce nere, testa scura (asse lungo y)
             b.ellipsoid(0, 0, 0, 0.1f, 0.17f, 0.1f, 10, 7);
@@ -2748,7 +2727,8 @@ public final class Scene3D {
         // l'arco del portone, e dietro i battenti un corridoio buio che finisce in una luce bianca: oltre non si vede nulla
         b = new MeshBuilder();
         gateY = Math.max(0, lvl.flagZ >= 0 && lvl.flagZ < lvl.length ? lvl.height[lvl.flagZ * W + 2] : 0);   // il portone poggia sul pavimento davanti
-        {
+        if (heaven) Ridge.temple(b, gateY);
+        else {
             final float gy = gateY;
             java.util.Random rg = new java.util.Random(77);
             float y = -0.6f;
@@ -2822,7 +2802,7 @@ public final class Scene3D {
             b.box(0, gy + 3.75f, 3.2f, 2.9f, 0.3f, 6.4f);
             b.box(0, gy - 0.05f, 3.2f, 2.9f, 0.1f, 6.4f);
         }
-        gateStone = b.build(Img.R3_ROCK, false, true);
+        gateStone = b.build(heaven ? Img.R3H_MARBLE : Img.R3_ROCK, false, true);
         gateStone.castShadow = false;
         gateStone.fogK = 0.45f;                // da lontano resta una muraglia di pietra velata, non un rettangolo bianco
         b = new MeshBuilder().color(255, 248, 230);                          // la luce in fondo al corridoio
@@ -3038,10 +3018,10 @@ public final class Scene3D {
         boolean dark = isle == 18 || dry == 24;
         float fk = 0.4f * caveK;                                      // in grotta la foschia è buio
         g.begin(view, proj, fogR + (0.05f - fogR) * fk, fogG + (0.055f - fogG) * fk, fogB + (0.07f - fogB) * fk, hazeNear(), hazeFar(),
-                dark ? 0.97f : heaven ? 0.62f : 0.9f);                     // cielo: foschia più rada, sennò tutto sbianca   // in miniera si vedono le pareti più lontano
+                dark ? 0.97f : heaven ? 0.80f : 0.9f);                     // cielo: foschia più rada, sennò tutto sbianca   // in miniera si vedono le pareti più lontano
         // luce del mondo: più bassa e colorata di prima, così luci vicine, chiarori e particelle si leggono come nel rogo
         grade(g, 0.80f, 0.80f, 0.58f);                                   // estate: sottobosco fondo, sole che filtra
-        if (heaven) grade(g, 0.62f, 0.60f, 0.74f);                        // cielo: ore d'oro, le nuvole mostrano il volume
+        if (heaven) grade(g, 0.80f, 0.76f, 0.76f);                        // cielo: ore d'oro, le nuvole mostrano il volume
         else if (spring) grade(g, 0.84f, 0.70f, 0.74f);                   // primavera: alba rosata
         else if (autumn) grade(g, 0.94f, 0.72f, 0.50f);                   // autunno: sole basso
         if (hillsOn) g.bend(hill, hillZ0, hillK);
@@ -3077,7 +3057,8 @@ public final class Scene3D {
         }
         Mat4.translate(m, camX * 0.3f, heaven ? -34f : 0f, camZ + (back ? -230f : 230f));
         if (aurora) Mat4.scale(m, 1f, 0.5f, 1f);          // montagne basse: lasciano vedere l'aurora tra gli alberi
-        g.draw(mountains, m, 1, 1, 1, 1, aurora ? 0.35f : isle == 18 || dry == 24 ? 0.15f : 1);
+        if (heaven) ridge.draw(g, ident);
+        else g.draw(mountains, m, 1, 1, 1, 1, aurora ? 0.35f : isle == 18 || dry == 24 ? 0.15f : 1);
         // (le montagne sono già ritoccate nella texture)
 
         if (!heaven) g.draw(pitFloor, ident, 1, 1, 1, 1, isle == 18 ? 0.1f : jungle || spring ? 0.2f : fire ? 1f : 0f);
@@ -3095,13 +3076,13 @@ public final class Scene3D {
                 if (farChunk && (k == K_TUFT || k == K_FERN || k == K_FLOWER || k == K_PROP || k == K_GLOW)) continue;
                 if (ski && (k == K_TUFT || k == K_FERN || k == K_FLOWER || k == K_GLOW)) continue;      // pista battuta: solo neve
                 if (k != K_RAY && k != K_TRAIL && land[k][c] != null) {
-                    float tk = heaven && k != K_GLOW ? 0.8f : 1f;             // nuvole: un po' meno luce, così si vedono i batuffoli in ombra
+                    float tk = heaven && (k == K_STONE || k == K_ROCK) ? 0.72f : 1f, tb = heaven ? k == K_GRASS || k == K_BANK || k == K_TUFT ? 1.12f : 1.05f : 1f;       // pietra non bruciata, erba meno gialla            
                     if (fire) {                                          // rogo: massi di basalto, chiome che si leggono anche in ombra
                         float ft = k == 2 ? 0.42f : k == K_TRUNK ? 1.1f : k == K_CROWN || k == K_FIR ? 1.9f : k == K_BLOB ? 1.5f : 1f;
                         g.draw(land[k][c], ident, ft, ft * (k == 2 ? 0.88f : 0.92f), ft * (k == 2 ? 0.82f : 0.84f), 1, k == K_GLOW ? 0.7f : k == K_DIRT ? 0.3f : 0);
                         continue;
                     }
-                    g.draw(land[k][c], ident, tk, tk, tk * 1.05f, 1, k == K_GLOW ? 0.6f : fire && k == K_DIRT ? 0.45f : 0);
+                    g.draw(land[k][c], ident, tk, tk, tk * tb, 1, k == K_GLOW ? 0.6f : fire && k == K_DIRT ? 0.45f : 0);
                 }
             }
         }
@@ -3113,6 +3094,7 @@ public final class Scene3D {
         freeBehind(w, g);
 
         float near = nearZ, far = farZ;      // gli oggetti tra la camera e il robot finirebbero enormi in primo piano
+        if (heaven) ridge.drawCumuli(g, ident);                         // subito dopo la roccia: tutto il resto sta sul sentiero, davanti ai cumuli
         for (int z = Math.max(0, (int) near); z < Math.min(w.length, (int) far); z++) {
             for (int x = 0; x < W; x++) {
                 if (!w.crate[z * W + x]) continue;
@@ -3203,6 +3185,7 @@ public final class Scene3D {
         enemyDt = lastEnemyT < 0 || w.time < lastEnemyT ? 0f : Math.min(0.1f, w.time - lastEnemyT);
         lastEnemyT = w.time;
         foes.blaze = fire;
+        foes.s4().sky = heaven;
         for (Enemy3 e : w.enemies) {
             if (e.dead || e.z < near || e.z > far) continue;
             Mat4.setIdentity(m);
@@ -3252,6 +3235,7 @@ public final class Scene3D {
         }
         for (Enemy3 e : w.enemies) {
             if (e.dead || e.flung || e.z < near || e.z > far) continue;
+            if (heaven && (Math.abs(e.x) > HALF + 0.4f || edgeField(e.x, e.z) < 0.05f)) continue;      // sospeso sulle nuvole: niente ombra a mezz'aria
             Mat4.setIdentity(m);
             boolean hop = e.type == Enemy3.ACORN || e.type == Enemy3.FROG;            // chi salta lascia l'ombra a terra, più piccola
             float sy = e.flies() ? 0 : hop ? e.baseY : e.y;
@@ -3267,6 +3251,8 @@ public final class Scene3D {
             foeFire(w);
             drawFireHazards(w, g);
         }
+        meteorTrails(w);
+        if (heaven) gongBreath(w);
         atmos.curtains(g, ident);
         atmos.add(w);                                                 // nebbie, fumi, neve, scintille: stessa mesh del fuoco
         if (fx.any()) {
@@ -3315,7 +3301,8 @@ public final class Scene3D {
         if (isle == 18) return;                                       // lucciole: Atmos.motes
         if (dry == 20) { drawDust(w, g); return; }
         if (dry != 0) return;
-        final int n = heaven ? 120 : spring ? 150 : autumn ? 190 : 90;
+        if (heaven) return;                                            // quassù non cadono foglie
+        final int n = spring ? 150 : autumn ? 190 : 90;
         final float span = 34f;
         for (int i = 0; i < n; i++) {
             float hx = hash(i, 1, 101), hy = hash(i, 2, 102), hz = hash(i, 3, 103), hs = hash(i, 4, 104), hv = hash(i, 5, 105);
@@ -3455,6 +3442,31 @@ public final class Scene3D {
         }
     }
 
+    /** Le meteore: fuoco che si strappa all'indietro lungo la traiettoria, poi fumo che resta nell'aria, e scintille. */
+    private void meteorTrails(World3D w) {
+        for (int q = 0; q < w.enemies.size(); q++) {
+            Enemy3 e = w.enemies.get(q);
+            if (e.type != Enemy3.STAR || e.dead || e.flung || e.z < w.pz - 6f || e.z > w.pz + 60f) continue;
+            float vx = e.lo != 0 ? e.lo : 3.2f, vy = e.hi != 0 ? e.hi : -4.6f, vl = (float) Math.sqrt(vx * vx + vy * vy), t = w.time;
+            vx /= vl; vy /= vl;
+            boolean close = e.z - w.pz < 26f;
+            float y = e.y + bumpAt(e.x, e.z);
+            int nf = close ? 13 : 6;
+            for (int k = 0; k < nf; k++) {
+                float ag = (t / 0.38f + (k + hash(k, q, 151)) / nf) % 1f, h1 = hash(k, q, 152) - 0.5f, h2 = hash(k, q, 153) - 0.5f, d = 1.7f * ag, sz = 0.85f * (1f - 0.55f * ag) * (0.8f + 0.4f * (h1 + 0.5f));
+                fx.add(FireFx.FLAME, e.x - vx * d + h1 * 0.25f, y - vy * d + h2 * 0.25f, e.z + h2 * 0.25f, sz, sz * 1.2f, h1 + 0.5f + 0.07f * k, 0.10f + 0.75f * ag, 0.92f);
+            }
+            for (int k = 0; k < (close ? 6 : 3); k++) {
+                float ag = (t / 1.0f + k / (close ? 6f : 3f)) % 1f, d = 1.1f + 2.6f * ag, sz = 0.6f + 1.0f * ag;
+                fx.add(FireFx.SMOKE, e.x - vx * d, y - vy * d + 0.3f * ag, e.z + 0.2f * (hash(k, q, 154) - 0.5f), sz, sz, hash(k, q, 155), ag, 0.55f);
+            }
+            if (close) for (int k = 0; k < 7; k++) {
+                float ag = (t / 0.55f + hash(k, q, 156)) % 1f, h1 = hash(k, q, 157) - 0.5f, h2 = hash(k, q, 158) - 0.5f, d = 0.3f + 2.4f * ag;
+                fx.add(FireFx.SPARK, e.x - vx * d + h1 * (0.3f + ag), y - vy * d + h2 * (0.3f + ag), e.z + h1 * h2, 0.10f, 0.10f, h1 + 0.5f, ag, 1f - ag);
+            }
+        }
+    }
+
     /** Fiammelle che lambiscono un punto. */
     private void flames(float t, float x, float y, float z, float size, float spread, int n, int seed) {
         for (int k = 0; k < n; k++) {
@@ -3497,6 +3509,45 @@ public final class Scene3D {
         padTop = b.build(-1, false, true);
     }
 
+    /** Il soffio che solleva: scintille d'aria che salgono a spirale dai dischi di bronzo. */
+    private void gongBreath(World3D w) {
+        for (float[] sp : w.springs) {
+            if (sp[1] < w.pz - 6f || sp[1] > w.pz + 45f) continue;
+            float gy = propY(w, sp[0], sp[1]);
+            for (int q = 0; q < 6; q++) {
+                float u = w.time * 0.9f + hash(q, (int) sp[1], 131), ag = u - (float) Math.floor(u), an = 6.283f * hash(q, (int) Math.floor(u) + (int) (sp[0] * 3), 132) + 2.5f * ag, rr = 0.5f * (1f - 0.4f * ag);
+                fx.add(FireFx.SPARK, sp[0] + rr * (float) Math.cos(an), gy + 0.3f + 1.6f * ag, sp[1] + rr * (float) Math.sin(an), 0.08f, 0.26f, hash(q, 5, 133), ag, 0.85f * (1f - ag));
+            }
+        }
+    }
+
+    /** Trampolino del cielo: un disco di bronzo lucidato, a cerchi sbalzati, appoggiato su un rocchio di calcare. */
+    private void buildGong() {
+        MeshBuilder b = new MeshBuilder().color(250, 244, 234);
+        int mk = b.mark();
+        b.cylinder(0, -0.03f, 0.15f, 0, 0.70f, 0.66f, 30, true, true);
+        b.rough(mk, 0.03f, 2.6f, 9);
+        padDome = b.build(Img.R3H_MARBLE, false, true);
+        padDome.spec = 0.07f; padDome.shine = 14f;
+        b = new MeshBuilder();
+        final int seg = 48;
+        float[][] pr = {{0f, 0.10f}, {0.09f, 0.095f}, {0.13f, 0.05f}, {0.22f, 0.045f}, {0.25f, 0.07f}, {0.29f, 0.07f}, {0.32f, 0.04f}, {0.45f, 0.045f}, {0.48f, 0.075f}, {0.53f, 0.075f}, {0.56f, 0.045f},
+                {0.63f, 0.05f}, {0.67f, 0.08f}, {0.72f, 0.07f}, {0.74f, 0.02f}, {0.72f, -0.06f}};
+        for (int i = 0; i + 1 < pr.length; i++) for (int j = 0; j < seg; j++) {
+            float dr = pr[i + 1][0] - pr[i][0], dy = pr[i + 1][1] - pr[i][1], dl = (float) Math.sqrt(dr * dr + dy * dy) + 1e-6f, nr = -dy / dl, ny = dr / dl;
+            float a0 = j * 6.2832f / seg, a1 = (j + 1) * 6.2832f / seg;
+            float[][] q = {{pr[i][0], pr[i][1], a0}, {pr[i][0], pr[i][1], a1}, {pr[i + 1][0], pr[i + 1][1], a1}, {pr[i + 1][0], pr[i + 1][1], a0}};
+            for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
+                float c = (float) Math.cos(q[k][2]), sn = (float) Math.sin(q[k][2]);
+                float pat = vnoise(c * q[k][0] * 7f + 3f, sn * q[k][0] * 7f + 3f, 88), low = q[k][1] < 0.055f ? 0.62f : 1f;       // patina scura e verderame nei solchi
+                b.colorf((0.86f - 0.30f * pat) * low, (0.60f - 0.10f * pat) * low, (0.27f + 0.10f * pat) * low);
+                b.vert(c * q[k][0], q[k][1], sn * q[k][0], nr * c, ny, nr * sn, 0, 0);
+            }
+        }
+        padTop = b.build(-1, false, true);
+        padTop.spec = 1f; padTop.shine = 46f;
+    }
+
     /** Fiori a molla (si schiacciano e rimbalzano quando ci si salta sopra) e rovi. */
     private void drawSpringProps(World3D w, Gfx3D g) {
         float near = w.pz - 8, far = w.pz + 70;
@@ -3515,10 +3566,11 @@ public final class Scene3D {
             g.draw(padDome, m, 1, 1, 1, 1, 0.12f);
             Mat4.setIdentity(m);
             if (spring || heaven) {
-                Mat4.translate(m, sp[0], gy + 0.25f * sq * bob + 0.02f, sp[1]);
+                Mat4.translate(m, sp[0], gy + (heaven ? 0.20f * sq : 0.25f * sq * bob + 0.02f), sp[1]);
                 Mat4.rotateY(m, w.time * 0.5f + sp[1]);
-                Mat4.scale(m, 1f + 0.08f * (float) Math.sin(w.time * 4f + sp[1]), 1, 1f + 0.08f * (float) Math.sin(w.time * 4f + sp[1]));
-                g.draw(padTop, m, 1, 1, 1, 1, 0.45f);
+                float ps = (heaven ? 0.66f : 1f) * (1f + (heaven ? 0.03f : 0.08f) * (float) Math.sin(w.time * 4f + sp[1]));
+                Mat4.scale(m, ps, 1, ps);
+                g.draw(padTop, m, 1, 1, 1, 1, heaven ? 0.10f : 0.45f);
             } else {                                       // trampolino: le frecce lampeggiano in sequenza dal basso in avanti
                 Mat4.translate(m, sp[0], gy + 0.36f * sq * bob + 0.01f, sp[1]);
                 g.draw(padTop, m, 1, 1, 1, 1, 0.55f + 0.45f * (float) Math.abs(Math.sin(w.time * 3f + sp[1])));
@@ -3690,6 +3742,7 @@ public final class Scene3D {
 
     private final FireFx fx = new FireFx();
     final Atmos atmos = new Atmos(this, fx);
+    private final Ridge ridge = new Ridge(this);
 
     /**
      * Il fronte dell'incendio che insegue: una fascia di fiamme profonda qualche metro, alta sui fianchi (il bosco) e più bassa sulla
