@@ -129,13 +129,6 @@ public class GlDump implements Gfx3D {
             w.hits.add(new float[] {w.px, top ? w.py + 0.02f : w.py + (kind == 1 ? 0.7f : 0.9f), w.pz + d, Float.parseFloat(f[1]), kind, w.py, 0.7f, 0.7f});
         }
         if (System.getProperty("hurt") != null) { w.hurtT = Float.parseFloat(System.getProperty("hurt")); w.vz = -4f; }   // robot colpito da tanto
-        // calcetto, per le anteprime delle pose: -Dkpose=stato:tempo:vx forza il portiere delle scimmie in uno stato
-        String kp = System.getProperty("kpose");
-        if (kp != null && w.soccer != null) {
-            String[] f = kp.split(":");
-            com.valeriodipaolo.platformgame.core3d.Soccer.P q = w.soccer.p[com.valeriodipaolo.platformgame.core3d.Soccer.N];
-            q.state = Integer.parseInt(f[0]); q.stT = Float.parseFloat(f[1]); q.vx = Float.parseFloat(f[2]); q.vz = 0;
-        }
         if (Boolean.getBoolean("clean")) {                         // primo piano del protagonista: via gemme, nemici e casse intorno
             w.gemsList.clear(); w.enemies.clear();
             if (w.crate != null) java.util.Arrays.fill(w.crate, false);

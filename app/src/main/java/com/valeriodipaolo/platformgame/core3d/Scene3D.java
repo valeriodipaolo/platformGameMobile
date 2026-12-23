@@ -1341,7 +1341,7 @@ public final class Scene3D {
                     boolean cw = caveWall(x, z);
                     if (cw) h = 0;                                        // il costone del bivio: massi (buildCaves), niente blocchi
                     boolean round = true;                                  // nessuno spigolo vivo: al minimo uno smusso
-                    boolean lite = !w.mazes.isEmpty();                     // labirinto: migliaia di pietre, vedi mortar()
+                    boolean lite = heaven || !w.mazes.isEmpty();           // labirinto e torri del cielo: migliaia di pietre, vedi mortar()
                     float rr = autumn || aurora || fire || heaven ? 0.2f : dry == 22 ? 0.06f : dry == 0 && !jungle ? 0.07f : 0.11f;
                     if (!cw) blockTop(w, x, z, h);
                     s.colorf(0.5f, 0.47f, 0.43f);
@@ -1762,29 +1762,56 @@ public final class Scene3D {
      * una nuvola vera: sommità calde e luminose, fianchi azzurrini, base piatta grigio-azzurra in ombra. lt = luce del posto (null = piena).
      */
     static void cloudCluster(MeshBuilder p, float cx, float cy, float cz, float rx, float ry, float rz, int n, Random r, float[] lt) {
+        java.util.ArrayList<float[]> s = new java.util.ArrayList<float[]>();
+        cloudSpecs(s, cx, cy, cz, rx, ry, rz, n, r, lt);
+        if (!p.discard) for (int i = 0; i < s.size(); i++) puff(p, s.get(i), s, i, false);
+    }
+
+    // un batuffolo: centro, raggi, quota della pancia piatta, luce, direzione in cui spunta dal batuffolo padre (0 = nessuna), risoluzione minima
+    private static final int PF_X = 0, PF_Y = 1, PF_Z = 2, PF_RX = 3, PF_RY = 4, PF_RZ = 5, PF_BASE = 6, PF_LR = 7, PF_DX = 10, PF_SEG = 13;
+
+    /** I batuffoli di un cumulo (vedi cloudCluster), aggiunti a out senza disegnarli. */
+    static void cloudSpecs(java.util.List<float[]> out, float cx, float cy, float cz, float rx, float ry, float rz, int n, Random r, float[] lt) {
         float lr = lt == null ? 1f : lt[0] * 1.1f, lg = lt == null ? 1f : lt[1] * 1.1f, lb = lt == null ? 1f : lt[2] * 1.1f;
         for (int k = 0; k < n; k++) {
             float a = r.nextFloat() * 6.283f, d = k == 0 ? 0f : 0.45f + 0.35f * r.nextFloat(), s = k == 0 ? 1f : 0.45f + 0.35f * r.nextFloat();
             float bx = cx + (float) Math.cos(a) * d * rx, bz = cz + (float) Math.sin(a) * d * rz, by = cy + (k == 0 ? 0f : (0.1f + 0.35f * r.nextFloat()) * ry);
             float prx = rx * s, pry = ry * s * 1.15f, prz = rz * s, base = cy - ry * 0.55f;
-            puff(p, bx, by, bz, prx, pry, prz, base, lr, lg, lb, null, n == 3 ? 10 : 13);
+            out.add(new float[] {bx, by, bz, prx, pry, prz, base, lr, lg, lb, 0, 0, 0, n == 3 ? 10 : 13});
             // bolle secondarie sulla parte alta: il "cavolfiore" del cumulo, con le pieghe in ombra dove si attaccano
             int nb = n == 1 ? 5 : n == 3 ? 1 : 2;
             for (int q = 0; q < nb; q++) {
                 float ba = r.nextFloat() * 6.283f, bny = 0.25f + 0.6f * r.nextFloat(), bh = (float) Math.sqrt(1f - bny * bny);
                 float dx = (float) Math.cos(ba) * bh, dz = (float) Math.sin(ba) * bh, ss = 0.34f + 0.16f * r.nextFloat();
-                puff(p, bx + dx * prx * 0.8f, by + bny * pry * 0.8f, bz + dz * prz * 0.8f, prx * ss, pry * ss * 1.05f, prz * ss, base, lr, lg, lb,
-                        new float[] {dx, bny, dz}, 9);
+                out.add(new float[] {bx + dx * prx * 0.8f, by + bny * pry * 0.8f, bz + dz * prz * 0.8f, prx * ss, pry * ss * 1.05f, prz * ss, base, lr, lg, lb,
+                        dx, bny, dz, 9});
             }
         }
+    }
+
+    /** Il punto v (x, y, z) è sicuramente dentro il batuffolo o (lim2 = quadrato del limite, vedi puff)? */
+    private static boolean inside(float[] v, float[] o, float lim2) {
+        if (v[1] < o[PF_BASE] + 0.1f * o[PF_RY]) return false;
+        float ux = (v[0] - o[PF_X]) / o[PF_RX], uy = (v[1] - o[PF_Y]) / o[PF_RY], uz = (v[2] - o[PF_Z]) / o[PF_RZ];
+        return ux * ux + uy * uy + uz * uz < lim2;
+    }
+
+    private static void puff(MeshBuilder p, float[] f, java.util.List<float[]> all, int self, boolean fromAbove) {
+        puff(p, f, all, self, null, fromAbove);
     }
 
     /**
      * Un batuffolo di cumulo dal vero: sfera deformata a "cavolfiore" (tre ottave di rumore a bolle, creste tonde e pieghe strette),
      * le pieghe più scure come succede nelle nuvole vere (luce che non entra), sommità calde e luminose, fianchi in ombra grigio-azzurri,
      * pancia piatta sotto la quota base. La risoluzione cresce con la grandezza, così le nuvole lontane e grandi restano piene di dettaglio.
+     * Dei triangoli si tengono solo quelli che si possono vedere: non quelli chiusi dentro un altro batuffolo di all (ord = all in
+     * ordine di z, o null per guardarli tutti), né, se la nuvola si vede solo dall'alto (fromAbove), quelli della pancia piatta.
      */
-    private static void puff(MeshBuilder p, float cx, float cy, float cz, float rx, float ry, float rz, float base, float lr, float lg, float lb, float[] dir, int minSeg) {
+    private static void puff(MeshBuilder p, float[] f, java.util.List<float[]> all, int self, int[] ord, boolean fromAbove) {
+        float cx = f[PF_X], cy = f[PF_Y], cz = f[PF_Z], rx = f[PF_RX], ry = f[PF_RY], rz = f[PF_RZ], base = f[PF_BASE];
+        float lr = f[PF_LR], lg = f[PF_LR + 1], lb = f[PF_LR + 2];
+        float[] dir = f[PF_DX] == 0 && f[PF_DX + 1] == 0 && f[PF_DX + 2] == 0 ? null : new float[] {f[PF_DX], f[PF_DX + 1], f[PF_DX + 2]};
+        int minSeg = (int) f[PF_SEG];
         float R = Math.max(rx, Math.max(ry, rz));
         final int SEG = Math.max(minSeg, Math.min(18, Math.round(8f + R * 4f))), RING = Math.max(6, SEG * 3 / 5);
         int seed = (int) (cx * 13.1f + cz * 7.3f) & 1023;
@@ -1804,6 +1831,46 @@ public final class Scene3D {
             boolean flat = y <= base;
             if (flat) y = base;
             P[i][j] = new float[] {x, y, z, nx, ny, nz, bump, flat ? 1 : 0};
+        }
+        // i punti chiusi dentro un altro batuffolo. I vertici di un batuffolo non scendono mai sotto l'88% dei suoi raggi (la
+        // deformazione va da 0,88 a 1,18), le sue facce piatte tagliano un po' più dentro (tanto più quanto sono grandi): un
+        // punto entro quel limite, e un po' sopra la pancia piatta, è nascosto di sicuro. Un triangolo con i tre vertici
+        // nascosti nello stesso batuffolo è tutto dentro (il limite è un ellissoide, convesso) e non si disegna.
+        int[][] hid = new int[RING + 1][SEG + 1];                                     // indice in occ del batuffolo che lo copre, -1 = nessuno
+        for (int[] row : hid) java.util.Arrays.fill(row, -1);
+        float[][] occ = null;
+        float[] lim2 = null;
+        if (all != null && all.size() > 1) {
+            int a0 = 0, a1 = all.size();
+            if (ord != null) {                                                        // solo quelli con la z abbastanza vicina
+                float reach = R * 1.2f + 4f;
+                int lo = 0, hi = ord.length;
+                while (lo < hi) { int m = (lo + hi) >>> 1; if (all.get(ord[m])[PF_Z] < cz - reach) lo = m + 1; else hi = m; }
+                a0 = lo;
+                lo = a0; hi = ord.length;
+                while (lo < hi) { int m = (lo + hi) >>> 1; if (all.get(ord[m])[PF_Z] <= cz + reach) lo = m + 1; else hi = m; }
+                a1 = lo;
+            }
+            occ = new float[a1 - a0][];
+            lim2 = new float[a1 - a0];
+            int no = 0;
+            for (int k = a0; k < a1; k++) {
+                int idx = ord != null ? ord[k] : k;
+                if (idx == self) continue;
+                float[] o = all.get(idx);
+                float oR = Math.max(o[PF_RX], Math.max(o[PF_RY], o[PF_RZ]));
+                float dx = o[PF_X] - cx, dy = o[PF_Y] - cy, dz = o[PF_Z] - cz, lim = R * 1.2f + oR;
+                if (dx * dx + dy * dy + dz * dz >= lim * lim) continue;              // troppo lontano per coprirne un pezzo
+                int oSeg = Math.max((int) o[PF_SEG], Math.min(18, Math.round(8f + oR * 4f))), oRing = Math.max(6, oSeg * 3 / 5);
+                double half = 0.5 * Math.hypot(Math.PI / oRing, 2 * Math.PI / oSeg);   // mezza diagonale di una faccia, in angolo
+                float kk = (float) (0.88 * Math.cos(half)) - 0.02f;
+                lim2[no] = kk * kk;
+                occ[no++] = o;
+            }
+            for (int i = 0; i <= RING && no > 0; i++) for (int j = 0; j <= SEG; j++) {
+                float[] v = P[i][j];
+                for (int k = 0; k < no; k++) if (inside(v, occ[k], lim2[k])) { hid[i][j] = k; break; }
+            }
         }
         // normali dalla superficie deformata (differenze sul reticolo), con il verso verso fuori
         float[][][] N = new float[RING + 1][SEG + 1][];
@@ -1829,12 +1896,25 @@ public final class Scene3D {
             if (v[7] > 0) { cr = 0.56f; cg = 0.62f; cb = 0.76f; }
             C[i][j] = new float[] {Math.min(1.05f, cr) * lr, Math.min(1.05f, cg) * lg, Math.min(1.05f, cb) * lb};
         }
-        int[][] q = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
-        for (int i = 0; i < RING; i++) for (int j = 0; j < SEG; j++) for (int[] t : q) {
-            int ii = i + t[0], jj = j + t[1];
-            float[] v = P[ii][jj], n = N[ii][jj], c = C[ii][jj];
-            p.colorf(c[0], c[1], c[2]);
-            p.vert(v[0], v[1], v[2], n[0], n[1], n[2], 0, 0);
+        int[][][] tri = {{{0, 0}, {1, 0}, {1, 1}}, {{0, 0}, {1, 1}, {0, 1}}};
+        for (int i = 0; i < RING; i++) for (int j = 0; j < SEG; j++) for (int t = 0; t < 2; t++) {
+            if (i == 0 && t == 1 || i == RING - 1 && t == 0) continue;              // ai poli due vertici coincidono: triangolo nullo
+            int[][] q = tri[t];
+            float[] v0 = P[i + q[0][0]][j + q[0][1]], v1 = P[i + q[1][0]][j + q[1][1]], v2 = P[i + q[2][0]][j + q[2][1]];
+            if (fromAbove && v0[7] > 0 && v1[7] > 0 && v2[7] > 0) continue;            // pancia piatta, rivolta in basso
+            boolean covered = false;
+            for (int[] e : q) {                                                        // tutto dentro uno stesso batuffolo?
+                int k = hid[i + e[0]][j + e[1]];
+                if (k < 0) { covered = false; break; }
+                if (!covered && inside(v0, occ[k], lim2[k]) && inside(v1, occ[k], lim2[k]) && inside(v2, occ[k], lim2[k])) covered = true;
+            }
+            if (covered) continue;
+            for (int[] e : q) {
+                int ii = i + e[0], jj = j + e[1];
+                float[] v = P[ii][jj], n = N[ii][jj], c = C[ii][jj];
+                p.colorf(c[0], c[1], c[2]);
+                p.vert(v[0], v[1], v[2], n[0], n[1], n[2], 0, 0);
+            }
         }
     }
 
@@ -1848,7 +1928,12 @@ public final class Scene3D {
             float t = 0.92f + 0.2f * r.nextFloat();
             p.colorf(lt[0] * t, lt[1] * t, lt[2] * t);
             int mk = p.mark();
-            p.roundBox(fx + 0.5f, h + 0.012f * r.nextFloat(), z + 0.5f, 1.0f, 0.14f, 1.0f, 0.045f, 63, 2);
+            int faces = 4;                                                  // sotto poggia; di lato solo dove il vicino è più basso
+            if (x + 1 >= W || vis(w, x + 1, z) < h) faces |= 1;
+            if (x == 0 || vis(w, x - 1, z) < h) faces |= 2;
+            if (vis(w, x, z + 1) < h) faces |= 16;
+            if (z == 0 || vis(w, x, z - 1) < h) faces |= 32;
+            p.roundBox(fx + 0.5f, h + 0.012f * r.nextFloat(), z + 0.5f, 1.0f, 0.14f, 1.0f, 0.045f, faces, 1);
             p.rough(mk, 0.025f, 1.9f, 7);
             if (r.nextFloat() < 0.35f) tuft(K_TUFT, fx + (r.nextBoolean() ? 0.03f : 0.97f), h + 0.05f, z + r.nextFloat(), 0.12f + 0.1f * r.nextFloat(), 3, 0.3f, r);
             return;
@@ -2909,18 +2994,12 @@ public final class Scene3D {
 
     // ------------------------------------------------------------------ fotogramma
 
-    private SoccerScene soccerScene;
     private SkyfallScene skyScene;
 
     public void render(World3D w, Gfx3D g, float aspect) {
         if (w.sky != null) {                                          // caduta dal cielo: tutt'altra scena
             if (skyScene == null) skyScene = new SkyfallScene();
             skyScene.render(w, g, aspect);
-            return;
-        }
-        if (w.soccer != null) {                                       // calcetto: tutt'altra scena
-            if (soccerScene == null) soccerScene = new SoccerScene();
-            soccerScene.render(w, g, aspect);
             return;
         }
         if (builtFor != w.length) { cancelRestore(); build(w); }
