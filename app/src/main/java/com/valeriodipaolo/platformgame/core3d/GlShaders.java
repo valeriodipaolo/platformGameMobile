@@ -111,7 +111,7 @@ public final class GlShaders {
             "  if (uPeek > 0.5 && vWY > uMood[5].w) {\n"
             + "    HP vec3 rb = uMood[5].xyz;\n"
             + "    HP float q = dot(vP, rb) / dot(rb, rb);\n"
-            + "    float keep = max(smoothstep(1.5, 2.7, length(vP - rb * q) / max(q, 0.05)), smoothstep(0.80, 0.93, q));\n"
+            + "    float keep = max(smoothstep(0.95, 1.55, length(vP - rb * q) / max(q, 0.05)), smoothstep(0.80, 0.93, q));\n"
             + "    HP float dt = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));\n"
             + "    if (dt >= keep) discard;\n"
             + "  }\n";

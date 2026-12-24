@@ -1195,7 +1195,8 @@ public final class World3D {
         // correnti ascensionali: dentro la colonna si sale, e il doppio salto torna sempre disponibile
         for (float[] d : drafts) {
             if (!inDraft(d, px, pz) || py > d[3] || py < -5.5f || onGround && Math.abs(px) <= HALF) continue;      // sul sentiero non strappa via: ci si salta dentro
-            vy = Math.min(9f, vy + 100f * dt);
+            if (spinActive && py > -3.5f) vy = Math.max(-6.5f, vy - 90f * dt);            // con la giravolta si fende l'aria e si scende: così si sceglie la quota
+            else vy = Math.min(9f, vy + 100f * dt);
             airJumps = 1; onGround = false;
         }
 
@@ -1815,9 +1816,9 @@ public final class World3D {
         return y != y ? -1000f : y;
     }
 
-    /** Un oggetto o un'isola tocca il punto, allargato di grow? */
+    /** Un'isola tocca il punto, allargata di grow? Colonne, massi e muretti non contano: coprono poco e per un attimo. */
     boolean touches(float x, float y, float z, float grow) {
-        for (Solid s : props.near(z)) if (s.depth(x, z, y - grow, y + grow, grow, dir) > 0f) return true;
+        for (Solid s : props.near(z)) if (s.kind == Solid.ISLE && s.depth(x, z, y - grow, y + grow, grow, dir) > 0f) return true;
         return false;
     }
 

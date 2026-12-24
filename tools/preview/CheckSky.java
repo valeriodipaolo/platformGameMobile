@@ -107,6 +107,7 @@ public class CheckSky {
         World3D w = new World3D(new MemorySave(), id);
         w.enemies.clear();
         List<float[]> todo = new ArrayList<float[]>(), at = new ArrayList<float[]>();
+        if (w.coin != null && Math.abs(w.coin[0]) > 2.6f) w.gemsList.add(w.coin.clone());                // il gettone fuori dal sentiero si deve raggiungere come una gemma
         for (float[] g : w.gemsList) if (Math.abs(g[0]) > 2.6f) todo.add(g);
         for (float[] l : w.liftTops()) for (Iterator<float[]> it = todo.iterator(); it.hasNext();) { float[] g = it.next(); if (Math.hypot(g[0] - l[0], g[2] - l[2]) < 0.1) it.remove(); }
         int tot = todo.size();
@@ -166,6 +167,33 @@ public class CheckSky {
         System.out.println("     livello " + id + ": " + n + " uscite di lato, " + fell + " cadute, " + cliff + " fermate da una parete");
         ok(wall == 0, "livello " + id + ": dal sentiero si esce ovunque");
         ok(stuck <= n / 12, "livello " + id + ": oltre il bordo si cade (" + stuck + " fermi)");
+    }
+
+    /** Le gemme nelle correnti si prendono partendo dal sentiero: si salta dentro e con la giravolta si scende alla quota giusta. */
+    static void draftGems() {
+        World3D w = new World3D(new MemorySave(), 12);
+        w.enemies.clear();
+        Random r = new Random(3);
+        for (float[] d : w.drafts) for (int k = 0; k < 3; k++) {
+            final float gy = 1.2f + 2.2f * k;
+            int got = 0, n = 40, plain = 0;
+            for (int t = 0; t < 2 * n; t++) {
+                w.gemsList.clear(); float[] g = {d[0], gy, d[1]}; w.gemsList.add(g); w.state = World3D.PLAYING; w.lives = 99;
+                int z = (int) d[1] - 2 + r.nextInt(5), x = 0; while (x < 4 && st(w, x, z) < 0) x++;
+                w.px = x - 2f; w.py = Math.max(0, st(w, x, z)) + 0.02f; w.pz = z + 0.5f; w.vx = w.vy = w.vz = 0;
+                boolean spin = false; int wait = 0;
+                for (int i = 0; i < 600 && w.state == World3D.PLAYING && w.gemsList.contains(g); i++) {
+                    w.hp = 99; w.invuln = 5f;
+                    float dx = g[0] - w.px, dz = g[2] - w.pz, l = Math.max(0.05f, (float) Math.hypot(dx, dz)), v = Math.min(1f, l * 2f) / l;
+                    if (spin && !w.spinning() && wait == 0) { spin = false; wait = 26; }                     // finita la giravolta si lascia il tasto e lo si ripreme
+                    if (wait > 0) wait--; else if (i > 20 && w.py + 0.6f > g[1] + 0.5f && Math.abs(w.px) > 2.6f) spin = true; else { if (spin) wait = 10; spin = false; }      // come farebbe una persona: è sopra la gemma, gira; è sotto, lascia; un attimo di ritardo
+                    w.setInput(dx * v, dz * v, i > 3 && i < 24, spin && t < n);
+                    w.update(1f / 60f);
+                }
+                if (!w.gemsList.contains(g)) { if (t < n) got++; else plain++; }
+            }
+            ok(got >= n * 0.9f, String.format("corrente a z %.0f: la gemma a quota %.1f si prende dal sentiero con la giravolta (%d volte su %d; senza %d)", d[1], gy, got, n, plain));
+        }
     }
 
     /** Tornado, aquila, ponte e comandi: fanno quello che devono, e se ne esce giocando. */
@@ -353,7 +381,8 @@ public class CheckSky {
     public static void main(String[] a) {
         ok(run(12, -1, 0, "percorso"), "livello 12: il robot arriva al tempio senza cadere");
         World3D w = new World3D(new MemorySave(), 12);
-        ok(run(12, (int) Math.floor(w.coin[0] + 2.5f), (int) Math.floor(w.coin[2]), "gettone"), "livello 12: il robot prende il gettone e poi arriva al tempio");
+        if (Math.abs(w.coin[0]) < 2.6f) ok(run(12, (int) Math.floor(w.coin[0] + 2.5f), (int) Math.floor(w.coin[2]), "gettone"), "livello 12: il robot prende il gettone e poi arriva al tempio");
+        draftGems();
         hazards();
         perches(12);
         for (int id : new int[] {12, 24, 34}) edges(id);

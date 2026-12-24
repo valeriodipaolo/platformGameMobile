@@ -125,7 +125,7 @@ public final class Levels3N {
                 Branches3D.apply(w);
                 break;
             case 12:
-                w.coin = new float[] {2f, 2.8f, 146.0f};         // sul pilastro a destra dell'arcipelago: ci si arriva solo sulle zolle che cedono
+                w.coin = new float[] {-14.4f, 4.8f, 385.8f};     // sull'isola grande della cascata, dietro la parete: dal sentiero non si vede (LevelSky.finish)
                 LevelSky.finish(w);
                 break;
             case 14:

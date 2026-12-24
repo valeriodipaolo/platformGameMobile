@@ -105,7 +105,7 @@ public final class Scene3D {
     private final java.util.ArrayList<float[]> caveLights = new java.util.ArrayList<>();
     private boolean camEyeInit;
     private float backK, nearZ, farZ;
-    private static final int[] PEEK_KINDS = {K_BANK, K_FOREST, K_ROCK, K_STONE, K_TUFT, K_TRUNK};
+    private static final int[] PEEK_KINDS = {K_BANK, K_FOREST, K_TUFT};      // solo la montagna: colonne, menhir, muri e alberi restano interi
     boolean back;
     private boolean camInit;
     final float[] lt = new float[3];
@@ -3202,7 +3202,26 @@ public final class Scene3D {
         }
         for (int i = 0; i < 3; i++) eyeAdj[i] = damp(eyeAdj[i], eyeWant[i], 3 + i, 0.8f);
         float z = eyeZ + eyeAdj[2], c = clearView(w, camX + eyeAdj[0] + here + turnK * (z - at), top + eyeAdj[1] + bendAt(z), z);
-        covered += ((c < 0.05f ? 1f : 0f) - covered) * 0.15f;
+        // la roccia si apre solo quando il robot è davvero sparito dietro una parete o un'isola, e da quasi mezzo secondo
+        int hid = c < 0.3f || covered > 0.01f ? hiddenParts(w, camX + eyeAdj[0] + here + turnK * (z - at), top + eyeAdj[1] + bendAt(z), z) : 0;
+        goneT = hid >= 4 ? goneT + 1f / 60f : hid >= 3 && covered > 0.5f ? goneT : 0f;
+        covered += ((goneT > 0.45f ? 1f : 0f) - covered) * 0.12f;
+    }
+
+    private float goneT;
+    private static final float[][] BODY = {{0, 1.15f}, {0, 0.65f}, {0, 0.2f}, {-0.28f, 0.75f}, {0.28f, 0.75f}};
+
+    /** Quante delle cinque parti del robot (testa, busto, piedi, braccia) non si vedono dall'occhio perché c'è di mezzo la montagna o un'isola. */
+    private int hiddenParts(World3D w, float ex, float ey, float ez) {
+        int n = 0;
+        for (float[] p : BODY) {
+            float hx = w.px + p[0] + turnAt(w.pz), hy = w.py + p[1] + bendAt(w.pz);
+            for (int i = 1; i < 26; i++) {
+                float u = i / 27f, z = ez + (w.pz - ez) * u, y = ey + (hy - ey) * u - bendAt(z), x = ex + (hx - ex) * u - turnAt(z);
+                if (w.inRock(x, y, z) || w.touches(x, y, z, 0.02f)) { n++; break; }
+            }
+        }
+        return n;
     }
 
     /** 1 = il robot è coperto anche dalla posizione migliore: la roccia davanti a lui si apre (Atmos.mood). */
@@ -3230,7 +3249,7 @@ public final class Scene3D {
             rehearsing = false;
             while (w.hits.size() > h0) w.hits.remove(w.hits.size() - 1);
             w.px = x; w.py = y; w.pz = z; w.groundY = gy; w.shake = sh;
-            camInit = false; camEyeInit = false; camEye = 0; java.util.Arrays.fill(eyeAdj, 0f); java.util.Arrays.fill(eyeWant, 0f); covered = hideT = holdT = 0f; lastEnemyT = -1f; liftT = -1f; turnK = Float.NaN;
+            camInit = false; camEyeInit = false; camEye = 0; java.util.Arrays.fill(eyeAdj, 0f); java.util.Arrays.fill(eyeWant, 0f); covered = hideT = holdT = goneT = 0f; lastEnemyT = -1f; liftT = -1f; turnK = Float.NaN;
         }
         return Math.min(1f, first + (1f - first) * (step + 1) / Math.max(1f, (float) Math.ceil(w.flagZ / stride)) + 1e-4f);
     }
