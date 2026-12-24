@@ -120,6 +120,7 @@ public class GlDump implements Gfx3D {
         Scene3D sc = new Scene3D(); Scene3D.camPreset = Integer.getInteger("preset", 3);
         SCENE = sc;
         w.px = x; w.pz = z; w.py = Math.max(0, w.topAt(x, z)) + 0.01f; if (System.getProperty("py") != null) w.py = Float.parseFloat(System.getProperty("py"));
+        if (w.sky != null && System.getProperty("fy") != null) { float fy = Float.parseFloat(System.getProperty("fy")); float fs = Float.parseFloat(System.getProperty("fsec", "1")); w.sky.x = x; w.sky.z = z; w.sky.y = fy + fs * 19f; for (float t = 0; t < fs; t += 1 / 60f) { w.sky.invuln = 0.02f; w.sky.step(1 / 60f, 0, 0, false, false); w.sky.x = x; w.sky.z = z; } w.sky.invuln = 0; }
         int upd = Integer.getInteger("upd", 40);
         com.valeriodipaolo.platformgame.core.Debug.on = Boolean.getBoolean("debug");
         if (System.getProperty("firez") != null) w.fireZ = Float.parseFloat(System.getProperty("firez"));
