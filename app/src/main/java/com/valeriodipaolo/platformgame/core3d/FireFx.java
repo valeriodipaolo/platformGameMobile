@@ -22,7 +22,7 @@ final class FireFx {
     static final float TWIST = -7f;
     /** Valore di Mesh.spec del mare visto dall'alto: la trama è la veduta aerea (alfa 1 = acqua), lo shader ci mette onde e sole; shine = metri per ripetizione. */
     static final float OCEAN = -5f;
-    static final int FLAME = 0, SMOKE = 2, GLOW = 4, SCORCH = 6, SPARK = 8, ASH = 10, MIST = 12;
+    static final int FLAME = 0, SMOKE = 2, GLOW = 4, SCORCH = 6, SPARK = 8, ASH = 10, MIST = 12, PETAL = 14;
     private static final int MAX = 1500, VERTS = 6;
     final Mesh mesh;
     private final float[] v = new float[MAX * VERTS * Mesh.STRIDE];

@@ -18,10 +18,10 @@ public final class Levels3W {
 
     private static final int W = World3D.W5;
 
-    public static int theme(int id) { return id == 39 ? 22 : id == 40 ? 24 : id == 41 ? 2 : id == 42 ? 6 : id == 43 ? 12 : id == 44 ? 6 : id == 45 ? 8 : id == 46 ? 10 : id == 48 ? 12 : 20; }
+    public static int theme(int id) { return id == 39 ? 22 : id == 40 ? 24 : id == 41 ? 2 : id == 42 ? 6 : id == 43 ? 12 : id == 44 ? 6 : id == 45 ? 8 : id == 46 ? 10 : id == 48 || id >= 50 ? 12 : 20; }
 
     /** Livelli di corsa (si va avanti da soli, si sterza a destra e a sinistra): la discesa sugli sci, la corsa tra le nuvole, le tre fughe e il Rogo. */
-    public static boolean isRun(int id) { return id >= 42 && id <= 46 || id == 20; }
+    public static boolean isRun(int id) { return id >= 42 && id <= 46 || id == 20 || id == 55; }
 
     /** La discesa sugli sci (al posto del carrello nella neve): come una corsa, ma il robot scia giù dal monte. */
     public static boolean isSki(int id) { return id == 42; }

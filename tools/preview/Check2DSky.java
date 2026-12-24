@@ -136,7 +136,7 @@ public class Check2DSky {
     static float d(Node n, float[] f) { return Math.max(0, Math.max(n.x0 - f[0], f[0] - n.x1)) + (n.mov ? 0.5f : Math.abs(lv.isles.get(n.i)[2] - f[1]) * 0.3f); }
 
     public static void main(String[] a) {
-        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {11, 23, 33}) { clear(id); level(id); }
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {49, 51, 53}) { clear(id); level(id); }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
         System.exit(bad == 0 ? 0 : 1);
     }

@@ -71,9 +71,9 @@ final class MenuView extends View {
         String[] subById = Levels.NAMES;
         for (int i = 0; i < LEVELS; i++) {
             float x = btnX(i), y = btnY(i);
-            boolean green = !Levels.seasonal(Levels.ORDER[i]);          // mondi senza stagione, in coda: verdi
+            boolean red = Levels.trial(Levels.ORDER[i]), green = !red && !Levels.seasonal(Levels.ORDER[i]);          // in coda: verdi i mondi senza stagione, rosse le prove
             painter.rect(x, y, btnW(), btnH(), green ? 0xCC14482A : 0xCC14324A);
-            painter.rect(x, y, btnW(), 0.08f * s, green ? 0xFF66BB6A : 0xFF4FC3F7);
+            painter.rect(x, y, btnW(), 0.08f * s, red ? 0xFFE53935 : green ? 0xFF66BB6A : 0xFF4FC3F7);
             String key = "l" + Levels.ORDER[i];                         // gemma e gettone recuperati: icone piene, altrimenti appena accennate
             float ic = 0.34f * s, iy = y + 0.12f * s, cx = x + btnW() / 2;
             painter.image(Img.GEM_FULL, cx - ic - 0.04f * s, iy, ic, ic, false, prefs.getBoolean(key + "_gem", false) ? 1f : 0.18f);
@@ -81,7 +81,7 @@ final class MenuView extends View {
             int id = Levels.ORDER[i];
             boolean two = com.valeriodipaolo.platformgame.core3d.Levels3N.has(id) && !com.valeriodipaolo.platformgame.core3d.Levels3N.decided(id);
             painter.text("LIVELLO " + (i + 1), x + btnW() / 2, y + btnH() * (two ? 0.5f : 0.58f), 0.22f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
-            painter.text(subById[id], x + btnW() / 2, y + btnH() * (two ? 0.68f : 0.8f), 0.15f * s, Painter.ALIGN_CENTER, green ? 0xFFC8E6C9 : 0xFFB3E5FC);
+            painter.text(subById[id], x + btnW() / 2, y + btnH() * (two ? 0.68f : 0.8f), 0.15f * s, Painter.ALIGN_CENTER, red ? 0xFFFF8A80 : green ? 0xFFC8E6C9 : 0xFFB3E5FC);
             if (two) {                                                  // selettore della versione: tocco sulla targhetta = cambia, non avvia
                 boolean old = isOld(id);
                 float by = y + btnH() * badgeTop(), bh = btnH() * (0.97f - badgeTop());

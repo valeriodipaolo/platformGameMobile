@@ -162,26 +162,27 @@ public class Check3B {
     }
 
     /** Caduta dal cielo: si atterra sull'isola, le gemme si prendono, nessuna dentro le rocce, il gettone vuole il freno. */
-    static void skyfall() {
-        World3D w = new World3D(new MemorySave(), Skyfall.LEVEL);
+    static void skyfall(int id) {
+        boolean story = id == Skyfall.LEVEL;
+        World3D w = new World3D(new MemorySave(), id);
         for (int i = 0; i < 60 * 300 && w.state == World3D.PLAYING; i++) { w.setInput(0, 0, false, false); w.update(1f / 60f); }
-        ok(w.sky.hits > 0, "caduta: chi non si sposta mai qualcosa prende (" + w.sky.hits + " colpi)");
-        World3D p = new World3D(new MemorySave(), Skyfall.LEVEL);
+        ok(w.sky.hits > 0, "caduta " + id + ": chi non si sposta mai qualcosa prende (" + w.sky.hits + " colpi)");
+        World3D p = new World3D(new MemorySave(), id);
         p.sky.autopilot = true;
         for (int i = 0; i < 60 * 300 && p.state == World3D.PLAYING; i++) { p.setInput(0, 0, false, false); p.update(1f / 60f); }
-        ok(p.state == World3D.WON && p.gems >= p.gemTotal * 0.9f && p.gemTotal >= 100, "caduta: inseguendo le gemme se ne prendono " + p.gems + "/" + p.gemTotal + " (colpi " + p.sky.hits + ")");
+        ok(p.state == World3D.WON && p.gems >= p.gemTotal * 0.9f && (story || p.gemTotal >= 100), "caduta " + id + ": inseguendo le gemme se ne prendono " + p.gems + "/" + p.gemTotal + " (colpi " + p.sky.hits + ")");
         if (Boolean.getBoolean("dbg")) for (float[] g : p.sky.gems) if (g[3] == 0) System.out.printf("     mancata %.1f %.0f %.1f%n", g[0], g[1], g[2]);
         boolean inside = false;
         for (float[] g : p.sky.gems) for (float[] r : p.sky.rocks) {
             float dx = g[0] - r[0], dz = g[2] - r[2], dy = g[1] - r[1], rh = r[3] + 0.6f, rv = r[3] * 0.55f + 0.8f;
             if ((dx * dx + dz * dz) / (rh * rh) + dy * dy / (rv * rv) < 1f) inside = true;
         }
-        ok(!inside && p.sky.checkpoints.size() >= 3, "caduta: nessuna gemma dentro le rocce, " + p.sky.checkpoints.size() + " quote di ripartenza");
+        ok(!inside && p.sky.checkpoints.size() >= 3, "caduta " + id + ": nessuna gemma dentro le rocce, " + p.sky.checkpoints.size() + " quote di ripartenza");
         float[] rk = null;
         for (float[] r : p.sky.rocks) if (r[4] == 77) rk = r;
         boolean withBrake = false, without = false;
         for (int brake = 0; brake < 2; brake++) {
-            Skyfall s = new Skyfall();
+            Skyfall s = new Skyfall(id);
             s.rocks.removeIf(r -> r[4] != 77);
             s.foes.clear();
             s.x = rk[0] + rk[3] + 1.3f; s.z = rk[2]; s.y = rk[1] + 25f;
@@ -193,11 +194,11 @@ public class Check3B {
             }
             if (brake == 1) withBrake = s.coinTaken; else without = s.coinTaken;
         }
-        ok(withBrake && !w.coinOwned, "caduta: il gettone sotto il grande isolotto si prende infilandosi sotto (cadendo dritti no)");
-        World3D c = new World3D(new MemorySave(), Skyfall.LEVEL);
+        ok(withBrake && !w.coinOwned, "caduta " + id + ": il gettone sotto il grande isolotto si prende infilandosi sotto (cadendo dritti no)");
+        World3D c = new World3D(new MemorySave(), id);
         boolean flipped = false;
         for (int i = 0; i < 240; i++) { c.setInput(0, -1, false, false); c.update(1f / 60f); if (c.camFacing()) flipped = true; }
-        ok(!flipped && c.sky.z < -5f, "caduta: i comandi non si girano mai (levetta indietro: z " + c.sky.z + ")");
+        ok(!flipped && c.sky.z < -5f, "caduta " + id + ": i comandi non si girano mai (levetta indietro: z " + c.sky.z + ")");
     }
 
     public static void main(String[] a) {
@@ -211,7 +212,7 @@ public class Check3B {
             if (id == 20) continue;         // il 20 è una corsa: lo prova CheckRogo
             run(id);
         }
-        if (a.length == 0 || a[0].equals("48")) skyfall();
+        for (int id : new int[] {Skyfall.LEVEL, Skyfall.TRIAL}) if (a.length == 0 || a[0].equals("" + id)) skyfall(id);
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " FALLITI");
         if (fails > 0) System.exit(1);
     }

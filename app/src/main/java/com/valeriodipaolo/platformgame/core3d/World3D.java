@@ -114,6 +114,8 @@ public final class World3D {
     public final List<float[]> sights = new ArrayList<float[]>();
     /** Cielo: si può uscire dal sentiero. I fianchi della cresta e le cose che ci stanno sopra sono terreno vero, e oltre si cade. */
     public boolean open;
+    /** Il cielo della storia: il paradiso (Eden), non le prove in coda al menu. */
+    public boolean eden;
     Flank flank;
     SkyProps props;
     /** Ora del giorno dei livelli del cielo (SkyHour) e quanta neve c'è lungo la strada: coppie {z, 0..1}. */
@@ -246,13 +248,14 @@ public final class World3D {
 
 
     public void newGame() {
-        if (levelNo == Skyfall.LEVEL) { newFall(); return; }
+        if (Skyfall.is(levelNo)) { newFall(); return; }
         score = 0;
         gems = 0;
         lives = START_LIVES;
         sealed = false;
         crateKind = null; crateT = null; booms.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; raftSides = null; camBackUntil = -1f;
-        open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = SkyHour.DAY; snow = null;
+        eden = theme == 12 && !com.valeriodipaolo.platformgame.core.Levels.trial(levelNo);
+        open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = eden ? SkyHour.EDEN : SkyHour.DAY; snow = null;
         belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
         setWidth(levelNo == 26 ? Levels3C.MAZE_W : W5);                 // il labirinto è largo, gli altri livelli hanno cinque corsie
@@ -275,7 +278,7 @@ public final class World3D {
         if (theme == 12) {                               // il terreno attorno al sentiero, com'è disegnato
             flank = new Flank(this);
             props = new SkyProps(this);
-            open = redesigned && Levels3N.openSides(levelNo);
+            open = eden || redesigned && Levels3N.openSides(levelNo);
             if (open) winds.clear();                      // niente vento che sposta il robot: sembrava di scivolare
             buildSpans();
             if (open) for (int i = enemies.size() - 1; i >= 0; i--) {
@@ -345,7 +348,7 @@ public final class World3D {
 
     private void newFall() {
         flatPath();
-        sky = new Skyfall();
+        sky = new Skyfall(levelNo);
         gemTotal = sky.gems.size();
         px = sky.x; py = sky.y; pz = sky.z;
     }

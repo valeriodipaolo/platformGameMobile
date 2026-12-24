@@ -65,7 +65,8 @@ final class SkyFx {
             if (e.dead || e.flung || e.z < w.pz - 9f || e.z > w.pz + 75f) continue;
             if (e.type == Enemy3.WHIRL && w.open) twister(w, g, e, q);
             else if (e.type == Enemy3.STORM) storm(w, g, e, q);
-            else if (e.type == Enemy3.STAR) meteor(w, e, q);
+            else if (e.type == Enemy3.STAR) { if (w.eden && e.mode == 1) Eden.burst(fx, e, q); else meteor(w, e, q); }
+            else if (e.type == Enemy3.SUNNY && w.eden) Eden.corona(fx, w.time, e.x, e.y + 0.35f, e.z, q);
         }
     }
 
@@ -82,7 +83,7 @@ final class SkyFx {
     private void buildBolt() {
         MeshBuilder b = new MeshBuilder();
         b.quad(-0.5f, 0, 0, 0.5f, 0, 0, 0.5f, 1, 0, -0.5f, 1, 0, 0, 0, -1, 0, 0, 1, 1);
-        bolt = b.build(Img.HV_BOLT, true, true);
+        bolt = b.build(Img.trial(Img.HV_BOLT), true, true);
         bolt.castShadow = false;
     }
 
@@ -131,13 +132,14 @@ final class SkyFx {
             Mat4.rotateZ(m, 0.05f * (float) Math.sin(t * 1.7f + q)); Mat4.rotateX(m, 0.05f * (float) Math.cos(t * 1.3f + q));
             Mat4.rotateY(m, t * (k == 0 ? 5.2f : 7.4f));
             Mat4.scale(m, sc * S, S, sc * S);
+            if (w.eden) { if (k == 0) { g.draw(ribbons, m, 0f, 0.3f, 1f, F * 0.75f, 1); } continue; }       // in paradiso un mulinello chiaro, che trascina petali
             if (k == 1) g.draw(core, m, 1, 1, 1, 1, 0.1f); else g.draw(ribbons, m, 1f, 0.3f, 0.72f, F * 0.85f, 1);
         }
         int n = Math.round(24 * lod);
         for (int i = 0; i < n; i++) {                                           // il corpo: sbuffi che salgono girando
             float u = Scene3D.hash(i, q, 332) + t * (0.16f + 0.10f * Scene3D.hash(i, q, 333)), c = (float) Math.floor(u), h = (u - c) * TALL, r = wide(h) * (0.80f + 0.3f * Scene3D.hash(i, (int) c, 334));
             float a = 6.283f * Scene3D.hash(i, (int) c, 335) - t * 7.5f / (0.7f + 0.45f * r), sz = 0.70f + r * 0.70f, edge = Math.min(1f, Math.min((u - c) * 8f, (1f - u + c) * 3.5f));
-            boolean dark = i % 3 != 0;
+            boolean dark = i % 3 != 0 && !w.eden;
             fx.add(dark ? FireFx.SMOKE : FireFx.MIST, e.x + S * sway(h, t, q) + S * r * (float) Math.cos(a), e.y + S * h, e.z + S * r * (float) Math.sin(a), S * sz * 1.25f, S * sz, Scene3D.hash(i, q, 336), dark ? 0.55f : 0.4f, F * (dark ? 0.62f : 0.26f) * edge);
         }
         for (int i = 0; i < Math.round(13 * lod); i++) {                          // al piede: anello di polvere
@@ -147,12 +149,12 @@ final class SkyFx {
         for (int i = 0; i < Math.round(36 * lod); i++) {                          // foglie, zolle e schegge strappate da terra
             float h1 = Scene3D.hash(i, q, 339), h2 = Scene3D.hash(i, q, 340), u = h1 + t * (0.22f + 0.2f * h2), ag = u - (float) Math.floor(u), h = ag * TALL * 0.9f, r = wide(h) * (1.0f + 0.5f * h2), a = 6.283f * h2 - t * (6.5f / (0.8f + 0.4f * r));
             float sz = 0.13f + 0.20f * h1 * h1;
-            fx.add(FireFx.ASH, e.x + S * sway(h, t, q) + S * r * (float) Math.cos(a), e.y + 0.2f + S * h, e.z + S * r * (float) Math.sin(a), sz, sz, h1, ag * 2f, 0.95f);
+            fx.add(w.eden ? FireFx.PETAL : FireFx.ASH, e.x + S * sway(h, t, q) + S * r * (float) Math.cos(a), e.y + 0.2f + S * h, e.z + S * r * (float) Math.sin(a), sz, sz, h1, ag * 2f, 0.95f);
         }
         for (int i = 0; i < Math.round(18 * lod); i++) {                          // l'aria risucchiata: scie a spirale rasoterra, da dove comincia a tirare
             float h1 = Scene3D.hash(i, q, 341), u = h1 + t * 0.75f, c = (float) Math.floor(u), ag = u - c, r = World3D.SUCK_R * (1f - ag) + 0.6f, a = 6.283f * Scene3D.hash(i, (int) c, 342) - 2.6f * ag * ag - t * 0.4f;
             float sz = 0.16f + 0.10f * h1, y = soil(w, e, e.x + S * r * (float) Math.cos(a), e.z + S * r * (float) Math.sin(a)) + 0.15f + 0.7f * Scene3D.hash(i, (int) c, 343);
-            fx.add(i % 3 == 0 ? FireFx.ASH : FireFx.MIST, e.x + S * r * (float) Math.cos(a), y, e.z + S * r * (float) Math.sin(a), i % 3 == 0 ? sz : sz * 5f, i % 3 == 0 ? sz : sz * 1.2f, h1, 0.4f, 0.8f * Math.min(1f, ag * 4f));
+            fx.add(i % 3 == 0 ? w.eden ? FireFx.PETAL : FireFx.ASH : FireFx.MIST, e.x + S * r * (float) Math.cos(a), y, e.z + S * r * (float) Math.sin(a), i % 3 == 0 ? sz : sz * 5f, i % 3 == 0 ? sz : sz * 1.2f, h1, 0.4f, 0.8f * Math.min(1f, ag * 4f));
         }
     }
 
@@ -184,7 +186,7 @@ final class SkyFx {
     /** Sassi anneriti sparsi attorno ai crateri, e quelli grossi sull'orlo: fanno parte del terreno. */
     void rubble(World3D w) {
         for (Enemy3 e : w.enemies) {
-            if (e.type != Enemy3.STAR || !w.starSpot(e, spot)) continue;
+            if (e.type != Enemy3.STAR || w.eden || !w.starSpot(e, spot)) continue;
             java.util.Random r = new java.util.Random(Math.round(e.z0 * 10f) * 31L);
             for (int i = 0; i < 17; i++) {
                 float a = 6.283f * r.nextFloat(), d = i < 9 ? 0.72f + 0.22f * r.nextFloat() : 0.9f + 1.0f * r.nextFloat(), x = spot[0] + d * (float) Math.cos(a), z = e.z0 + d * (float) Math.sin(a), y = w.groundUnder(x, z, spot[1] + 0.3f), k = (i < 9 ? 0.09f : 0.05f) + 0.08f * r.nextFloat() * r.nextFloat();
@@ -204,7 +206,8 @@ final class SkyFx {
         for (int q = 0; q < w.enemies.size(); q++) {
             Enemy3 e = w.enemies.get(q);
             if (e.dead || e.flung || e.z0 < w.pz - 12f || e.z0 > w.pz + 70f) continue;
-            if (e.type == Enemy3.STAR) crater(w, g, e, q, t);
+            if (e.type == Enemy3.STAR && w.eden) { if (w.starSpot(e, spot)) { float k = near(w, e); fx.add(FireFx.SPARK, spot[0], spot[1] + 0.12f, e.z0, 1.2f + 1.6f * k, 0.5f + 0.5f * k, 0.5f, 0f, 0.25f + 0.7f * k); for (int i = 0; i < 6; i++) { float ag = (t * 0.8f + i / 6f) % 1f, an = i * 2.4f; fx.add(FireFx.SPARK, spot[0] + 0.7f * (float) Math.cos(an), spot[1] + 0.1f + 1.1f * ag * (0.4f + k), e.z0 + 0.7f * (float) Math.sin(an), 0.13f, 0.13f, 0.5f, 0f, (0.4f + 0.6f * k) * (1f - ag)); } } }
+            else if (e.type == Enemy3.STAR) crater(w, g, e, q, t);
             else if (e.type == Enemy3.STORM) cloudShade(w, g, e, q, t);
         }
         for (int i = burns.size() - 1; i >= 0; i--) {                                // la bruciatura resta e fuma, poi l'erba la riprende

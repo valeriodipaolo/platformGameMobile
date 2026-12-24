@@ -3,7 +3,7 @@ import com.valeriodipaolo.platformgame.core3d.*;
 import java.util.*;
 
 /**
- * Livello 40 (id 43), la corsa tra le nuvole: un robot segue le gemme dall'inizio alla fine, con i pericoli sfasati ogni volta in modo diverso, e deve
+ * Livello 55, la corsa al tramonto: un robot segue le gemme dall'inizio alla fine, con i pericoli sfasati ogni volta in modo diverso, e deve
  * prenderle tutte in una corsa sola senza cadere. A parte, il gettone: un segreto a cui si arriva solo con un doppio salto in volo.
  */
 public class CheckRun {
@@ -16,7 +16,7 @@ public class CheckRun {
 
     /** Una corsa. In lost le gemme mancate {x, y, z}; risultato {gettone, colpi, cadute, secondi, gemme in tutto}. */
     static float[] go(float shift, boolean coin, List<float[]> lost) {
-        World3D w = new World3D(new MemorySave(), 43);
+        World3D w = new World3D(new MemorySave(), 55);
         w.time = shift;
         for (Enemy3 e : w.enemies) { e.t += e.type == Enemy3.STAR ? 0 : shift * 1.37f + e.z * 0.11f * shift; e.hopT += shift * 0.7f; if (e.type == Enemy3.STAR && e.mode == 0) { float u = (shift * 0.61f + e.z * 0.37f) % 1f; e.x = e.x0 + (e.x - e.x0) * u; e.y = e.y0 + (e.y - e.y0) * u; } }
         int hits = 0, falls = 0, lastHp = w.hp, lives = w.lives; float t = 0, hold = 0; boolean second = false, got = false; float side = shift % 1f - 0.5f;
@@ -56,8 +56,8 @@ public class CheckRun {
     static final class LevelRunAt { static float pad2; }
 
     public static void main(String[] a) {
-        World3D w = new World3D(new MemorySave(), 43);
-        ok(w.inCart() && Levels3W.isRun(43) && w.open, "il livello 40 è una corsa, aperta ai lati");
+        World3D w = new World3D(new MemorySave(), 55);
+        ok(w.inCart() && Levels3W.isRun(55) && w.open, "il livello 55 è una corsa, aperta ai lati");
         List<Float> pads = new ArrayList<Float>(); for (float[] s : w.springs) if (!pads.contains(s[1])) pads.add(s[1]); LevelRunAt.pad2 = pads.get(1);
         int n = DBG ? 3 : 16, hits = 0, falls = 0, full = 0, won = 0; float[] r = null; Map<String, Integer> miss = new TreeMap<String, Integer>();
         for (int i = 0; i < n; i++) { List<float[]> lost = new ArrayList<float[]>(); r = go(i * 0.53f, false, lost); hits += r[1]; falls += r[2]; won += r[5]; if (lost.isEmpty() && r[2] == 0) full++; for (float[] g : lost) { String k = String.format("%5.1f (%.1f, %.1f)", g[2], g[0], g[1]); miss.put(k, miss.containsKey(k) ? miss.get(k) + 1 : 1); } }

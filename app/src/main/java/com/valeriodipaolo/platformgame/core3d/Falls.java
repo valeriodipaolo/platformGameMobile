@@ -77,7 +77,7 @@ final class Falls {
                 for (int i = 0; i < 22 && Math.abs(v[0]) > w.HALF + 0.30f && w.flank.solid(v[0], v[2]) && w.flank.y(v[0], v[2]) + gap > v[1]; i++) v[0] -= sd * 0.05f;
             }
         }, w, -sg, 0f, r);
-        wet(f, w, p, sg, wide, pool);
+        if (!w.eden) wet(f, w, p, sg, wide, pool);
         if (pool) {
             float[] e = p.get(p.size() - 1);
             Decal d = new Decal(16, Img.R3H_POOL);
@@ -109,7 +109,7 @@ final class Falls {
     private void source(World3D w, float sg, float x, float y, float z, float wide, Random r) {
         float a = wide * 0.62f;
         MeshBuilder b = s.mb(Scene3D.K_ROCK, z);
-        b.colorf(0.035f, 0.035f, 0.04f);
+        if (w.eden) b.colorf(0.30f, 0.40f, 0.58f); else b.colorf(0.035f, 0.035f, 0.04f);
         b.rock(x + sg * 0.22f, y + 0.42f, z, 0.42f, 0.52f + 0.12f * wide, a * 1.05f, 5, 14, 9);                            // il buio dentro
         for (int e = -1; e <= 1; e += 2) {                                                                          // spalle
             stone(x - sg * 0.05f, y + 0.10f, z + e * (a + 0.30f), 0.55f, 0.75f + 0.25f * r.nextFloat(), 0.42f, 0.95f, r);

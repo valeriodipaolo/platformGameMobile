@@ -21,6 +21,9 @@ public final class Coins2D {
         int nb = 0;                                    // una cassa ogni tre diventa rinforzata (si apre solo con la giravolta)
         for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) if (lv.get(x, y) == Level.BONUS && nb++ % 3 == 2) lv.set(x, y, Level.STEEL);
         switch (id) {
+            case 11: carve(lv, 184); break;        // la piramide sopra le nuvole
+            case 23: carve(lv, 274); break;        // le due piramidi dopo il ponte
+            case 33: lv.coin = new float[] {205f, 0f}; break;    // sopra l'arco di piattaforme fragili, tra i soli
             case 1: carve(lv, 96); break;          // dentro lo sperone di roccia: la finta parete è l'ingresso segreto della grotta (Caves2D)
             case 3: brick(lv, 75, 7); break;       // l'ultimo mattoncino del primo muretto: esce con una testata o con la giravolta
             case 5: carve(lv, 190); break;         // la piramide doppia verso la fine

@@ -1,7 +1,7 @@
 package com.valeriodipaolo.platformgame.core;
 
 /**
- * I livelli 2D del cielo, rifatti: 34 "Il cielo" (11), 36 "Stelle e soli" (23), 38 "Scala celeste" (33). Mondi alti (Level.tall): isole
+ * Tre prove 2D, in coda al menu: "Isole del mattino" (49), "Isole di notte" (51), "Scalata nella neve" (53). Mondi alti (Level.tall): isole
  * sospese a tutte le quote, massi che viaggiano, correnti; ognuno ha la sua ora del giorno e la sua idea.
  */
 public final class SkyLevels {
@@ -14,7 +14,7 @@ public final class SkyLevels {
         lv.id = "l" + id; lv.theme = 5; lv.tall = true; lv.hour = hour;
     }
 
-    public static Level build(int id) { return id == 23 ? night() : id == 33 ? stair() : day(); }
+    public static Level build(int id) { return id == 51 ? night() : id == 53 ? stair() : day(); }
 
     // ------------------------------------------------------------------ attrezzi
 
@@ -81,7 +81,7 @@ public final class SkyLevels {
     // ------------------------------------------------------------------ 34 · Il cielo: il mattino, si impara a salire
 
     private static Level day() {
-        SkyLevels b = new SkyLevels(11, 356, 34, Sky2D.DAY);
+        SkyLevels b = new SkyLevels(49, 356, 34, Sky2D.DAY);
         b.lv.startX = 3; b.lv.startY = 24 - 1.2f;
         // la prima isola: colline, colonne cadute, la cascata
         b.isle(0, 24, "----------//----\\----//----"); b.lay(7, 3, 1); b.lay(12, 4, 1); b.lay(22, 4, 1); b.column(5, 0); b.column(8, 1); b.column(19, 1); b.fall(1.2f, 26.5f, 1.6f, 9f);
@@ -123,7 +123,7 @@ public final class SkyLevels {
     // ------------------------------------------------------------------ 36 · Stelle e soli: la notte, i fulmini globulari
 
     private static Level night() {
-        SkyLevels b = new SkyLevels(23, 408, 36, Sky2D.NIGHT);
+        SkyLevels b = new SkyLevels(51, 408, 36, Sky2D.NIGHT);
         b.lv.startX = 3; b.lv.startY = 22 - 1.2f;
         b.isle(0, 22, "------------//---\\----"); b.brazier(6); b.brazier(20); b.column(3, 0); b.column(9, 1); b.lay(8, 3, 1); b.lay(14, 3, 1); b.ball(16, 16.6f, 1.8f, 2.0f); b.fall(1.4f, 24.5f, 1.4f, 10f);
         // la grande ruota sull'abisso
@@ -166,7 +166,7 @@ public final class SkyLevels {
     // ------------------------------------------------------------------ 38 · Scala celeste: si sale, dalle nuvole alla cima, nella neve
 
     private static Level stair() {
-        SkyLevels b = new SkyLevels(33, 128, 122, Sky2D.DAWN);
+        SkyLevels b = new SkyLevels(53, 128, 122, Sky2D.DAWN);
         b.lv.steep = true; b.lv.startX = 5; b.lv.startY = 113 - 1.2f;
         b.isle(2, 113, "-------------//----//------"); b.column(4, 0); b.column(12, 1); b.brazier(8); b.lay(9, 4, 1); b.lay(18, 3, 1); b.lay(24, 4, 1); b.meteor(19, 3f);
         b.line(32, 109, 32, 99, 3f, 0f, 6.5f); for (int i = 0; i < 3; i++) b.gem(33, 106.5f - 3 * i);

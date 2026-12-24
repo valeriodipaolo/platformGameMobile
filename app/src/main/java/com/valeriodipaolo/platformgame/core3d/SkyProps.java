@@ -22,7 +22,7 @@ final class SkyProps {
     private static final Solid[] NONE = new Solid[0];
 
     /** Caso legato al posto, non all'ordine in elenco: aggiungere una cosa non cambia le altre. */
-    static Random seed(World3D w, int i) { float[] d = w.sights.get(i); return new Random(w.levelNo * 7919L + Math.round(d[1] * 10f) * 104729L + Math.round(d[3] * 10f) * 1299709L + SALT); }
+    static Random seed(World3D w, int i) { float[] d = w.sights.get(i); return new Random(com.valeriodipaolo.platformgame.core.Levels.origin(w.levelNo) * 7919L + Math.round(d[1] * 10f) * 104729L + Math.round(d[3] * 10f) * 1299709L + SALT); }
     private static final long SALT = 5;
 
     SkyProps(World3D w) {
@@ -36,6 +36,7 @@ final class SkyProps {
             else if (t == SkyDecor.MENHIR) { float y = f.y(x, z); if (y > -4f) solids.add(new Solid(Solid.CYL, x, z, y - 1f, y - 0.4f + 0.97f * (k + 0.4f), 0.19f * k, 0, 0)); }
             else if (t == SkyDecor.TREE) { float y = f.y(x, z); if (y > -4f) solids.add(new Solid(Solid.CYL, x, z, y - 1f, y + 0.62f * k, 0.06f * k + 0.05f, 0, 0)); }
             else if (t == SkyDecor.BRAZIER) { float y = f.y(x, z); Solid b = new Solid(Solid.CYL, x, z, y - 1f, y + 1.14f, 0.46f, 0, 0); b.hot = true; solids.add(b); }
+            else if (t == SkyDecor.FOUNT) { float y = f.y(x, z); solids.add(new Solid(Solid.CYL, x, z, y - 1f, y + 0.62f, k, 0, 0)); solids.add(new Solid(Solid.CYL, x, z, y - 1f, y + 1.75f, 0.42f * k, 0, 0)); }
             else if (t == SkyDecor.AQUEDUCT) aqueduct(w, d, i);
             else if (t == SkyDecor.ISLE) solids.add(isle(x, z, d[2], k, ang, i));
             else if (t == SkyDecor.LIFT) { Solid s = isle(x, z, d[2], k, z, i); s.amp = ang; s.dy = lift(ang, z, w.time); solids.add(s); lifts.add(s); }
@@ -163,6 +164,7 @@ final class SkyProps {
 
     /** Massi che affiorano e resti di un colonnato sulle spalle della cresta. */
     private void scatter(World3D w, Flank f) {
+        if (w.eden) { Eden.place(this, w, f); return; }
         Random r = new Random(17);
         final float H = w.HALF, z0 = -10, z1 = w.length + 12;
         for (int side = -1; side <= 1; side += 2) {

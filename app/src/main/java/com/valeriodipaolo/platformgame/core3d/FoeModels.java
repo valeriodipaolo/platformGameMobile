@@ -786,7 +786,7 @@ public final class FoeModels {
         b.colorf(1f, 1f, 1f);
         b.quad(-0.45f, -1f, 0, 0.45f, -1f, 0, 0.45f, 0f, 0, -0.45f, 0f, 0, 0, 0, 1, 0, 0, 1, 1);
         b.quad(0, -1f, -0.45f, 0, -1f, 0.45f, 0, 0f, 0.45f, 0, 0f, -0.45f, 1, 0, 0, 0, 0, 1, 1);
-        stormBolt = b.build(Img.HV_BOLT, true, true);
+        stormBolt = b.build(Img.trial(Img.HV_BOLT), true, true);
         b = new MeshBuilder();                                              // mulinello: un anello schiacciato, ripetuto in pile di raggio crescente
         b.colorf(1f, 1f, 1f);
         b.ellipsoid(0, 0, 0, 1f, 0.22f, 1f, 14, 6);

@@ -12,20 +12,23 @@ import java.util.Random;
  * massi, la corrente che sostiene, e un ultimo tratto che mescola tutto. Vicino all'isola si apre il paracadute; toccare terra è la vittoria. Logica pura: la disegna SkyfallScene.
  */
 public final class Skyfall {
-    public static final int LEVEL = 48;
+    /** La caduta della storia, dal paradiso all'isola; e la prova in coda al menu. */
+    public static final int LEVEL = 48, TRIAL = 56;
+    public static boolean is(int id) { return id == LEVEL || id == TRIAL; }
     /** Quota di partenza, raggio della cima piatta dell'isola, quota della cima, raggio entro cui ci si muove, quota del paracadute. */
-    public static final float TOP = 1970f, ISLE_R = 16f, ISLE_Y = 3f, FIELD_R = 17f, CHUTE_Y = 55f;
+    public final float top;
+    public static final float ISLE_R = 16f, ISLE_Y = 3f, FIELD_R = 17f, CHUTE_Y = 55f;
     /** Raggio entro cui le gemme vengono attirate dal robot. */
     static final float MAGNET = 3.6f;
     static final float H_SPEED = 14f, FALL = 19f, BRAKE = 9f, CHUTE_FALL = 4.2f, R = 0.45f, BOLT = 14f;
     /** Strati di nuvole (solo scenografia: ci si passa attraverso): stanno tra un capitolo e l'altro. */
     public final List<Float> clouds = new ArrayList<>();
 
-    public float x, y = TOP, z, vx, vy = -FALL, vz, time, spinT, spinCool, spinAngle, chuteT = -1f, invuln, deadT = -1f, landT;
+    public float x, y, z, vx, vy = -FALL, vz, time, spinT, spinCool, spinAngle, chuteT = -1f, invuln, deadT = -1f, landT;
     public boolean landed, braking;
     /** Colpi presi (li conta World3D, che toglie i punti vita) e giravolte andate a segno. */
     public int hits, kills;
-    public float checkpointY = TOP;
+    public float checkpointY;
     public final List<Float> checkpoints = new ArrayList<>();
     /** Isolotti sospesi {x, y, z, raggio, seme}: ellissoidi schiacciati (alti poco più di metà del raggio). Quelli delle giostre hanno in più {centro x, centro z, raggio del giro, velocità, fase}. */
     static final int GIANT = 77;
@@ -55,11 +58,15 @@ public final class Skyfall {
     private final Random rnd;
     private boolean prevSpin;
 
-    public Skyfall() { this(4848); }
+    public Skyfall() { this(LEVEL); }
 
-    public Skyfall(long seed) {
+    public Skyfall(int id) { this(id, 4848); }
+
+    private Skyfall(int id, long seed) {
         rnd = new Random(seed);
-        build();
+        top = id == TRIAL ? 1970f : 1300f;
+        y = checkpointY = top;
+        if (id == TRIAL) build(); else first();
     }
 
     // ------------------------------------------------------------------ il percorso
@@ -74,7 +81,7 @@ public final class Skyfall {
     }
 
     private void build() {
-        at = TOP - 62f;
+        at = top - 62f;
         // 1. le colonne: si impara a spostarsi, con un isolotto sotto ogni colonna
         float[][] col = {{-5f, 3f}, {5.5f, -4f}, {6f, 6f}, {-4f, -6f}};
         for (float[] c : col) { gemColumn(c[0], c[1], at, 5, 4.5f); rock(c[0], at - 36f, c[1], 3.4f); at -= 46f; }
@@ -83,10 +90,10 @@ public final class Skyfall {
         for (int i = 0; i < 4; i++) { float sd = i % 2 == 0 ? 1f : -1f; rock(sd * 5f, at, 2.5f * (float) Math.sin(i * 1.9f), 6.0f); gemColumn(-sd * 6.5f, -2.5f * (float) Math.sin(i * 1.9f), at + 3f, 3, 4f); at -= 29f; }
         at -= 8f;
         // 3. la gola: due pareti di massi, il varco serpeggia
-        float top = at;
-        for (int i = 0; i < 17; i++) { float y = top - i * 9.5f; float[] c = gorge((top - y) / 160f); for (int k = -1; k <= 1; k += 2) { float a = 0.5f * (float) Math.sin(i * 0.7f); rock(c[0] + k * 8.6f * (float) Math.cos(a), y - (k > 0 ? 3f : 0f), c[1] + k * 8.6f * (float) Math.sin(a), 4.3f + 0.7f * (float) Math.sin(i * 2.3f + k)); } }
-        for (int i = 0; i < 16; i++) { float[] c = gorge((i * 10f + 2f) / 160f); gem(c[0], top - i * 10f - 2f, c[1]); }
-        at = top - 168f;
+        float high = at;
+        for (int i = 0; i < 17; i++) { float y = high - i * 9.5f; float[] c = gorge((high - y) / 160f); for (int k = -1; k <= 1; k += 2) { float a = 0.5f * (float) Math.sin(i * 0.7f); rock(c[0] + k * 8.6f * (float) Math.cos(a), y - (k > 0 ? 3f : 0f), c[1] + k * 8.6f * (float) Math.sin(a), 4.3f + 0.7f * (float) Math.sin(i * 2.3f + k)); } }
+        for (int i = 0; i < 16; i++) { float[] c = gorge((i * 10f + 2f) / 160f); gem(c[0], high - i * 10f - 2f, c[1]); }
+        at = high - 168f;
         checkpoint(true);
         // 4. le aquile: girano larghe, ognuna alla sua quota
         for (int i = 0; i < 5; i++) { hawk(at - i * 20f, 3.5f + 2.6f * i % 9f, i % 2 == 0 ? 1 : -1); }
@@ -164,6 +171,169 @@ public final class Skyfall {
         float f = 0f;
         for (Enemy3 e : foes) if (e.type == Enemy3.STORM && Enemy3.stormPhase(e.hopT) == 2 && Math.abs(e.y - y) < 60f) { float a = e.hopT % Enemy3.STORM_CYCLE - Enemy3.STORM_HIT; f = Math.max(f, (float) Math.exp(-a * 9f) + 0.6f * (float) Math.exp(-Math.abs(a - 0.16f) * 30f)); }
         return Math.min(1f, f);
+    }
+
+    // ------------------------------------------------------------------ la discesa della storia
+
+    private static final int COLUMN = 0, DIAGONAL = 1, ROCKS = 2, STORMS = 3, HAWKS = 4, RING = 5, HELIX = 6;
+    private static final int[] EASY = {COLUMN, ROCKS, DIAGONAL, HAWKS, COLUMN, STORMS, ROCKS, RING};
+    private static final int[] MID = {ROCKS, HAWKS, HELIX, STORMS, RING, DIAGONAL, ROCKS, HAWKS};
+    private static final int[] HARD = {STORMS, ROCKS, HAWKS, RING, HELIX, STORMS, HAWKS, ROCKS};
+
+    private void first() {
+        clouds.addAll(java.util.Arrays.asList(1120f, 790f, 450f, 175f));
+        float y = top - 50f;
+        int n = 0;
+        boolean coinDone = false;
+        float nextCp = top - 220f;
+        while (y > CHUTE_Y + 45f) {
+            if (y < nextCp) {                                         // quota di ripartenza: un tratto sgombro
+                checkpoints.add(y);
+                gemsOn = true;
+                column(rnd.nextFloat() * 8f - 4f, rnd.nextFloat() * 8f - 4f, y - 6f, 2, 4f);
+                y -= 34f;
+                nextCp -= 220f;
+                continue;
+            }
+            int stage = y > top * 0.66f ? 0 : y > top * 0.33f ? 1 : 2;
+            if (!coinDone && y < top * 0.55f) { y -= bigRock(y) + 34f; coinDone = true; continue; }
+            int kind = stage == 0 ? EASY[n % EASY.length] : stage == 1 ? MID[n % MID.length] : HARD[n % HARD.length];
+            gemsOn = kind == COLUMN || kind == HELIX || n % 2 == 0;       // le gemme solo in un tratto ogni due (più le colonne e le eliche)
+            float h;
+            switch (kind) {
+                case COLUMN: { float[] p = spot(10f); column(p[0], p[1], y, 3, 6f); h = 20f; break; }
+                case DIAGONAL: h = slant(y); break;
+                case ROCKS: h = rockField(y, 2 + stage); break;
+                case STORMS: h = storms(y, 2 + stage); break;
+                case HAWKS: h = hawks(y, 2 + stage); break;
+                case RING: h = ring(y); break;
+                default: h = helix(y); break;
+            }
+            n++;
+            y -= h + (stage == 0 ? 30f : stage == 1 ? 25f : 20f) + rnd.nextFloat() * 6f;
+        }
+        gemsOn = true;
+        column(0, 0, CHUTE_Y + 20f, 3, 4f);                       // le ultime, sopra il bersaglio
+    }
+
+    private float[] spot(float r) {
+        double a = rnd.nextFloat() * 2 * Math.PI;
+        float d = (float) Math.sqrt(rnd.nextFloat()) * r;
+        return new float[] {(float) Math.cos(a) * d, (float) Math.sin(a) * d};
+    }
+
+    private boolean gemsOn = true;
+
+    private void column(float gx, float gz, float top, int count, float step) {
+        if (!gemsOn) return;
+        for (int i = 0; i < count; i++) gems.add(new float[] {gx, top - i * step, gz, 0});
+    }
+
+    private float slant(float y) {
+        float[] a = spot(10f);
+        double ang = rnd.nextFloat() * 2 * Math.PI;
+        float bx = a[0] + (float) Math.cos(ang) * 9f, bz = a[1] + (float) Math.sin(ang) * 9f;
+        float d = (float) Math.sqrt(bx * bx + bz * bz);
+        if (d > FIELD_R - 3f) { bx *= (FIELD_R - 3f) / d; bz *= (FIELD_R - 3f) / d; }
+        if (!gemsOn) return 30f;
+        for (int i = 0; i < 4; i++) {
+            float t = i / 3f;
+            gems.add(new float[] {a[0] + (bx - a[0]) * t, y - t * 30f, a[1] + (bz - a[1]) * t, 0});
+        }
+        return 30f;
+    }
+
+    private boolean freeFor(float rx, float rz, float r) {
+        if (Math.hypot(rx, rz) > FIELD_R - 1f) return false;
+        return true;
+    }
+
+    private float rockField(float y, int count) {
+        List<float[]> placed = new ArrayList<>();
+        {                                                              // una roccia sempre sulla verticale del centro: chi sta fermo la prende
+            float[] p = spot(2.5f), rock = {p[0], y - rnd.nextFloat() * 6f, p[1], 2.6f + rnd.nextFloat() * 0.8f, rnd.nextInt(1000)};
+            placed.add(rock);
+            rocks.add(rock);
+        }
+        for (int k = 0, tries = 0; k < count && tries < 200; tries++) {
+            float[] p = spot(FIELD_R - 2f);
+            float r = 2.2f + rnd.nextFloat() * 1.6f;
+            boolean ok = freeFor(p[0], p[1], r);
+            for (float[] q : placed) if (Math.hypot(q[0] - p[0], q[2] - p[1]) < q[3] + r + 2.5f) ok = false;
+            if (!ok) continue;
+            float[] rock = {p[0], y - rnd.nextFloat() * 10f, p[1], r, rnd.nextInt(1000)};
+            placed.add(rock);
+            rocks.add(rock);
+            k++;
+        }
+        float[] best = openSpot(placed, 12f);                          // le gemme nel varco più largo
+        column(best[0], best[1], y + 3f, 3, 5f);
+        return 16f;
+    }
+
+    /** Il punto (dentro il raggio r) più lontano dalle rocce date. */
+    private float[] openSpot(List<float[]> rs, float r) {
+        float[] best = {0, 0};
+        float bd = -1;
+        for (int i = 0; i < 60; i++) {
+            float[] p = spot(r);
+            float d = 99f;
+            for (float[] q : rs) d = Math.min(d, (float) Math.hypot(q[0] - p[0], q[2] - p[1]) - q[3]);
+            if (d > bd) { bd = d; best = p; }
+        }
+        return best;
+    }
+
+    private float storms(float y, int count) {
+        float r0 = 1.2f + rnd.nextFloat() * 1.2f;                     // la prima gira stretta attorno al centro
+        for (int i = 0; i < count; i++) {
+            Enemy3 e = foe(Enemy3.STORM, 0, y - i * 2f, 0, r0 + i * 4.2f, (0.35f + rnd.nextFloat() * 0.25f) * (i % 2 == 0 ? 1 : -1));
+            e.hopT = rnd.nextFloat() * 3.6f;
+        }
+        double ga = rnd.nextFloat() * 2 * Math.PI;                     // le gemme in mezzo tra due giri di nuvole
+        float gr = r0 + 2.1f;
+        column((float) Math.cos(ga) * gr, (float) Math.sin(ga) * gr, y + 2f, 3, 5f);
+        return BOLT + 4f;
+    }
+
+    private float hawks(float y, int count) {
+        for (int i = 0; i < count; i++) {
+            float rad = 1.5f + i * 3.5f + rnd.nextFloat() * 1.5f;
+            foe(Enemy3.CROW, 0, y - i * 5f, 0, rad, (5.5f + rnd.nextFloat() * 1.5f) / rad * (i % 2 == 0 ? 1 : -1)).skin = Enemy3.SKIN_HAWK;
+        }
+        slant(y + 4f);
+        return 5f * count + 6f;
+    }
+
+    private float ring(float y) {
+        int n = 7;
+        float rad = 7.5f, ph = rnd.nextFloat() * 6.28f;
+        for (int i = 0; i < n; i++) {
+            double a = ph + 2 * Math.PI * i / n;
+            rocks.add(new float[] {(float) Math.cos(a) * rad, y - (i % 2) * 2f, (float) Math.sin(a) * rad, 2.6f, rnd.nextInt(1000)});
+        }
+        column(0, 0, y + 8f, 4, 4f);                               // dritti nel buco in mezzo
+        return 14f;
+    }
+
+    private float helix(float y) {
+        float cx = rnd.nextFloat() * 6f - 3f, cz = rnd.nextFloat() * 6f - 3f;
+        for (int i = 0; i < 3; i++) rocks.add(new float[] {cx, y - 4f - i * 11f, cz, 1.9f, rnd.nextInt(1000)});    // pilastro di rocce
+        float ph = rnd.nextFloat() * 6.28f, dir = rnd.nextBoolean() ? 1 : -1;
+        for (int i = 0; i < 4; i++) {                                 // mezzo giro attorno al pilastro, facile da seguire
+            double a = ph + dir * Math.PI * i / 3;
+            gems.add(new float[] {cx + (float) Math.cos(a) * 3.3f, y - i * 9f, cz + (float) Math.sin(a) * 3.3f, 0});
+        }
+        return 36f;
+    }
+
+    /** Il gettone: sotto un isolotto enorme, nel suo centro. Ci si arriva solo frenando subito dopo averlo scavalcato di lato. */
+    private float bigRock(float y) {
+        float[] p = spot(5f);
+        float r = 5.2f;
+        rocks.add(new float[] {p[0], y, p[1], r, 77});
+        coin = new float[] {p[0], y - r * 0.55f - 7f, p[1]};
+        return 18f;
     }
 
     private Enemy3 foe(int type, float cx, float cy, float cz, float rad, float angSpeed) {

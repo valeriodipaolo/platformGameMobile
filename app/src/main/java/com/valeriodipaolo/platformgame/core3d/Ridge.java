@@ -35,6 +35,7 @@ final class Ridge {
 
     /** Quota dei fianchi: spalla erbosa di larghezza variabile, poi giù a balze rocciose fin dentro le nuvole. d = metri dal bordo. */
     static float height(World3D w, float x, float z, float d) {
+        if (w.eden) return Eden.height(w, x, z, d);
         float side = x < 0 ? 40f : 0f;
         float sh = 0.5f + 2.6f * Scene3D.vnoise(z * 0.07f + side, 3.3f, 91), u = Math.max(0f, d - sh);
         int fl0 = w.flagZ;
@@ -89,7 +90,7 @@ final class Ridge {
         final float x0 = -520f, x1 = 520f, za = z0 - 60f, zb = z1 + 700f;
         for (float z = za; z < zb; z += 40f) for (float x = x0; x < x1; x += 80f)
             b.quad(x, SEA, z, x + 80f, SEA, z, x + 80f, SEA, z + 40f, x, SEA, z + 40f, 0, 1, 0, x / TILE, -(z + 40f) / (TILE * 0.62f), (x + 80f) / TILE, -z / (TILE * 0.62f));
-        sea = b.build(Img.R3H_SEA, false, true);
+        sea = b.build(w.eden ? Img.R3E_SEA : Img.R3H_SEA, false, true);
         sea.spec = FireFx.CLOUDS; sea.shine = 0.0026f; sea.castShadow = false; sea.noBend = true;
         // i cumuli: dal più lontano al più vicino, così si coprono nell'ordine giusto senza riordinarli a ogni fotogramma
         b = new MeshBuilder();
@@ -117,9 +118,9 @@ final class Ridge {
                 }
             }
         }
-        cumuli = b.build(Img.R3H_CUMULI, true, true);
+        cumuli = b.build(w.eden ? Img.R3E_CUMULI : Img.R3H_CUMULI, true, true);
         cumuli.spec = FireFx.CLOUDS; cumuli.shine = 0.0026f; cumuli.castShadow = false; cumuli.noBend = true;
-        scatter(w, z0, z1);
+        if (w.eden) Eden.scatter(s, w, z0, z1); else scatter(w, z0, z1);
     }
 
     /** Un cumulo: in cima prende il sole, alla base è in ombra e azzurrato dal cielo. */

@@ -7,6 +7,8 @@ import java.util.Random;
  * cascate, isole sospese, stormi; e il tempo che cambia lungo la strada (World3D.weather): pioggia, buio, lampi lontani.
  */
 final class SkyDecor {
+    /** Fontana di marmo e oro: size = raggio della vasca. */
+    static final float FOUNT = 14;
     static final float AQUEDUCT = 1, MENHIR = 2, TREE = 3, FLAGS = 4, BRAZIER = 5, FALL = 6, ISLE = 7, WALL = 9, FALLEN = 10,
             LIFT = 11 /* roccia che sale e scende: giro = escursione */,
             ORBIT = 12 /* masso in giostra: {.., centro x, y, centro z, grandezza, fase, raggio, giri al secondo x 2pi} */,
@@ -16,6 +18,7 @@ final class SkyDecor {
     private final Ridge ridge;
     private Mesh[] rock, cap;
     private Mesh flame;
+    private final Mesh[] bow = new Mesh[1];
     private final Falls falls;
     private final float[] m = new float[16], at = new float[3];
     /** Quanto è brutto il tempo dove sta il robot (0 sereno, 1 bufera). */
@@ -36,6 +39,7 @@ final class SkyDecor {
             else if (t == TREE) tree(d[1], d[3], d[4], d[5], r);
             else if (t == FLAGS) flags(d[1], d[3], d[4], r);
             else if (t == BRAZIER) brazier(d[1], d[3], r);
+            else if (t == FOUNT) Eden.fountain(s, d[1], gy(d[1], d[3]), d[3], d[4]);
             else if (t == FALL) falls.cliff(w, d[1], d[2], d[3], d[4], r);
             else if (t == ISLE && d[4] > 3.2f && !w.ice()) for (Solid o : w.props.solids) if (o.kind == Solid.ISLE && o.x == d[1] && o.z == d[3]) {      // verso chi arriva, un po' dalla parte del sentiero
                 falls.isle(w, o, -1.5708f + (d[1] > 0 ? -1 : 1) * (0.25f + 0.55f * r.nextFloat()), r);
@@ -46,7 +50,7 @@ final class SkyDecor {
 
     private float gy(float x, float z) { return s.meshAt(x, z); }
 
-    private void stone(MeshBuilder b, float x, float z, float t) { s.lightAt(x, z, 1f); b.colorf(s.lt[0] * t * 1.3f, s.lt[1] * t * 1.27f, s.lt[2] * t * 1.22f); }
+    private void stone(MeshBuilder b, float x, float z, float t) { s.lightAt(x, z, 1f); if (s.lvl.eden) { t = 0.86f + 0.14f * t; b.colorf(t, t, t); return; } b.colorf(s.lt[0] * t * 1.3f, s.lt[1] * t * 1.27f, s.lt[2] * t * 1.22f); }
 
     /** Fila di piloni con archi, alta y sopra il sentiero; qua e là è crollata. x = lato, size = lunghezza. */
     private void aqueduct(float x, float top, float z0, float len, float[] tops, Random r) {
@@ -89,6 +93,7 @@ final class SkyDecor {
                 int mk = b.mark();
                 b.roundBox(xx, top - 0.32f, qz, wd * 1.12f, 0.62f, 1.03f, 0.05f, 63, 1);
                 b.rough(mk, 0.06f, 1.8f, 60);
+                if (s.lvl.eden) continue;
                 if (r.nextFloat() < 0.6f) s.fringeAt(xx - wd * 0.56f, qz - 0.5f, xx - wd * 0.56f, qz + 0.5f, -1, 0, top, 0.9f);
                 if (r.nextFloat() < 0.6f) s.fringeAt(xx + wd * 0.56f, qz + 0.5f, xx + wd * 0.56f, qz - 0.5f, 1, 0, top, 0.9f);
                 if (r.nextFloat() < 0.5f) s.tuft(Scene3D.K_TUFT, xx + (r.nextFloat() - 0.5f), top - 0.03f, qz, 0.25f + 0.25f * r.nextFloat(), 3, 0.3f, r);
@@ -133,7 +138,8 @@ final class SkyDecor {
         if (y < -4f) return;
         MeshBuilder tb = s.mb(Scene3D.K_TRUNK, z), cb = s.mb(Scene3D.K_CROWN, z);
         s.lightAt(x, z, 1f);
-        float[] bark = {s.lt[0] * 1.9f, s.lt[1] * 1.62f, s.lt[2] * 1.36f};
+        boolean eden = s.lvl.eden;                                       // in paradiso sono in fiore: tronco chiaro, chioma rosa e bianca
+        float[] bark = eden ? new float[] {s.lt[0] * 2.3f, s.lt[1] * 2.2f, s.lt[2] * 2.15f} : new float[] {s.lt[0] * 1.9f, s.lt[1] * 1.62f, s.lt[2] * 1.36f};
         int n = 9;
         float[][] c = new float[n][];
         float[] rad = new float[n];
@@ -143,15 +149,16 @@ final class SkyDecor {
             rad[i] = h * 0.055f * (1f - 0.75f * v) + (i == 0 ? h * 0.03f : 0f);
         }
         FoeModels.tube(tb, c, rad, 9, FoeModels.flat(bark));
-        float[][] pal = {{1.25f, 0.62f, 0.26f}, {1.35f, 0.86f, 0.34f}, {1.05f, 0.42f, 0.22f}, {1.0f, 0.98f, 0.42f}};
-        for (int k = 0; k < 11; k++) {
-            float v = 0.42f + 0.58f * (k + r.nextFloat()) / 11f;
+        float[][] pal = eden ? new float[][] {{1.12f, 0.92f, 0.99f}, {1.15f, 1.08f, 1.09f}, {1.12f, 0.80f, 0.91f}, {1.15f, 1.0f, 1.03f}} : new float[][] {{1.25f, 0.62f, 0.26f}, {1.35f, 0.86f, 0.34f}, {1.05f, 0.42f, 0.22f}, {1.0f, 0.98f, 0.42f}};
+        final int nb = eden ? 18 : 11;
+        for (int k = 0; k < nb; k++) {
+            float v = 0.42f + 0.58f * (k + r.nextFloat()) / nb;
             int i = Math.min(n - 2, (int) (v * (n - 1)));
             float[] a = c[i];
-            float az = (lean > 0 ? 0f : 3.1416f) + 2.6f * (r.nextFloat() - 0.5f), ln = h * (0.20f + 0.26f * r.nextFloat()), bx = a[0] + ln * (float) Math.cos(az), bz = a[2] + ln * (float) Math.sin(az) * 0.8f, by = a[1] + ln * (0.15f + 0.35f * r.nextFloat());
+            float az = (lean > 0 ? 0f : 3.1416f) + (eden ? 6.28f : 2.6f) * (r.nextFloat() - 0.5f), ln = h * (0.20f + 0.26f * r.nextFloat()), bx = a[0] + ln * (float) Math.cos(az), bz = a[2] + ln * (float) Math.sin(az) * 0.8f, by = a[1] + ln * (0.15f + 0.35f * r.nextFloat());
             FoeModels.tube(tb, a[0], a[1], a[2], bx, by, bz, rad[i] * 0.55f, 0.012f, 5, FoeModels.flat(bark));
             float[] tc = pal[r.nextInt(4)];
-            for (int q = 0; q < 13; q++) {
+            for (int q = 0; q < (eden ? 17 : 13); q++) {
                 float f = 0.30f + 0.85f * r.nextFloat(), sz = h * (0.085f + 0.07f * r.nextFloat());
                 s.leafCard(cb, a[0] + (bx - a[0]) * f + 0.13f * h * (r.nextFloat() - 0.5f), a[1] + (by - a[1]) * f + 0.10f * h * (r.nextFloat() - 0.35f), a[2] + (bz - a[2]) * f + 0.13f * h * (r.nextFloat() - 0.5f), sz, r.nextFloat() * 6.28f, -1.2f * r.nextFloat(), tc, 1.15f + 0.45f * r.nextFloat(), 0.9f);
             }
@@ -160,14 +167,14 @@ final class SkyDecor {
 
     /** Bandierine di preghiera su una corda tesa tra pali di legno: sbattono al vento. size = lunghezza. */
     private void flags(float x, float z0, float len, Random r) {
-        float[][] col = {{0.10f, 0.26f, 0.62f}, {0.86f, 0.84f, 0.78f}, {0.72f, 0.12f, 0.09f}, {0.12f, 0.42f, 0.20f}, {0.88f, 0.60f, 0.10f}};
+        float[][] col = s.lvl.eden ? new float[][] {{1.0f, 0.98f, 0.95f}, {1.0f, 0.74f, 0.26f}, {0.56f, 0.80f, 1.0f}, {1.0f, 0.62f, 0.74f}, {0.76f, 0.70f, 1.0f}} : new float[][] {{0.10f, 0.26f, 0.62f}, {0.86f, 0.84f, 0.78f}, {0.72f, 0.12f, 0.09f}, {0.12f, 0.42f, 0.20f}, {0.88f, 0.60f, 0.10f}};
         int spans = Math.max(1, Math.round(len / 5.5f)), k = 0;
         float px = 0, py = 0, pz = 0;
         for (int i = 0; i <= spans; i++) {
             float z = z0 + len * i / spans, xx = x + 0.35f * (r.nextFloat() - 0.5f), y = gy(xx, z);
             if (y < -3f) y = -3f;
             float h = Math.max(1.6f, 2.5f - Math.min(0f, y)) + 0.3f * r.nextFloat(), tx = xx + 0.12f * (r.nextFloat() - 0.5f);
-            FoeModels.tube(s.mb(Scene3D.K_TRUNK, z), xx, y - 0.3f, z, tx, y + h, z, 0.055f, 0.035f, 7, FoeModels.flat(new float[] {1.1f, 0.95f, 0.8f}));
+            FoeModels.tube(s.mb(Scene3D.K_TRUNK, z), xx, y - 0.3f, z, tx, y + h, z, 0.055f, 0.035f, 7, FoeModels.flat(s.lvl.eden ? new float[] {2.6f, 2.5f, 2.4f} : new float[] {1.1f, 0.95f, 0.8f}));
             if (i > 0) {
                 int n = Math.max(6, Math.round((z - pz) / 0.42f));
                 float lx = 0, ly = 0, lz = 0;
@@ -225,8 +232,8 @@ final class SkyDecor {
             if (trip) { SkyProps.travel(d, t, at); x = at[0]; y = at[1]; z = at[2]; }
             if (z < w.pz - 25f || z > w.pz + 170f) continue;
             if (d[0] == ISLE || d[0] == LIFT || trip) {
-                if (rock == null) { rock = new Mesh[3]; cap = new Mesh[3]; for (int i = 0; i < 3; i++) { rock[i] = SkyfallScene.buildRock(31 + i * 17); cap[i] = SkyfallScene.buildCap(31 + i * 17); rock[i].peek = cap[i].peek = true; } }      // se copre il robot si apre attorno a lui
-                int v = q % 3;
+                if (rock == null) { rock = new Mesh[12]; cap = new Mesh[12]; for (int i = 0; i < (w.eden ? 12 : 3); i++) if (w.eden) { float size = i % 6 < 3 ? 1.65f : 5.5f; rock[i] = Eden.isleBody(31 + i % 3 * 17, size, i >= 6); cap[i] = Eden.isleTop(31 + i % 3 * 17, size); rock[i].peek = cap[i].peek = true; } else { rock[i] = SkyfallScene.buildRock(31 + i * 17); cap[i] = SkyfallScene.buildCap(31 + i * 17); rock[i].peek = cap[i].peek = true; } }      // se copre il robot si apre attorno a lui
+                int v = q % 3 + (w.eden ? (k > 3f ? 3 : 0) + (z - w.pz > (k > 3f ? 55f : 26f) ? 6 : 0) : 0);
                 boolean step = true;                                         // ci si può salire: sta ferma
                 float yy = d[0] == LIFT ? y + SkyProps.lift(d[5], z, t) : step ? y : y + 0.35f * (float) Math.sin(t * 0.45f + q);
                 Mat4.setIdentity(m);
@@ -236,7 +243,8 @@ final class SkyDecor {
                 rock[v].snow = cap[v].snow = s.snowAt(z);
                 g.draw(rock[v], m, 1.45f, 1.38f, 1.30f, 1, 0);
                 g.draw(cap[v], m, 1.55f, 1.40f, 1.30f, 1, 0);
-            } else if (d[0] == BRAZIER && z < w.pz + 70f) {
+            } else if (d[0] == FOUNT && z < w.pz + 70f) Eden.water(fx, t, x, gy(x, z), z, k, q);
+            else if (d[0] == BRAZIER && z < w.pz + 70f) {
                 float yy = gy(x, z) + 1.15f;
                 for (int i = 0; i < 7; i++) {
                     float life = 0.55f + 0.3f * Scene3D.hash(i, q, 231), u = t / life + Scene3D.hash(i, q, 232), c = (float) Math.floor(u), ag = u - c, h1 = Scene3D.hash(i + q * 7, (int) c, 233), h2 = Scene3D.hash(i + q * 7, (int) c, 234), sz = 0.75f * (1f - 0.35f * ag);
@@ -245,6 +253,7 @@ final class SkyDecor {
                 for (int i = 0; i < 3; i++) { float u = t / 1.1f + i / 3f, ag = u - (float) Math.floor(u); fx.add(FireFx.SPARK, x + 0.4f * (float) Math.sin(u * 5f + i), yy + 0.6f + 1.9f * ag, z, 0.08f, 0.08f, 0.4f, ag, 1f - ag); }
             }
         }
+        if (w.eden) Eden.bows(w, g, bow, m);
         for (int q = 0; q < w.drafts.size(); q++) draft(g, w.drafts.get(q), w, t, q);
         falls.draw(w, g);
         for (Solid s : w.props.trips) if (Math.abs(s.z - w.pz) < 40f) for (int i = 0; i < 5; i++) {        // brandelli di nuvola che il masso si trascina dietro
@@ -290,7 +299,7 @@ final class SkyDecor {
             Mat4.rotateY(m, (k == 0 ? -0.5f : -0.8f) * t + k * 1.3f);
             g.draw(gale, m, 0f, 0.3f + 0.35f * k + 0.1f * q, 1f, k == 0 ? 0.62f : 0.5f, 1);
         }
-        if (rock != null) for (int i = 0; i < 20; i++) {                             // zolle: otto salgono nella colonna, dodici girano attorno alla bocca
+        if (rock != null && !w.eden) for (int i = 0; i < 20; i++) {                             // zolle: otto salgono nella colonna, dodici girano attorno alla bocca
             boolean ring = i >= 8;
             float h1 = Scene3D.hash(i, q, 412), u = h1 + t * (0.20f + 0.08f * h1), c = (float) Math.floor(u), ag = u - c, an, y, k, rr;
             if (ring) { an = 6.283f * (i - 8) / 12f + t * 0.75f; rr = 1.02f + 0.06f * h1; y = 0.25f + 0.28f * (float) Math.sin(t * 1.3f + i * 1.9f); k = 0.17f + 0.13f * h1; }
@@ -306,7 +315,7 @@ final class SkyDecor {
         int n = far < 35f ? 46 : 22;
         for (int i = 0; i < n; i++) {                                               // foglie risucchiate in alto
             float h1 = Scene3D.hash(i, q, 355), u = h1 + t * (0.34f + 0.16f * h1), c = (float) Math.floor(u), ag = u - c, an = 6.283f * Scene3D.hash(i, (int) c, 356) + 4f * ag, r = 0.35f + 0.65f * Scene3D.hash(i, (int) c, 357), sz = 0.20f + 0.14f * h1;
-            fx.add(FireFx.ASH, x + rx * r * (float) Math.cos(an), bot + H * ag, z + rz * r * (float) Math.sin(an), sz, sz, h1, ag * 2f, 0.95f);
+            fx.add(w.eden ? FireFx.PETAL : FireFx.ASH, x + rx * r * (float) Math.cos(an), bot + H * ag, z + rz * r * (float) Math.sin(an), sz, sz, h1, ag * 2f, 0.95f);
         }
         for (int i = 0; i < 26; i++) {                                              // scie luminose veloci, il verso della spinta
             float h1 = Scene3D.hash(i, q, 351), u = h1 + t * (0.75f + 0.35f * h1), c = (float) Math.floor(u), ag = u - c, an = 6.283f * Scene3D.hash(i, (int) c, 353), r = (float) Math.sqrt(Scene3D.hash(i, (int) c, 354));
@@ -315,7 +324,7 @@ final class SkyDecor {
         float sg = x < 0 ? -1f : 1f;
         for (int i = 0; i < 16; i++) {                                              // dal ciglio l'aria tira le foglie nella colonna
             float h1 = Scene3D.hash(i, q, 359), u = h1 + t * 0.6f, c = (float) Math.floor(u), ag = u - c, zz = z + (Scene3D.hash(i, (int) c, 360) - 0.5f) * 1.8f * rz, x0 = sg * 0.8f, x1 = x - sg * rx * 0.3f, sz = 0.18f + 0.10f * h1;
-            fx.add(FireFx.ASH, x0 + (x1 - x0) * ag, Math.max(0.3f, w.groundY + 0.3f) + 0.5f * h1 + 1.8f * ag * ag, zz + (z - zz) * ag * 0.4f, sz, sz, h1, ag * 2f, 0.95f * Math.min(1f, ag * 6f));
+            fx.add(w.eden ? FireFx.PETAL : FireFx.ASH, x0 + (x1 - x0) * ag, Math.max(0.3f, w.groundY + 0.3f) + 0.5f * h1 + 1.8f * ag * ag, zz + (z - zz) * ag * 0.4f, sz, sz, h1, ag * 2f, 0.95f * Math.min(1f, ag * 6f));
         }
     }
 

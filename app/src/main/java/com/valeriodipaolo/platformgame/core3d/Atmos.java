@@ -141,6 +141,17 @@ final class Atmos {
         }
     }
 
+    /** Petali e coriandoli che scendono volteggiando: in paradiso è sempre festa. */
+    private void petals(World3D w, int n) {
+        for (int i = 0; i < n; i++) {
+            float l = 7f + 4f * hash(i, 1, 771), a = age(w.time, l, i, 772);
+            int c = (int) cyc;
+            float h1 = hash(i, c, 773), h2 = hash(i, c, 774), z = zBorn(i, c, s.camZ + 2f + 30f * h2, 9), x = (h1 * 2f - 1f) * 9f + 0.8f * (float) Math.sin(w.time * 1.1f + i) + 1.6f * a, y = Math.max(0f, w.groundY) + 6.5f - 8f * a + 0.2f * (float) Math.sin(w.time * 2.3f + i * 2f);
+            float sz = 0.15f + 0.10f * hash(i, 2, 775);
+            fx.add(FireFx.PETAL, x, y, z, sz, sz, hash(i, c, 776), a * 2.2f, 0.95f * Math.min(1f, Math.min(a * 8f, (1f - a) * 6f)));
+        }
+    }
+
     /** Banchi bassi che scorrono di traverso: nebbia, fumo, neve o sabbia soffiata. ay = quanto sono schiacciati. */
     private void banks(World3D w, int type, int n, int salt, float size, float ay, float x0, float x1, float high, float vx, float life, float str) {
         str = Math.min(0.97f, str * 1.35f);
@@ -174,6 +185,7 @@ final class Atmos {
         else if (s.aurora) snow(w);
         else if (s.heaven) {
             motes(w, 90, 610, 0.13f, 9f, 6f, 1.2f, 0.8f, 0f);
+            if (w.eden) petals(w, 80);
             banks(w, FireFx.MIST, 16, 620, 3.6f, 0.42f, 2.4f, 10f, 1.2f, 0.55f, 7f, 0.6f);
         } else if (s.dry == 20) desert(w);
         else if (s.dry == 22) factory(w);

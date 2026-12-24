@@ -152,7 +152,7 @@ final class FoeModels4 {
             float an = i * PI / 6f, cx = (float) Math.cos(an) * 0.5f, cz = (float) Math.sin(an) * 0.5f;
             b.quad(-cx, -0.9f, -cz, cx, -0.9f, cz, cx, 0.05f, cz, -cx, 0.05f, -cz, cz, 0, -cx, 0, 0, 1, 1);
         }
-        cloudDark = b.build(Img.HV_BOLT, true, true);
+        cloudDark = b.build(Img.trial(Img.HV_BOLT), true, true);
         // faccia arrabbiata sul davanti: occhi incavati con la pupilla gialla elettrica, sopracciglia a V, bocca storta
         // bagliore dei lampi dentro la nuvola: nucleo azzurro-bianco visto attraverso i cumuli
         b = new MeshBuilder();
@@ -169,7 +169,8 @@ final class FoeModels4 {
     private Mesh head;
 
     private void drawThunderhead(Gfx3D g, float[] m, Enemy3 e, float flash) {
-        if (head == null) {
+        if (head == null || headEden != eden) {
+            headEden = eden;
             MeshBuilder b = new MeshBuilder();
             // x, y base, z, mezza larghezza, altezza, casella dell'immagine, tono; dal più lontano al più vicino a chi guarda. Larga e a più
             // strati: torri chiare dietro, pancia bassa e quasi nera davanti, sfilacciata ai lati
@@ -181,7 +182,8 @@ final class FoeModels4 {
                 if (q[0] < 0) { float t = u0; u0 = u1; u1 = t; }
                 float[][] k = {{q[0] - q[3], q[1], u0, v1}, {q[0] + q[3], q[1], u1, v1}, {q[0] + q[3], q[1] + q[4], u1, v0}, {q[0] - q[3], q[1] + q[4], u0, v0}};
                 for (int i : new int[] {0, 1, 2, 0, 2, 3}) {
-                    if (i < 2) b.colorf(0.13f * q[6], 0.14f * q[6], 0.18f * q[6]); else b.colorf(0.62f * q[6], 0.62f * q[6], 0.66f * q[6]);
+                    if (eden) { float t = 0.55f + 0.45f * q[6]; if (i < 2) b.colorf(0.50f * t, 0.55f * t, 0.68f * t); else b.colorf(1.02f * t, 1.02f * t, 1.05f * t); }      // in paradiso è un temporalino: bianco, con la pancia grigia
+                    else if (i < 2) b.colorf(0.13f * q[6], 0.14f * q[6], 0.18f * q[6]); else b.colorf(0.62f * q[6], 0.62f * q[6], 0.66f * q[6]);
                     b.vert(k[i][0], k[i][1], q[2], 0, 0, -1, k[i][2], k[i][3]);
                 }
             }
@@ -316,7 +318,17 @@ final class FoeModels4 {
     /** In vetta le meteore sono blocchi di ghiaccio. */
     boolean ice;
 
+    boolean eden;
+    private boolean headEden;
+    private Mesh edenStar, edenSun;
+
     void drawMeteor(Gfx3D g, float[] m, Enemy3 e) {
+        if (eden) {
+            if (edenStar == null) edenStar = Eden.star();
+            Mat4.setIdentity(a); Mat4.translate(a, m[12], m[13] + 0.35f, m[14]); Mat4.rotateX(a, 0.45f); Mat4.rotateY(a, 0.5f * (float) Math.sin(e.anim * 2.3f)); Mat4.rotateZ(a, e.anim * 3f); Mat4.scale(a, 1.15f, 1.15f, 1.15f);
+            g.draw(edenStar, a, 1f, 0.95f, 0.85f, 1, 0.30f);
+            return;
+        }
         if (ice) { drawIce(g, m, e, Math.round(e.z0)); return; }
         if (meteor == null) buildMeteor();
         float vx = e.lo != 0 ? e.lo : 3.2f, vy = e.hi != 0 ? e.hi : -4.6f;
@@ -360,6 +372,12 @@ final class FoeModels4 {
     }
 
     void drawOrb(Gfx3D g, float[] m, Enemy3 e) {
+        if (eden) {
+            if (edenSun == null) edenSun = Eden.sun();
+            System.arraycopy(m, 0, a, 0, 16); Mat4.translate(a, 0, 0.35f, 0); Mat4.rotateY(a, e.anim * 1.3f);
+            g.draw(edenSun, a, 1f, 1f, 1f, 1, 0.9f);
+            return;
+        }
         if (orbCore == null) buildOrb();
         System.arraycopy(m, 0, a, 0, 16);
         Mat4.translate(a, 0, 0.35f, 0);

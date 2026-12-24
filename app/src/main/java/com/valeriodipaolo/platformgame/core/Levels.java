@@ -18,14 +18,16 @@ public final class Levels {
             "Le dune", "La fabbrica", "La miniera",
             "Carrello nel bosco (3D)", "Discesa sugli sci (3D)", "Corsa tra le nuvole (3D)",
             "Fuga dalla valanga (3D)", "Fuga dalla lava (3D)", "Fuga dallo sciame (3D)",
-            null, "Caduta dal cielo (3D)"};             // il 47 era il calcetto, ora un gioco a parte
+            null, "Caduta dal cielo (3D)",              // il 47 era il calcetto, ora un gioco a parte
+            // le prove del 24 dicembre 2026 sul cielo: belle o brutte, non c'entrano con la storia; stanno in coda, in rosso (id 49-56)
+            "Isole del mattino", "La cresta (3D)", "Isole di notte", "Rovine di notte (3D)", "Scalata nella neve", "La vetta innevata (3D)", "Corsa al tramonto (3D)", "Tra i temporali (3D)"};
 
     /** "LIVELLO 7 · Querceto": numero nell'ordine di gioco e nome. */
     public static String title(int id) { return "LIVELLO " + (slot(id) + 1) + "  \u00B7  " + NAMES[id].replace(" (3D)", ""); }
 
     /**
      * Ordine di gioco, per tema: estate, autunno, inverno, primavera, incendio, cielo (in ogni tema 2D e 3D si alternano); in coda
-     * i mondi senza stagione (isola tropicale, dune, fabbrica, miniera), che nel menu sono verdi.
+     * i mondi senza stagione (isola tropicale, dune, fabbrica, miniera), che nel menu sono verdi, e le prove, rosse.
      */
     public static final int[] ORDER = {1, 2, 13, 14, 29, 41,
             3, 4, 15, 16, 31, 26,
@@ -33,12 +35,19 @@ public final class Levels {
             9, 10, 25, 22, 21, 30, 46,
             7, 8, 19, 20, 32, 45,
             11, 12, 23, 24, 33, 34, 43, 48,
-            35, 36, 37, 38, 39, 40};
+            35, 36, 37, 38, 39, 40,
+            49, 50, 51, 52, 53, 54, 55, 56};
+
+    /** Prove fuori dalla storia, in coda al menu e in rosso. */
+    public static boolean trial(int id) { return id >= 49; }
+
+    /** Il livello del cielo da cui viene la prova: ne tiene i semi casuali. */
+    public static int origin(int id) { return trial(id) ? new int[] {11, 12, 23, 24, 33, 34, 43, 48}[id - 49] : id; }
 
     /** Ha uno dei temi delle stagioni (estate, autunno, inverno, primavera, incendio, cielo); gli altri stanno in coda. */
-    public static boolean seasonal(int id) { return id < 35 || id > 40; }
+    public static boolean seasonal(int id) { return (id < 35 || id > 40) && !trial(id); }
 
-    public static boolean is3D(int id) { return id % 2 == 0 || id >= 35; }      // l'isola tropicale è tutta in 3D
+    public static boolean is3D(int id) { return id % 2 == 0 || id >= 35 && id != 49 && id != 51 && id != 53; }      // l'isola tropicale è tutta in 3D
 
     /** Posizione (0..) di un livello nell'ordine di gioco. */
     public static int slot(int id) {

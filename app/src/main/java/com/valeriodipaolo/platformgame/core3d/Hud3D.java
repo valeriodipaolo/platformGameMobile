@@ -148,12 +148,12 @@ public final class Hud3D {
         float x = sw - 0.035f * sw, top = 2.3f * s, bot = sh - 3.4f * s, bw = 0.22f * s;
         p.rect(x - bw / 2, top, bw, bot - top, 0x80102030);
         for (float cp : k.checkpoints) {
-            float yy = bot - (bot - top) * cp / Skyfall.TOP;
+            float yy = bot - (bot - top) * cp / k.top;
             p.rect(x - bw, yy - 0.03f * s, bw * 2, 0.06f * s, cp >= k.checkpointY - 1f ? 0xFF80DEEA : 0x9080DEEA);
         }
-        float cy = bot - (bot - top) * Skyfall.CHUTE_Y / Skyfall.TOP;
+        float cy = bot - (bot - top) * Skyfall.CHUTE_Y / k.top;
         p.rect(x - bw, cy - 0.03f * s, bw * 2, 0.06f * s, 0xFFFF8A65);
-        float ry = bot - (bot - top) * Math.max(0f, Math.min(1f, k.y / Skyfall.TOP));
+        float ry = bot - (bot - top) * Math.max(0f, Math.min(1f, k.y / k.top));
         p.rect(x - bw * 1.4f, ry - 0.1f * s, bw * 2.8f, 0.2f * s, 0xFFFFE082);
         p.text((int) Math.max(0, k.y) + " m", x - bw * 2f, ry + 0.15f * s, 0.36f * s, Painter.ALIGN_RIGHT, WHITE);
         if (k.chuteT >= 0 && k.chuteT < 1.5f && !k.landed) p.text("PARACADUTE!", sw / 2, 3.6f * s, 0.7f * s, Painter.ALIGN_CENTER, 0xFFFFE082);

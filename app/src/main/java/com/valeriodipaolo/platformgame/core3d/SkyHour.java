@@ -7,13 +7,13 @@ import com.valeriodipaolo.platformgame.core.Img;
  * piena, la catena di cime innevate).
  */
 final class SkyHour {
-    static final int DAY = 0, NIGHT = 1, DAWN = 2, SUNSET = 3;
+    static final int DAY = 0, NIGHT = 1, DAWN = 2, SUNSET = 3, EDEN = 4;
     final int id, sky;
     /** Foschia; luce del paesaggio, serena e in piena bufera; tinta del mare di nuvole e dei cumuli; atmosfera (i primi 16 numeri di Gfx3D.mood). */
     final float[] fog, clear, storm, sea, cumuli, mood;
     /** Quanto è scuro rispetto al giorno (1 = giorno): scala i grigi della bufera. */
     final float dim;
-    private Mesh moon, range, sun;
+    private Mesh moon, range, sun, bow;
 
     private SkyHour(int id, int sky, float dim, float[] fog, float[] clear, float[] storm, float[] sea, float[] cumuli, float... mood) {
         this.id = id; this.sky = sky; this.dim = dim; this.fog = fog; this.clear = clear; this.storm = storm; this.sea = sea; this.cumuli = cumuli; this.mood = mood;
@@ -28,6 +28,8 @@ final class SkyHour {
                 0.86f, 0.74f, 0.80f, 0.3f, 1f, 0.58f, 0.44f, 0.24f, 0.80f, 0.74f, 0.80f, 0.08f, 1f, 0.88f, 0.84f, 0.7f);
         if (h == SUNSET) return new SkyHour(SUNSET, Img.R3H_SUNSET, 0.86f, c(0.96f, 0.64f, 0.44f), c(0.88f, 0.62f, 0.52f), c(0.38f, 0.32f, 0.42f), c(1.04f, 0.76f, 0.64f), c(1.06f, 0.74f, 0.62f),
                 0.95f, 0.62f, 0.44f, 0.3f, 1f, 0.56f, 0.30f, 0.30f, 0.72f, 0.50f, 0.50f, 0.07f, 1f, 0.74f, 0.42f, 0.8f);
+        if (h == EDEN) return new SkyHour(EDEN, Img.R3E_SKY, 1f, c(0.86f, 0.93f, 1.0f), c(0.62f, 0.62f, 0.65f), c(0.44f, 0.48f, 0.56f), c(0.90f, 0.99f, 1.14f), c(0.94f, 0.98f, 1.05f),
+                0.82f, 0.91f, 1.0f, 0.3f, 1f, 0.90f, 0.66f, 0.16f, 0.86f, 0.92f, 1.0f, 0.08f, 1f, 0.90f, 0.60f, 0.7f);
         return new SkyHour(DAY, Img.R3H_SKY, 1f, c(0.93f, 0.80f, 0.70f), c(0.80f, 0.76f, 0.76f), c(0.36f, 0.40f, 0.52f), c(1, 1, 1), c(1, 1, 1),
                 0.93f, 0.80f, 0.72f, 0.3f, 1f, 0.66f, 0.38f, 0.22f, 0.74f, 0.68f, 0.68f, 0.06f, 1f, 0.86f, 0.62f, 0.7f);
     }
@@ -55,6 +57,16 @@ final class SkyHour {
             float k = 1f - 0.8f * s.skyGloom();
             Mat4.setIdentity(m); Mat4.translate(m, ex - 0.3f * s.turnAt(w.pz), ey - 46f, ez + 372f);
             g.draw(range, m, 1, 1, 1, k, 1);
+        } else if (id == EDEN) {                                         // l'arcobaleno che abbraccia tutto il cielo, e il sole
+            if (bow == null) {
+                MeshBuilder b = new MeshBuilder();
+                b.quad(-250, 0, 0, 250, 0, 0, 250, 170, 0, -250, 170, 0, 0, 0, -1, 0, 0, 1, 1);
+                bow = b.build(Img.R3E_RAINBOW, true, false); bow.noBend = true; bow.castShadow = false;
+                b = new MeshBuilder();
+                b.quad(-120, -120, 0, 120, -120, 0, 120, 120, 0, -120, 120, 0, 0, 0, -1, 0, 0, 1, 1);
+                sun = b.build(Img.R3H_SUN, true, false); sun.noBend = true; sun.castShadow = false;
+            }
+            Mat4.setIdentity(m); Mat4.translate(m, ex - 60f - 0.35f * s.turnAt(w.pz), ey - 78f, ez + 372f); g.draw(bow, m, 1, 1, 1, 0.85f, 1);
         } else if (id == SUNSET) {                                      // il sole sull'orizzonte: gli si corre incontro
             if (sun == null) {
                 MeshBuilder b = new MeshBuilder();

@@ -3,6 +3,7 @@ package com.valeriodipaolo.platformgame.core;
 /**
  * Tratti speciali dei livelli 2D, oltre alla grotta segreta del livello 1 (Caves2D). Ognuno compare una volta sola:
  * <ul>
+ *   <li>11, ponte che crolla: un ponte di nuvola sopra il vuoto, che cede poco dopo il passaggio, con due pilastri per fermarsi;</li>
  *   <li>3, crepaccio: una rampa scende in fondo, un corridoio con due burroni, una rampa risale;</li>
  *   <li>9, lago: una rampa entra in acqua, si nuota sotto due speroni di roccia, si esce dall'altra parte;</li>
  *   <li>13, colonne: si attraversa un burrone saltando su colonne di pietra a quote diverse;</li>
@@ -19,6 +20,7 @@ final class Sections2D {
 
     static void apply(Level lv, int levelNo) {
         switch (levelNo) {
+            case 11: crumbleBridge(lv, 112); break;
             case 3: crevasse(lv, 165, 44); break;     // gola d'autunno
             case 9: lake(lv, 124, 46); break;
             case 13: pillars(lv, 160); break;
@@ -280,5 +282,22 @@ final class Sections2D {
         }
         for (int k = 0; k < 3; k++) for (int[] d : new int[][] {{4, 3}, {6, 2}, {9, 3}}) gem(lv, x0 + 12 * k + d[0], d[1]);
         lv.sections.add(new int[] {x0, x1, Level.SEC_OPEN, Level.D_SPRINGS});
+    }
+
+    /**
+     * Ponte che crolla (cielo): un burrone di trentadue colonne, attraversato da un ponte di nuvola che cede poco dopo che lo si
+     * tocca. Due pilastri pieni a un terzo e a due terzi per fermarsi e riprendere fiato; nel secondo tratto un buco di due caselle
+     * da saltare di corsa. Le gemme stanno sul ponte, dove si passa.
+     */
+    static void crumbleBridge(Level lv, int x0) {
+        final int L = 36, g = groundRow(lv);
+        int x1 = x0 + L - 1;
+        clear(lv, x0, x1, false, 6);   // il tratto si ricostruisce tutto: i burroni che c'erano spariscono
+        for (int c = 2; c <= 33; c++) for (int y = g; y < lv.h; y++) lv.set(x0 + c, y, Level.EMPTY);
+        for (int c = 2; c <= 33; c++) lv.set(x0 + c, g, Level.CRUMBLE);
+        for (int c : new int[] {11, 12, 22, 23}) for (int y = g; y < lv.h; y++) lv.set(x0 + c, y, Level.STONE);   // i pilastri per fermarsi
+        for (int c : new int[] {16, 17}) lv.set(x0 + c, g, Level.EMPTY);                                          // il buco da saltare
+        for (int c : new int[] {4, 7, 12, 14, 19, 23, 26, 30}) gem(lv, x0 + c, g - 1);
+        lv.sections.add(new int[] {x0, x1, Level.SEC_OPEN, Level.D_CRUMBLE});
     }
 }

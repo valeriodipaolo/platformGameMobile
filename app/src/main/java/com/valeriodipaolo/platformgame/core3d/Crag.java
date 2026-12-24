@@ -196,6 +196,14 @@ final class Crag {
     private void build(float xa, float xb, float za, float zb) {
         Random r = new Random((long) (za * 31));
         float[] rope = {0.62f, 0.50f, 0.34f};
+        if (s.lvl.eden) {                                                         // in paradiso: colonnine di marmo con la sfera d'oro
+            for (int sd = -1; sd <= 1; sd += 2) for (int e = 0; e < 2; e++) {
+                float x = sd < 0 ? xa - 0.14f : xb + 0.14f, z = e == 0 ? za - 0.15f : zb + 0.15f;
+                Eden.column(s.mb(Scene3D.K_STONE, z), x, -0.25f, z, 0.11f, 1.35f);
+                s.mb(Scene3D.K_DIRT, z).colorf(1f, 1f, 1f).ellipsoid(x, 1.24f, z, 0.17f, 0.17f, 0.17f, 14, 10);
+            }
+            return;
+        }
         for (int sd = -1; sd <= 1; sd += 2) for (int e = 0; e < 2; e++) {
             float x = sd < 0 ? xa - 0.10f : xb + 0.10f, z = e == 0 ? za - 0.15f : zb + 0.15f, lx = 0.10f * sd, h = 1.25f + 0.3f * r.nextFloat();
             FoeModels.tube(s.mb(Scene3D.K_TRUNK, z), x, -0.4f, z, x + lx, h, z + 0.08f * (r.nextFloat() - 0.5f), 0.10f, 0.075f, 9, FoeModels.flat(new float[] {1.2f, 1.02f, 0.84f}));
@@ -223,7 +231,7 @@ final class Crag {
         for (int q = 0; q < cnt; q++) {
             Span p = w.spans.get(q);
             if (p.zb < near - 2f || p.za > far) continue;
-            if (plankMesh[q] == null) { plankMesh[q] = dyn(p.n * 36, s.ktex[Scene3D.K_TRUNK]); ropeMesh[q] = dyn(6000, -1); }
+            if (plankMesh[q] == null) { plankMesh[q] = dyn(p.n * 36, s.ktex[Scene3D.K_TRUNK]); ropeMesh[q] = dyn(6000, -1); if (w.eden) { plankMesh[q] = dyn(p.n * 36, com.valeriodipaolo.platformgame.core.Img.R3E_IRIS); plankMesh[q].spec = 0.35f; plankMesh[q].shine = 40f; ropeMesh[q].spec = 0.9f; ropeMesh[q].shine = 30f; } }
             float t = w.time, load = w.onGround && w.pz > p.za && w.pz < p.zb ? 1f : 0f;
             tmp.n = 0;
             for (int i = 0; i < p.n; i++) {
@@ -234,14 +242,15 @@ final class Crag {
                 if (h4 < 0.10f) { if (h1 < 0.5f) ea += 0.35f; else eb -= 0.35f; }
                 if (age > -0.35f && age <= 0f) { float k = 1f + age / 0.35f; roll += 0.10f * k * (float) Math.sin(t * 55f + i); y -= 0.03f * k; }             // cigola prima di staccarsi
                 if (age > 0f) { y -= 1.2f * age + 9f * age * age; roll += (h1 - 0.5f) * 5.5f * age; pitch = (h2 - 0.5f) * 9f * age; yaw += (h3 - 0.5f) * 1.6f * age; }
+                if (w.eden) { yaw *= 0.2f; if (age <= 0f) roll *= 0.3f; ea = p.xa - 0.10f; eb = p.xb + 0.10f; tone = 0.93f + 0.07f * h1; tmp.colorf(tone, tone, tone); } else
                 tmp.colorf(0.92f * tone, 0.80f * tone, 0.66f * tone);
                 plank(tmp, ea + x, eb + x, y, z, 0.105f + 0.03f * h3, 0.035f, yaw, Math.max(-1.4f, Math.min(1.4f, roll)), pitch);
             }
             load(plankMesh[q]);
             plankMesh[q].snow = 0.72f * s.snowAt(p.za);
-            g.draw(plankMesh[q], ident, 1, 1, 1, 1, 0);
+            g.draw(plankMesh[q], ident, 1, 1, 1, 1, w.eden ? 0.45f : 0);
             float a = t >= p.snap ? t - p.snap : 0f, th = a <= 0f ? 0f : 1.42f * (1f - (float) (Math.exp(-1.5f * a) * Math.cos(2.7f * a)));
-            float[] rope = {0.62f, 0.50f, 0.34f};
+            float[] rope = w.eden ? new float[] {1.0f, 0.78f, 0.36f} : new float[] {0.62f, 0.50f, 0.34f};
             float len = p.zb - p.za;
             int n = Math.max(6, Math.round(len / 0.8f));
             for (int sd = -1; sd <= 1; sd += 2) {
@@ -277,7 +286,7 @@ final class Crag {
 
     private static float hand(float z, float za, float zb) { float t = Math.max(0f, Math.min(1f, (z - za) / (zb - za))); return 1.0f - 0.34f * 4f * t * (1 - t); }
 
-    private static void plank(MeshBuilder b, float xa, float xb, float y, float z, float hw, float hh, float yaw, float roll, float pitch) {
+    private void plank(MeshBuilder b, float xa, float xb, float y, float z, float hw, float hh, float yaw, float roll, float pitch) {
         float cx = (xa + xb) / 2, hl = (xb - xa) / 2;
         float[][] c = new float[8][];
         float cr = (float) Math.cos(roll), sr = (float) Math.sin(roll), cp = (float) Math.cos(pitch), sp = (float) Math.sin(pitch), cy = (float) Math.cos(yaw), sy = (float) Math.sin(yaw);
@@ -289,7 +298,7 @@ final class Crag {
             for (int q : new int[] {0, 1, 2, 0, 2, 3}) {
                 int i = f[k][q];
                 float[] v = c[i];
-                b.vert(v[0], v[1], v[2], m[0], m[1], m[2], ((i & 4) == 0 ? -hw : hw) * 1.5f + ((i & 2) == 0 ? 0f : 0.1f) + z * 1.5f, ((i & 1) == 0 ? -hl : hl) * 0.45f + z * 0.37f);
+                b.vert(v[0], v[1], v[2], m[0], m[1], m[2], s.lvl.eden ? (i & 4) == 0 ? 0.02f : 0.98f : ((i & 4) == 0 ? -hw : hw) * 1.5f + ((i & 2) == 0 ? 0f : 0.1f) + z * 1.5f, s.lvl.eden ? (i & 1) == 0 ? 0.02f : 0.98f : ((i & 1) == 0 ? -hl : hl) * 0.45f + z * 0.37f);
             }
         }
     }
@@ -311,7 +320,7 @@ final class Crag {
         if (w.rafts.isEmpty()) return;
         if (rock == null) {
             rock = new Mesh[3]; cap = new Mesh[3];
-            for (int i = 0; i < 3; i++) { rock[i] = SkyfallScene.buildRock(61 + i * 13); cap[i] = SkyfallScene.buildCap(61 + i * 13); }
+            for (int i = 0; i < 3; i++) if (w.eden) { rock[i] = Eden.isleBody(61 + i * 13, RAFT, true); cap[i] = Eden.isleTop(61 + i * 13, RAFT); } else { rock[i] = SkyfallScene.buildRock(61 + i * 13); cap[i] = SkyfallScene.buildCap(61 + i * 13); }
         }
         float[] m = new float[16];
         for (float[] r : w.rafts) {

@@ -37,13 +37,13 @@ final class SkyfallScene {
         b = new MeshBuilder();
         for (float x = -60f; x < 60f; x += 15f) for (float z = -60f; z < 60f; z += 15f)
             b.quad(x, 0, z, x + 15f, 0, z, x + 15f, 0, z + 15f, x, 0, z + 15f, 0, 1, 0, x / S2 + 0.5f, (z + 15f) / S2 + 0.5f, (x + 15f) / S2 + 0.5f, z / S2 + 0.5f);
-        lagoon = b.build(Img.R3S_ISLE, false, true);
+        lagoon = b.build(Img.R3S_ISLE, true, true);
         lagoon.castShadow = false; lagoon.spec = FireFx.OCEAN; lagoon.shine = S2;
         island = buildIsland();
         beach = buildBeach();
         target = buildTarget();
         buildPlants();
-        buildClouds(s.clouds);
+        buildClouds(s.clouds, s.top);
         b = new MeshBuilder();
         b.colorf(1f, 1f, 1f);
         b.box(0, 0, 0, 0.025f, 1f, 0.025f);
@@ -207,6 +207,12 @@ final class SkyfallScene {
     }
 
     static Mesh buildCap(int seed) {
+        Mesh m = capMesh(seed).build(Img.R3H_TURF, false, true);
+        m.spec = 0.05f; m.shine = 10f;
+        return m;
+    }
+
+    static MeshBuilder capMesh(int seed) {
         MeshBuilder b = new MeshBuilder();
         final int n = 40, rings = 9;
         for (int i = 0; i < rings; i++) for (int j = 0; j < n; j++) {
@@ -222,12 +228,16 @@ final class SkyfallScene {
                 b.vert(x, q[k][1], z, nx / l, 2 * e / l, nz / l, x * 1.1f, z * 1.1f);
             }
         }
-        Mesh m = b.build(Img.R3H_TURF, false, true);
-        m.spec = 0.05f; m.shine = 10f;
-        return m;
+        return b;
     }
 
     static Mesh buildRock(int seed) {
+        Mesh m = rockMesh(seed).build(Img.R3H_ROCK, false, true);
+        m.spec = 0.07f; m.shine = 14f;
+        return m;
+    }
+
+    static MeshBuilder rockMesh(int seed) {
         MeshBuilder b = new MeshBuilder();
         final int n = 40, rings = 12;
         float[][][] p = new float[rings + 1][n + 1][];
@@ -253,9 +263,7 @@ final class SkyfallScene {
                 }
             }
         }
-        Mesh m = b.build(Img.R3H_ROCK, false, true);
-        m.spec = 0.07f; m.shine = 14f;
-        return m;
+        return b;
     }
 
     /**
@@ -263,14 +271,14 @@ final class SkyfallScene {
      * la stessa inclinazione. Quattro coltri fitte da attraversare, qualche nuvola sparsa tra l'una e l'altra, e un mare rado di cumuli
      * bassi con un varco sopra l'isola. Quelle che passano davanti alla zona di gioco sono velate: ostacoli e gemme si vedono sempre.
      */
-    private void buildClouds(java.util.List<Float> clouds) {
+    private void buildClouds(java.util.List<Float> clouds, float top) {
         Random r = new Random(48);
         java.util.ArrayList<float[]> all = new java.util.ArrayList<>();
         for (float cy : clouds) for (int i = 0; i < 46; i++) {
             float a = 6.283f * r.nextFloat(), d = 8f + 190f * (float) Math.sqrt(r.nextFloat());
             all.add(new float[] {(float) Math.cos(a) * d, cy + 24f * (r.nextFloat() - 0.5f), (float) Math.sin(a) * d * 0.9f + 40f, 26f + 40f * r.nextFloat()});
         }
-        for (float y = Skyfall.TOP - 60f; y > 220f; y -= 7f + 6f * r.nextFloat()) {
+        for (float y = top - 60f; y > 220f; y -= 7f + 6f * r.nextFloat()) {
             float s = 24f + 34f * r.nextFloat(), side = r.nextBoolean() ? 1 : -1, x = side * (s + 20f + 130f * r.nextFloat());
             all.add(new float[] {x, y, -30f + 190f * r.nextFloat(), s});
         }
@@ -279,7 +287,7 @@ final class SkyfallScene {
             all.add(new float[] {(float) Math.cos(a) * d, 84f + 40f * r.nextFloat(), (float) Math.sin(a) * d, 34f + 62f * r.nextFloat()});
         }
         final float sp = (float) Math.sin(PITCH), cp = (float) Math.cos(PITCH);
-        int n = (int) (Skyfall.TOP / SLAB) + 1;
+        int n = (int) (top / SLAB) + 1;
         slab = new Mesh[n]; veil = new Mesh[n]; slabY = new float[n];
         for (int k = 0; k < n; k++) {
             java.util.ArrayList<float[]> in = new java.util.ArrayList<>();
