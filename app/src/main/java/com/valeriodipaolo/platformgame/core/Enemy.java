@@ -8,7 +8,9 @@ public final class Enemy extends Body {
      * pupazzo di neve (inverno), lapillo e salamandra (incendio), rana e pianta carnivora (primavera), stella cadente e solleone (cielo).
      */
     public static final int MOLE = 6 /* non più usato */, SNAIL = 7, CHESTNUT = 8, OWL = 9, PENGUIN = 10, SNOWMAN = 11, LAPILLO = 12, SALAMANDER = 13,
-            FROG = 14, PLANT = 15, STAR = 16, SUNNY = 17;
+            FROG = 14, PLANT = 15, STAR = 16, SUNNY = 17,
+            /** Cielo: aquila che gira in quota e piomba, tornado che attira e non si batte. */
+            EAGLE = 18, TWISTER = 19;
     /** Stato e cronometro del comportamento, e punto di partenza. */
     public int mode;
     /** Lumaca appena uscita dal guscio: per un attimo non subisce né fa danno (evita che la stessa giravolta la uccida subito). */
@@ -30,6 +32,10 @@ public final class Enemy extends Body {
     /** Nuvola temporalesca (STORM) e mulinello (WHIRL, non si schiaccia: si travolge con la giravolta). */
     /** Corvo: quota media e tratto di volo. Ghianda: tempo al prossimo salto. */
     public float baseY, lo, hi, hop;
+    /** Meteora dei mondi alti: dove cade (NaN = la vecchia stella che attraversa il cielo). */
+    public float spotX = Float.NaN, spotY;
+    /** Aquila: da dove parte e dove mira la picchiata. */
+    float ax, ay, bx, by;
 
     public Enemy(float tx, float ty) {
         this(tx, ty, BEETLE, 0, 0);
@@ -55,6 +61,8 @@ public final class Enemy extends Body {
             case FROG: w = 0.8f; h = 0.6f; break;
             case PLANT: w = 0.8f; h = 0.8f; break;
             case STAR: w = 0.7f; h = 0.7f; break;
+            case EAGLE: w = 1.5f; h = 0.8f; break;
+            case TWISTER: w = 1.0f; h = 3.0f; break;
             case SUNNY: w = 0.9f; h = 0.9f; break;
             default: w = 0.8f; h = 0.66f; break;
         }
@@ -65,7 +73,7 @@ public final class Enemy extends Body {
             y = baseY;
             x = tx;
         }
-        if (type == CHESTNUT || type == OWL || type == LAPILLO || type == STAR || type == SUNNY) {     // sospesi: la quota è quella indicata
+        if (type == CHESTNUT || type == OWL || type == LAPILLO || type == STAR || type == SUNNY || type == EAGLE) {     // sospesi: la quota è quella indicata
             baseY = ty;
             y = ty;
             x = tx;

@@ -109,7 +109,11 @@ public final class Img {
             /** Segni a terra del cielo (tools/gen_segni.py): cratere delle meteore, le sue braci, la bruciatura del fulmine. */
             R3H_CRATER = HV_VAR + 21, R3H_EMBER = R3H_CRATER + 1, R3H_BURN = R3H_CRATER + 2, R3H_POOL = R3H_CRATER + 3,
             /** Le ore del cielo (tools/gen_ore.py): notte di stelle, luna piena, alba, catena di cime innevate. */
-            R3H_NIGHT = R3H_CRATER + 4, R3H_MOON = R3H_NIGHT + 1, R3H_DAWN = R3H_NIGHT + 2, R3H_RANGE = R3H_NIGHT + 3, COUNT = R3H_NIGHT + 4;
+            R3H_NIGHT = R3H_CRATER + 4, R3H_MOON = R3H_NIGHT + 1, R3H_DAWN = R3H_NIGHT + 2, R3H_RANGE = R3H_NIGHT + 3,
+            /** Livelli 2D del cielo (tools/gen_cielo2d_b.py e tools/preview/sprites/SkySprites.java). */
+            SK_NIGHT = R3H_NIGHT + 4, SK_DAWN = SK_NIGHT + 1, SK_SNOW = SK_NIGHT + 2, SK_SNOW_SLOPE = SK_NIGHT + 3, SK_FALL = SK_NIGHT + 4, SK_MIST = SK_NIGHT + 5, SK_GLOW = SK_NIGHT + 6,
+            SK_BRAZIER = SK_NIGHT + 7, SK_CRATER = SK_NIGHT + 8, SK_FLAME = SK_NIGHT + 9, SK_COLUMN = SK_NIGHT + 13, SK_ISLE = SK_NIGHT + 15, SK_ISLE_S = SK_NIGHT + 18, SK_UNDER = SK_NIGHT + 21,
+            SK_EAGLE = SK_NIGHT + 24, SK_BALL = SK_NIGHT + 30, SK_TWISTER = SK_NIGHT + 34, SK_ICE = SK_NIGHT + 38, SK_ROCK = SK_NIGHT + 39, SK_TURF = SK_NIGHT + 40, SK_EDGE = SK_NIGHT + 41, SK_FAR = SK_NIGHT + 42, SK_SLOPE = SK_NIGHT + 45, SK_HILLS_N = SK_NIGHT + 52, SK_MOUNTAINS_N = SK_NIGHT + 53, COUNT = SK_NIGHT + 54;
 
     /** Casella di roccia della grotta per il tema del livello 2D (0 estate .. 5 cielo). */
     public static int caveRock(int theme) { int k = caveIdx(theme); return k < 0 ? CAVE_ROCK : CAVE_THEMED + 2 * k; }
@@ -219,6 +223,7 @@ public final class Img {
         "hero_swim_0", "hero_swim_1", "hero_swim_2", "hero_swim_3", "hero_swim_4", "hero_swim_5", "hero_swim_6", "hero_swim_7",
         "heronp_swim_0", "heronp_swim_1", "heronp_swim_2", "heronp_swim_3", "heronp_swim_4", "heronp_swim_5", "heronp_swim_6", "heronp_swim_7",
         "herofx_swim_0", "herofx_swim_1", "herofx_swim_2", "herofx_swim_3", "herofx_swim_4", "herofx_swim_5", "herofx_swim_6", "herofx_swim_7",
-        "r3h_rock", "r3h_turf", "r3h_slope", "r3h_cumuli", "r3h_rock_n", "r3h_turf_n", "r3h_slope_n", "r3s_cumuli", "r3s_isles", "r3s_isle", "hv_puff", "hv_grass_v1", "hv_grass_l_v1", "hv_grass_r_v1", "hv_dirt_v1", "hv_dirt_l_v1", "hv_dirt_r_v1", "slope_hv_v1", "hv_grass_v2", "hv_grass_l_v2", "hv_grass_r_v2", "hv_dirt_v2", "hv_dirt_l_v2", "hv_dirt_r_v2", "slope_hv_v2", "hv_grass_v3", "hv_grass_l_v3", "hv_grass_r_v3", "hv_dirt_v3", "hv_dirt_l_v3", "hv_dirt_r_v3", "slope_hv_v3", "r3h_crater", "r3h_ember", "r3h_burn", "r3h_pool", "r3h_night", "r3h_moon", "r3h_dawn", "r3h_range"
+        "r3h_rock", "r3h_turf", "r3h_slope", "r3h_cumuli", "r3h_rock_n", "r3h_turf_n", "r3h_slope_n", "r3s_cumuli", "r3s_isles", "r3s_isle", "hv_puff", "hv_grass_v1", "hv_grass_l_v1", "hv_grass_r_v1", "hv_dirt_v1", "hv_dirt_l_v1", "hv_dirt_r_v1", "slope_hv_v1", "hv_grass_v2", "hv_grass_l_v2", "hv_grass_r_v2", "hv_dirt_v2", "hv_dirt_l_v2", "hv_dirt_r_v2", "slope_hv_v2", "hv_grass_v3", "hv_grass_l_v3", "hv_grass_r_v3", "hv_dirt_v3", "hv_dirt_l_v3", "hv_dirt_r_v3", "slope_hv_v3", "r3h_crater", "r3h_ember", "r3h_burn", "r3h_pool", "r3h_night", "r3h_moon", "r3h_dawn", "r3h_range",
+        "sk_night", "sk_dawn", "sk_snow", "sk_snow_slope", "sk_fall", "sk_mist", "sk_glow", "sk_brazier", "sk_crater", "sk_flame_0", "sk_flame_1", "sk_flame_2", "sk_flame_3", "sk_column_0", "sk_column_1", "sk_isle_0", "sk_isle_1", "sk_isle_2", "sk_isle_s0", "sk_isle_s1", "sk_isle_s2", "sk_under_0", "sk_under_1", "sk_under_2", "sk_eagle_0", "sk_eagle_1", "sk_eagle_2", "sk_eagle_3", "sk_eagle_4", "sk_eagle_5", "sk_ball_0", "sk_ball_1", "sk_ball_2", "sk_ball_3", "sk_twister_0", "sk_twister_1", "sk_twister_2", "sk_twister_3", "sk_ice", "sk_rock", "sk_turf", "sk_edge", "sk_far_0", "sk_far_1", "sk_far_2", "sk_slope", "sk_far_3", "sk_far_4", "sk_far_5", "sk_far_6", "sk_far_7", "sk_far_8", "sk_hills_n", "sk_mountains_n"
     };
 }

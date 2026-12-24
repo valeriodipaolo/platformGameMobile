@@ -9,6 +9,9 @@ public interface Painter {
 
     void image(int img, float x, float y, float w, float h, boolean flipX, float alpha);
 
+    /** Il riquadro (i, j) di un'immagine divisa in n colonne e m righe uguali: per i disegni ripetibili larghi più caselle. */
+    void cell(int img, int i, int j, int n, int m, float x, float y, float w, float h, boolean flipX);
+
     void rect(float x, float y, float w, float h, int argb);
 
     /** y è la linea di base del testo. */

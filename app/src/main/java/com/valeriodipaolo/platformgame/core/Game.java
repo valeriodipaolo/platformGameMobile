@@ -127,11 +127,11 @@ public final class Game {
     }
 
     private void loadLevel() {
-        level = levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
+        level = levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? SkyLevels.build(11) : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
         Coins2D.place(level, levelNo);
         Caves2D.apply(level, levelNo);                         // sezioni in grotta (sotto la superficie; il gettone di una sfida va dopo)
-        if (!Boolean.getBoolean("noSections")) Sections2D.apply(level, levelNo);      // crepacci, laghi, stagni, nuvole (noSections: solo per gli strumenti da PC)
-        level.addRelief(levelNo * 7919L + 3);                // salite e discese nei tratti sgombri (dopo il gettone: certi nascondigli cercano le piramidi)
+        if (!level.tall && !Boolean.getBoolean("noSections")) Sections2D.apply(level, levelNo);      // crepacci, laghi, stagni, nuvole (noSections: solo per gli strumenti da PC)
+        if (!level.tall) level.addRelief(levelNo * 7919L + 3);                // salite e discese nei tratti sgombri (dopo il gettone: certi nascondigli cercano le piramidi)
         level.sealEnd();
         gateOpen = 0;
         entering = false;
@@ -139,6 +139,11 @@ public final class Game {
         for (float[] e : level.enemies) {
             enemies.add(e.length > 2 ? new Enemy(e[0], e[1], (int) e[2], e[3], e[4]) : new Enemy(e[0], e[1]));
             Enemy last = enemies.get(enemies.size() - 1);
+            if (level.tall && last.type == Enemy.STAR) {          // meteora vera: parte da fuori schermo e cade sempre nello stesso punto
+                last.spotX = e[0]; last.spotY = e[1];
+                last.y0 = last.y = e[1] - 15f; last.x0 = last.x = e[0] - last.w / 2 - last.lo * (15f - last.h) / last.hi;
+                last.t = (e[0] * 0.41f) % 2.2f; last.mode = 1; if (last.t < 0.5f) last.t = 0.5f;
+            }
             if (last.type == Enemy.CROW) {                      // il corvo vola basso: a poco più di un'altezza d'uomo sopra il terreno sotto di lui
                 int gy = level.h;                                // il punto più alto del terreno lungo il suo percorso (i burroni non contano)
                 for (int cx = (int) Math.floor(last.lo); cx <= (int) Math.floor(last.hi); cx++)
@@ -154,6 +159,9 @@ public final class Game {
         for (int y = 0; y < level.h; y++) {
             for (int x = 0; x < level.w; x++) if (level.get(x, y) == Level.BONUS || level.get(x, y) == Level.STEEL) gemTotal++;
         }
+        moverPos = new float[level.movers.size() * 2];
+        ride = -1;
+        moveRocks();
         coin = level.coin == null ? null : new float[] {level.coin[0], level.coin[1]};
         coinFoe = level.coinFoe >= 0 && level.coinFoe < enemies.size() ? enemies.get(level.coinFoe) : null;
         coinOwned = gemOwned = false;      // ricominciando il livello si riparte da zero
@@ -192,8 +200,13 @@ public final class Game {
         airJumps = 1;
         djTime = 0;
         camX = Math.max(0, Math.min(x - viewW * 0.4f, level.w - viewW));
-        camY = 0;
+        camY = level.tall ? Math.max(0f, Math.min(level.h - 12f, y + player.h - 8f)) : 0;
+        ride = -1;
+        fallFrom = y;
     }
+
+    /** Per gli strumenti di prova: vivo e fermo, dovunque lo si metta. */
+    public void newLife() { entering = false; hp = MAX_HP; lives = START_LIVES; place(checkpointX, checkpointY); for (int[] c : collapsed) level.set(c[0], c[1], Level.CRUMBLE); collapsed.clear(); crumbling.clear(); fallFrom = 1e9f; }
 
     /** Dopo aver perso una vita si riparte dall'ultimo punto sicuro, tenendo gemme e nemici già eliminati. */
     private void respawn() {
@@ -262,6 +275,7 @@ public final class Game {
             if (p[3] > (p[4] == 1 ? 0.8f : 0.5f)) pops.remove(i);
         }
 
+        if (!level.movers.isEmpty()) ridden();
         if (state == PLAYING) {
             stepPlayer(dt);
             stepFire(dt);
@@ -295,7 +309,14 @@ public final class Game {
         float ty = level.underground(player.x + player.w / 2) && player.y + player.h > level.surfaceH + 0.2f ? level.h - 12f : 0f;
         if (level.underground(player.x + player.w / 2) && level.sectionKind(player.x + player.w / 2) == Level.SEC_FOLLOW)
             ty = Math.max(0f, Math.min(level.h - 12f, player.y + player.h - 8.5f));    // a nuoto la camera segue piano il robot (sul pelo dell'acqua resta su)
-        camY += (ty - camY) * Math.min(1f, 6f * dt);
+        if (level.tall) {                                               // ferma finché può: si muove quando cambia l'appoggio o il robot sta per uscire dal quadro
+            float feet = player.y + player.h;
+            if (player.onGround || camAim < 0f) camAim = feet - 8f;
+            else { if (feet - camAim > 9.4f) camAim = feet - 9.4f; if (feet - camAim < 3.4f) camAim = feet - 3.4f; }
+            ty = Math.max(0f, Math.min(level.h - 12f, camAim));
+        }
+        camY += (ty - camY) * Math.min(1f, (level.tall ? 5f : 6f) * dt);
+        if (level.tall) camY = Math.max(0f, Math.max(Math.min(camY, player.y - 0.9f), Math.min(level.h - 12f, player.y + player.h - 11.4f)));
         camX = Math.max(0, Math.min(camX, level.w - viewW));
     }
 
@@ -355,6 +376,42 @@ public final class Game {
     public float crumbleAge(int tx, int ty) {
         for (float[] c : crumbling) if ((int) c[0] == tx && (int) c[1] == ty) return c[2];
         return -1f;
+    }
+
+    /** Dove sta adesso ogni masso che viaggia (x, y a coppie), e su quale sta il robot (-1 = nessuno). */
+    public float[] moverPos = new float[0];
+    public int ride = -1;
+    private float camAim = -1f, fallFrom;
+    private final float[] spot = new float[2];
+
+    private void moveRocks() {
+        for (int i = 0; i < level.movers.size(); i++) { Sky2D.at(level.movers.get(i), time, spot); moverPos[i * 2] = spot[0]; moverPos[i * 2 + 1] = spot[1]; }
+    }
+
+    /** I massi fanno il loro passo; chi ci sta sopra lo fa con loro, se non c'è roccia in mezzo. */
+    private void ridden() {
+        float ox = ride >= 0 ? moverPos[ride * 2] : 0f, oy = ride >= 0 ? moverPos[ride * 2 + 1] : 0f;
+        moveRocks();
+        if (ride < 0) return;
+        float dx = moverPos[ride * 2] - ox, dy = moverPos[ride * 2 + 1] - oy;
+        Body p = player;
+        int ty0 = (int) Math.floor(p.y + dy), ty1 = (int) Math.floor(p.y + dy + p.h - 0.01f), tx = (int) Math.floor(dx > 0 ? p.x + dx + p.w : p.x + dx);
+        boolean wall = false;
+        for (int y = ty0; y <= ty1; y++) if (level.solid(tx, y)) wall = true;
+        if (!wall) p.x += dx;
+        p.y += dy;
+    }
+
+    /** Arriva con i piedi su un masso che viaggia? Da sotto e di lato ci si passa. */
+    private void landRocks(float before) {
+        Body p = player;
+        int on = -1;
+        for (int i = 0; i < level.movers.size(); i++) {
+            float x = moverPos[i * 2], y = moverPos[i * 2 + 1], w = level.movers.get(i)[3];
+            if (p.vy < 0f || p.x + p.w < x + 0.1f || p.x > x + w - 0.1f) continue;
+            if (before <= y + 0.14f && p.y + p.h >= y - 0.002f) { p.y = y - p.h; p.vy = 0f; p.onGround = true; on = i; break; }
+        }
+        ride = on;
     }
 
     private void stepPlayer(float dt) {
@@ -434,13 +491,26 @@ public final class Game {
             if (bounceBoost > 0) bounceBoost -= dt;
         }
 
+        for (float[] d : level.drafts) {                                // corrente: solleva, e con la giravolta si scende
+            float cx = p.x + p.w / 2;
+            if (cx < d[0] || cx > d[1] || p.y + p.h < d[2] || p.y > d[3]) continue;
+            if (spinActive) p.vy = Math.min(7f, p.vy + 120f * dt); else p.vy = Math.max(-11f, p.vy - 150f * dt);
+            airJumps = 1; p.onGround = false; fallFrom = p.y;
+        }
         boolean wasGround = p.onGround;
         float fallV = p.vy;
         float drift = 0;                                               // la corrente del torrente trascina chi nuota
         if (inWater) for (float[] cu : level.currents) if (p.x + p.w / 2 >= cu[0] && p.x + p.w / 2 < cu[1] + 1) drift = cu[2];
+        for (Enemy e : enemies) if (e.type == Enemy.TWISTER && !e.dead) {      // il tornado tira a sé
+            float ex = e.x + e.w / 2 - p.x - p.w / 2, ey = e.y + e.h - p.y - p.h;
+            if (Math.abs(ex) < 6f && Math.abs(ex) > 0.3f && ey > -2f && ey < 5f) drift += Math.signum(ex) * 3.4f * (1f - Math.abs(ex) / 6f);
+        }
         p.vx += drift;
+        float before = p.y + p.h;
         p.move(level, dt);
         p.vx -= drift;
+        if (!level.movers.isEmpty()) landRocks(before);
+        if (level.tall) { if (p.onGround || p.vy < 0f) fallFrom = p.y; else if (p.y - fallFrom > 24f) die(); }
         if (p.headTx >= 0) {                                        // capocciata: il colpo sotto la cassa (sulla rinforzata, a vuoto)
             char hc = level.get(p.headTx, p.headTy);
             if (hitBlock(p.headTx, p.headTy)) fx(p.headTx + 0.5f, p.headTy + 1f, FX_STOMP);
@@ -489,7 +559,7 @@ public final class Game {
     /** Ricorda l'ultimo punto di terreno solido e largo, lontano dai burroni, da cui ripartire. */
     private void updateCheckpoint() {
         Body p = player;
-        if (!p.onGround || p.x <= checkpointX + 2f) return;
+        if (!p.onGround || ride >= 0 || (level.steep || p.x <= checkpointX + 2f) && !(level.tall && p.y < checkpointY - 1.5f)) return;      // dove si sale conta solo la quota
         int fx = (int) Math.floor(p.x + p.w / 2), row = (int) Math.floor(p.y + p.h + 0.01f);
         for (int dx = -2; dx <= 2; dx++) {
             if (!level.solid(fx + dx, row) || level.solid(fx + dx, row - 1) || level.get(fx + dx, row) == Level.CRUMBLE || level.get(fx + dx, row) == Level.SPRING) return;
@@ -681,6 +751,8 @@ public final class Game {
                     e.vx = facing * 5f;
                     score += 100;
                 }
+            } else if (e.type == Enemy.STAR && e.mode == 1 && !Float.isNaN(e.spotX)) {
+                if (Math.abs(player.x + player.w / 2 - e.spotX) < 1.25f && player.y + player.h > e.spotY - 1.6f && player.y < e.spotY) hurtFrom(e.spotX, e.spotY);
             } else if (player.overlaps(e)) {
                 if (stompable(e) && player.vy > 0 && player.y + player.h - e.y < 0.75f) {
                     if (snail && e.mode < 2) { e.mode = 1; e.t = 4f; } else e.flatTime = 0.45f;     // la lumaca si chiude nel guscio
@@ -724,12 +796,13 @@ public final class Game {
 
     /** Non fa male in questo momento: lapillo dentro la lava. */
     private static boolean harmless(Enemy e) {
+        if (e.type == Enemy.STAR && !Float.isNaN(e.spotX)) return e.mode == 1 && e.t > 0.35f;
         return e.type == Enemy.LAPILLO && e.mode == 0;
     }
 
     private static boolean stompable(Enemy e) {
         switch (e.type) {
-            case Enemy.HOG: case Enemy.WHIRL: case Enemy.CHESTNUT: case Enemy.LAPILLO: case Enemy.STAR: case Enemy.SUNNY: return false;
+            case Enemy.HOG: case Enemy.WHIRL: case Enemy.CHESTNUT: case Enemy.LAPILLO: case Enemy.STAR: case Enemy.SUNNY: case Enemy.TWISTER: return false;
             case Enemy.PLANT: return e.mode != 2;
             default: return true;
         }
@@ -737,7 +810,7 @@ public final class Game {
 
     private static boolean spinnable(Enemy e) {
         switch (e.type) {
-            case Enemy.LAPILLO: case Enemy.STAR: return false;
+            case Enemy.LAPILLO: case Enemy.STAR: case Enemy.TWISTER: return false;
             case Enemy.CHESTNUT: return e.mode == 3;
             default: return true;                                   // anche la pianta alzata a mordere: la giravolta la stende
         }
@@ -845,7 +918,19 @@ public final class Game {
                 e.mode = c < 1.4f ? 0 : c < 1.8f ? 1 : 2;    // chiusa, trema (avviso), scatta in alto e morde
                 break;
             }
-            case Enemy.STAR:                                 // cade in diagonale lungo sempre la stessa scia, poi ricompare in alto
+            case Enemy.EAGLE: eagle(e, dt); break;
+            case Enemy.TWISTER:
+                walk(e, 2.3f + 1.1f * (float) Math.sin(e.anim * 1.3f), dt, true);
+                break;
+            case Enemy.STAR:
+                if (!Float.isNaN(e.spotX)) {                 // mondi alti: cade nel suo cratere, scoppia, e dopo un po' ne arriva un'altra
+                    if (e.mode == 0) {
+                        e.x += e.lo * dt; e.y += e.hi * dt;
+                        if (e.y + e.h >= e.spotY) { e.mode = 1; e.t = 0f; e.y = e.spotY - e.h; }
+                    } else if (e.t > 2.3f) { e.mode = 0; e.x = e.x0; e.y = e.y0; }
+                    break;
+                }
+                // la vecchia stella cade in diagonale lungo sempre la stessa scia, poi ricompare in alto
                 e.x += e.lo * dt;
                 e.y += e.hi * dt;
                 if (e.y > level.h + 1) { e.x = e.x0; e.y = e.y0; }
@@ -855,6 +940,27 @@ public final class Game {
                 e.y = e.y0 + e.hi * (float) Math.sin(e.anim * e.lo);
                 break;
             default: break;
+        }
+    }
+
+    /** L'aquila: gira larga in quota; se sotto passa il robot si ferma ad ali aperte (l'avviso), piomba dove lui era, risale dall'altra parte. */
+    private void eagle(Enemy e, float dt) {
+        float px = player.x + player.w / 2, py = player.y + player.h / 2, cx = e.x + e.w / 2, tx = e.x0 + 3.4f * (float) Math.cos(e.anim * 0.8f), ty = e.y0 + 0.6f * (float) Math.sin(e.anim * 1.6f), ox = e.x;
+        if (e.mode == 0) {
+            float k = Math.min(1f, 2.2f * dt);
+            e.x += (tx - e.x) * k; e.y += (ty - e.y) * k;
+            if (Math.abs(e.x - ox) > 0.0005f) e.dir = e.x > ox ? 1 : -1;
+            if (e.t > 2.4f && Math.abs(px - cx) < 7.5f && py > e.y + 1.5f && py < e.y + 11f && state == PLAYING) { e.mode = 1; e.t = 0f; }
+        } else if (e.mode == 1) {
+            e.dir = px > cx ? 1 : -1;
+            e.y -= 0.5f * dt;
+            if (e.t > 0.7f) { e.mode = 2; e.t = 0f; e.ax = cx; e.ay = e.y; e.bx = px; e.by = py; }
+        } else if (e.mode == 2) {
+            float u = Math.min(1f, e.t / 1.35f);
+            e.x = e.ax + 2f * (e.bx - e.ax) * u - e.w / 2;
+            e.y = e.ay + (e.by - e.ay) * (float) Math.sin(Math.PI * u) - e.h / 2 * (float) Math.sin(Math.PI * u);
+            if (Math.abs(e.x - ox) > 0.0005f) e.dir = e.x > ox ? 1 : -1;
+            if (u >= 1f) { e.mode = 0; e.t = 0f; }
         }
     }
 
@@ -950,6 +1056,7 @@ public final class Game {
     /** Portone: si apre da solo all'avvicinarsi; il livello finisce qualche passo dopo l'ingresso. */
     private void stepGate(float dt) {
         float fx = level.flagX;
+        if (level.tall && Math.abs(player.y + player.h - level.flagBaseY) > 4.5f) return;      // sotto (o sopra) il tempio, ma non davanti
         if (player.x > fx - 6f && gateOpen < 1f) {
             gateOpen = Math.min(1f, gateOpen + dt);
             if (gateOpen > 0.6f) for (int y = level.flagBaseY - 3; y < level.flagBaseY; y++) if (level.get(level.flagX, y) == Level.DOOR) level.set(level.flagX, y, Level.EMPTY);

@@ -14,6 +14,7 @@ public final class Coins2D {
     private Coins2D() {}
 
     public static void place(Level lv, int id) {
+        if (lv.tall) return;                           // i mondi alti del cielo nascondono da sé il loro
         for (int y = 0; y < lv.h; y++) for (int x = 0; x < lv.w; x++) if (lv.get(x, y) == Level.SECRET) lv.set(x, y, Level.BRICK);
         lv.coin = null;
         lv.coinFoe = -1;
@@ -25,18 +26,15 @@ public final class Coins2D {
             case 5: carve(lv, 190); break;         // la piramide doppia verso la fine
             case 7: brick(lv, 204, 7); break;      // il mattoncino a sinistra dell'ultima cassa
             case 9: lv.coin = new float[] {45f, 0.5f}; break;    // in cima al primo burrone, sopra l'arco di gemme: trampolino e planata in giravolta
-            case 11: carve(lv, 184); break;        // la piramide sopra le nuvole
             case 13: lv.coinFoe = 22; break;       // il corvo sopra la piramide doppia
             case 15: brick(lv, 179, 6); break;     // l'ultimo mattoncino della fila lunga
             case 17: lv.coinFoe = 10; break;       // il secondo pupazzo di neve
             case 19: carve(lv, 220); break;        // l'arco di pietra in mezzo alla lava
             case 21: brick(lv, 113, 4); break;     // la fila alta di casse
-            case 23: carve(lv, 274); break;        // le due piramidi dopo il ponte
             case 25: lv.coinFoe = 4; break;        // il corvo sopra il primo fosso
             case 27: brick(lv, 72, 5); break;      // il mattoncino a destra della cassa sopra le gallerie
             case 29: carve(lv, 215); break;        // il tetto di pietra sul campo di gemme
             case 31: lv.coinFoe = 11; break;       // il primo gufo
-            case 33: lv.coin = new float[] {205f, 0f}; break;    // sopra l'arco di piattaforme fragili, tra i soli
             default: break;
         }
     }

@@ -15,6 +15,10 @@ public class Preview {
     static float FOE = 1.6f;
 
     public static class AwtPainter implements Painter {
+        @Override public void cell(int img, int i, int j, int n, int m, float x, float y, float w, float h, boolean flipX) {
+            BufferedImage b = imgs[img]; int bw = b.getWidth(), bh = b.getHeight(), a = Math.round(x), c = Math.round(x + w);
+            g.drawImage(b, flipX ? c : a, Math.round(y), flipX ? a : c, Math.round(y + h), bw * i / n, bh * j / m, bw * (i + 1) / n, bh * (j + 1) / m, null);
+        }
         public Graphics2D g;
         public float aspect(int i) { return imgs[i].getWidth() / (float) imgs[i].getHeight(); }
         public void image(int i, float x, float y, float w, float h, boolean flip, float alpha) {

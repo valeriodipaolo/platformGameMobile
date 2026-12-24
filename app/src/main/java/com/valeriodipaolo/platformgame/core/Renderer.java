@@ -19,6 +19,7 @@ public final class Renderer {
 
         @Override public float aspect(int img) { return p.aspect(img); }
         @Override public void image(int img, float x, float y, float w, float h, boolean flipX, float alpha) { p.image(img, x, y + dy, w, h, flipX, alpha); }
+        @Override public void cell(int img, int i, int j, int n, int m, float x, float y, float w, float h, boolean flipX) { p.cell(img, i, j, n, m, x, y + dy, w, h, flipX); }
         @Override public void rect(float x, float y, float w, float h, int argb) { p.rect(x, y + dy, w, h, argb); }
         @Override public void text(String s, float x, float y, float size, int align, int argb) { p.text(s, x, y + dy, size, align, argb); }
     }
@@ -32,9 +33,11 @@ public final class Renderer {
         // ---- sfondi in parallasse
         int th = lv.theme;                          // 0 estate, 1 autunno, 2 aurora boreale, 3 incendio, 4 primavera, 5 cielo
         boolean au = th >= 1;
+        if (lv.tall) Sky2D.backdrop(g, p, s, sw, sh); else {
         layer(p, th == 5 ? Img.HV_SKY : th == 4 ? Img.SP_SKY : th == 3 ? Img.FR_SKY : th == 2 ? Img.AR_SKY : th == 1 ? Img.AU_SKY : Img.SKY, cam * s * 0.03f, 0, sh, sw);
         layer(p, th == 5 ? Img.HV_MOUNTAINS : th == 4 ? Img.SP_MOUNTAINS : th == 3 ? Img.FR_MOUNTAINS : th == 2 ? Img.AR_MOUNTAINS : th == 1 ? Img.AU_MOUNTAINS : Img.MOUNTAINS, cam * s * 0.12f, 3.9f * s, 6.6f * s, sw);
         layer(p, th == 5 ? Img.HV_HILLS : th == 4 ? Img.SP_HILLS : th == 3 ? Img.FR_HILLS : th == 2 ? Img.AR_HILLS : th == 1 ? Img.AU_HILLS : Img.HILLS, cam * s * 0.35f, 6.2f * s, 5.8f * s, sw);
+        }
 
         // ---- da qui in poi il mondo: spostato in su quando la camera scende nelle grotte
         final Painter screen = p;
@@ -49,7 +52,7 @@ public final class Renderer {
 
         // ---- fiume: l'acqua scorre sotto ai burroni (le caselle del terreno la coprono altrove)
         if (th == 4 || th == 5) {
-            float wh = (th == 5 ? 2.2f : 1.6f) * s, ww = wh * 256f / 96f, wy = (th == 5 ? 10.2f : 10.45f) * s;
+            float wh = (th == 5 ? 2.2f : 1.6f) * s, ww = wh * 256f / 96f, wy = (th == 5 ? 10.2f + lv.h - 12 : 10.45f) * s;
             for (int k = 0; k < 2; k++) {
                 float drift = (g.time * (0.35f + 0.25f * k) * s + cam * s * (1f - 0.15f * k) + k * 0.4f * ww) % ww;
                 float ox0 = (lv.underX0 - cam) * s, ox1 = (lv.underX1 + 1 - cam) * s;
@@ -75,14 +78,16 @@ public final class Renderer {
             float gx0 = (d[0] - cam) * s, gx1 = (d[2] + 1 - cam) * s, gy0 = d[1] * s, gh = (d[3] - d[1] + 1) * s, tw = Math.max(gh, 6f * s) * 2f;
             for (float x = gx0; x < gx1; x += tw) p.image(Img.caveBg(th), x, gy0, Math.min(tw, gx1 - x) + 1, gh, false, 1);
         }
+        if (lv.tall) Sky2D.behind(g, p, s);
         // ---- caselle
         int tx0 = (int) Math.floor(cam), tx1 = (int) Math.floor(cam + g.viewW) + 1;
-        for (int ty = 0; ty < lv.h; ty++) {
+        int ry0 = lv.tall ? Math.max(0, (int) g.camY - 1) : 0, ry1 = lv.tall ? Math.min(lv.h, (int) g.camY + 14) : lv.h;
+        for (int ty = ry0; ty < ry1; ty++) {
             for (int tx = tx0; tx <= tx1; tx++) {
                 if (tx < 0 || tx >= lv.w) continue;
                 char c = lv.get(tx, ty);
                 if (c == Level.EMPTY && ty >= lv.surfaceH && !lv.underground(tx)) c = Level.ROCK;   // fuori dalla grotta, sotto terra: roccia (solo disegnata)
-                if (c == Level.EMPTY || c == Level.DOOR || c == Level.FAKE || c == Level.FAKE_GROUND || c == Level.WATER) continue;      // la finta parete e l'acqua si disegnano dopo il robot
+                if (c == Level.EMPTY || c == Level.UNDER || c == Level.DOOR || c == Level.FAKE || c == Level.FAKE_GROUND || c == Level.WATER) continue;      // la finta parete e l'acqua si disegnano dopo il robot
                 if (c == Level.CLOUD) {                                                   // nuvola: un batuffolo, più largo della casella
                     float x0 = (tx - cam - 0.35f) * s, y0 = (ty - 0.22f) * s;
                     p.image(Img.HV_PUFF, x0, y0, 1.7f * s, 1.03f * s, (tx & 1) == 1, 1);
@@ -122,6 +127,7 @@ public final class Renderer {
                     case Level.USED: img = Img.CRATE2_USED; break;
                     default: img = th == 5 ? Img.HV_STONE : th == 4 ? Img.SP_STONE : th == 3 ? Img.FR_STONE : th == 2 ? Img.AR_STONE : au ? Img.AU_STONE : Img.STONE; break;
                 }
+                if (lv.tall && c == Level.GROUND) { Sky2D.ground(lv, p, tx, ty, Math.round((tx - cam) * s), Math.round(ty * s), Math.round((tx + 1 - cam) * s), Math.round((ty + 1) * s), s); continue; }
                 float off = 0;
                 if (tx == g.bumpTx && ty == g.bumpTy) {
                     off = -(float) Math.sin(Math.PI * g.bumpAge / Game.BUMP_TIME) * 0.3f * s;
@@ -153,15 +159,17 @@ public final class Renderer {
 
         // ---- pendii, dopo le altre caselle: la fascia d'erba prosegue sotto la casella del pendio, sopra la terra della casella di
         //      sotto, fino a raccordarsi con quella del prato in piano (prima finiva di netto all'angolo basso, a gradino)
-        for (int ty = 0; ty < lv.h; ty++) {
+        for (int ty = ry0; ty < ry1; ty++) {
             for (int tx = tx0; tx <= tx1; tx++) {
                 char c = lv.get(tx, ty);
                 if (c != Level.SLOPE_UP && c != Level.SLOPE_DN) continue;
                 float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s), y1 = Math.round((ty + 1) * s);
-                p.image(th == 5 ? Img.skyTile(6, tx, ty) : Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - SLOPE_TOP * s, x1 - x0, (SLOPE_TOP + SLOPE_BOT) * s, c == Level.SLOPE_DN, 1);
+                p.image(lv.tall ? Img.SK_SLOPE : th == 5 ? Img.skyTile(6, tx, ty) : Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - SLOPE_TOP * s, x1 - x0, (SLOPE_TOP + SLOPE_BOT) * s, c == Level.SLOPE_DN, 1);
             }
         }
 
+        if (lv.tall) Sky2D.front(g, p, s);
+        if (lv.tall) Sky2D.veil(g, p, g.camY * s, sw, sh, 0.74f);
         // ---- braci che salgono nel livello dell'incendio
         if (th == 3) {
             for (int i = 0; i < 46; i++) {
@@ -181,7 +189,7 @@ public final class Renderer {
         }
 
         // ---- petali (primavera) o scintille dorate (cielo) che cadono
-        if (th == 4 || th == 5) {
+        if (th == 4 || th == 5 && !lv.tall) {
             for (int i = 0; i < 38; i++) {
                 float ph = (g.time * (0.05f + 0.03f * (i % 5)) + i * 0.173f) % 1f;
                 float ex = ((i * 89 % 197) / 197f * (g.viewW + 8f) - cam * 0.5f % (g.viewW + 8f) + (g.viewW + 8f)) % (g.viewW + 8f) - 1f + 1.6f * ph;
@@ -219,6 +227,7 @@ public final class Renderer {
         int sk = Img.S2 + Math.max(0, Math.min(5, th)) * 10;
         for (Enemy e : g.enemies) {
             if (e.dead) continue;
+            if (lv.tall && Sky2D.foe(g, p, s, e)) continue;
             float x = (e.x + e.w / 2 - cam) * s;
             if (x < -2 * s || x > sw + 2 * s) continue;
             int fr = (int) (e.anim * (e.type == Enemy.CROW ? 9f : e.type == Enemy.WHIRL ? 12f : 7f)) % 2;
@@ -385,6 +394,7 @@ public final class Renderer {
         drawHits(g, p, s, cam);
 
         p = screen;                                // l'interfaccia resta ferma sullo schermo
+        if (lv.tall) Sky2D.atmosphere(g, p, s, sw, sh);
         // ---- punteggio e collezionabili
         float m = 0.06f * sw, ts = 0.5f * s, base = 0.95f * s;
         p.image(Img.GEM + 3, m, 0.34f * s, 0.78f * s, 0.78f * s, false, 1);
@@ -521,7 +531,7 @@ public final class Renderer {
     }
 
     /** Striscia di sfondo ripetuta in orizzontale, spostata di scroll pixel. */
-    private static void layer(Painter p, int img, float scroll, float y, float h, float sw) {
+    static void layer(Painter p, int img, float scroll, float y, float h, float sw) {
         float w = (float) Math.floor(h * p.aspect(img));
         float x = -(scroll % w);
         for (; x < sw; x += w) {

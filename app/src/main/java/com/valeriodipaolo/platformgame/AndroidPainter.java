@@ -78,6 +78,19 @@ final class AndroidPainter implements Painter {
         }
     }
 
+    private final android.graphics.Rect src = new android.graphics.Rect();
+
+    @Override
+    public void cell(int img, int i, int j, int n, int m, float x, float y, float w, float h, boolean flipX) {
+        Bitmap b = get(img);
+        imagePaint.setAlpha(255);
+        src.set(b.getWidth() * i / n, b.getHeight() * j / m, b.getWidth() * (i + 1) / n, b.getHeight() * (j + 1) / m);
+        dst.set(x, y, x + w, y + h);
+        if (flipX) { canvas.save(); canvas.scale(-1f, 1f, x + w / 2f, y + h / 2f); }
+        canvas.drawBitmap(b, src, dst, imagePaint);
+        if (flipX) canvas.restore();
+    }
+
     @Override
     public void rect(float x, float y, float w, float h, int argb) {
         fillPaint.setColor(argb);

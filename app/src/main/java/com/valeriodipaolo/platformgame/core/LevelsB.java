@@ -23,7 +23,7 @@ public final class LevelsB {
             case 17: return winter();
             case 19: return fire();
             case 21: return spring();
-            case 23: return heaven();
+            case 23: return SkyLevels.build(23);
             default: return summer();
         }
     }
@@ -266,51 +266,6 @@ public final class LevelsB {
         b.en(446, Enemy.PLANT); b.thorn(449); b.en(452, Enemy.PLANT); b.thorn(455); b.en(458, Enemy.PLANT); b.row(447, 4, "B?B?B?B"); b.gem(446, 7); b.gem(452, 7);
         b.gem(458, 7); b.en(466, Enemy.FROG); b.sh(462, 9, 3);
         b.lv.flagX = 478; b.lv.flagBaseY = G;
-        return b.lv;
-    }
-
-    // ------------------------------------------------------------------ 23: il cielo — stelle cadenti e solleoni
-    private static Level heaven() {
-        LevelsB b = new LevelsB(500, 23, 5);
-        b.g(0, 32); b.g(37, 70); b.g(100, 142); b.g(153, 190); b.g(222, 262); b.g(269, 272); b.g(279, 320); b.g(331, 366); b.g(398, 440); b.g(447, 499);
-        // nuvola d'ingresso: il primo solleone gira attorno a una cassa; si prende quando è dall'altra parte
-        b.sh(6, 9, 3); b.row(12, 6, "B?B"); b.sun(13, 5.5f, 1.6f, 2.6f); b.whirl(22, 18, 30); b.sh(24, 7, 3);
-        // primo vuoto: una stella cadente lo attraversa sempre lungo la stessa scia
-        b.arc(33, 4); b.star(40, -1.5f); b.en(44, Enemy.BEETLE);
-        b.hill(47, 57, 3); b.sh(49, 5, 6); b.storm(52, 2.4f, 46, 60); b.col(62, 2); b.col(66, 3); b.gem(62, 6); b.gem(66, 5); b.sun(64, 5f, 2.0f, 2.4f);
-        // primo ponte di nuvole: sei nuvole che cedono, due scie di stelle che lo tagliano in punti diversi
-        b.bridge(73, new int[] {9, 8, 9, 8, 9}); b.star(86, -2.5f); b.star(97, -0.5f);
-        // tempio di marmo: solleoni attorno alle colonne, la cella energetica sul tetto raggiungibile dal trampolino
-        b.sh(102, 9, 3); b.pad(107); b.plat(112, 4, 8); b.col(112, 5); b.col(119, 5); b.sh(113, 3, 2); b.sh(117, 3, 2);
-        b.sun(124, 7f, 1.8f, 2.2f); b.whirl(128, 122, 134); b.col(136, 2); b.gem(136, 6); b.row(128, 5, "?B?");
-        // balzo lungo con il trampolino; in volo si passa sopra una stella
-        b.pad(142); b.flight(142); b.star(150, -3f); b.en(157, Enemy.BEETLE);
-        // bosco di colonne: un solleone ogni due colonne, a quote diverse
-        b.col(161, 2); b.col(165, 3); b.col(169, 4); b.col(173, 3); b.col(177, 2); b.sun(163, 5.5f, 1.4f, 2.8f); b.sun(171, 4f, 1.4f, -2.8f); b.sun(179, 6f, 1.6f, 2.4f);
-        b.gem(161, 6); b.gem(165, 5); b.gem(169, 4); b.gem(173, 5); b.gem(177, 6); b.storm(169, 1.2f, 160, 180); b.sh(183, 9, 3); b.whirl(186, 182, 189);
-        // il grande ponte: sei nuvole a onda, una nuvola temporalesca e due scie di stelle
-        b.bridge(193, new int[] {9, 8, 7, 8, 9, 8}); b.storm(205, 3.2f, 196, 216); b.star(203, -2f); b.star(216, -1f);
-        // terrazza: mattone segreto custodito da due solleoni in controrotazione
-        b.sh(224, 9, 3); b.row(231, 6, "B?H?B"); b.sun(231, 5.5f, 2.0f, 2.2f); b.sun(235, 5.5f, 2.0f, -2.2f); b.sh(232, 4, 3); b.whirl(242, 238, 250);
-        b.hill(248, 258, 3); b.sh(250, 5, 6); b.storm(253, 2.6f, 247, 260);
-        // due vuoti e un isolotto: la stella cade proprio sull'isolotto, si salta appena è passata
-        b.star(274, -1.5f); b.gem(265.5f, 6); b.gem(275.5f, 6); b.sh(270, 7, 2);
-        // scalinata con i solleoni sui pianerottoli
-        b.sh(281, 9, 2); b.up(285, 5); b.down(291, 5); b.plat(290, 5, 1); b.sun(290, 3f, 1.8f, 2.6f); b.row(289, 0, "?"); b.gem(290, 3.4f);
-        b.whirl(300, 297, 306); b.col(308, 3); b.sun(308, 5.4f, 1.5f, 3f); b.gem(308, 5); b.en(313, Enemy.BEETLE); b.sh(314, 7, 3);
-        // secondo balzo lungo
-        b.pad(320); b.flight(320); b.star(326, -2f);
-        // torre di nuvole instabili con un solleone al centro
-        b.sh(333, 9, 3); b.cr(340, 8, 2); b.cr(343, 6, 2); b.cr(346, 4, 2); b.cr(350, 6, 2); b.cr(353, 8, 2); b.sun(346.5f, 6.4f, 1.3f, 2.4f);
-        b.gem(340, 6); b.gem(343, 4); b.gem(346, 2.6f); b.gem(347, 2.6f); b.gem(350, 4); b.gem(353, 6); b.row(338, 6, "B"); b.whirl(360, 356, 365);
-        // l'ultimo ponte: sei nuvole, tre scie di stelle, un solleone a metà
-        b.bridge(369, new int[] {9, 8, 9, 8, 9, 9}); b.star(378, -2.5f); b.star(386, -0.5f); b.star(396, -1.5f); b.sun(383.5f, 4.6f, 1.5f, 2.6f);
-        b.sh(400, 9, 3); b.storm(406, 3f, 399, 414); b.col(410, 2); b.col(414, 3); b.col(418, 2); b.gem(410, 6); b.gem(414, 5); b.gem(418, 6); b.sun(414, 3.2f, 1.6f, 2.8f);
-        b.whirl(425, 420, 432); b.row(426, 6, "?B?"); b.sh(434, 7, 3);
-        // ultimo vuoto: sei caselle, stella nel mezzo
-        b.arc(441, 6); b.star(448, -2f);
-        b.sh(452, 9, 3); b.sun(460, 6f, 2.0f, 2.4f); b.sun(468, 6f, 2.0f, -2.4f); b.row(463, 6, "B?B"); b.whirl(476, 470, 484); b.storm(472, 2.6f, 456, 484);
-        b.lv.flagX = 492; b.lv.flagBaseY = G;
         return b.lv;
     }
 

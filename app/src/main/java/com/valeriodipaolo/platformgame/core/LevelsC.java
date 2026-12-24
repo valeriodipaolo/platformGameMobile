@@ -15,7 +15,7 @@ public final class LevelsC {
             case 27: return snowFort();
             case 29: return twoRoads();
             case 31: return chestnutRain();
-            case 33: return skyStair();
+            case 33: return SkyLevels.build(33);
             default: return springValley();
         }
     }
@@ -177,37 +177,6 @@ public final class LevelsC {
         b.arc(311, 5);
         b.plat(322, 5, 12); b.chest(324, 6); b.chest(328, 6); b.chest(332, 6); b.sh(322, 4, 12); b.owl(340, 3.5f, 334, 348); b.en(345, Enemy.BEETLE);
         b.lv.flagX = 362; b.lv.flagBaseY = G;
-        return b.lv;
-    }
-
-    // ------------------------------------------------------------------ 33: la scala celeste
-    // Idea: il gran finale sale in cielo e mette insieme tutto: nuvole che cedono, fiori a molla, stelle cadenti, solleoni, mulinelli.
-    // Ogni tratto prende un'idea già vista e la combina con un'altra; la chiave è in cima alla scala di nuvole.
-    private static Level skyStair() {
-        LevelsB b = new LevelsB(392, 33, 5);
-        b.g(0, 34); b.g(70, 110); b.g(121, 160); b.g(186, 226); b.g(232, 234); b.g(240, 284); b.g(291, 327); b.g(356, 391);
-        // 1. ripasso: le nuvole che cedono, una stella che taglia la strada
-        b.sh(5, 9, 3); b.row(10, 6, "B?B"); b.sun(11, 5.5f, 1.6f, 2.4f); b.whirl(22, 18, 30);
-        b.bridge(38, new int[] {9, 8, 7, 8, 9, 8}); b.star(50, -1.5f); b.star(63, -2f);
-        // 2. molla e nuvole: il fiore lancia sopra un vuoto lungo, ma l'arrivo è una nuvola che cede: non fermarsi
-        b.sh(72, 9, 2); b.en(78, Enemy.BEETLE); b.col(84, 2); b.col(88, 3); b.sun(88, 4.6f, 1.5f, 2.6f); b.gem(84, 6); b.gem(88, 5);
-        b.row(95, 6, "?B?"); b.storm(100, 2.6f, 92, 108); b.pad(110); b.flight(110);
-        b.sh(123, 9, 2); b.whirl(130, 125, 138); b.hill(140, 150, 3); b.sh(142, 5, 6); b.sun(145, 4f, 1.6f, -2.4f);
-        b.pad(160); b.flight(160); b.cr(171, 9, 3); b.cr(176, 8, 3); b.cr(181, 9, 3); b.star(176, -2.5f); b.gem(177, 6);
-        // 3. il colpo di scena: la scala di nuvole sale invece di attraversare; in cima la chiave, attorno due solleoni
-        b.sh(188, 9, 2); b.cr(194, 7, 2); b.cr(198, 5, 2); b.cr(202, 3, 2); b.cr(206, 5, 2); b.cr(210, 7, 2);
-        b.gem(194, 5); b.gem(198, 3); b.gem(206, 3); b.gem(210, 5); b.sun(198.5f, 2f, 1.3f, 2.4f); b.sun(206.5f, 2f, 1.3f, -2.4f);
-        b.sh(214, 9, 3); b.storm(220, 2.4f, 212, 228); b.row(220, 6, "B?B");
-        b.en(233, Enemy.BEETLE, 232, 234); b.gem(229.5f, 6); b.gem(237.5f, 6); b.star(236, -1f);
-        // le colonne di marmo con i solleoni e il mattone segreto
-        b.col(246, 2); b.col(250, 3); b.col(254, 4); b.col(258, 3); b.col(262, 2); b.sun(250, 5f, 1.4f, 2.6f); b.sun(258, 5f, 1.4f, -2.6f);
-        b.gem(246, 6); b.gem(250, 5); b.gem(254, 4); b.gem(258, 5); b.gem(262, 6); b.row(253, 1, "BHB"); b.whirl(270, 265, 278);
-        b.arc(285, 6); b.star(292, -2f);
-        // 4. l'esame finale: molla, ponte di nuvole, stelle e solleone tutti insieme
-        b.sh(293, 9, 2); b.en(299, Enemy.BEETLE); b.row(304, 6, "?B?"); b.sun(305, 5f, 1.8f, 2.4f); b.whirl(314, 308, 322); b.storm(318, 2.4f, 310, 328);
-        b.bridge(331, new int[] {9, 8, 7, 8, 9}); b.star(340, -2f); b.star(349, -1f); b.sun(343, 4f, 1.4f, 2.6f);
-        b.sh(358, 9, 2); b.row(364, 6, "B?B"); b.sun(365, 5f, 1.6f, -2.4f); b.whirl(372, 368, 380);
-        b.lv.flagX = 384; b.lv.flagBaseY = G;
         return b.lv;
     }
 }

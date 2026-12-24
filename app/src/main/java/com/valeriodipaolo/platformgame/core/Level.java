@@ -26,6 +26,8 @@ public final class Level {
     public static final char SLOPE_UP = '/', SLOPE_DN = '\\';
     /** Roccia viva delle grotte. */
     public static final char ROCK = 'K';
+    /** Solido ma non disegnato: la roccia che pende sotto le isole del cielo (la si vede nel disegno dell'isola). */
+    public static final char UNDER = 'X';
 
     public final int w;
     public int h;
@@ -70,6 +72,18 @@ public final class Level {
     public final List<int[]> sections = new ArrayList<int[]>();
     /** Correnti dell'acqua (torrente): {x0, x1, velocità in caselle al secondo}, positiva verso destra. */
     public final List<float[]> currents = new ArrayList<float[]>();
+
+    /** Mondo alto (livelli del cielo): la camera segue anche in verticale, le isole stanno a tutte le quote. Vedi Sky2D. */
+    public boolean tall;
+    /** Ora del giorno (Sky2D.DAY, NIGHT, DAWN) e tempo lungo la strada: coppie {x, 0..1}. */
+    public int hour;
+    public float[][] weather;
+    /** Livello che sale invece di andare avanti: il tempo cambia con la quota (righe dal basso), non con la strada. */
+    public boolean steep;
+    /** Massi che viaggiano, correnti {x0, x1, cima, fondo}, cose disegnate, roccia sotto le isole {x, riga, larghezza, altezza, specchio}. */
+    public final List<float[]> movers = new ArrayList<float[]>(), drafts = new ArrayList<float[]>(), decor = new ArrayList<float[]>(), under = new ArrayList<float[]>();
+    /** Le superfici su cui si sta, nell'ordine in cui il livello le propone {prima colonna, ultima, riga a sinistra, riga a destra}: per gli strumenti di prova. */
+    public final List<int[]> isles = new ArrayList<int[]>();
 
     public boolean water(int x, int y) { return get(x, y) == WATER; }
 
@@ -127,6 +141,11 @@ public final class Level {
      * al bordo, sopra il portone (non si scavalca con il salto) e, dopo il portone, giù fino a terra; battenti chiusi (casella DOOR).
      */
     public void sealEnd() {
+        if (tall) {                                             // in cielo il muro oltre il portone c'è ma non si vede: niente torri di pietra
+            for (int y = 0; y < flagBaseY; y++) for (int x = flagX - 1; x < w; x++) if (y < flagBaseY - 3 || x > flagX + 1) set(x, y, UNDER);
+            for (int y = flagBaseY - 3; y < flagBaseY; y++) set(flagX, y, DOOR);
+            return;
+        }
         for (int y = 0; y <= flagBaseY - 4; y++) for (int x = Math.max(0, flagX - 1); x < w; x++) set(x, y, STONE);
         for (int y = flagBaseY - 3; y < flagBaseY; y++) {
             set(flagX, y, DOOR);

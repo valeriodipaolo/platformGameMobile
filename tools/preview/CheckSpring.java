@@ -128,19 +128,15 @@ public class CheckSpring {
         }
         ok(tight == 0, "livello 9: casse raggiungibili");
 
-        // ---- livello 11 (cielo, 2D): il robot automatico lo completa su nuvole, ponti che cedono e trampolini
-        Game l11 = new Game(new MemorySave(), 11);
-        float[] r11 = bot2d(l11, 400, 1e9f);
-        System.out.println("     livello 11: morti " + (int) r11[0] + ", x finale " + r11[1] + ", stato " + l11.state + ", t " + r11[2]);
-        ok(l11.state == Game.WON, "il robot automatico completa il livello 11");
-        ok(r11[0] <= 2, "al massimo 2 morti del robot sul livello 11: " + (int) r11[0]);
-        // sotto ogni mattone o cassa del livello 11 il robot passa e può colpirlo da sotto: nessun ostacolo nelle due caselle sotto
-        int blocked11 = 0;
-        for (int tx = 0; tx < l11.level.w; tx++) for (int ty = 0; ty < l11.level.h - 3; ty++) {
-            char c = l11.level.get(tx, ty);
-            if ((c == Level.BRICK || c == Level.BONUS || c == Level.SECRET) && (l11.level.solid(tx, ty + 1) || l11.level.solid(tx, ty + 2))) { blocked11++; System.out.println("  blocco ostruito x=" + tx + " y=" + ty); }
+        // ---- livelli 2D del cielo (11, 23, 33; se si completano lo prova Check2DSky): sotto ogni mattone o cassa il robot passa e può colpirlo da sotto
+        for (int id : new int[] {11, 23, 33}) {
+            Level lv2 = new Game(new MemorySave(), id).level; int blocked = 0;
+            for (int tx = 0; tx < lv2.w; tx++) for (int ty = 0; ty < lv2.h - 3; ty++) {
+                char c = lv2.get(tx, ty);
+                if ((c == Level.BRICK || c == Level.BONUS || c == Level.SECRET) && (lv2.solid(tx, ty + 1) || lv2.solid(tx, ty + 2))) { blocked++; System.out.println("  blocco ostruito x=" + tx + " y=" + ty); }
+            }
+            ok(blocked == 0, "livello " + id + ": nessun ostacolo sotto mattoni e casse (" + blocked + ")");
         }
-        ok(blocked11 == 0, "livello 11: nessun ostacolo sotto mattoni e casse (" + blocked11 + ")");
         // ---- 3D: fiore a molla e rovi
         World3D w = new World3D(new MemorySave(), 10);
         w.enemies.clear();
