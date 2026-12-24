@@ -295,7 +295,7 @@ public final class World3D {
             Coins3D.place(this);                         // prima dei tratti speciali: lì il gettone resta dov'è (e il suo nemico pure)
             Branches3D.apply(this);                      // tratti speciali: percorsi, il bivio del livello 2, la galleria del 18
         }
-        if (open) flatSpots();
+        if (open) { flatSpots(); fromHigh(); }
         seasonSkins();
         if (coinFoeIdx >= 0 && coinFoeIdx < enemies.size()) coinFoe = enemies.get(coinFoeIdx);
         gemsList.removeIf(g -> g[2] < 1.5f + 0.6f && g[1] < 2.5f);     // niente gemme dietro (o sotto) il punto di partenza: si parte e si va avanti
@@ -1450,6 +1450,8 @@ public final class World3D {
                 float d = Math.abs(tz - e.z) + Math.abs(tx - e.x);
                 if (d < 3f || e.t > 1.5f) {
                     if (e.z > pz + 4f && e.y > py + 2.2f) {
+                        if (e.hopT < HOVER) { e.hopT += dt; hover(e, dt); return; }      // si ferma a battere le ali sopra di lui: ecco, sta per scendere
+                        e.hopT = 0f;
                         float lead = DIVE * 0.5f;
                         e.mode = 2; e.t = 0;
                         e.sx = e.x; e.sy = e.y; e.sz = e.z;
@@ -1461,10 +1463,13 @@ public final class World3D {
                     if (e.t > 2.6f) { e.mode = 3; e.t = 0; }
                 }
             } else {
-                float an = (float) Math.atan2(e.z - e.z0, e.x - e.x0) + 0.75f, r = 6.5f;     // gira attorno al suo punto
-                tx = e.x0 + r * (float) Math.cos(an); tz = e.z0 + r * (float) Math.sin(an); ty = e.baseY + 0.5f * (float) Math.sin(e.anim * 0.8f);
+                // da lontano viene incontro al robot e gli gira davanti, dove la si vede; poi non lo lascia finché non ha superato il suo punto
+                float cz = Math.max(e.z0 - 30f, Math.min(e.z0 + 4f, pz + 16f)), cx = e.x0 * 0.45f, an = (float) Math.atan2(e.z - cz, e.x - cx) + 0.75f, r = 5.5f;
+                tx = cx + r * (float) Math.cos(an); tz = cz + r * (float) Math.sin(an); ty = Math.max(0f, groundY) + 5.4f + 0.5f * (float) Math.sin(e.anim * 0.8f);
+                if (Math.abs(e.z - cz) > 14f) sp = 11f;
+                e.grace = e.z > pz + 4f && e.z < pz + 26f ? e.grace + dt : e.grace;
                 if (e.mode == 3 && e.t > 1.3f) { e.mode = 0; e.t = 0; }
-                if (e.mode == 0 && e.t > 0.5f && dzp > -13f && dzp < 6f && state == PLAYING) { e.mode = 1; e.t = 0; }
+                if (e.mode == 0 && e.t > 0.5f && e.grace > 2.5f && dzp > -13f && dzp < 6f && state == PLAYING) { e.mode = 1; e.t = 0; e.hopT = 0f; }
             }
             float wall = Math.max(over(e.x + e.vx * 0.35f, e.z + e.vz * 0.35f), over(e.x + e.vx * 0.8f, e.z + e.vz * 0.8f)) + 2.2f;      // vede la roccia per tempo e la scavalca
             ty = Math.max(ty, wall);
@@ -1487,6 +1492,20 @@ public final class World3D {
         e.bank += (Math.max(-1.1f, Math.min(1.1f, -rate / dt * 0.32f)) - e.bank) * Math.min(1f, 5f * dt);
         e.pitch += (Math.max(-0.8f, Math.min(1.0f, (float) Math.atan2(-e.vy, hs))) - e.pitch) * k;
         if (state == PLAYING && e.mode == 2) touch(e, true);
+    }
+
+    /** Quanto resta ferma in aria prima della picchiata. */
+    static final float HOVER = 0.75f;
+
+    /** Frena, si impenna rivolta al robot e batte le ali sul posto. */
+    private void hover(Enemy3 e, float dt) {
+        float k = Math.min(1f, 6f * dt);
+        e.vx += (px + Math.signum(e.x0) * 1.6f - e.x - e.vx) * k; e.vz += ((pz + 8.5f - e.z) * 1.5f - e.vz) * k; e.vy += ((Math.max(Math.max(0f, groundY) + 4.6f, over(e.x, e.z) + 1.6f) - e.y) * 2f - e.vy) * k;
+        e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt;
+        float d = (float) Math.atan2(px - e.x, pz - e.z) - e.yaw;
+        while (d > Math.PI) d -= 2 * Math.PI;
+        while (d < -Math.PI) d += 2 * Math.PI;
+        e.yaw += d * k; e.bank -= e.bank * k; e.pitch += (-0.55f - e.pitch) * k;
     }
 
     /** La cosa più alta attorno a (x, z), per chi vola: caselle, fianchi della cresta, oggetti, isole sospese. */
@@ -1541,7 +1560,7 @@ public final class World3D {
                 if (e.y < -6) e.dead = true;
                 continue;
             }
-            if (Math.abs(e.z - pz) > 45) continue;
+            if (Math.abs(e.z - pz) > (e.type == Enemy3.EAGLE ? 95 : 45)) continue;
             e.anim += dt;
             if (e.type == Enemy3.EAGLE) { stepEagle(e, dt); continue; }
             if (e.type == Enemy3.WHIRL && open) { stepWhirl(e, dt); continue; }
@@ -1793,6 +1812,25 @@ public final class World3D {
                 best = cost; fz = bz + dz; fx = x - vx * (e.y0 - groundUnder(x, fz, 1e6f) - 0.15f) / -vy;
             }
             e.x = e.x0 = fx; e.z = e.z0 = fz;
+        }
+    }
+
+    /** Le meteore partono da così in alto che non si vedono comparire: stesso cratere, discesa più ripida e veloce. */
+    private void fromHigh() {
+        float[] o = new float[3], p = new float[3];
+        for (Enemy3 e : enemies) {
+            if (e.type != Enemy3.STAR || !starSpot(e, o)) continue;
+            float x0 = e.x0, y0 = e.y0, lo = e.lo, hi = e.hi, up = 27f + 6f * Scene3D.hash(Math.round(e.z0 * 2f), 3, 402), vy = -9.5f, sg = lo > 0 ? 1f : lo < 0 ? -1f : x0 > 0 ? -1f : 1f;
+            boolean ok = false;
+            for (float k = 0.46f; k > 0.02f && !ok; k -= 0.08f) {                    // se per strada c'è una parete o un'isola, più dritta
+                e.hi = vy; e.lo = sg * k * -vy; e.y0 = o[1] + 0.15f + up; e.x0 = o[0] - e.lo * up / -vy;
+                ok = starSpot(e, p) && Math.abs(p[0] - o[0]) < 0.12f;
+                for (float t = 0.1f; ok && t < 0.9f; t += 0.02f) { float x = e.x0 + (o[0] - e.x0) * t, y = e.y0 + (o[1] - e.y0) * t; if (over(x, e.z0) + 0.3f > y) ok = false; }
+            }
+            if (!ok) { e.x0 = x0; e.y0 = y0; e.lo = lo; e.hi = hi; }
+            e.x = e.x0; e.y = e.y0;
+            e.y += e.hi * 3f * Scene3D.hash(Math.round(e.z0 * 2f), 4, 402); e.x += (e.y - e.y0) / e.hi * e.lo;      // non cadono tutte insieme
+            if (e.y < o[1] + 1f) { e.x = e.x0; e.y = e.y0; }
         }
     }
 

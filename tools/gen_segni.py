@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Segni a terra dei livelli 3D del cielo: il cratere delle meteore (r3h_crater), le sue braci (r3h_ember) e la bruciatura del fulmine
-(r3h_burn). Visti dall'alto, con l'alfa irregolare: si stendono sul terreno (core3d/SkyFx)."""
+(r3h_burn), e la pozza delle cascate (r3h_pool). Visti dall'alto, con l'alfa irregolare: si stendono sul terreno (core3d/SkyFx)."""
 import os
 import numpy as np
 import cv2
@@ -104,4 +104,19 @@ def burn():
     save("r3h_burn", col, a * (1 - sm(0.92, 0.99, R)))
 
 
-crater(); burn()
+
+def pool():
+    """Pozza ai piedi di una cascata: acqua scura e limpida, schiuma a riccioli più fitta dove l'acqua batte, bordo irregolare e bagnato."""
+    n1, n2, n3 = noise(61, 5), noise(62, 14), noise(63, 46, 3)
+    rim = 0.66 + 0.06 * around(71, 8) + 0.12 * (n1 - 0.5); q = R / rim
+    w1 = np.abs(2 * noise(64, 7) - 1); w2 = np.abs(2 * noise(65, 13) - 1)       # riccioli: creste di rumore deformato
+    foam = np.clip(sm(0.20, 0.02, w1) * 0.8 + sm(0.16, 0.02, w2) * 0.6, 0, 1) * (0.35 + 0.65 * sm(1.0, 0.2, q)) + sm(0.50, 0.12, q + 0.5 * (n2 - 0.5)) * 0.9
+    foam = np.clip(foam + 0.75 * np.exp(-((q - 0.97) / 0.05) ** 2) * sm(0.42, 0.6, n2), 0, 1) * (0.7 + 0.5 * n3)
+    deep = np.array([0.055, 0.115, 0.125]) * (1.3 - 0.6 * q[..., None]) + np.array([0.10, 0.16, 0.17]) * n2[..., None] * 0.6
+    col = deep * (1 - foam[..., None]) + np.array([0.86, 0.91, 0.93]) * foam[..., None]
+    shore = sm(0.98, 1.05, q); col = col * (1 - shore[..., None]) + np.array([0.06, 0.055, 0.05]) * shore[..., None]
+    a = np.where(q < 1, 0.90 + 0.1 * foam, 0.75 * np.exp(-np.maximum(q - 1, 0) * 6)) * (1 - sm(0.90, 0.99, R))
+    save("r3h_pool", col, a)
+
+
+crater(); burn(); pool()

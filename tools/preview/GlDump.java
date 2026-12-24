@@ -62,7 +62,8 @@ public class GlDump implements Gfx3D {
         if (CAM != null) {
             view = new float[16]; proj = new float[16];
             float be = SCENE != null ? SCENE.bendAt(CAM[2]) : 0f, bt = SCENE != null ? SCENE.bendAt(CAM[5]) : 0f;
-            Mat4.lookAt(view, CAM[0], CAM[1] + be, CAM[2], CAM[3], CAM[4] + bt, CAM[5]);
+            float te = SCENE != null ? SCENE.turnAt(CAM[2]) : 0f, tt = SCENE != null ? SCENE.turnAt(CAM[5]) : 0f;      // nelle coordinate del livello, senza curve e dossi
+            Mat4.lookAt(view, CAM[0] + te, CAM[1] + be, CAM[2], CAM[3] + tt, CAM[4] + bt, CAM[5]);
             Mat4.perspective(proj, 28f, 1280f / 576f, 0.1f, 400f);
         }
         try { out.writeByte(2); floats(view); floats(proj); out.writeFloat(fr); out.writeFloat(fg); out.writeFloat(fb); out.writeFloat(fs); out.writeFloat(fe); out.writeFloat(fm);

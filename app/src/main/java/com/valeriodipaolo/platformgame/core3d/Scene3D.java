@@ -834,6 +834,7 @@ public final class Scene3D {
 
     /** Quanto terreno si mangia il burrone in quel punto (0..~0,8): dentro il corridoio e anche nei prati ai lati. */
     private float jag(float x, float z) {
+        if (heaven && Math.abs(x) > HALF) return 0f;                          // in cielo il fianco accanto ai vuoti sprofonda da sé (Ridge.height): ritagliarlo aprirebbe buchi nella montagna
         float n = 0.5f * vnoise(x * 0.9f, z * 0.9f, 60) + 0.32f * vnoise(x * 2.1f, z * 2.1f, 61) + 0.18f * vnoise(x * 5f + 7, z * 5f, 62);
         float k = Math.max(0f, Math.min(1f, (n - 0.22f) / 0.56f));
         k = k * k * (3 - 2 * k);
@@ -841,6 +842,7 @@ public final class Scene3D {
         // sfrangia molto, fuori dal corridoio diventa una spaccatura irregolare che entra nel prato
         float e = Math.max(0f, Math.min(1f, (Math.abs(x) - (HALF - 1.3f)) / 1.3f));
         float amp = 0.45f + 0.75f * e + (Math.abs(x) > HALF ? 0.35f : 0f);
+        if (heaven) return (0.03f + amp * k + 0.25f * e) * sm((HALF - Math.abs(x)) / 0.45f);      // verso il bordo il ciglio torna dritto e si salda al fianco
         return 0.03f + amp * k + 0.25f * e;
     }
 
@@ -1242,9 +1244,21 @@ public final class Scene3D {
         return ao;
     }
 
+    /** La casella sul bordo da quel lato è una balza rialzata? */
+    private boolean raised(World3D w, int side, int z) { int h = vis(w, side < 0 ? 0 : W - 1, z); return h != World3D.PIT && h >= 1 && h < 90; }
+
+    /** Quota della maglia del fianco sul bordo del sentiero, nella riga z a f metri dal suo inizio (gli stessi vertici: ogni mezzo metro). */
+    private float seamY(World3D w, int side, int z, float f) {
+        float x = side * (HALF + 0.001f);
+        if (rowNearPit(w, side, z)) return groundAt(x, z + f);
+        float a = f < 0.5f ? 0f : 0.5f, t = (f - a) * 2f;
+        return groundAt(x, z + a) * (1 - t) + groundAt(x, z + a + 0.5f) * t;
+    }
+
     private void ground(MeshBuilder b, float x, float z, float u, float v, float tr, float tg, float tb) {
-        float e = 0.25f;
-        float nx = groundAt(x - e, z) - groundAt(x + e, z), nz = groundAt(x, z - e) - groundAt(x, z + e), ny = 2 * e;
+        float e = 0.25f, xa = x - e, xb = x + e;
+        if (heaven && Math.abs(x) > HALF && Math.abs(x) < HALF + e) { if (x < 0) xb = -HALF - 0.001f; else xa = HALF + 0.001f; }      // sul bordo la pendenza è quella del fianco, non il salto verso il prato
+        float nx = (groundAt(xa, z) - groundAt(xb, z)) * 2 * e / Math.max(0.01f, xb - xa), nz = groundAt(x, z - e) - groundAt(x, z + e), ny = 2 * e;
         float l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
         lightAt(x, z, 1f);
         float ao = trunkAO(x, z);
@@ -1469,13 +1483,17 @@ public final class Scene3D {
         w.loading = Math.min(w.loading, 1f) < 1f ? 0.2f : 1f;
         // ---- lati: un'unica superficie continua dal bordo del sentiero al bosco. Il prato sfuma nel sottobosco:
         //      le due texture si incontrano con lo stesso colore medio, così non si vede lo stacco.
-        float[] D = heaven ? Flank.D : dry == 24 ? new float[] {0, 0.35f, 0.75f, 1.2f, 1.5f, 1.8f, 2.1f, 2.4f, 2.7f, 3.0f, SEAM, 3.7f, 4.0f, 4.4f, 4.8f, 6f, 8f, 11f, 15f, 20f, 27f, 36f}
+        float[] D = heaven ? Flank.D.clone() : dry == 24 ? new float[] {0, 0.35f, 0.75f, 1.2f, 1.5f, 1.8f, 2.1f, 2.4f, 2.7f, 3.0f, SEAM, 3.7f, 4.0f, 4.4f, 4.8f, 6f, 8f, 11f, 15f, 20f, 27f, 36f}
                 : new float[] {0, 0.35f, 0.75f, 1.2f, 1.7f, 2.3f, SEAM, 4.6f, 6f, 8f, 11f, 15f, 20f, 27f, 36f};   // miniera: la parete fitta di vertici
         float[] seamG = autumn || aurora || fire || heaven ? new float[] {1f, 1f, 1f} : new float[] {1.214f, 1.064f, 1.073f};
         float[] seamF = autumn || aurora || fire || heaven ? new float[] {1f, 1f, 1f} : new float[] {0.850f, 0.943f, 0.936f};
         for (int z = z0; z < z1; z++) {
             for (int side = -1; side <= 1; side += 2) {
                 boolean pitNear = rowNearPit(w, side, z);
+                // sul bordo esatto il terreno è quello del prato, a quota zero: accanto a una balza rialzata il fianco comincia un millimetro
+                // più in là, alla quota sua, se no lungo la parete si apre un solco che arriva fin sotto il sentiero
+                // (accanto a un vuoto, a quella del vuoto: niente quinte in piedi nel nulla)
+                D[0] = heaven && (raised(w, side, z) || vis(w, side < 0 ? 0 : W - 1, z) == World3D.PIT) ? 0.001f : 0f;
                 for (int k = 0; k + 1 < D.length; k++) {
                     boolean grassy = D[k + 1] <= SEAM + 0.01f;
                     boolean cliffy = heaven && grassy && (D[k] > 0.7f && Ridge.cliffK(w, side * HALF, z + 0.5f) > 0.25f || Math.abs(Ridge.height(w, side * (HALF + D[k + 1]), z + 0.5f, D[k + 1]) - Ridge.height(w, side * (HALF + D[k]), z + 0.5f, D[k])) > 1.0f * (D[k + 1] - D[k]));
@@ -1494,7 +1512,13 @@ public final class Scene3D {
                     }
                     // la prima striscia tocca il prato del corridoio, che ha un vertice anche a metà casella: lo stesso qui, così
                     // lungo il bordo non restano fessure (da cui si vedrebbe il cielo come una riga chiara)
-                    if (pitNear && !grassy && D[k] == SEAM) {                // dopo le strisce ritagliate (8 vertici per casella): stessa suddivisione sul bordo interno
+                    if (heaven && pitNear && k > 0 && D[k] >= 2.4f && D[k - 1] < 2.4f) {      // prima striscia dopo quelle ritagliate: 8 vertici dentro, 2 fuori, così la parete non ha fessure
+                        float a = D[k], o = D[k + 1];
+                        for (int i = 0; i < 8; i++) for (float[] v : new float[][] {{a, z + i / 8f}, {a, z + (i + 1) / 8f}, {o, i < 2 ? z : i < 6 ? z + 0.5f : z + 1}}) forestVert(g, side, v[0], v[1], seamF);
+                        for (int i = 0; i < 2; i++) for (float[] v : new float[][] {{a, z + 0.25f + 0.5f * i}, {o, z + 0.5f * i}, {o, z + 0.5f + 0.5f * i}}) forestVert(g, side, v[0], v[1], seamF);
+                        continue;
+                    }
+                    if (!heaven && pitNear && !grassy && D[k] == SEAM) {                // dopo le strisce ritagliate (8 vertici per casella): stessa suddivisione sul bordo interno
                         for (int i = 0; i < 8; i++) {
                             float za = z + i / 8f, zb = z + (i + 1) / 8f, zo = i < 4 ? z : z + 1;
                             for (float[] v : new float[][] {{D[k], za}, {D[k], zb}, {D[k + 1], zo}}) forestVert(g, side, v[0], v[1], seamF);
@@ -1502,7 +1526,7 @@ public final class Scene3D {
                         for (float[] v : new float[][] {{D[k], z + 0.5f}, {D[k + 1], z}, {D[k + 1], z + 1}}) forestVert(g, side, v[0], v[1], seamF);
                         continue;
                     }
-                    float[][] c = k == 0 ? new float[][] {{D[0], z}, {D[1], z}, {D[0], z + 0.5f}, {D[0], z + 0.5f}, {D[1], z}, {D[1], z + 1},
+                    float[][] c = k == 0 && !heaven ? new float[][] {{D[0], z}, {D[1], z}, {D[0], z + 0.5f}, {D[0], z + 0.5f}, {D[1], z}, {D[1], z + 1},
                             {D[0], z + 0.5f}, {D[1], z + 1}, {D[0], z + 1}}
                             : dry == 24 || heaven ? new float[][] {{D[k], z}, {D[k + 1], z}, {D[k + 1], z + 0.5f}, {D[k], z}, {D[k + 1], z + 0.5f}, {D[k], z + 0.5f},
                                     {D[k], z + 0.5f}, {D[k + 1], z + 0.5f}, {D[k + 1], z + 1}, {D[k], z + 0.5f}, {D[k + 1], z + 1}, {D[k], z + 1}}
@@ -1533,8 +1557,9 @@ public final class Scene3D {
         if (dry != 24) for (int z = z0 + 1; z < z1; z++) for (int side = -1; side <= 1; side += 2) {
             if (rowNearPit(w, side, z) == rowNearPit(w, side, z - 1)) continue;
             MeshBuilder g = mb(K_BANK, z);
-            for (int k = 0; SIDE_D[k] < SEAM; k++) {
-                float d0 = SIDE_D[k], d1 = SIDE_D[k + 1], y0 = groundAt(side * (HALF + d0), z), y1 = groundAt(side * (HALF + d1), z);
+            final float[] SD = heaven ? Flank.D : SIDE_D;                    // gli stessi vertici della maglia larga
+            for (int k = 0; SD[k] < (heaven ? 2.4f : SEAM); k++) {
+                float d0 = k == 0 && heaven && (raised(w, side, z) || vis(w, side < 0 ? 0 : W - 1, z) == World3D.PIT) && (raised(w, side, z - 1) || vis(w, side < 0 ? 0 : W - 1, z - 1) == World3D.PIT) ? 0.001f : SD[k], d1 = SD[k + 1], y0 = groundAt(side * (HALF + d0), z), y1 = groundAt(side * (HALF + d1), z);
                 int n = Math.max(2, Math.round((d1 - d0) * 8));
                 for (int i = 0; i < n; i++) {
                     float[] px = new float[2], hi = new float[2], lo = new float[2];
@@ -1562,6 +1587,43 @@ public final class Scene3D {
             for (int h = 0; h < 2; h++) {
                 float za = z + h * 0.5f, zb = za + 0.5f, ya = groundAt(x, za), yb = groundAt(x, zb);
                 g.quad(x, ya - 0.01f, za, x, yb - 0.01f, zb, x, yb - 0.5f, zb, x, ya - 0.5f, za, -side, 0, 0, 0, 0, 0.1f, 0.1f);
+            }
+        }
+
+        // cielo: i massi del sentiero rialzato hanno il bordo irregolare, il fianco comincia dritto. Un lembo dello stesso terreno entra
+        // sotto i massi e chiude la fessura, da cui si vedeva il vuoto sotto il percorso
+        if (heaven) for (int z = z0; z < z1; z++) for (int side = -1; side <= 1; side += 2) {
+            int h = vis(w, side < 0 ? 0 : W - 1, z);
+            if (h == World3D.PIT || h < 1 || h >= 90) continue;
+            MeshBuilder g = mb(K_FOREST, z);
+            for (int i = 0; i < 4; i++) {
+                float za = z + i * 0.25f, zb = za + 0.25f, x0 = side * (HALF + 0.01f), x1 = side * (HALF - 0.55f), ya = seamY(w, side, z, i * 0.25f), yb = seamY(w, side, z, i * 0.25f + 0.25f), la = Math.min(ya, h - 0.14f), lb = Math.min(yb, h - 0.14f);
+                float[][] q = {{x0, ya, za}, {x0, yb, zb}, {x1, lb, zb}, {x1, la, za}, {x1, la - 1.2f, za}, {x1, lb - 1.2f, zb}, {x0, ya - 1.3f, za}, {x0, yb - 1.3f, zb}};
+                for (int k : i == 0 ? new int[] {0, 1, 2, 0, 2, 3, 3, 2, 5, 3, 5, 4, 0, 3, 4, 0, 4, 6} : i == 3 ? new int[] {0, 1, 2, 0, 2, 3, 3, 2, 5, 3, 5, 4, 1, 2, 5, 1, 5, 7} : new int[] {0, 1, 2, 0, 2, 3, 3, 2, 5, 3, 5, 4}) {
+                    lightAt(q[k][0], q[k][2], 1f);
+                    g.colorf(lt[0] * 0.8f, lt[1] * 0.8f, lt[2] * 0.8f);
+                    g.vert(q[k][0], q[k][1], q[k][2], 0, 1, 0, q[k][2] * 0.4f, q[k][0] * 0.4f);
+                }
+            }
+        }
+
+        // negli angoli tra la parete del sentiero che guarda un vuoto e il fianco: dietro alle due superfici, un tramezzo di roccia in ombra,
+        // tutto dentro la montagna, così dalle rientranze non si vede dall'altra parte
+        if (heaven) for (int z = Math.max(1, z0); z < z1; z++) for (int side = -1; side <= 1; side += 2) for (int e = 0; e < 2; e++) {
+            int c = side < 0 ? 0 : W - 1, h = vis(w, c, z);
+            if (h == World3D.PIT || h >= 90 || vis(w, c, e == 0 ? z - 1 : z + 1) != World3D.PIT) continue;
+            MeshBuilder g = mb(K_FOREST, z);
+            float zz = z + (e == 0 ? 0.24f : 0.76f);
+            final int n = 14;
+            for (int i = 0; i < n; i++) {
+                float[] t = new float[2], xs = new float[2];
+                for (int q = 0; q < 2; q++) { float d = -0.8f + 1.5f * (i + q) / n; xs[q] = side * (HALF + d); t[q] = d <= 0f ? h - 0.45f : Math.min(h - 0.45f, groundAt(xs[q], zz) - 0.12f); }
+                if (t[0] < -15f && t[1] < -15f) continue;
+                for (int k : new int[] {0, 1, 3, 0, 3, 2}) {
+                    lightAt(xs[k & 1], zz, 1f);
+                    g.colorf(lt[0] * 0.45f, lt[1] * 0.45f, lt[2] * 0.45f);
+                    g.vert(xs[k & 1], k < 2 ? t[k] : -16f, zz, 0, 0.1f, e == 0 ? -1f : 1f, 0, 0);
+                }
             }
         }
 
@@ -3094,7 +3156,7 @@ public final class Scene3D {
         return want + (d + tmp) * ex;
     }
 
-    private float steady, steadyWant, steadyT;
+    private float steady, steadyWant, steadyT, camRise;
 
     /**
      * Quota di riferimento della camera nei livelli aperti: ferma mentre si salta e si passa su gradini e massi, si sposta solo quando il robot
@@ -3105,10 +3167,11 @@ public final class Scene3D {
         if (!camEyeInit) { steady = steadyWant = Math.max(0f, w.groundY); steadyT = 0f; java.util.Arrays.fill(camVel, 0f); return steady; }
         float off = at - steadyWant;
         steadyT = w.onGround && Math.abs(off) > 0.6f ? steadyT + 1f / 60f : 0f;
-        if (steadyT > 0.30f) { steadyWant = at; steadyT = 0f; }                      // è salito o sceso di piano
-        if (off > 3.4f) steadyWant = at - 3.4f;                                         // sollevato molto in alto: lo si accompagna
-        if (off < -2.0f) steadyWant = at + 2.0f;
-        steady = damp(steady, steadyWant, 2, 0.70f);
+        if (steadyT > 0.06f) { steadyWant = at; steadyT = 0f; }                      // è salito o sceso di piano
+        if (off > 2.5f) steadyWant = at - 2.5f;                                         // oltre un salto normale: lo si accompagna
+        if (off < -0.8f) steadyWant = at + 0.8f;
+        float lag = Math.abs(steady - at);
+        steady = damp(steady, steadyWant, 2, 0.40f - 0.20f * sm((lag - 1.4f) / 1.8f));      // più è indietro, più corre
         return steady;
     }
 
@@ -3253,8 +3316,8 @@ public final class Scene3D {
                     eye += (Math.min(eye, cap) - eye) * Math.min(1f, caveK * 1.5f);
                 }
         }
-        if (!camEyeInit) { camEye = eye; camEyeInit = true; }
-        if (w.open) camEye = base + damp(camEye - base, eye - base, 1, 0.55f);
+        if (!camEyeInit) { camEye = eye; camRise = eye - base; camEyeInit = true; }
+        if (w.open) { camRise = damp(camRise, eye - base, 1, 0.55f); camEye = base + camRise; }      // l'occhio si muove insieme alla quota di riferimento, non dopo
         else camEye += (eye - camEye) * (eye > camEye ? 0.18f : 0.06f);       // sale in fretta (mai coperto), scende con calma
         float lift = w.open ? 0f : Math.max(0, w.py - camY - 1.6f) * 0.35f;          // un muretto o un salto normale non spostano la camera
         float bk = backK * backK * (3 - 2 * backK);
@@ -3529,8 +3592,18 @@ public final class Scene3D {
             g.draw(heroShade.mesh, m, 1, 1, 1, 1, 1);
             g.draw(heroShade.mesh, m, 1, 1, 1, 0.45f, 1);
         }
+        if (heaven) for (Enemy3 e : w.enemies) {                             // l'aquila si annuncia anche con la sua ombra, che corre sul terreno e si stringe quando scende
+            if (e.type != Enemy3.EAGLE || e.dead || e.flung || Math.abs(e.z - w.pz) > 32f) continue;
+            float gy = w.topAt(e.x, e.z), up = e.y - gy;
+            if (gy < -20f || up < 0f || up > 14f) continue;
+            if (eagleShade == null) eagleShade = new Decal(12, Img.SHADOW);
+            eagleShade.lay(this, w, e.x, e.z, 2.0f + 0.16f * up, 0f, gy + 0.6f, 0.07f);
+            Mat4.setIdentity(m);
+            g.draw(eagleShade.mesh, m, 1, 1, 1, 1f - 0.035f * up, 1);
+        }
         for (Enemy3 e : w.enemies) {
             if (e.dead || e.flung || e.z < near || e.z > far) continue;
+            if (heaven && e.type == Enemy3.EAGLE) continue;
             if (heaven && (Math.abs(e.x) > HALF + 0.4f || edgeField(e.x, e.z) < 0.05f)) continue;      // sospeso sulle nuvole: niente ombra a mezz'aria
             Mat4.setIdentity(m);
             boolean hop = e.type == Enemy3.ACORN || e.type == Enemy3.FROG;            // chi salta lascia l'ombra a terra, più piccola
@@ -3591,7 +3664,7 @@ public final class Scene3D {
         g.end();
     }
 
-    private Decal heroShade;
+    private Decal heroShade, eagleShade;
 
     private static final float[][] PETAL_TINT = {{1f, 0.78f, 0.88f}, {1f, 0.9f, 0.95f}, {0.98f, 0.66f, 0.8f}, {1f, 0.96f, 0.98f}};
     private static final float[][] GOLD_TINT = {{1f, 0.88f, 0.4f}, {1f, 0.97f, 0.75f}, {1f, 0.8f, 0.35f}, {1f, 1f, 0.9f}};
@@ -3750,21 +3823,21 @@ public final class Scene3D {
     /** Le meteore: fuoco che si strappa all'indietro lungo la traiettoria, poi fumo che resta nell'aria, e scintille. */
     void meteorTrail(World3D w, Enemy3 e, int q) {
         {
-            float vx = e.lo != 0 ? e.lo : 3.2f, vy = e.hi != 0 ? e.hi : -4.6f, vl = (float) Math.sqrt(vx * vx + vy * vy), t = w.time;
+            float vx = e.lo != 0 ? e.lo : 3.2f, vy = e.hi != 0 ? e.hi : -4.6f, vl = (float) Math.sqrt(vx * vx + vy * vy), t = w.time, L = Math.max(1f, vl / 6f);      // più è veloce, più la scia è lunga
             vx /= vl; vy /= vl;
             boolean close = e.z - w.pz < 26f;
             float y = e.y + bumpAt(e.x, e.z);
             int nf = close ? 13 : 6;
             for (int k = 0; k < nf; k++) {
-                float ag = (t / 0.38f + (k + hash(k, q, 151)) / nf) % 1f, h1 = hash(k, q, 152) - 0.5f, h2 = hash(k, q, 153) - 0.5f, d = 1.7f * ag, sz = 0.85f * (1f - 0.55f * ag) * (0.8f + 0.4f * (h1 + 0.5f));
+                float ag = (t / 0.38f + (k + hash(k, q, 151)) / nf) % 1f, h1 = hash(k, q, 152) - 0.5f, h2 = hash(k, q, 153) - 0.5f, d = 1.7f * L * ag, sz = 0.85f * (1f - 0.55f * ag) * (0.8f + 0.4f * (h1 + 0.5f));
                 fx.add(FireFx.FLAME, e.x - vx * d + h1 * 0.25f, y - vy * d + h2 * 0.25f, e.z + h2 * 0.25f, sz, sz * 1.2f, h1 + 0.5f + 0.07f * k, 0.10f + 0.75f * ag, 0.92f);
             }
             for (int k = 0; k < (close ? 6 : 3); k++) {
-                float ag = (t / 1.0f + k / (close ? 6f : 3f)) % 1f, d = 1.1f + 2.6f * ag, sz = 0.6f + 1.0f * ag;
+                float ag = (t / 1.0f + k / (close ? 6f : 3f)) % 1f, d = L * (1.1f + 2.6f * ag), sz = 0.6f + 1.0f * ag;
                 fx.add(FireFx.SMOKE, e.x - vx * d, y - vy * d + 0.3f * ag, e.z + 0.2f * (hash(k, q, 154) - 0.5f), sz, sz, hash(k, q, 155), ag, 0.55f);
             }
             if (close) for (int k = 0; k < 7; k++) {
-                float ag = (t / 0.55f + hash(k, q, 156)) % 1f, h1 = hash(k, q, 157) - 0.5f, h2 = hash(k, q, 158) - 0.5f, d = 0.3f + 2.4f * ag;
+                float ag = (t / 0.55f + hash(k, q, 156)) % 1f, h1 = hash(k, q, 157) - 0.5f, h2 = hash(k, q, 158) - 0.5f, d = 0.3f + 2.4f * L * ag;
                 fx.add(FireFx.SPARK, e.x - vx * d + h1 * (0.3f + ag), y - vy * d + h2 * (0.3f + ag), e.z + h1 * h2, 0.10f, 0.10f, h1 + 0.5f, ag, 1f - ag);
             }
         }

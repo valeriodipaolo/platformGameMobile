@@ -25,9 +25,28 @@ final class Crag {
 
     /** Il vicino copre questa casella fin qui? (fuori dal corridoio c'è il fianco della cresta) */
     private int nb(World3D w, int x, int z) {
-        if (x < 0 || x >= w.W) return -1;
+        if (x < 0 || x >= w.W) return beside(w, x < 0 ? 0 : 1, z);
         int h = Scene3D.vis(w, x, z);
         return h == World3D.PIT ? -40 : h;
+    }
+
+    private int[][] flankTop;
+    private World3D flankOf;
+
+    /**
+     * Fuori dal corridoio c'è il fianco della cresta: quanto è alto lungo quella riga, se arriva a filo di una quota (allora la balza ci si
+     * salda, senza ciglio né fessura); -1 se resta più in basso.
+     */
+    private int beside(World3D w, int side, int z) {
+        if (flankOf != w) { flankOf = w; flankTop = new int[2][w.length + 8]; for (int[] a : flankTop) java.util.Arrays.fill(a, Integer.MIN_VALUE); }
+        if (z < 0 || z >= flankTop[0].length) return -1;
+        int v = flankTop[side][z];
+        if (v == Integer.MIN_VALUE) {
+            float x = (side == 0 ? -1 : 1) * (w.HALF + 0.001f), m = Math.min(s.groundAt(x, z + 0.001f), Math.min(s.groundAt(x, z + 0.5f), s.groundAt(x, z + 0.999f)));
+            v = (int) Math.floor(m + 0.30f);
+            flankTop[side][z] = v = v < 1 ? -1 : v;
+        }
+        return v;
     }
 
     void cell(World3D w, int x, int z, int h) {
@@ -100,7 +119,10 @@ final class Crag {
             float in = 0.34f * sm((0.5f - F) * 4f) - (F <= 0.76f ? out : 0f);              // spigoli smussati verso l'interno, fianchi in fuori
             p[0] += gx / l * in; p[2] += gz / l * in;
         }
-        wobble(p, 0.17f);
+        // saldata al fianco: il bordo resta dritto e a filo, come la maglia dei lati
+        boolean weld = Math.abs(Math.abs(x) - s.lvl.HALF) < 0.001f && F > 0.99f;
+        if (!weld) wobble(p, 0.17f);
+        if (weld && y == h) { p[1] = Math.max(h - 0.02f, Math.min(h + 0.35f, s.groundAt(Math.signum(x) * (s.lvl.HALF + 0.001f), z))) + 0.01f; return p; }
         if (y == h) { float k = Math.min(1f, (1f - F) * 2f); p[1] = h + up(p[0], p[2]) - 0.06f * k * k; }
         return p;
     }
@@ -112,7 +134,7 @@ final class Crag {
         float fx = x - w.HALF, base = 0;
         int nx = sd == 0 ? x - 1 : sd == 1 ? x + 1 : x, nz = sd == 2 ? z - 1 : sd == 3 ? z + 1 : z;
         int hn = nb(w, nx, nz);
-        if (hn == -1) { float gx = nx < 0 ? -w.HALF - 0.25f : w.HALF + 0.25f; base = Math.min(s.groundAt(gx, z), Math.min(s.groundAt(gx, z + 0.5f), s.groundAt(gx, z + 1f))) - 0.5f; if (base < -2f) base = -18f; }
+        if (nx < 0 || nx >= w.W) { float gx = nx < 0 ? -w.HALF - 0.25f : w.HALF + 0.25f; base = Math.min(s.groundAt(gx, z), Math.min(s.groundAt(gx, z + 0.5f), s.groundAt(gx, z + 1f))) - 0.5f; if (base < -2f) base = -18f; }
         else base = hn == -40 ? -18f : hn - 0.35f;
         java.util.ArrayList<Float> ys = new java.util.ArrayList<Float>();
         float y = h;

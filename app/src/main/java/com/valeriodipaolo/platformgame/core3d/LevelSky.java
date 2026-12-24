@@ -145,7 +145,7 @@ final class LevelSky {
         w.cliffs.add(new float[] {327, 334, 1, 7f}); w.cliffs.add(new float[] {379, 402, -1, 11f}); w.cliffs.add(new float[] {396, 407, 1, 6f});
 
         sight(w, SkyDecor.LIFT, -5.0f, 0f, 127.5f, 1.75f, 6.6f); sight(w, SkyDecor.LIFT, -5.0f, 0f, 303.5f, 1.75f, 6.4f); sight(w, SkyDecor.LIFT, 5.0f, 0f, 347f, 1.7f, 6.0f);
-        w.drafts.add(new float[] {-5.0f, 162.5f, 1.5f, 7.6f}); w.drafts.add(new float[] {-5.0f, 345f, 1.5f, 7.8f});
+        w.drafts.add(new float[] {-5.2f, 162.5f, 2.7f, 7.6f}); w.drafts.add(new float[] {-5.2f, 345f, 2.7f, 7.8f});
         for (float[] q : STEPS) sight(w, SkyDecor.ISLE, q[0], q[1], q[2], q[3], q[2]);
         sight(w, SkyDecor.FALLEN, -4.6f, 0, 5, 6.5f, 1.2f); sight(w, SkyDecor.WALL, 3.6f, 0, 8, 7f, 1.6f); sight(w, SkyDecor.TREE, -4.0f, 0, 19, 4.2f, -1f);
         sight(w, SkyDecor.MENHIR, 3.8f, 0, 21, 3.2f, 0);
@@ -155,7 +155,7 @@ final class LevelSky {
         for (int i = 0; i < 7; i++) { float a = 3.1416f * (i + 0.5f) / 7f; sight(w, SkyDecor.MENHIR, (i % 2 == 0 ? -1 : 1) * (3.5f + 0.5f * (i % 3)), 0, 97.5f + i * 2.3f, 2.2f + 1.3f * (i * 5 % 3) / 2f, 0); }
         sight(w, SkyDecor.FALLEN, 3.2f, 0, 99, 5.5f, 1.0f); sight(w, SkyDecor.BRAZIER, -3.4f, 0, 113, 1f, 0); sight(w, SkyDecor.BRAZIER, 3.4f, 0, 113, 1f, 0);
         sight(w, SkyDecor.ISLE, -11f, 0.5f, 122, 3.6f, 0.8f); sight(w, SkyDecor.ISLE, 12f, -1.5f, 134, 4.4f, 5.1f); sight(w, SkyDecor.ISLE, -13f, 2f, 145, 4.8f, 2.6f); sight(w, SkyDecor.ISLE, 21f, 1f, 152, 6.5f, 1.1f);
-        sight(w, SkyDecor.FALL, 4.6f, 8.2f, 157, 1.8f, 9f); sight(w, SkyDecor.FALL, 4.9f, 9.2f, 164.5f, 2.6f, 10f); sight(w, SkyDecor.FALL, 4.5f, 7.6f, 173, 1.7f, 9f);
+        sight(w, SkyDecor.FALL, 4.6f, 6.3f, 157, 1.8f, 9f); sight(w, SkyDecor.FALL, 4.9f, 7.0f, 164.5f, 2.6f, 10f); sight(w, SkyDecor.FALL, 4.5f, 5.8f, 173, 1.7f, 9f);
         sight(w, SkyDecor.TREE, -4.2f, 0, 178, 3.8f, -1f); sight(w, SkyDecor.FLAGS, 3.5f, 0, 181, 16f, 0);
         for (float z : new float[] {184, 197, 206}) { sight(w, SkyDecor.BRAZIER, 3.5f, 0, z, 1f, 0); }
         sight(w, SkyDecor.BRAZIER, -3.4f, 0, 219, 1f, 0); sight(w, SkyDecor.BRAZIER, 3.4f, 0, 219, 1f, 0); sight(w, SkyDecor.MENHIR, -3.9f, 0, 217.5f, 3.6f, 0); sight(w, SkyDecor.MENHIR, 4.0f, 0, 221, 3.0f, 0);
@@ -165,7 +165,7 @@ final class LevelSky {
         sight(w, SkyDecor.ISLE, 13f, 0f, 312, 5f, 0.7f); sight(w, SkyDecor.ISLE, -14f, -2f, 320, 6f, 2.9f); sight(w, SkyDecor.ISLE, 19f, 2f, 336, 7f, 4.0f);
         sight(w, SkyDecor.MENHIR, -4.0f, 0, 330, 2.6f, 0); sight(w, SkyDecor.MENHIR, -3.6f, 0, 346, 3.4f, 0); sight(w, SkyDecor.FALLEN, 3.4f, 0, 343, 5f, 1.4f);
         sight(w, SkyDecor.ISLE, -12f, 1f, 358, 4f, 1.9f); sight(w, SkyDecor.ISLE, 12f, -1f, 366, 5f, 0.2f); sight(w, SkyDecor.ISLE, -16f, 0f, 380, 7f, 3.3f);
-        sight(w, SkyDecor.FALL, -4.8f, 9f, 386, 2.2f, 10f); sight(w, SkyDecor.TREE, 3.9f, 0, 381, 4f, 1f);
+        sight(w, SkyDecor.FALL, -4.8f, 6.6f, 386, 2.2f, 10f); sight(w, SkyDecor.TREE, 3.9f, 0, 381, 4f, 1f);
         sight(w, SkyDecor.FLAGS, 3.6f, 0, 407, 11f, 0); sight(w, SkyDecor.FLAGS, -3.6f, 0, 407, 11f, 0);
         for (float z : new float[] {408, 413}) { sight(w, SkyDecor.BRAZIER, -3.9f, 0, z, 1f, 0); sight(w, SkyDecor.BRAZIER, 3.9f, 0, z, 1f, 0); }
         sight(w, SkyDecor.ISLE, 22f, 2f, 410, 9f, 0.9f); sight(w, SkyDecor.ISLE, -21f, 4f, 422, 8f, 2.1f);
