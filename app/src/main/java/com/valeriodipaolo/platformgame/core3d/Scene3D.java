@@ -1146,6 +1146,11 @@ public final class Scene3D {
         for (int i = 0; i < 128; i++) hill[128 + i] = nodes(t, hillZ0 + i / hillK);
     }
 
+    /** Neve a quella distanza dalla partenza, 0..1. */
+    float snowAt(float z) { return lvl.snow == null ? 0f : nodes(lvl.snow, z); }
+    /** L'ora del cielo di questo livello, e quanta luce resta nella bufera rispetto al giorno. */
+    SkyHour hour = SkyHour.of(SkyHour.DAY);
+    private float hourK() { return heaven ? hour.dim : 1f; }
     float skyFlash() { return skyFx.flash; }
     float skyGloom() { return skyDecor.gloom; }
 
@@ -1321,7 +1326,7 @@ public final class Scene3D {
         fire = w.theme == 8;
         ktex = dry == 20 ? K_TEX_DESERT : dry == 22 ? K_TEX_FACTORY : dry == 24 ? K_TEX_MINE : jungle ? K_TEX_JUNGLE : heaven ? K_TEX_HEAVEN : spring ? K_TEX_SPRING : fire ? K_TEX_FIRE : aurora ? K_TEX_AURORA : autumn ? K_TEX_AUTUMN : K_TEX_SUMMER;
         if (!autumn && !heaven) { fogR = 0.56f; fogG = 0.62f; fogB = 0.38f; }      // estate: luce verde-oro tra i tronchi
-        if (heaven) { fogR = 0.93f; fogG = 0.80f; fogB = 0.70f; lip = 0.5f; }
+        if (heaven) { hour = SkyHour.of(w.hour); fogR = hour.fog[0]; fogG = hour.fog[1]; fogB = hour.fog[2]; lip = 0.5f; }
         else if (spring) { fogR = 0.88f; fogG = 0.68f; fogB = 0.74f; lip = 0.5f; }
         else if (autumn) { fogR = 0.90f; fogG = 0.68f; fogB = 0.42f; lip = 0.5f; }
         if (aurora) { fogR = 0.13f; fogG = 0.30f; fogB = 0.46f; lip = 0.5f; }
@@ -1345,7 +1350,7 @@ public final class Scene3D {
         b = new MeshBuilder();                                         // cielo: occupa la parte alta dello schermo, con la foschia all'orizzonte
         float skyLow = heaven ? -1f : 0.18f;                           // in cielo il fondale riempie tutto lo schermo, anche sotto l'orizzonte
         b.quad(-1, skyLow, 0.999f, 1, skyLow, 0.999f, 1, 1, 0.999f, -1, 1, 0.999f, 0, 0, -1, 0, 0, 1, 1);
-        sky = b.build(dry == 20 ? Img.R3S_SKY : dry == 22 ? Img.R3F_SKY : dry == 24 ? Img.R3M_SKY : isle == 16 ? Img.R3J_DUSK : isle == 18 ? Img.R3J_NIGHT : jungle ? Img.R3J_SKY : heaven ? Img.R3H_SKY : spring ? Img.R3D_SKY : fire ? Img.R3C_SKY : aurora ? Img.R3B_SKY : autumn ? Img.R3A_SKY : Img.R3_SKY, false, false);
+        sky = b.build(dry == 20 ? Img.R3S_SKY : dry == 22 ? Img.R3F_SKY : dry == 24 ? Img.R3M_SKY : isle == 16 ? Img.R3J_DUSK : isle == 18 ? Img.R3J_NIGHT : jungle ? Img.R3J_SKY : heaven ? hour.sky : spring ? Img.R3D_SKY : fire ? Img.R3C_SKY : aurora ? Img.R3B_SKY : autumn ? Img.R3A_SKY : Img.R3_SKY, false, false);
 
         b = new MeshBuilder();                                         // montagne lontane
         b.quad(-330, -4, 0, 330, -4, 0, 330, 78, 0, -330, 78, 0, 0, 0, -1, 0, 0, 2, 1);
@@ -1658,6 +1663,7 @@ public final class Scene3D {
                 Mesh mesh = mbs[k][c].build(k == K_TRAIL ? Img.R3_TRAIL : k == K_FROND ? Img.R3J_FROND : k < ktex.length ? ktex[k] : -1, k == K_RAY || k == K_TRAIL, true);
                 mbs[k][c] = null;                       // il builder non serve più: la memoria si libera subito, non a fine costruzione
                 mesh.releasable = true;
+                if (w.snow != null) mesh.snow = nodes(w.snow, zBase + (c + 0.5f) * CH);
                 if (k == K_CROWN || k == K_TUFT || k == K_FERN || k == K_FLOWER || k == K_FIR || k == K_FROND) mesh.cutout = true;
                 if (k == K_GRASS || k == K_DIRT || k == K_BANK || k == K_TUFT || k == K_FLOWER || k == K_RAY || k == K_TRAIL || k == K_GLOW) mesh.castShadow = false;
                 switch (k) {
@@ -3380,11 +3386,11 @@ public final class Scene3D {
         boolean dark = isle == 18 || dry == 24;
         float fk = 0.4f * caveK;                                      // in grotta la foschia è buio
         float fq = heaven ? skyDecor.gloom : 0f;
-        g.begin(view, proj, fogR + (0.05f - fogR) * fk + (0.40f - fogR) * fq, fogG + (0.055f - fogG) * fk + (0.42f - fogG) * fq, fogB + (0.07f - fogB) * fk + (0.50f - fogB) * fq, hazeNear(), hazeFar(),
+        g.begin(view, proj, fogR + (0.05f - fogR) * fk + (0.40f * hourK() - fogR) * fq, fogG + (0.055f - fogG) * fk + (0.42f * hourK() - fogG) * fq, fogB + (0.07f - fogB) * fk + (0.50f * hourK() - fogB) * fq, hazeNear(), hazeFar(),
                 dark ? 0.97f : heaven ? 0.80f : 0.9f);                     // cielo: foschia più rada, sennò tutto sbianca   // in miniera si vedono le pareti più lontano
         // luce del mondo: più bassa e colorata di prima, così luci vicine, chiarori e particelle si leggono come nel rogo
         grade(g, 0.80f, 0.80f, 0.58f);                                   // estate: sottobosco fondo, sole che filtra
-        if (heaven) { float q = skyDecor.gloom; grade(g, 0.80f - 0.44f * q, 0.76f - 0.36f * q, 0.76f - 0.24f * q); }                        // cielo: ore d'oro, le nuvole mostrano il volume
+        if (heaven) { float q = skyDecor.gloom; grade(g, hour.light(0, q), hour.light(1, q), hour.light(2, q)); }                        // cielo: ore d'oro, le nuvole mostrano il volume
         else if (spring) grade(g, 0.84f, 0.70f, 0.74f);                   // primavera: alba rosata
         else if (autumn) grade(g, 0.94f, 0.72f, 0.50f);                   // autunno: sole basso
         if (hillsOn) g.bend(hill, hillZ0, hillK);
@@ -3409,7 +3415,7 @@ public final class Scene3D {
                 b.quad(-620, -30, 0, 620, -30, 0, 620, 260, 0, -620, 260, 0, 0, 0, -1, 0, 0, 1, 1);
                 stormVeil = b.build(-1, true, false); stormVeil.noBend = true; stormVeil.castShadow = false;
             }
-            float vk = 1f + 1.5f * skyFx.flash;
+            float vk = hourK() + 1.5f * skyFx.flash;
             Mat4.setIdentity(m); Mat4.translate(m, turnAt(eyeZ), bendAt(eyeZ), camZ + 130f);
             g.draw(stormVeil, m, vk, vk, vk, 0.94f * skyDecor.gloom, 1);
         }
@@ -3431,7 +3437,7 @@ public final class Scene3D {
         }
         Mat4.translate(m, camX * 0.3f, heaven ? -34f : 0f, camZ + (back ? -230f : 230f));
         if (aurora) Mat4.scale(m, 1f, 0.5f, 1f);          // montagne basse: lasciano vedere l'aurora tra gli alberi
-        if (heaven) ridge.draw(g, ident, skyFx.flash, skyDecor.gloom);
+        if (heaven) { hour.far(this, w, g, m); ridge.draw(g, ident, skyFx.flash, skyDecor.gloom, hour); }
         else g.draw(mountains, m, 1, 1, 1, 1, aurora ? 0.35f : isle == 18 || dry == 24 ? 0.15f : 1);
         // (le montagne sono già ritoccate nella texture)
 
@@ -3470,7 +3476,7 @@ public final class Scene3D {
 
         float near = nearZ, far = farZ;      // gli oggetti tra la camera e il robot finirebbero enormi in primo piano
         if (heaven) { crag.rafts(w, g, nearZ, farZ); crag.spans(w, g, ident, nearZ, farZ); }
-        if (heaven) ridge.drawCumuli(g, ident, skyFx.flash, skyDecor.gloom);                         // subito dopo la roccia: tutto il resto sta sul sentiero, davanti ai cumuli
+        if (heaven) ridge.drawCumuli(g, ident, skyFx.flash, skyDecor.gloom, hour);                         // subito dopo la roccia: tutto il resto sta sul sentiero, davanti ai cumuli
         for (int z = Math.max(0, (int) near); z < Math.min(w.length, (int) far); z++) {
             for (int x = 0; x < W; x++) {
                 if (!w.crate[z * W + x]) continue;

@@ -242,6 +242,12 @@ public final class Levels3B {
 
     static void sun(World3D w, int col, float y, float z, float r, float speed) { sun(w, cx(col), y, z, r, speed); }
 
+    /** Fulmine globulare che gira in orizzontale attorno a (x, z), alla quota y. */
+    static void ring(World3D w, float x, float y, float z, float r, float speed) {
+        Enemy3 e = add(w, Enemy3.SUNNY, x, z, true, speed, r, y);
+        e.x0 = x; e.y0 = y; e.z0 = z;
+    }
+
     static void sun(World3D w, float x, float y, float z, float r, float speed) {
         Enemy3 e = add(w, Enemy3.SUNNY, x, z, false, speed, r, y);
         e.x0 = x; e.y0 = y;

@@ -159,7 +159,6 @@ public class CheckSpring {
         for (int i = 0; i < 10; i++) wt.update(1f / 60f);
         ok(wt.hp < h0, "3D: i rovi feriscono");
         bot3dCheck(10);
-        if (Boolean.getBoolean("rj.old")) bot3dCheck(12);                  // quello nuovo ha un percorso irregolare: lo prova CheckSky
         // ---- livello 10, seconda parte: il nido cade e parte lo sciame
         World3D e = new World3D(new MemorySave(), 10);
         e.enemies.clear();

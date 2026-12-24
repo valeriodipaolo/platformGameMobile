@@ -8,7 +8,8 @@ final class Solid {
     static final int CYL = 0, BOX = 1, LOG = 2, DOME = 3, ISLE = 4;
     final int kind;
     /** Centro, faccia di sotto e di sopra (per il tronco coricato e il masso y1 è il punto più alto). */
-    final float x, z, y0, y1;
+    float x, z;
+    final float y0, y1;
     /** Cilindro e masso: a = raggio. Scatola: mezze misure a (di traverso) e b (lungo il suo asse). Tronco: a = mezza lunghezza, b = raggio. */
     final float a, b;
     /** Verso dell'asse (coseno e seno). */
@@ -19,6 +20,8 @@ final class Solid {
     float tall = 1.35f;
     /** Ascensore: escursione, e di quanto è salito adesso (lo aggiorna World3D). */
     float amp, dy;
+    /** Masso che viaggia: la riga di World3D.sights che dice come (SkyProps.travel); null se sta fermo. */
+    float[] track;
     /** Scotta: chi ci sta sopra si brucia (i bracieri). */
     boolean hot;
 

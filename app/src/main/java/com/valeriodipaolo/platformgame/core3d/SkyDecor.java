@@ -8,14 +8,16 @@ import java.util.Random;
  */
 final class SkyDecor {
     static final float AQUEDUCT = 1, MENHIR = 2, TREE = 3, FLAGS = 4, BRAZIER = 5, FALL = 6, ISLE = 7, WALL = 9, FALLEN = 10,
-            LIFT = 11 /* roccia che sale e scende: giro = escursione */;
+            LIFT = 11 /* roccia che sale e scende: giro = escursione */,
+            ORBIT = 12 /* masso in giostra: {.., centro x, y, centro z, grandezza, fase, raggio, giri al secondo x 2pi} */,
+            FERRY = 13 /* masso traghetto: {.., x, y, z di partenza, grandezza, fase 0..1, x, y, z d'arrivo, periodo} */;
     private final Scene3D s;
     private final FireFx fx;
     private final Ridge ridge;
     private Mesh[] rock, cap;
     private Mesh flame;
     private final Falls falls;
-    private final float[] m = new float[16];
+    private final float[] m = new float[16], at = new float[3];
     /** Quanto è brutto il tempo dove sta il robot (0 sereno, 1 bufera). */
     float gloom;
 
@@ -219,8 +221,10 @@ final class SkyDecor {
         for (int q = 0; q < w.sights.size(); q++) {
             float[] d = w.sights.get(q);
             float x = d[1], y = d[2], z = d[3], k = d[4];
+            boolean trip = d[0] == ORBIT || d[0] == FERRY;
+            if (trip) { SkyProps.travel(d, t, at); x = at[0]; y = at[1]; z = at[2]; }
             if (z < w.pz - 25f || z > w.pz + 170f) continue;
-            if (d[0] == ISLE || d[0] == LIFT) {
+            if (d[0] == ISLE || d[0] == LIFT || trip) {
                 if (rock == null) { rock = new Mesh[3]; cap = new Mesh[3]; for (int i = 0; i < 3; i++) { rock[i] = SkyfallScene.buildRock(31 + i * 17); cap[i] = SkyfallScene.buildCap(31 + i * 17); rock[i].peek = cap[i].peek = true; } }      // se copre il robot si apre attorno a lui
                 int v = q % 3;
                 boolean step = true;                                         // ci si può salire: sta ferma
@@ -229,6 +233,7 @@ final class SkyDecor {
                 Mat4.translate(m, x, yy, z);
                 Mat4.rotateY(m, (d[0] == LIFT ? z : d[5]) + (step ? 0f : 0.05f * (float) Math.sin(t * 0.2f + q)));
                 Mat4.scale(m, k, k * 1.35f, k);
+                rock[v].snow = cap[v].snow = s.snowAt(z);
                 g.draw(rock[v], m, 1.45f, 1.38f, 1.30f, 1, 0);
                 g.draw(cap[v], m, 1.55f, 1.40f, 1.30f, 1, 0);
             } else if (d[0] == BRAZIER && z < w.pz + 70f) {
@@ -242,6 +247,10 @@ final class SkyDecor {
         }
         for (int q = 0; q < w.drafts.size(); q++) draft(g, w.drafts.get(q), w, t, q);
         falls.draw(w, g);
+        for (Solid s : w.props.trips) if (Math.abs(s.z - w.pz) < 40f) for (int i = 0; i < 5; i++) {        // brandelli di nuvola che il masso si trascina dietro
+            float u = t / 1.7f + i / 5f + s.a, ag = u - (float) Math.floor(u), an = i * 2.4f + s.a * 9f;
+            fx.add(FireFx.MIST, s.x + 0.7f * s.a * (float) Math.cos(an), s.y0 + s.dy - 0.9f * s.a - 0.7f * ag, s.z + 0.7f * s.a * (float) Math.sin(an), 1.1f + 1.1f * ag, 0.6f + 0.6f * ag, Scene3D.hash(i, 3, 271), 0.2f + 0.7f * ag, 0.34f * (float) Math.sin(3.1416f * ag));
+        }
         for (Solid s : w.props.lifts) if (Math.abs(s.z - w.pz) < 45f) for (int i = 0; i < 7; i++) {        // sotto le rocce-ascensore l'aria spinge
             float u = t * 1.3f + i / 7f, ag = u - (float) Math.floor(u), an = i * 2.4f + (float) Math.floor(u);
             fx.add(FireFx.MIST, s.x + 0.6f * (float) Math.cos(an), s.y0 + s.dy - 0.6f - 2.6f * (1f - ag), s.z + 0.6f * (float) Math.sin(an), 0.5f, 1.5f, i * 0.13f, 0.4f, 0.55f * ag * (1f - ag) * 4f);

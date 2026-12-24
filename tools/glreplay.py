@@ -131,7 +131,7 @@ class Replay:
         self.prog = prog
         gl.glUseProgram(prog)
         self.u = {}
-        for n in "uMVP uMV uTint uFog uTime uTex uFogColor uLightV uUpV uSpec uOpaque uCut uEmissive uAlpha uGrade uLightMVP uShadow uShadowOn uNorm uNM uBend uHill uHillK uMy uMz uUpClip uUpVv uZV uTurn uMx uSideClip uSideVv uSlide uFire uFireOn uClock uMood uPeek".split():
+        for n in "uMVP uMV uTint uFog uTime uTex uFogColor uLightV uUpV uSpec uOpaque uCut uEmissive uAlpha uGrade uLightMVP uShadow uShadowOn uNorm uNM uBend uHill uHillK uMy uMz uUpClip uUpVv uZV uTurn uMx uSideClip uSideVv uSlide uFire uFireOn uClock uMood uPeek uSnow".split():
             self.u[n] = gl.glGetUniformLocation(prog, n.encode())
         self.a = dict(ATTR)
         self.meshes, self.tex = {}, {}
@@ -251,6 +251,7 @@ class Replay:
         gl.glUniform1f(u["uOpaque"], f(0 if m["blend"] else 1))
         gl.glUniform1f(u["uCut"], f(1 if m["cut"] else 0))
         gl.glUniform1f(u["uPeek"], f(1 if m.get("peek") else 0))
+        gl.glUniform1f(u["uSnow"], f(m.get("snow", 0)))
         gl.glUniform2f(u["uSpec"], f(m["spec"]), f(m["shine"]))
         if fog:
             gl.glUniform3f(u["uFog"], f(self.fog[3]), f(1.0 / (self.fog[4] - self.fog[3])), f(self.fog[5] * (1.0 if fog == 1 else fog / 100.0)))
@@ -463,12 +464,13 @@ def main():
         if op == 1:
             mid, count, tex = r.i(), r.i(), r.s()
             blend, cut, fog, cast = r.b(), r.b(), r.b(), r.b()
+            snow = r.f()
             sphere = r.f(4)
             spec, shine = r.f(), r.f()
             n = r.i()
             vals = struct.unpack_from(">%df" % n, r.d, r.p); r.p += 4 * n
             rp.add_mesh(mid, count if n else 0, tex, blend, cut, fog, cast, spec, shine, vals)
-            rp.meshes[mid]["sphere"] = sphere
+            rp.meshes[mid]["sphere"] = sphere; rp.meshes[mid]["snow"] = snow
         elif op == 2:
             view, proj, fog, lm = r.f(16), r.f(16), r.f(6), r.f(16)
             if live:

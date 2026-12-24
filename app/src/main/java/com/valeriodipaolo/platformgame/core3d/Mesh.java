@@ -30,6 +30,8 @@ public final class Mesh {
     public boolean noBend;
     /** Roccia vicina: si apre dove sta tra la camera e il robot (GlShaders.PEEK). */
     public boolean peek;
+    /** Quanta neve ci sta sopra, 0..1: la mette lo shader sulle facce rivolte in alto (livello della vetta). */
+    public float snow;
     /** Come lift, ma di lato: lo spostamento delle curve. */
     public float slide;
     /** Per le mesh noBend sui livelli coi dossi: di quanto alzarle tutte intere (solo nel disegno, non nell'ombra: come i dossi). */

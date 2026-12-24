@@ -39,6 +39,7 @@ public class GlDump implements Gfx3D {
             out.writeByte(m.cutout ? 1 : 0);
             out.writeByte(m.fog ? Math.max(1, Math.round(m.fogK * 100)) : 0);   // nebbia: 0 = no, altrimenti percentuale
             out.writeByte(m.castShadow ? 1 : 0);
+            out.writeFloat(m.snow);
             out.writeFloat(m.cx); out.writeFloat(m.cy); out.writeFloat(m.cz); out.writeFloat(m.radius);
             out.writeFloat(m.spec);
             out.writeFloat(m.shine);

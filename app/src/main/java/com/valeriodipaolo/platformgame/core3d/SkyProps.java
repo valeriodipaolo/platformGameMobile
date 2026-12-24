@@ -16,6 +16,8 @@ final class SkyProps {
     final List<Solid> solids = new ArrayList<Solid>();
     /** Le rocce che vanno su e giù. */
     final List<Solid> lifts = new ArrayList<Solid>();
+    /** I massi che viaggiano (giostre e traghetti): portano con sé chi ci sta sopra. */
+    final List<Solid> trips = new ArrayList<Solid>();
     private Solid[][] rows = new Solid[0][];
     private static final Solid[] NONE = new Solid[0];
 
@@ -37,12 +39,25 @@ final class SkyProps {
             else if (t == SkyDecor.AQUEDUCT) aqueduct(w, d, i);
             else if (t == SkyDecor.ISLE) solids.add(isle(x, z, d[2], k, ang, i));
             else if (t == SkyDecor.LIFT) { Solid s = isle(x, z, d[2], k, z, i); s.amp = ang; s.dy = lift(ang, z, w.time); solids.add(s); lifts.add(s); }
+            else if (t == SkyDecor.ORBIT || t == SkyDecor.FERRY) { Solid s = isle(x, z, d[2], k, ang, i); s.track = d; solids.add(s); trips.add(s); move(s, w.time); }
         }
         scatter(w, f);
         index(w.length + 40);
     }
 
     /** i = posto nell'elenco: decide quale delle tre forme (SkyDecor). */
+    /** Dove sta adesso un masso che viaggia: out = {x, y, z}. Il traghetto rallenta agli estremi e aspetta un attimo. */
+    static void travel(float[] d, float t, float[] out) {
+        if (d[0] == SkyDecor.ORBIT) { float a = d[5] + d[7] * t; out[0] = d[1] + d[6] * (float) Math.cos(a); out[1] = d[2]; out[2] = d[3] + d[6] * (float) Math.sin(a); return; }
+        float u = t / d[9] + d[5];
+        u = 2f * (u - (float) Math.floor(u)); if (u > 1f) u = 2f - u;                  // andata e ritorno
+        u = Math.max(0f, Math.min(1f, (u - 0.07f) / 0.86f)); u = u * u * (3 - 2 * u) * 0.5f + u * 0.5f;
+        out[0] = d[1] + (d[6] - d[1]) * u; out[1] = d[2] + (d[7] - d[2]) * u; out[2] = d[3] + (d[8] - d[3]) * u;
+    }
+
+    private static final float[] AT = new float[3];
+    static void move(Solid s, float t) { travel(s.track, t, AT); s.x = AT[0]; s.dy = AT[1] - s.track[2]; s.z = AT[2]; }
+
     private static Solid isle(float x, float z, float y, float k, float ang, int i) { Solid s = new Solid(Solid.ISLE, x, z, y - 0.6f * k, y, k, 0, ang); s.seed = 31 + (i % 3) * 17; return s; }
 
     /** La roccia di una zolla sospesa come la disegna Crag.rafts: serve solo per i fianchi, sopra si sta sulla casella. */
@@ -62,8 +77,9 @@ final class SkyProps {
         List<List<Solid>> l = new ArrayList<List<Solid>>();
         for (int i = 0; i < len; i++) l.add(null);
         for (Solid s : solids) {
-            float r = s.reach() + 0.4f;
-            for (int q = Math.max(0, (int) Math.floor(s.z - r)); q <= Math.min(len - 1, (int) Math.floor(s.z + r)); q++) {
+            float r = s.reach() + 0.4f, za = s.z, zb = s.z;
+            if (s.track != null) { float[] d = s.track; za = d[0] == SkyDecor.ORBIT ? d[3] - d[6] : Math.min(d[3], d[8]); zb = d[0] == SkyDecor.ORBIT ? d[3] + d[6] : Math.max(d[3], d[8]); }      // chi viaggia sta in tutte le righe che tocca
+            for (int q = Math.max(0, (int) Math.floor(za - r)); q <= Math.min(len - 1, (int) Math.floor(zb + r)); q++) {
                 if (l.get(q) == null) l.set(q, new ArrayList<Solid>());
                 l.get(q).add(s);
             }

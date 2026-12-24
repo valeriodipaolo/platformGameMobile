@@ -205,7 +205,7 @@ public class Check3B {
             if (a.length > 0 && !a[0].equals("" + id)) continue;
             run(id);
         }
-        for (int id : new int[] {14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 35, 36, 37, 38, 39, 40}) {
+        for (int id : new int[] {14, 16, 18, 20, 22, 26, 28, 30, 32, 34, 35, 36, 37, 38, 39, 40}) {
             if (a.length > 0 && !a[0].equals("" + id)) continue;
             if (id == 20) continue;         // il 20 è una corsa: lo prova CheckRogo
             run(id);

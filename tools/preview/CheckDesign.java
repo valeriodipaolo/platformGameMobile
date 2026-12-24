@@ -116,7 +116,7 @@ public class CheckDesign {
         if (a.length == 0) {
             int best = 0; String bestT = "";
             for (int id : Levels.ORDER) {
-                if (!Levels3N.has(id) || id == 26 || Levels3W.isRun(id)) continue;
+                if (!Levels3N.has(id) || id == 26 || id > 34 || Levels3W.isRun(id)) continue;      // dal 35 in poi i tracciati sono ancora quelli vecchi
                 World3D w = new World3D(new MemorySave(), id);
                 String t = Levels.title(id).replace("  ·  ", " ");
                 if (w.length < best - 20) fail(t + ": lungo " + w.length + ", più corto di " + bestT + " (" + best + ")");

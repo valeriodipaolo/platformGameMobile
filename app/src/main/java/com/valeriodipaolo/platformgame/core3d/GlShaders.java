@@ -141,6 +141,7 @@ public final class GlShaders {
             + "uniform vec4 uMood[11];\n"                 // atmosfera (Gfx3D.mood): foschia in alto, luci, nebbie e ombre, scintille e bordi
             + "uniform HP float uClock;\n"               // secondi: fa scorrere la lava
             + "uniform float uPeek;\n"
+            + "uniform float uSnow;\n"
             + "varying vec3 vCol;\n"
             + "varying vec3 vN;\n"
             + "varying vec3 vP;\n"
@@ -295,6 +296,7 @@ public final class GlShaders {
             + "    float lit = 0.5 + 0.5 * dot(normalize(vN), uLightV);\n"
             + "    vec3 c = mix(vec3(0.17, 0.145, 0.13), vec3(0.80, 0.71, 0.63), smoothstep(0.30, 0.72, n) * (0.35 + 0.65 * lit)) * vCol.b;\n"
             + "    if (vCol.r < 0.5) { c = mix(vec3(0.30, 0.55, 0.74), vec3(0.96, 0.99, 1.0), smoothstep(0.44, 0.74, a1 * 0.7 + a2 * 0.3)); a *= smoothstep(0.34, 0.66, a1 * 0.6 + a2 * 0.4); }\n"      // corrente ascensionale: aria azzurra con le creste bianche
+            + "    c *= clamp(dot(uMood[2].rgb, vec3(0.66)), 0.0, 1.0);\n"
             + "    gl_FragColor = vec4(mix(c * a, uFogColor * a, vFog * 0.6), a);\n"
             + "    return;\n"
             + "  }\n"
@@ -309,6 +311,7 @@ public final class GlShaders {
             + "    a = max(a, gl * 0.80);\n"
             + "    vec3 c = mix(uMood[2].rgb * vec3(0.78, 0.86, 0.95), vec3(0.98, 0.98, 0.97), smoothstep(0.42, 0.75, n));\n"
             + "    c = mix(c, mix(vec3(0.13, 0.24, 0.27), vec3(0.93, 0.97, 0.98), smoothstep(0.44, 0.68, a2 * 0.6 + a1 * 0.4)), gl);\n"
+            + "    c *= clamp(dot(uMood[2].rgb, vec3(0.72)), 0.0, 1.0);\n"      // di notte l'acqua non brilla da sola
             + "    gl_FragColor = vec4(mix(c * a, uFogColor * a, vFog), a) * 0.94;\n"
             + "    return;\n"
             + "  }\n"
@@ -386,8 +389,16 @@ public final class GlShaders {
             + "  }\n"
             + "  if (uCut > 0.5 && t.a < 0.45) discard;\n"
             + "//NM\n"
-            + "  vec3 tex = t.a > 0.001 ? t.rgb / t.a : t.rgb;\n"
-            + "  vec3 srgb = min(tex * vCol, vec3(1.0));\n"
+            + "  vec3 tex = t.a > 0.001 ? t.rgb / t.a : t.rgb, vc = vCol;\n"
+            + "  if (uSnow > 0.01) {\n"                                       // neve: si posa dove la superficie guarda in su, a chiazze finché è poca
+            + "    float n1 = fnoise(vUV * 0.9 + 3.0), n2 = fnoise(vUV * 3.7), n3 = fnoise(vUV * 11.0);\n"
+            + "    float up = dot(normalize(vN), uUpV) * 0.6 + dot(n, uUpV) * 0.2;\n"
+            + "    float sn = smoothstep(0.42, 0.56, up + (n1 * 0.55 + n2 * 0.30 + n3 * 0.15 - 0.5) * 0.75 + (uSnow - 1.0) * 1.1);\n"
+            + "    n = normalize(mix(n, normalize(vN) + uUpV * 0.2 + vec3(n2 - 0.5, 0.0, n1 - 0.5) * 0.5 + vec3(n3 - 0.5, 0.0, 0.5 - n3) * 0.22, sn * 0.9));\n"
+            + "    tex = mix(tex, vec3(0.90, 0.93, 0.98) * (0.93 + 0.10 * n3), sn);\n"
+            + "    vc = mix(vc, vec3(clamp(dot(vc, vec3(0.34)) + 0.12, 0.45, 1.0)), sn);\n"
+            + "  }\n"
+            + "  vec3 srgb = min(tex * vc, vec3(1.0));\n"
             + "  float em = uEmissive, heat = 0.0;\n"
             + "  if (uSpec.y < -99.0) { vec4 k = crustAt(vCol * (-uSpec.y - 100.0)); srgb = k.rgb; heat = k.a * em * 2.5; em = 0.0; }\n"
             + "  vec3 alb = srgb * srgb;\n"

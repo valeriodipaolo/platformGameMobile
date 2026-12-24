@@ -107,8 +107,9 @@ public class CheckSky {
         World3D w = new World3D(new MemorySave(), id);
         w.enemies.clear();
         List<float[]> todo = new ArrayList<float[]>(), at = new ArrayList<float[]>();
-        if (w.coin != null && Math.abs(w.coin[0]) > 2.6f) { w.gemsList.add(w.coin.clone()); for (float[] q : new float[][] {{-12f, 376.6f}, {-17.4f, 386f}}) w.gemsList.add(new float[] {q[0], w.groundUnder(q[0], q[1], 9f) + 0.7f, q[1]}); }                // il gettone fuori dal sentiero si deve raggiungere come una gemma
+        if (id == 12) { w.gemsList.add(w.coin.clone()); for (float[] q : new float[][] {{-12f, 376.6f}, {-17.4f, 386f}}) w.gemsList.add(new float[] {q[0], w.groundUnder(q[0], q[1], 9f) + 0.7f, q[1]}); }                // il gettone fuori dal sentiero si deve raggiungere come una gemma
         for (float[] g : w.gemsList) if (Math.abs(g[0]) > 2.6f) todo.add(g);
+        for (int i = 0; i < w.trips(); i++) for (float t = 0; t < 30f; t += 0.2f) { float[] l = w.tripAt(i, t); for (Iterator<float[]> it = todo.iterator(); it.hasNext();) { float[] g = it.next(); if (Math.hypot(g[0] - l[0], g[2] - l[2]) < 0.6 * l[3] && g[1] - l[1] < 1.4f) { it.remove(); w.gemsList.remove(g); } } }      // queste si prendono viaggiando
         for (float[] l : w.liftTops()) for (Iterator<float[]> it = todo.iterator(); it.hasNext();) { float[] g = it.next(); if (Math.hypot(g[0] - l[0], g[2] - l[2]) < 0.1) it.remove(); }
         int tot = todo.size();
         Random r = new Random(4);
@@ -170,8 +171,8 @@ public class CheckSky {
     }
 
     /** Le gemme nelle correnti si prendono partendo dal sentiero: si salta dentro e con la giravolta si scende alla quota giusta. */
-    static void draftGems() {
-        World3D w = new World3D(new MemorySave(), 12);
+    static void draftGems(int id) {
+        World3D w = new World3D(new MemorySave(), id);
         w.enemies.clear();
         Random r = new Random(3);
         for (float[] d : w.drafts) for (int k = 0; k < 3; k++) {
@@ -180,26 +181,27 @@ public class CheckSky {
             for (int t = 0; t < 2 * n; t++) {
                 w.gemsList.clear(); float[] g = {d[0], gy, d[1]}; w.gemsList.add(g); w.state = World3D.PLAYING; w.lives = 99;
                 int z = (int) d[1] - 2 + r.nextInt(5), x = 0; while (x < 4 && st(w, x, z) < 0) x++;
+                if (Math.abs(d[0]) < 2.5f) { x = 1 + r.nextInt(3); z = (int) (d[1] - d[4]) - 1; while (st(w, x, z) < 0) z--; }      // corrente in mezzo alla strada: si parte dall'orlo
                 w.px = x - 2f; w.py = Math.max(0, st(w, x, z)) + 0.02f; w.pz = z + 0.5f; w.vx = w.vy = w.vz = 0;
                 boolean spin = false; int wait = 0;
                 for (int i = 0; i < 600 && w.state == World3D.PLAYING && w.gemsList.contains(g); i++) {
                     w.hp = 99; w.invuln = 5f;
                     float dx = g[0] - w.px, dz = g[2] - w.pz, l = Math.max(0.05f, (float) Math.hypot(dx, dz)), v = Math.min(1f, l * 2f) / l;
                     if (spin && !w.spinning() && wait == 0) { spin = false; wait = 26; }                     // finita la giravolta si lascia il tasto e lo si ripreme
-                    if (wait > 0) wait--; else if (i > 20 && w.py + 0.6f > g[1] + 0.5f && Math.abs(w.px) > 2.6f) spin = true; else { if (spin) wait = 10; spin = false; }      // come farebbe una persona: è sopra la gemma, gira; è sotto, lascia; un attimo di ritardo
+                    if (wait > 0) wait--; else if (i > 20 && w.py + 0.6f > g[1] + 0.5f && (Math.abs(w.px) > 2.6f || Math.abs(d[0]) < 2.5f && !w.onGround)) spin = true; else { if (spin) wait = 10; spin = false; }      // come farebbe una persona: è sopra la gemma, gira; è sotto, lascia; un attimo di ritardo
                     w.setInput(dx * v, dz * v, i > 3 && i < 24, spin && t < n);
                     w.update(1f / 60f);
                 }
                 if (!w.gemsList.contains(g)) { if (t < n) got++; else plain++; }
             }
-            ok(got >= n * 0.9f, String.format("corrente a z %.0f: la gemma a quota %.1f si prende dal sentiero con la giravolta (%d volte su %d; senza %d)", d[1], gy, got, n, plain));
+            ok(got >= n * 0.9f, "livello " + id + ", " + String.format("corrente a z %.0f: la gemma a quota %.1f si prende dal sentiero con la giravolta (%d volte su %d; senza %d)", d[1], gy, got, n, plain));
         }
     }
 
     /** Tornado, aquila, ponte e comandi: fanno quello che devono, e se ne esce giocando. */
-    static void hazards() {
+    static void hazards(int id) {
         // da fermi nessuno sposta il robot (niente vento, niente calamita di corsia), se non c'è un tornado vicino
-        World3D w = new World3D(new MemorySave(), 12);
+        World3D w = new World3D(new MemorySave(), id);
         w.enemies.clear();
         int moved = 0;
         for (int z = 3; z < w.flagZ - 4; z += 3) for (int x = 0; x < 5; x++) {
@@ -209,13 +211,13 @@ public class CheckSky {
             for (int i = 0; i < 90; i++) { w.setInput(0, 0, false, false); w.hp = 99; w.update(1f / 60f); }
             if (Math.abs(w.px - (x - 2f + 0.27f)) > 0.02f || Math.abs(w.pz - z - 0.5f) > 0.02f) moved++;
         }
-        ok(moved == 0, "fermo sta fermo: niente vento e niente scivolamenti (" + moved + " punti)");
+        ok(moved == 0, "livello " + id + ", fermo sta fermo: niente vento e niente scivolamenti (" + moved + " punti)");
         ok(w.winds.isEmpty() && new World3D(new MemorySave(), 24).winds.isEmpty() && new World3D(new MemorySave(), 34).winds.isEmpty(), "nessuna raffica nei livelli del cielo a piedi");
 
         // tornado: tira chi sta fermo, chi corre via se ne libera; giravolta e salto non gli fanno niente
         int caught = 0, free = 0, tw = 0, alive = 0;
         for (int k = 0; k < 2; k++) {
-            w = new World3D(new MemorySave(), 12);
+            w = new World3D(new MemorySave(), id);
             for (int i = w.enemies.size() - 1; i >= 0; i--) if (w.enemies.get(i).type != Enemy3.WHIRL) w.enemies.remove(i);
             for (int q = 0; q < w.enemies.size(); q++) {
                 Enemy3 e = w.enemies.get(q);
@@ -224,39 +226,42 @@ public class CheckSky {
                 w.px = 0; w.pz = e.lo - 1.5f; w.py = Math.max(0, w.topAt(0, w.pz)) + 0.02f; w.vx = w.vz = 0;
                 e.z = e.lo + 0.5f; e.dir = -1;
                 int hp = w.hp; float zmin = 99;
-                for (int i = 0; i < 260; i++) { w.setInput(0, k == 0 ? 0 : -1, false, i % 40 < 20); w.update(1f / 60f); }
+                for (int i = 0; i < 260; i++) { w.setInput(0, k == 0 || id == 24 && w.pz < e.lo - 7.6f ? 0 : -1, false, i % 40 < 20); w.update(1f / 60f); }
                 if (w.hp < hp) caught++;
                 if (k == 1 && w.hp == hp) free++;
                 if (!e.dead && !e.flung) alive++;
             }
         }
-        ok(caught >= tw, "tornado: chi resta lì viene preso (" + caught + " su " + tw + ")");
-        ok(free == tw, "tornado: correndo via se ne esce (" + free + " su " + tw + ")");
-        ok(alive == 2 * tw, "tornado: la giravolta non gli fa niente");
+        ok(caught >= tw, "livello " + id + ", tornado: chi resta lì viene preso (" + caught + " su " + tw + ")");
+        ok(free == tw, "livello " + id + ", tornado: correndo via se ne esce (" + free + " su " + tw + ")");
+        ok(tw > 0 && alive == 2 * tw, "livello " + id + ", tornado: la giravolta non gli fa niente");
 
         // aquila: colpisce chi resta fermo, manca chi si sposta di lato quando scende; dall'alto la si abbatte
         int hit = 0, miss = 0, n = 0;
         for (int k = 0; k < 2; k++) {
-            World3D v = new World3D(new MemorySave(), 12);
+            World3D v = new World3D(new MemorySave(), id);
             for (int q = 0; q < v.enemies.size(); q++) {
                 if (v.enemies.get(q).type != Enemy3.EAGLE) continue;
-                w = new World3D(new MemorySave(), 12);
+                w = new World3D(new MemorySave(), id);
                 Enemy3 e = w.enemies.get(q);
                 w.enemies.clear(); w.enemies.add(e);
                 n += k == 0 ? 1 : 0;
+                int ride = -1;                                                  // sopra un tratto coi massi che viaggiano: ci si fa trovare lì
+                for (int i = 0; i < w.trips(); i++) if (Math.abs(w.tripAt(i, 0f)[2] - e.z0) < 25f && st(w, 2, (int) e.z0) < 0 && st(w, 2, (int) e.z0 - 6) < 0) ride = i;
                 int zz = (int) e.z0 - 2; while (st(w, 2, zz) < 0 || st(w, 1, zz) != st(w, 2, zz) || st(w, 0, zz) != st(w, 2, zz)) zz--;
                 w.px = 0; w.pz = zz + 0.5f; w.py = st(w, 2, zz) + 0.02f;
+                if (ride >= 0) { float[] t = w.tripAt(ride, 0f); w.px = t[0]; w.py = t[1] + 0.1f; w.pz = t[2]; }
                 int hp0 = 3; w.hp = 3; w.invuln = 0;
                 boolean h = false;
-                for (int i = 0; i < 500 && !h; i++) { float jx = k == 1 && e.mode == 2 && e.t < 0.6f ? (w.px > -1.6f ? -1f : 0f) : 0f; w.setInput(jx, 0, false, false); w.update(1f / 60f); if (w.hp < hp0) h = true; if (k == 1 && e.mode == 3) break; }
+                for (int i = 0; i < (ride >= 0 ? 1500 : 500) && !h; i++) { float jx = k == 1 && e.mode == 2 && e.t < 0.6f ? (w.px > (ride < 0 ? -1.6f : w.tripAt(ride, 0f)[0] - 1.35f) ? -1f : 0f) : 0f; w.setInput(jx, 0, false, false); w.update(1f / 60f); if (w.hp < hp0) h = true; if (k == 1 && e.mode == 3) break; }
                 if (k == 0 && h) hit++; if (k == 1 && !h) miss++;
             }
         }
-        ok(hit == n, "aquila: la picchiata arriva addosso a chi sta fermo (" + hit + " su " + n + ")");
-        ok(miss == n, "aquila: spostandosi quando scende la si schiva (" + miss + " su " + n + ")");
+        ok(hit == n, "livello " + id + ", aquila: la picchiata arriva addosso a chi sta fermo (" + hit + " su " + n + ")");
+        ok(miss == n, "livello " + id + ", aquila: spostandosi quando scende la si schiva (" + miss + " su " + n + ")");
 
         // ponte: dopo qualche secondo crolla tutto, e quando si riparte è di nuovo intero
-        w = new World3D(new MemorySave(), 12);
+        w = new World3D(new MemorySave(), id);
         w.enemies.clear();
         Span s = w.spans.get(0);
         w.px = 0; w.pz = s.za + 1f; w.py = 0.02f;
@@ -265,7 +270,7 @@ public class CheckSky {
         boolean fell = w.lives < lives;
         for (int i = 0; i < 400; i++) { w.setInput(0, 0, false, false); w.update(1f / 60f); }
         // attraversato e crollato, resta crollato anche tornando indietro; e senza ponte si passa lo stesso, dagli isolotti accanto
-        World3D v = new World3D(new MemorySave(), 12);
+        World3D v = new World3D(new MemorySave(), id);
         v.enemies.clear();
         int bad2 = 0, near = 0;
         for (Span q : v.spans) {
@@ -274,8 +279,8 @@ public class CheckSky {
             for (int i = 0; i < q.n; i++) if (q.fall[i] > v.time) bad2++;
             for (float[] g : v.gemsList) if (Math.abs(g[0]) < 1.6f && g[2] > q.za && g[2] < q.zb) for (int i = 0; i < q.n; i++) if (q.weak[i] && Math.abs(q.z[i] - g[2]) < 0.75f) { near++; break; }
         }
-        ok(bad2 == 0, "ponte: una volta crollato non torna, da nessuna delle due parti");
-        ok(near == 0, "ponte: nessuna gemma sopra le assi che cedono (" + near + ")");
+        ok(bad2 == 0, "livello " + id + ", ponte: una volta crollato non torna, da nessuna delle due parti");
+        ok(near == 0, "livello " + id + ", ponte: nessuna gemma sopra le assi che cedono (" + near + ")");
         for (Span q : v.spans) {
             float[] goal = {0, 0.9f, q.zb + 1.2f};
             v.gemsList.add(goal);
@@ -294,10 +299,10 @@ public class CheckSky {
                     if (ok) { at.add(g); it.remove(); more = true; there = g == goal; }
                 }
             }
-            ok(there, "ponte a z " + (int) q.za + ": crollato, si passa dagli isolotti");
+            ok(there, "livello " + id + ", ponte a z " + (int) q.za + ": crollato, si passa dagli isolotti");
         }
         // aquile: il corpo e le ali non entrano mai nella roccia
-        v = new World3D(new MemorySave(), 12);
+        v = new World3D(new MemorySave(), id);
         for (int i = v.enemies.size() - 1; i >= 0; i--) if (v.enemies.get(i).type != Enemy3.EAGLE) v.enemies.remove(i);
         int in = 0, seen = 0;
         for (Enemy3 e : v.enemies) for (int k = 0; k < 6; k++) {
@@ -312,12 +317,17 @@ public class CheckSky {
                 if (inside && in++ < 6) System.out.printf("     aquila nella roccia: x %.1f y %.1f z %.1f fase %d%n", e.x, e.y, e.z, e.mode);
             }
         }
-        ok(in <= seen / 400, "aquila: non attraversa le pareti (" + in + " istanti su " + seen + ")");
-        ok(w.spans.size() == 2 && fell && s.fall[s.n / 2] == Span.INF, "ponte: fermandosi si cade, e ripartendo è di nuovo intero");
+        ok(in <= seen / 400, "livello " + id + ", aquila: non attraversa le pareti (" + in + " istanti su " + seen + ")");
+        ok(fell && s.fall[s.n / 2] == Span.INF, "livello " + id + ", ponte: fermandosi si cade, e ripartendo è di nuovo intero");
     }
+
+    /** A piedi da una riga all'altra, senza cadere: i tratti tra un passaggio e l'altro coi massi che si muovono. */
+    static boolean leg(int id, int z0, int z1) { FROM = z0; TO = z1; boolean r = run(id, -1, 0, "righe " + z0 + "-" + z1); FROM = TO = -1; return r; }
+    static int FROM = -1, TO = -1;
 
     static boolean run(int id, int gx, int gz, String what) {
         World3D b = new World3D(new MemorySave(), id);
+        if (FROM > 0) { int x = 2; while (st(b, x, FROM) < 0) x = (x + 1) % 5; b.px = x - 2f; b.pz = FROM + 0.5f; b.py = st(b, x, FROM) + 0.02f; b.setInput(0, 0, false, false); for (int i = 0; i < 5; i++) { b.invuln = 5; b.update(1f / 60f); } }
         int lives0 = b.lives, sx = -1, sz = -1;
         int[] mv = null; boolean air = false, second = false, coin = gx < 0; float t = 0, lastZ = 0, still = 0; int prevGem = 0;
         List<Integer> falls = new ArrayList<Integer>();
@@ -325,6 +335,7 @@ public class CheckSky {
             t += 1f / 60f; b.hp = 99; b.invuln = 5f;
             if (b.state != World3D.PLAYING) { b.setInput(0, 0, false, false); int l = b.lives; b.update(1f / 60f); mv = null; if (b.state == World3D.WON) break; continue; }
             int x = Math.max(0, Math.min(4, (int) Math.floor(b.px + 2.5f))), z = (int) Math.floor(b.pz);
+            if (TO > 0 && z >= TO && b.onGround) return falls.isEmpty();
             if (!coin && b.coinOwned) coin = true;
             boolean jump = false; float jx = 0, jy = 0;
             if (b.onGround) {
@@ -332,7 +343,7 @@ public class CheckSky {
                 if (st(b, x, z) < 0) {                                           // in piedi sul ciglio: vale la casella solida più vicina
                     float best = 9; for (int ax = x - 1; ax <= x + 1; ax++) for (int az = z - 1; az <= z + 1; az++) if (st(b, ax, az) >= 0) { float q = (float) Math.hypot(ax - 2f - b.px, az + 0.5f - b.pz); if (q < best) { best = q; cx = ax; cz = az; } }
                 }
-                mv = coin ? plan(b, cx, cz, -1, b.flagZ + 4) : plan(b, cx, cz, gx, gz);
+                mv = coin ? plan(b, cx, cz, -1, TO > 0 ? TO : b.flagZ + 4) : plan(b, cx, cz, gx, gz);
                 if (mv == null) { System.out.println("     nessuna strada da x " + cx + " z " + cz); break; }
                 sx = cx; sz = cz; air = false; second = false;
                 float tx = mv[0] - 2f, tz = mv[1] + 0.5f, dx = tx - b.px, dz = tz - b.pz, l = (float) Math.hypot(dx, dz);
@@ -378,15 +389,114 @@ public class CheckSky {
         return won && falls.size() <= 2 && (gx < 0 || b.coinOwned);
     }
 
-    public static void main(String[] a) {
-        ok(run(12, -1, 0, "percorso"), "livello 12: il robot arriva al tempio senza cadere");
-        World3D w = new World3D(new MemorySave(), 12);
-        if (Math.abs(w.coin[0]) < 2.6f) ok(run(12, (int) Math.floor(w.coin[0] + 2.5f), (int) Math.floor(w.coin[2]), "gettone"), "livello 12: il robot prende il gettone e poi arriva al tempio");
-        draftGems();
-        hazards();
-        perches(12);
-        for (int id : new int[] {12, 24, 34}) edges(id);
-        ok(w.gemTotal >= 100, "livello 12: almeno cento gemme (" + w.gemTotal + ")");
+    /**
+     * Traversata sui massi che si muovono, come la farebbe una persona: si aspetta sull'orlo, si salta sul masso quando sta per passare vicino,
+     * ci si fa portare, e si salta sul prossimo (o a terra, in (tx, tz)). hops = quali massi (indice in World3D.props.trips), nell'ordine.
+     */
+    static float cross(int id, float sx, float sz, int[][] hops, float tx, float tz, int n) {
+        int good = 0; Random r = new Random(11);
+        StringBuilder log = new StringBuilder();
+        for (int k = 0; k < n; k++) {
+            World3D w = new World3D(new MemorySave(), id);
+            w.enemies.clear();
+            float[] p = {sx, sz};
+            w.px = sx; w.pz = sz; w.py = Math.max(0, w.topAt(sx, sz)) + 0.02f;
+            for (int i = r.nextInt(900); i > 0; i--) { w.invuln = 5; w.px = sx; w.pz = sz; w.vx = w.vz = 0; w.setInput(0, 0, false, false); w.update(1f / 60f); }
+            boolean ok = true;
+            for (int h = 0; h <= hops.length && ok; h++) {
+                boolean last = h == hops.length;
+                float[] m = null; int which = -1; boolean flying = false, second = false; int air = 0;
+                int t = 0;
+                for (; t < 60 * 26; t++) {
+                    w.invuln = 5; w.hp = 99;
+                    if (w.state != World3D.PLAYING) { ok = false; log.append(" caduta al salto ").append(h); break; }
+                    float jx = 0, jy = 0; boolean j = false;
+                    if (!flying) {
+                        float best = 99;
+                        if (last) { best = (float) Math.hypot(tx - w.px, tz - w.pz); m = new float[] {tx, 0, tz}; }
+                        else for (int q : hops[h]) { float[] a = w.tripAt(q, 0.55f); float d = (float) Math.hypot(a[0] - w.px, a[2] - w.pz); if (d < best) { best = d; m = a; which = q; } }
+                        float dx = m[0] - w.px, dz = m[2] - w.pz, l = Math.max(0.05f, (float) Math.hypot(dx, dz));
+                        if (best < (last ? REACH : HOP)) { flying = true; air = 0; }
+                        else if (h > 0) {                                      // sul masso ci si porta dalla parte verso cui si salterà, senza sporgersi
+                            float[] c = w.tripAt(lastTrip, 0f); float ox = w.px - c[0], oz = w.pz - c[2], lim = 0.45f * c[3], qx = dx / l * lim - ox, qz = dz / l * lim - oz, v = Math.min(1f, 1.5f * (float) Math.hypot(qx, qz)) / Math.max(0.05f, (float) Math.hypot(qx, qz));
+                            if (Math.hypot(qx, qz) > 0.15f) { jx = qx * v * 0.6f; jy = qz * v * 0.6f; }
+                        }
+                    }
+                    if (flying) {
+                        float[] g = last ? m : w.tripAt(which, 0.05f);
+                        float dx = g[0] - w.px, dz = g[2] - w.pz, l = Math.max(0.05f, (float) Math.hypot(dx, dz)), v = Math.min(1f, l * 2.4f) / l;
+                        jx = dx * v; jy = dz * v; air++;
+                        float want = last ? Math.max(0, w.topAt(tx, tz)) : g[1];
+                        if (air < 14) j = true;
+                        else if (!second && w.vy < 0.5f && (l > 1.2f || w.py < want + 0.4f)) { second = true; j = true; air = 1; }
+                        else j = second && air < 14;
+                        if (air > 6 && w.onGround && l < 2.4f) { lastTrip = which; break; }
+                    }
+                    w.setInput(jx, jy, j, false); w.update(1f / 60f);
+                }
+                if (t >= 60 * 26) { ok = false; log.append(" attesa infinita al salto ").append(h); }
+                for (int i = 0; i < 18 && ok; i++) { w.invuln = 5; w.setInput(0, 0, false, false); w.update(1f / 60f); if (w.state != World3D.PLAYING) ok = false; }
+            }
+            if (ok) good++;
+        }
+        if (good < n) System.out.println("     da z " + sz + ":" + (log.length() > 200 ? log.substring(0, 200) : log));
+        return good / (float) n;
+    }
+    static int lastTrip;
+    static float REACH = 5.6f, HOP = 5.2f;
+
+    /** Livello 37, la notte. */
+    static void night() {
+        if (REPORT) { World3D w = new World3D(new MemorySave(), 24); for (int i = 0; i < w.trips(); i++) { float[] q = w.tripAt(i, 0f); System.out.printf("     masso %d: %.1f %.1f %.1f%n", i, q[0], q[1], q[2]); } }
+        int[][] L = {{1, 60}, {57, 128}, {153, 225}, {237, 336}, {356, 432}};
+        for (int[] l : L) ok(leg(24, l[0], l[1]), "livello 24: a piedi dalla riga " + l[0] + " alla " + l[1]);
+        int[] all = {0, 1, 2, 3, 4, 5};
+        go("giostra", cross(24, 0f, 29.3f, new int[][] {all}, 0f, 57f, 40));
+        go("traghetto", cross(24, 0f, 128.4f, new int[][] {{6, 7}}, 0f, 153.8f, 40));
+        go("spole", cross(24, 0f, 337.4f, new int[][] {{8}, {9}, {10}, {11}}, 0f, 357f, 40));
+        // il segreto: dalla terza spola, tutta a destra, si salta sull'isola grande; da dietro l'isola, sul masso; e si torna
+        REACH = 7.4f; go("dalle spole all'isola del segreto", cross(24, 0f, 337.4f, new int[][] {{8}, {9}, {10}}, 12.0f, 347f, 40)); REACH = 5.6f;
+        HOP = 6.6f; go("dall'isola del segreto alle spole", cross(24, 11.4f, 346.6f, new int[][] {{10}, {11}}, 0f, 357f, 40)); HOP = 5.2f;
+        secret(24, 18.8f, 350.4f);
+        go("pozzo del vento", rise(24, 0f, 228.4f, 0f, 238.6f, 40));
+    }
+    /** Dal bordo dell'isola vicina al masso del gettone, e ritorno. */
+    static void secret(int id, float x, float z) {
+        World3D w = new World3D(new MemorySave(), id); w.enemies.clear(); w.gemsList.clear();
+        float[] c = {w.coin[0], w.coin[1], w.coin[2]}, b = {x, w.groundUnder(x, z, 1e6f) + 0.7f, z};
+        w.gemsList.add(c); w.gemsList.add(b);
+        ok(reach(w, new float[] {b[0], b[1] - 0.68f, b[2]}, c, new Random(1)), "livello " + id + ": il gettone nascosto si raggiunge dall'isola vicina");
+        ok(reach(w, new float[] {c[0], c[1] - 0.68f, c[2]}, b, new Random(2)), "livello " + id + ": e dal gettone si torna indietro");
+    }
+    static void go(String what, float k) { ok(k >= 0.9f, String.format("livello %d: %s, si passa %.0f volte su 100", 24, what, 100 * k)); }
+
+    /** Su per una corrente e fuori in cima. */
+    static float rise(int id, float sx, float sz, float tx, float tz, int n) {
+        int good = 0; Random r = new Random(5);
+        for (int k = 0; k < n; k++) {
+            World3D w = new World3D(new MemorySave(), id); w.enemies.clear();
+            w.px = sx + r.nextFloat() - 0.5f; w.pz = sz; w.py = Math.max(0, w.topAt(sx, sz)) + 0.02f;
+            float top = w.topAt(tx, tz); boolean done = false;
+            for (int i = 0; i < 900 && !done && w.state == World3D.PLAYING; i++) {
+                w.invuln = 5; w.hp = 99;
+                boolean high = w.py > top + 0.25f; float dx = tx - w.px, dz = (high || w.py < 0.5f && w.pz < sz + 4f ? tz : sz + 4.6f) - w.pz, l = Math.max(0.05f, (float) Math.hypot(dx, dz)), v = Math.min(1f, l * 2f) / l;
+                w.setInput(dx * v, dz * v, i > 5 && i < 25, false); w.update(1f / 60f);
+                done = w.onGround && w.pz > tz - 1.5f && w.py > top - 0.1f;
+            }
+            if (done) good++;
+        }
+        return good / (float) n;
+    }
+    static final boolean REPORT = System.getProperty("rep") != null;
+
+    /** Quello che vale per ogni livello del cielo a piedi. */
+    static void common(int id) {
+        World3D w = new World3D(new MemorySave(), id);
+        draftGems(id);
+        hazards(id);
+        perches(id);
+        edges(id);
+        ok(w.gemTotal >= 100, "livello " + id + ": almeno cento gemme (" + w.gemTotal + ")");
         // temporali e meteore: nuvole alte e intoccabili, fulmini e schianti che fanno male solo dove cadono
         int st = 0, low = 0, stars = 0, hit = 0;
         for (Enemy3 e : w.enemies) {
@@ -397,15 +507,25 @@ public class CheckSky {
         for (Enemy3 e : w.enemies) if (e.type == Enemy3.STAR) {
             float[] o = new float[3];
             if (!w.starSpot(e, o)) { spots++; continue; }
-            World3D q = new World3D(new MemorySave(), 12);
+            World3D q = new World3D(new MemorySave(), id);
             Enemy3 f = q.enemies.get(w.enemies.indexOf(e));
             q.px = 0; q.pz = e.z0 - 8; q.py = 3;
             for (int i = 0; i < 400 && f.mode != 1; i++) { q.pz = e.z0 - 8; q.py = 3; q.vy = 0; q.hp = 99; q.invuln = 5; q.update(1f / 60f); }
             if (f.mode == 1 && Math.abs(f.x - o[0]) < 0.35f) spots++;
         }
-        ok(spots == stars, "ogni meteora cade sul suo segno (" + spots + " su " + stars + ")");
-        ok(low == 0, "temporali alti almeno 4,5 m sopra il sentiero (" + st + ")");
-        ok(hit == stars, "tutte le meteore si schiantano sul sentiero, nessuna attraversa il terreno (" + hit + " su " + stars + ")");
+        ok(spots == stars, "livello " + id + ", ogni meteora cade sul suo segno (" + spots + " su " + stars + ")");
+        ok(low == 0, "livello " + id + ", temporali alti almeno 4,5 m sopra il sentiero (" + st + ")");
+        ok(hit == stars, "livello " + id + ", tutte le meteore si schiantano sul sentiero, nessuna attraversa il terreno (" + hit + " su " + stars + ")");
+    }
+
+    public static void main(String[] a) {
+        String only = System.getProperty("only", "12,24,34");
+        if (only.contains("12")) {
+            ok(run(12, -1, 0, "percorso"), "livello 12: il robot arriva al tempio senza cadere");
+            common(12);
+        }
+        if (only.contains("24")) { night(); common(24); }
+        if (only.contains("34")) edges(34);
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
         System.exit(bad == 0 ? 0 : 1);
     }

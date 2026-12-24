@@ -38,7 +38,7 @@ final class Atmos {
         if (s.fire) {
             float fl = 0.9f + 0.07f * (float) Math.sin(t * 7.3f) + 0.05f * (float) Math.sin(t * 17f);
             set(0.12f, 0.10f, 0.095f, 0.85f, 1f, 0.36f, 0.085f, 0.75f * fl, 0.27f, 0.225f, 0.20f, 0.4f, 1f, 0.34f, 0.06f, 1f);
-        } else if (s.heaven) set(0.93f, 0.80f, 0.72f, 0.3f, 1f, 0.66f, 0.38f, 0.22f, 0.74f, 0.68f, 0.68f, 0.06f, 1f, 0.86f, 0.62f, 0.7f);
+        } else if (s.heaven) set(s.hour.mood);
         else if (s.spring) set(0.99f, 0.80f, 0.72f, 0.6f, 1f, 0.60f, 0.62f, 0.26f, 1f, 0.86f, 0.88f, 0.12f, 1f, 0.84f, 0.62f, 0.6f);
         else if (night()) set(0.05f, 0.09f, 0.20f, 0.7f, 0.36f, 1f, 0.62f, 0.07f, 0.24f, 0.40f, 0.50f, 0.1f, 0.62f, 1f, 0.22f, 0.9f);
         else if (s.isle == 16) set(0.62f, 0.26f, 0.26f, 0.75f, 1f, 0.44f, 0.16f, 0.62f, 1f, 0.62f, 0.42f, 0.15f, 1f, 0.62f, 0.22f, 0.9f);
@@ -59,7 +59,7 @@ final class Atmos {
         if (s.heaven && s.skyGloom() > 0f) {                              // nella bufera: foschia di piombo, pioggia fredda, niente oro
             float q = s.skyGloom();
             float[] to = {0.36f, 0.38f, 0.46f, 0.7f, 0.80f, 0.62f, 0.50f, 0.10f, 0.50f, 0.52f, 0.60f, 0.10f, 0.66f, 0.76f, 0.95f, 0.7f};
-            for (int i = 0; i < 16; i++) mood[i] += (to[i] - mood[i]) * q;
+            for (int i = 0; i < 16; i++) mood[i] += (to[i] * (i > 3 && i < 8 || i > 11 ? 1f : s.hour.dim) - mood[i]) * q;
         }
         if (s.heaven) { float f = s.skyFlash(); mood[4] += (0.72f - mood[4]) * f; mood[5] += (0.86f - mood[5]) * f; mood[6] += (1.25f - mood[6]) * f; }      // la luce del fulmine è fredda
         mood[22] = 1f; mood[23] = 1e6f;

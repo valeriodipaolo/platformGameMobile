@@ -132,9 +132,9 @@ final class Ridge {
     }
 
     /** flash = lampo in corso, gloom = cielo cupo: il mare di nuvole si fa di piombo. */
-    void draw(Gfx3D g, float[] ident, float flash, float gloom) { float k = (1f - 0.52f * gloom) + 0.38f * flash; g.draw(sea, ident, k * (1f - 0.10f * gloom), k * (1f - 0.02f * gloom), k * (1f + 0.10f * gloom), 1, 1); }
+    void draw(Gfx3D g, float[] ident, float flash, float gloom, SkyHour h) { float k = 1f - 0.52f * gloom, f = 0.38f * flash; g.draw(sea, ident, h.sea[0] * k * (1f - 0.10f * gloom) + f, h.sea[1] * k * (1f - 0.02f * gloom) + f, h.sea[2] * k * (1f + 0.10f * gloom) + f, 1, 1); }
 
-    void drawCumuli(Gfx3D g, float[] ident, float flash, float gloom) { float k = (1f - 0.60f * gloom) + 0.65f * flash; g.draw(cumuli, ident, k * (1f - 0.08f * gloom), k, k * (1f + 0.12f * gloom), 1, 1); }
+    void drawCumuli(Gfx3D g, float[] ident, float flash, float gloom, SkyHour h) { float k = 1f - 0.60f * gloom, f = 0.65f * flash; g.draw(cumuli, ident, h.cumuli[0] * k * (1f - 0.08f * gloom) + f, h.cumuli[1] * k + f, h.cumuli[2] * k * (1f + 0.12f * gloom) + f, 1, 1); }
 
     /** Spuntoni, massi, erba secca e rovine sulle spalle della cresta. */
     private void scatter(World3D w, int z0, int z1) {

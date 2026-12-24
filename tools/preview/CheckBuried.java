@@ -5,6 +5,9 @@ import java.util.*;
 
 /** Per 25 secondi si guarda dove passa ogni nemico: mai dentro un rilievo (colpirebbe senza farsi vedere), mai a terra sul vuoto. */
 public class CheckBuried {
+    /** Un ponte di corda non è terreno: ci si passa anche sotto. */
+    static boolean onSpan(World3D w, float z) { for (Span s : w.spans) if (z > s.za - 0.5f && z < s.zb + 0.5f) return true; return false; }
+
     public static void main(String[] a) {
         int bad = 0, n = 0;
         for (int id : Levels.ORDER) {
@@ -20,7 +23,7 @@ public class CheckBuried {
                 for (Enemy3 e : w.enemies) {
                     if (e.dead || e.flung || e.flatTime > 0 || told.contains(e) || e.type == Enemy3.LAPILLO || e.type == Enemy3.STAR || e.type == Enemy3.EAGLE || e.type == Enemy3.WHIRL && w.open) continue;      // il tornado è aria, l'aquila sorvola
                     int x = (int) Math.floor(e.x + w.W / 2f), zz = (int) Math.floor(e.z);
-                    if (x < 0 || x >= w.W || zz < 0 || zz >= w.length) continue;
+                    if (x < 0 || x >= w.W || zz < 0 || zz >= w.length || onSpan(w, e.z)) continue;
                     n++;
                     int h = w.cell(x, zz);
                     String why = h != World3D.PIT && h < 90 && e.y < h - 0.35f ? "dentro il rilievo (quota " + e.y + ", terreno " + h + ")"

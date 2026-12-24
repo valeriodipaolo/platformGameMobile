@@ -116,6 +116,9 @@ public final class World3D {
     public boolean open;
     Flank flank;
     SkyProps props;
+    /** Ora del giorno dei livelli del cielo (SkyHour) e quanta neve c'è lungo la strada: coppie {z, 0..1}. */
+    int hour;
+    float[][] snow;
     /** Cielo: correnti che salgono {x, z, raggio, quota fin dove portano}. */
     public final List<float[]> drafts = new ArrayList<float[]>();
     /** Ponti di corda che cedono sotto i piedi. */
@@ -246,8 +249,8 @@ public final class World3D {
         gems = 0;
         lives = START_LIVES;
         sealed = false;
-        crateKind = null; crateT = null; booms.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; camBackUntil = -1f;
-        open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null;
+        crateKind = null; crateT = null; booms.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; raftSides = null; camBackUntil = -1f;
+        open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = SkyHour.DAY; snow = null;
         belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
         setWidth(levelNo == 26 ? Levels3C.MAZE_W : W5);                 // il labirinto è largo, gli altri livelli hanno cinque corsie
@@ -649,6 +652,30 @@ public final class World3D {
         }
     }
 
+    /** Il busto, in (x, z), è dentro la roccia? */
+    private boolean sunk(float x, float z) {
+        for (int i = 0; i < 5; i++) {
+            float ax = i == 4 ? x : x + (i == 0 ? 0.17f : i == 1 ? -0.17f : 0f), az = i == 4 ? z : z + (i == 2 ? 0.17f : i == 3 ? -0.17f : 0f);
+            if (inRock(ax, py + 0.55f, az) || inRock(ax, py + 0.95f, az) || inSolid(ax, py + 0.55f, az) || inSolid(ax, py + 0.95f, az)) return true;
+        }
+        return false;
+    }
+
+    /** Ultima parola, in volo: il passo che porterebbe il corpo nella roccia non si fa; se la roccia gli è venuta addosso, esce dalla parte più vicina. */
+    private void keepOut(float ox, float oz, float dt) {
+        if (!sunk(px, pz)) return;
+        if (!sunk(ox, pz)) { px = ox; vx = 0f; return; }
+        if (!sunk(px, oz)) { pz = oz; vz = 0f; return; }
+        if (!sunk(ox, oz)) { px = ox; pz = oz; return; }
+        for (float r = 0.12f; r < 0.9f; r += 0.12f) for (int i = 0; i < 12; i++) {
+            float a = i * 0.5236f, c = (float) Math.cos(a), q = (float) Math.sin(a);
+            if (sunk(px + r * c, pz + r * q)) continue;
+            float k = Math.min(r, 9f * dt);
+            px += c * k; pz += q * k;
+            return;
+        }
+    }
+
     /** Sotto il bordo di una casella del sentiero? */
     private boolean rocky(float x, float z) {
         int cx = xi(x), cz = zi(z);
@@ -785,10 +812,24 @@ public final class World3D {
     /** Il giocatore non comanda più: arrivo automatico al portone. */
     public boolean autoFinish() { return !Float.isNaN(autoZ) && pz >= autoZ && (state == PLAYING || state == WON); }
 
+    /** I massi che viaggiano fanno il loro passo, e chi ci sta sopra lo fa con loro. */
+    private void ride() {
+        Solid on = null;
+        if (onGround) for (Solid s : props.near(pz)) if (s.track != null) { float y = s.top(px, pz, REST); if (y == y && Math.abs(y - py) < 0.06f) on = s; }
+        for (Solid s : props.trips) {
+            float x = s.x, z = s.z, y = s.dy;
+            SkyProps.move(s, time);
+            if (s != on) continue;
+            if (!blocked(px + s.x - x, pz + s.z - z, py + s.dy - y)) { px += s.x - x; pz += s.z - z; }
+            py += s.dy - y;
+        }
+    }
+
     private void step(float dt) {
         if (autoFinish()) { joyX = Math.max(-1f, Math.min(1f, -px * 1.4f)); joyY = 1f; jump = false; spin = false; }   // si mette in mezzo e tira dritto
         time += dt;
         if (props != null) for (Solid s : props.lifts) s.dy = SkyProps.lift(s.amp, s.z, time);
+        if (props != null && !props.trips.isEmpty()) ride();
         stateTime += dt;
         if (toastTime > 0) toastTime -= dt;
         if (invuln > 0) invuln -= dt;
@@ -1237,6 +1278,7 @@ public final class World3D {
             expel(dt);
             if (Math.abs(px) > HALF) tumble(dt);
             if (rocky(px, pz)) { if (!rocky(px, oz)) pz = oz; else if (!rocky(ox, pz)) px = ox; else { px = ox; pz = oz; } }      // la spinta non lo infila sotto il sentiero
+            keepOut(ox, oz, dt);
         }
         if (g > -500f) groundY = g;
         if (onGround && !cart) pocket(dt);
@@ -1275,7 +1317,7 @@ public final class World3D {
         }
         if (onGround && sp > 0.3f) runPhase += sp * dt * 2.1f;
 
-        if (onGround && g == 0 && (!open || Math.abs(px) < HALF - 0.2f && spanAt(xi(px), zi(pz)) == null)) updateCheckpoint();
+        if (onGround && (g == 0 || open) && (!open || Math.abs(px) < HALF - 0.2f && spanAt(xi(px), zi(pz)) == null)) updateCheckpoint();
         if (py < -6f) die();
     }
 
@@ -1295,10 +1337,12 @@ public final class World3D {
     /** Ultimo punto di prato sicuro: niente vuoto né ostacoli nelle caselle attorno. */
     private void updateCheckpoint() {
         if (pz < cpZ + 2f) return;
+        int here = open ? cell(xi(px), zi(pz)) : 0;            // in cielo anche i ripiani alti sono punti di ripartenza, se sono in piano
+        if (here >= 90 || here == PIT || here != Math.round(py)) return;
         for (int cz = zi(pz) - 1; cz <= zi(pz) + 1; cz++) {
             for (int cx = xi(px) - 1; cx <= xi(px) + 1; cx++) {
                 if (cx < 0 || cx >= W) continue;
-                if (cell(cx, cz) != 0) return;
+                if (cell(cx, cz) != here) return;
             }
         }
         for (float[] t : thorns) if (Math.abs(t[1] - pz) < 3.5f) return;
@@ -1543,6 +1587,10 @@ public final class World3D {
     }
 
     /** Per i controlli: cima delle rocce-ascensore adesso, {x, y, z}. */
+    /** Quanti massi viaggiano nel livello, e dove sarà l'i-esimo tra dt secondi: {x, quota della cima, z, grandezza}. Per gli strumenti di prova. */
+    public int trips() { return props == null ? 0 : props.trips.size(); }
+    public float[] tripAt(int i, float dt) { float[] d = props.trips.get(i).track, o = new float[4]; SkyProps.travel(d, time + dt, o); o[1] += SkyKit.TOP * d[4]; o[3] = d[4]; return o; }
+
     public List<float[]> liftTops() { List<float[]> l = new ArrayList<float[]>(); if (props != null) for (Solid s : props.lifts) l.add(new float[] {s.x, s.top(s.x, s.z, 0f), s.z}); return l; }
 
     /** Per i controlli: il punto è dentro la montagna o dentro un blocco? */
@@ -1556,7 +1604,10 @@ public final class World3D {
     /** Per i controlli: quel punto è dentro un oggetto, un'isola o una zolla? */
     public boolean inSolid(float x, float y, float z) {
         for (Solid s : props.near(z)) if (s.depth(x, z, y, y + 0.01f, 0f, dir) > 0f) return true;
-        for (float[] r : rafts) if (Math.abs(r[1] + 0.5f - z) < 1.4f && raftSink(r, time) <= 0f && SkyProps.raft(this, r).depth(x, z, y, y + 0.01f, 0f, dir) > 0f) return true;
+        if (y < 0.1f) for (int i = 0; i < rafts.size(); i++) {
+            float[] r = rafts.get(i);
+            if (Math.abs(r[1] + 0.5f - z) < 1.4f && raftSink(r, time) <= 0f && (raftSides != null ? raftSides[i] : SkyProps.raft(this, r)).depth(x, z, y, y + 0.01f, 0f, dir) > 0f) return true;
+        }
         return false;
     }
 
@@ -2173,7 +2224,8 @@ public final class World3D {
             case Enemy3.SUNNY: {                               // solleone: gira attorno al suo centro nel piano della sezione
                 float r = e.hi > 0 ? e.hi : 1.6f, wv = e.lo != 0 ? e.lo : 2.2f;
                 e.x = e.x0 + r * (float) Math.cos(e.t * wv);
-                e.y = e.y0 + r * (float) Math.sin(e.t * wv) * 0.8f;
+                if (e.alongZ) { e.z = e.z0 + r * (float) Math.sin(e.t * wv); e.y = e.y0 + 0.12f * (float) Math.sin(e.t * 2.3f); }      // giostra in orizzontale
+                else e.y = e.y0 + r * (float) Math.sin(e.t * wv) * 0.8f;
                 if (state == PLAYING) touch(e, false);
                 return true;
             }
