@@ -24,7 +24,7 @@ final class SkyHour {
     static SkyHour of(int h) {
         if (h == NIGHT) return new SkyHour(NIGHT, Img.R3H_NIGHT, 0.34f, c(0.20f, 0.29f, 0.44f), c(0.25f, 0.34f, 0.53f), c(0.16f, 0.21f, 0.32f), c(0.30f, 0.38f, 0.54f), c(0.35f, 0.42f, 0.56f),
                 0.10f, 0.17f, 0.32f, 0.4f, 1f, 0.58f, 0.26f, 0.01f, 0.24f, 0.32f, 0.47f, 0.03f, 0.78f, 0.90f, 1f, 0.35f);
-        if (h == DAWN) return new SkyHour(DAWN, Img.R3H_DAWN, 0.95f, c(0.92f, 0.78f, 0.78f), c(0.82f, 0.74f, 0.80f), c(0.40f, 0.42f, 0.52f), c(0.98f, 0.90f, 0.96f), c(1.00f, 0.90f, 0.94f),
+        if (h == DAWN) return new SkyHour(DAWN, Img.R3H_DAWN, 0.95f, c(0.92f, 0.78f, 0.78f), c(0.64f, 0.62f, 0.72f), c(0.40f, 0.42f, 0.52f), c(0.98f, 0.90f, 0.96f), c(1.00f, 0.90f, 0.94f),
                 0.86f, 0.74f, 0.80f, 0.3f, 1f, 0.58f, 0.44f, 0.24f, 0.80f, 0.74f, 0.80f, 0.08f, 1f, 0.88f, 0.84f, 0.7f);
         return new SkyHour(DAY, Img.R3H_SKY, 1f, c(0.93f, 0.80f, 0.70f), c(0.80f, 0.76f, 0.76f), c(0.36f, 0.40f, 0.52f), c(1, 1, 1), c(1, 1, 1),
                 0.93f, 0.80f, 0.72f, 0.3f, 1f, 0.66f, 0.38f, 0.22f, 0.74f, 0.68f, 0.68f, 0.06f, 1f, 0.86f, 0.62f, 0.7f);

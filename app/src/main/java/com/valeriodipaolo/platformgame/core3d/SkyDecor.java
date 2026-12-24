@@ -37,7 +37,7 @@ final class SkyDecor {
             else if (t == FLAGS) flags(d[1], d[3], d[4], r);
             else if (t == BRAZIER) brazier(d[1], d[3], r);
             else if (t == FALL) falls.cliff(w, d[1], d[2], d[3], d[4], r);
-            else if (t == ISLE && d[4] > 3.2f) for (Solid o : w.props.solids) if (o.kind == Solid.ISLE && o.x == d[1] && o.z == d[3]) {      // verso chi arriva, un po' dalla parte del sentiero
+            else if (t == ISLE && d[4] > 3.2f && !w.ice()) for (Solid o : w.props.solids) if (o.kind == Solid.ISLE && o.x == d[1] && o.z == d[3]) {      // verso chi arriva, un po' dalla parte del sentiero
                 falls.isle(w, o, -1.5708f + (d[1] > 0 ? -1 : 1) * (0.25f + 0.55f * r.nextFloat()), r);
                 break;
             }
@@ -335,7 +335,14 @@ final class SkyDecor {
         if (gloom < 0.05f) return;
         float t = w.time;
         int n = Math.round(150 * gloom);
-        for (int i = 0; i < n; i++) {                                           // pioggia di traverso
+        if (w.ice()) {                                                           // in vetta nevica: fiocchi di traverso, nella bufera quasi orizzontali
+            n = Math.round(60 + 170 * gloom);
+            for (int i = 0; i < n; i++) {
+                float sp = 0.22f + 0.35f * gloom, u = t * sp * (0.7f + 0.6f * Scene3D.hash(i, 4, 268)) + Scene3D.hash(i, 1, 261), c = (float) Math.floor(u), ag = u - c, dr = 2f + 15f * gloom, sz = 0.055f + 0.07f * Scene3D.hash(i, 6, 269);
+                float x = w.px + 24f * (Scene3D.hash(i, (int) c, 262) - 0.5f) + dr * (ag - 0.5f) + 0.4f * (float) Math.sin(ag * 9f + i), z = w.pz - 4f + 20f * Scene3D.hash(i, (int) c, 263);
+                fx.add(FireFx.SPARK, x, w.py + 7f - 9f * ag, z, sz * (1f + 1.5f * gloom), sz, 0.5f, 0f, (0.45f + 0.35f * gloom) * Math.min(1f, 5f * ag * (1f - ag) + 0.2f));
+            }
+        } else for (int i = 0; i < n; i++) {                                           // pioggia di traverso
             float u = t * 1.9f + Scene3D.hash(i, 1, 261), c = (float) Math.floor(u), ag = u - c, x = w.px + 22f * (Scene3D.hash(i, (int) c, 262) - 0.5f) + 2.2f * ag, z = w.pz - 3f + 20f * Scene3D.hash(i, (int) c, 263);
             fx.add(FireFx.SPARK, x, w.py + 7.5f - 10.5f * ag, z, 0.045f, 1.15f, 0.5f, 0f, 0.34f * gloom);
         }

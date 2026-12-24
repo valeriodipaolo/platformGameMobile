@@ -19,10 +19,7 @@ final class Coins3D {
     static void place(World3D w) {
         switch (w.levelNo) {
             case 10: nook(w, 0, 180); break;
-            case 12: w.coinFoeIdx = 3; break;             // il falco sopra le colonne
             case 16: sky(w, 4, 97, 4.0f); break;          // sopra la collina
-            case 24: w.coinFoeIdx = 6; break;             // il falco tra le colonne
-            case 34: sky(w, 0, 85, 4.0f); break;          // sopra l'altopiano più alto
             case 35: bounceCrate(w, 212); break;      // la cassa a molla sul bordo, verso la fine
             case 36: w.coinFoeIdx = 2; break;             // il totem nel cortile
             case 37: w.coinFoeIdx = 15; break;            // il totem dopo l'ultimo fiume

@@ -39,7 +39,6 @@ public final class Levels3C {
         w.fireZones = new float[0][];
         w.hiveZ = Float.NaN;
         switch (id) {
-            case 34: summit(w); break;
             default: throw new IllegalArgumentException("livello 3D senza versione vecchia: " + id);
         }
     }
@@ -160,45 +159,6 @@ public final class Levels3C {
     /** Lumaca che pattuglia lungo z sulla corsia c del sentiero largo. */
     static void snailW(World3D w, int c, int z, int z0, int z1) {
         Enemy3 e = add(w, Enemy3.SNAIL, cxw(w, c), z + 0.5f, true, z0 + 0.5f, z1 + 0.5f, 0);
-    }
-
-    // ------------------------------------------------------------------ 34: la vetta del cielo
-    // Idea: il gran finale sale. Il percorso è una scala di marmo che va sempre più in alto, e ogni piano aggiunge un'idea già vista:
-    // le stelle cadenti, i solleoni, i mulinelli, le molle. In cima, il portone.
-    private static void summit(World3D w) {
-        gemLine3(w, 0, 0.7f, 3, 7); crate(w, 1, 9); crate(w, 3, 9);
-        // 1. il primo piano: un gradino, una stella cadente che taglia la strada, un vuoto corto
-        rise(w, 14, 1); star(w, 4, 6f, 22, -3f, -3.2f); gemLine3(w, 0, 1.7f, 16, 24);
-        pit(w, 28, 31, 0, 4); arc(w, 0, 28, 31); for (int z = 32; z < 44; z++) for (int x = 0; x < W; x++) set(w, x, z, 1); gemLine3(w, 0, 1.7f, 33, 38);
-        // 2. il secondo piano: i solleoni girano sopra i gradini, un mulinello sul pianerottolo
-        rise(w, 44, 2); sun(w, 0f, 3.6f, 50f, 1.4f, 2.4f); whirl(w, 0, 56, false, -2f, 2f); gemLine3(w, -2, 2.7f, 46, 60);
-        wallH(w, 64, 1, 3); wallH(w, 68, 3, 3); sun(w, 1, 3.2f, 66, 1.0f, -2.6f); gem(w, -1, 2.7f, 64.5f); gem(w, 1, 2.7f, 68.5f);
-        for (int z = 64; z <= 68; z++) for (int x = 0; x < W; x++) if (w.height[z * W + x] == 0) set(w, x, z, 2);
-        // il balcone della chiave: una molla sul pianerottolo porta ancora più su
-        padRow(w, 74, 1, 3);
-        for (int z = 80; z <= 88; z++) for (int x = 1; x <= 3; x++) set(w, x, z, 5);
-        for (int x = 1; x <= 3; x++) { set(w, x, 89, 4); set(w, x, 90, 3); }
-        sun(w, 0f, 7.2f, 84f, 1.5f, 2.0f); gem(w, -1, 5.7f, 82.5f); gem(w, 1, 5.7f, 86.5f);
-        // 3. il colpo di scena: dal terzo piano la scala scende nel vuoto; il ponte di nuvole è sottile e le stelle cadono di traverso
-        rise(w, 96, 3); pit(w, 102, 124, 0, 4); for (int z = 102; z <= 124; z++) for (int x = 1; x <= 3; x++) if (((z - 102) / 6) % 2 == 0 ? x != 3 : x != 1) set(w, x, z, 3);
-        star(w, 4, 7f, 108, -2.6f, -2.8f); star(w, -4, 7f, 116, 2.6f, -2.8f); storm(w, 0, 120, true, 112f, 124f, 5f);
-        for (int z = 102; z <= 124; z += 2) gem(w, 0, 3.7f, z + 0.5f);
-        for (int z = 125; z < 140; z++) for (int x = 0; x < W; x++) set(w, x, z, 3);
-        sun(w, 2, 4.8f, 132, 1.2f, 2.6f); gemLine3(w, 0, 3.7f, 127, 138);
-        // la molla dall'alto: dal terzo piano si vola sopra un vuoto lungo e si atterra al quarto
-        padRow(w, 140, 0, 4); for (int x = 0; x < W; x++) set(w, x, 140, 3); pit(w, 141, 150, 0, 4); flight3(w, 140, 3f);
-        for (int z = 151; z < 176; z++) for (int x = 0; x < W; x++) set(w, x, z, 4);
-        star(w, 4, 9f, 160, -2.6f, -2.8f); whirl(w, 0, 166, false, -2f, 2f); gemLine3(w, 0, 4.7f, 152, 172);
-        // 4. la vetta: muri alti con i varchi, i solleoni nei varchi, l'ultima scala e il portone
-        for (int z = 176; z < 240; z++) for (int x = 0; x < W; x++) set(w, x, z, 4);
-        wallH(w, 180, 2, 7); wallH(w, 186, 0, 7); wallH(w, 192, 4, 7); wallH(w, 198, 1, 7);
-        sun(w, 2, 5.8f, 180, 0.9f, 2.6f); sun(w, 0, 5.8f, 186, 0.9f, -2.6f); star(w, 4, 9f, 190, -2.6f, -2.8f); sun(w, 1, 5.8f, 198, 0.9f, 2.8f);
-        gem(w, 0, 4.7f, 180.5f); gem(w, -2, 4.7f, 186.5f); gem(w, 2, 4.7f, 192.5f); gem(w, -1, 4.7f, 198.5f);
-        pit(w, 206, 210, 0, 4); arc4(w, 206, 210); pit(w, 216, 220, 0, 4); arc4(w, 216, 220); star(w, -4, 9f, 222, 2.6f, -2.8f);
-        storm(w, 0, 228, false, -1.5f, 1.5f, 6.8f); gemLine3(w, 0, 4.7f, 224, 236);
-        for (int z = 240; z < 268; z++) for (int x = 0; x < W; x++) set(w, x, z, 4);
-        whirl(w, 0, 248, false, -2f, 2f); gemLine3(w, 0, 4.7f, 252, 258);
-        w.flagZ = 262;
     }
 
     // ------------------------------------------------------------------ attrezzi propri di questa serie

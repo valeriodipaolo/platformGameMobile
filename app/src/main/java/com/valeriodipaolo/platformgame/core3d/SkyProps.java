@@ -48,7 +48,7 @@ final class SkyProps {
     /** i = posto nell'elenco: decide quale delle tre forme (SkyDecor). */
     /** Dove sta adesso un masso che viaggia: out = {x, y, z}. Il traghetto rallenta agli estremi e aspetta un attimo. */
     static void travel(float[] d, float t, float[] out) {
-        if (d[0] == SkyDecor.ORBIT) { float a = d[5] + d[7] * t; out[0] = d[1] + d[6] * (float) Math.cos(a); out[1] = d[2]; out[2] = d[3] + d[6] * (float) Math.sin(a); return; }
+        if (d[0] == SkyDecor.ORBIT) { float a = d[5] + d[7] * t; float c = d[6] * (float) Math.cos(a), q = d[6] * (float) Math.sin(a); if (d.length > 8) { out[0] = d[1]; out[1] = d[2] + q; out[2] = d[3] + c; } else { out[0] = d[1] + c; out[1] = d[2]; out[2] = d[3] + q; } return; }
         float u = t / d[9] + d[5];
         u = 2f * (u - (float) Math.floor(u)); if (u > 1f) u = 2f - u;                  // andata e ritorno
         u = Math.max(0f, Math.min(1f, (u - 0.07f) / 0.86f)); u = u * u * (3 - 2 * u) * 0.5f + u * 0.5f;

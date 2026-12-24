@@ -47,6 +47,7 @@ public final class GlShaders {
             + "uniform vec3 uSideVv;\n"
             + "uniform float uSlide;\n"
             + "varying highp float vWY;\n"
+            + "varying highp vec2 vWP;\n"
             + "uniform vec3 uHillK;\n"                    // z0, campioni per metro
             + "uniform vec4 uMy;\n"                       // righe y e z della matrice del modello
             + "uniform vec4 uMz;\n"
@@ -70,6 +71,7 @@ public final class GlShaders {
             + "void main() {\n"
             + "  vec3 p = aPos;\n"
             + "  vWY = uBend > 0.5 ? dot(uMy, vec4(aPos, 1.0)) : aPos.y;\n"
+            + "  vWP = uBend > 0.5 ? vec2(dot(uMx, vec4(aPos, 1.0)), dot(uMz, vec4(aPos, 1.0))) : aPos.xz;\n"
             + SWAY
             + "  vec4 vp = uMV * vec4(p, 1.0);\n"
             + "  vec3 nv = (uMV * vec4(aNormal, 0.0)).xyz;\n"
@@ -126,6 +128,7 @@ public final class GlShaders {
             + "uniform float uShadowOn;\n"
             + "varying HP vec3 vSh;\n"
             + "varying HP float vWY;\n"                    // quota nel mondo prima dei dossi: precisa anche a mezza precisione, la trama non trema
+            + "varying HP vec2 vWP;\n"
             + "varying HP vec2 vUV;\n"                     // coordinate texture precise: niente strisce lontano dall'inizio
             + "uniform vec3 uFogColor;\n"
             + "uniform vec3 uLightV;\n"                     // verso il sole, nello spazio della camera
@@ -391,12 +394,12 @@ public final class GlShaders {
             + "//NM\n"
             + "  vec3 tex = t.a > 0.001 ? t.rgb / t.a : t.rgb, vc = vCol;\n"
             + "  if (uSnow > 0.01) {\n"                                       // neve: si posa dove la superficie guarda in su, a chiazze finché è poca
-            + "    float n1 = fnoise(vUV * 0.9 + 3.0), n2 = fnoise(vUV * 3.7), n3 = fnoise(vUV * 11.0);\n"
+            + "    float n1 = fnoise(vWP * 0.55 + 3.0), n2 = fnoise(vWP * 2.1 + vWY), n3 = fnoise(vWP * 7.0 + vWY * 3.0);\n"
             + "    float up = dot(normalize(vN), uUpV) * 0.6 + dot(n, uUpV) * 0.2;\n"
             + "    float sn = smoothstep(0.42, 0.56, up + (n1 * 0.55 + n2 * 0.30 + n3 * 0.15 - 0.5) * 0.75 + (uSnow - 1.0) * 1.1);\n"
             + "    n = normalize(mix(n, normalize(vN) + uUpV * 0.2 + vec3(n2 - 0.5, 0.0, n1 - 0.5) * 0.5 + vec3(n3 - 0.5, 0.0, 0.5 - n3) * 0.22, sn * 0.9));\n"
-            + "    tex = mix(tex, vec3(0.90, 0.93, 0.98) * (0.93 + 0.10 * n3), sn);\n"
-            + "    vc = mix(vc, vec3(clamp(dot(vc, vec3(0.34)) + 0.12, 0.45, 1.0)), sn);\n"
+            + "    tex = mix(tex, vec3(0.72, 0.77, 0.87) * (0.86 + 0.14 * n3 + 0.10 * n2), sn);\n"
+            + "    vc = mix(vc, vec3(clamp(dot(vc, vec3(0.34)) + 0.06, 0.40, 1.0)), sn);\n"
             + "  }\n"
             + "  vec3 srgb = min(tex * vc, vec3(1.0));\n"
             + "  float em = uEmissive, heat = 0.0;\n"

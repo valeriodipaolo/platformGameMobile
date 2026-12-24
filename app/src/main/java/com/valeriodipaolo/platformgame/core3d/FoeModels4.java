@@ -296,7 +296,28 @@ final class FoeModels4 {
         meteor = FoeFire.crust(b, 7.5f);
     }
 
+    /** Un blocco di ghiaccio staccato dalla montagna, spigoloso, che rotola mentre cade. */
+    private Mesh serac;
+    void drawIce(Gfx3D g, float[] m, Enemy3 e, int q) {
+        if (serac == null) {
+            MeshBuilder b = new MeshBuilder();
+            b.colorf(0.86f, 0.95f, 1f);
+            b.rock(0, 0, 0, 0.44f, 0.40f, 0.42f, 77, 9, 6);
+            b.rock(0.24f, 0.16f, 0.10f, 0.24f, 0.22f, 0.25f, 78, 7, 5);
+            b.rock(-0.20f, -0.14f, 0.16f, 0.25f, 0.20f, 0.22f, 79, 7, 5);
+            serac = b.build(com.valeriodipaolo.platformgame.core.Img.R3B_ICE, false, true);
+            serac.spec = 0.9f; serac.shine = 60f; serac.snow = 0.45f;
+        }
+        System.arraycopy(m, 0, a, 0, 16);
+        Mat4.rotateX(a, e.anim * 2.3f + q); Mat4.rotateZ(a, e.anim * 1.4f + q * 2f);
+        g.draw(serac, a, 1, 1, 1, 1, 0.12f);
+    }
+
+    /** In vetta le meteore sono blocchi di ghiaccio. */
+    boolean ice;
+
     void drawMeteor(Gfx3D g, float[] m, Enemy3 e) {
+        if (ice) { drawIce(g, m, e, Math.round(e.z0)); return; }
         if (meteor == null) buildMeteor();
         float vx = e.lo != 0 ? e.lo : 3.2f, vy = e.hi != 0 ? e.hi : -4.6f;
         System.arraycopy(m, 0, a, 0, 16);

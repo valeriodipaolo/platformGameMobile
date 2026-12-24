@@ -3020,7 +3020,7 @@ public final class Scene3D {
             b.box(0, gy - 0.05f, 3.2f, 2.9f, 0.1f, 6.4f);
         }
         gateStone = b.build(heaven ? Img.R3H_MARBLE : Img.R3_ROCK, false, true);
-        gateStone.castShadow = false;
+        gateStone.castShadow = false; gateStone.snow = 0.85f * snowAt(lvl.flagZ);
         gateStone.fogK = 0.45f;                // da lontano resta una muraglia di pietra velata, non un rettangolo bianco
         b = new MeshBuilder().color(255, 248, 230);                          // la luce in fondo al corridoio
         b.quad(-1.3f, 0, 6.3f, 1.3f, 0, 6.3f, 1.3f, 3.6f, 6.3f, -1.3f, 3.6f, 6.3f, 0, 0, -1, 0, 0, 1, 1);
@@ -3567,7 +3567,7 @@ public final class Scene3D {
         enemyDt = lastEnemyT < 0 || w.time < lastEnemyT ? 0f : Math.min(0.1f, w.time - lastEnemyT);
         lastEnemyT = w.time;
         foes.blaze = fire;
-        foes.s4().sky = heaven;
+        foes.s4().sky = heaven; foes.s4().ice = w.ice();
         for (Enemy3 e : w.enemies) {
             if (e.dead || e.z < near || e.z > far) continue;
             Mat4.setIdentity(m);
@@ -3839,6 +3839,15 @@ public final class Scene3D {
 
     /** Le meteore: fuoco che si strappa all'indietro lungo la traiettoria, poi fumo che resta nell'aria, e scintille. */
     void meteorTrail(World3D w, Enemy3 e, int q) {
+        if (w.ice()) {                                                       // il blocco di ghiaccio si lascia dietro polvere di neve
+            float vx = e.lo != 0 ? e.lo : 3.2f, vy = e.hi != 0 ? e.hi : -4.6f, vl = (float) Math.sqrt(vx * vx + vy * vy), y = e.y + bumpAt(e.x, e.z);
+            boolean close = e.z - w.pz < 26f;
+            for (int k = 0; k < (close ? 9 : 4); k++) {
+                float ag = (w.time / 0.8f + (k + hash(k, q, 151)) / (close ? 9f : 4f)) % 1f, d = 0.3f + 3.4f * ag, sz = 0.4f + 0.9f * ag;
+                fx.add(FireFx.MIST, e.x - vx / vl * d + 0.2f * (hash(k, q, 152) - 0.5f), y - vy / vl * d, e.z + 0.2f * (hash(k, q, 153) - 0.5f), sz, sz, hash(k, q, 155), 0.25f + 0.6f * ag, 0.75f * (1f - ag));
+            }
+            return;
+        }
         {
             float vx = e.lo != 0 ? e.lo : 3.2f, vy = e.hi != 0 ? e.hi : -4.6f, vl = (float) Math.sqrt(vx * vx + vy * vy), t = w.time, L = Math.max(1f, vl / 6f);      // più è veloce, più la scia è lunga
             vx /= vl; vy /= vl;

@@ -118,6 +118,8 @@ public final class World3D {
     SkyProps props;
     /** Ora del giorno dei livelli del cielo (SkyHour) e quanta neve c'è lungo la strada: coppie {z, 0..1}. */
     int hour;
+    /** Nel livello della vetta dall'alto cade ghiaccio, non fuoco. */
+    boolean ice() { return hour == SkyHour.DAWN; }
     float[][] snow;
     /** Cielo: correnti che salgono {x, z, raggio, quota fin dove portano}. */
     public final List<float[]> drafts = new ArrayList<float[]>();
@@ -257,7 +259,7 @@ public final class World3D {
         // le versioni vecchie esistono solo per i livelli non ancora decisi (nel menu dal 35 in poi); rj.old le sceglie negli strumenti di prova
         redesigned = Levels3N.has(levelNo) && (Levels3N.decided(levelNo) || !save.has(OLD_KEY_PREFIX + levelNo) && !Boolean.getBoolean("rj.old"));
         if (redesigned) Levels3N.build(this, levelNo);
-        else if (levelNo > 37) Levels3W.build(this, levelNo); else if (levelNo > 34) Levels3J.build(this, levelNo); else if (levelNo > 24) Levels3C.build(this, levelNo); else if (levelNo > 12) Levels3B.build(this, levelNo); else LevelTwelve.build(this);
+        else if (levelNo > 37) Levels3W.build(this, levelNo); else if (levelNo > 34) Levels3J.build(this, levelNo); else if (levelNo > 24) Levels3C.build(this, levelNo); else Levels3B.build(this, levelNo);
         if (!rafts.isEmpty()) {                          // prima delle rifiniture: le zattere a galla contano come terreno
             raftIdx = new int[length * W];
             java.util.Arrays.fill(raftIdx, -1);
@@ -1874,7 +1876,7 @@ public final class World3D {
     }
 
     /** Dentro la corrente ascensionale d = {x, z, mezza larghezza, cima, mezza lunghezza}? */
-    static boolean inDraft(float[] d, float x, float z) { float a = (x - d[0]) / d[2], b = (z - d[1]) / d[4]; return a * a * a * a + b * b * b * b < 1f; }
+    public static boolean inDraft(float[] d, float x, float z) { float a = (x - d[0]) / d[2], b = (z - d[1]) / d[4]; return a * a * a * a + b * b * b * b < 1f; }
 
     /** È in piano attorno a (x, z)? */
     private boolean level(float x, float z) {

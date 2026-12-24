@@ -39,6 +39,11 @@ final class SkyKit {
         for (int i = 0; i < n; i++) w.sights.add(new float[] {SkyDecor.ORBIT, x, top - TOP * size, z, size, 6.2832f * i / n, r, speed});
     }
 
+    /** La grande ruota: come la giostra, ma in piedi, lungo la strada; con speed negativa sale dalla parte di chi arriva. */
+    static void wheel(World3D w, float x, float y, float z, float r, float size, int n, float speed) {
+        for (int i = 0; i < n; i++) w.sights.add(new float[] {SkyDecor.ORBIT, x, y - TOP * size, z, size, 6.2832f * i / n, r, speed, 1f});
+    }
+
     /** Traghetto: un masso che fa la spola tra due punti (quote della cima), in period secondi andata e ritorno. */
     static void ferry(World3D w, float x0, float top0, float z0, float x1, float top1, float z1, float size, float phase, float period) {
         w.sights.add(new float[] {SkyDecor.FERRY, x0, top0 - TOP * size, z0, size, phase, x1, top1 - TOP * size, z1, period});

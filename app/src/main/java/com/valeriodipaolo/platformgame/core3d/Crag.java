@@ -238,6 +238,7 @@ final class Crag {
                 plank(tmp, ea + x, eb + x, y, z, 0.105f + 0.03f * h3, 0.035f, yaw, Math.max(-1.4f, Math.min(1.4f, roll)), pitch);
             }
             load(plankMesh[q]);
+            plankMesh[q].snow = 0.72f * s.snowAt(p.za);
             g.draw(plankMesh[q], ident, 1, 1, 1, 1, 0);
             float a = t >= p.snap ? t - p.snap : 0f, th = a <= 0f ? 0f : 1.42f * (1f - (float) (Math.exp(-1.5f * a) * Math.cos(2.7f * a)));
             float[] rope = {0.62f, 0.50f, 0.34f};
@@ -329,6 +330,7 @@ final class Crag {
             Mat4.rotateY(m, r[0] * 1.9f + r[1] * 0.7f);
             Mat4.rotateZ(m, 0.03f * (float) Math.sin(w.time * 1.1f + z) + 0.05f * shake * (float) Math.sin(w.time * 39f) + (sink > 0f && age < r[3] ? 0.9f * (age - 0.55f) : 0f));
             Mat4.scale(m, k, k * 1.15f, k);
+            rock[v].snow = cap[v].snow = s.snowAt(z);
             g.draw(rock[v], m, 0.95f, 0.93f, 0.9f, 1, 0);
             g.draw(cap[v], m, 1.55f, 1.4f, 1.35f, 1, 0);
         }

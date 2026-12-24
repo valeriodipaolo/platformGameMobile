@@ -205,12 +205,13 @@ public class Check3B {
             if (a.length > 0 && !a[0].equals("" + id)) continue;
             run(id);
         }
-        for (int id : new int[] {14, 16, 18, 20, 22, 26, 28, 30, 32, 34, 35, 36, 37, 38, 39, 40}) {
+        for (int id : new int[] {14, 16, 18, 20, 22, 26, 28, 30, 32, 35, 36, 37, 38, 39, 40}) {      // (24 e 34, il cielo a piedi, li prova CheckSky)
             if (a.length > 0 && !a[0].equals("" + id)) continue;
             if (id == 20) continue;         // il 20 è una corsa: lo prova CheckRogo
             run(id);
         }
         if (a.length == 0 || a[0].equals("48")) skyfall();
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " FALLITI");
+        if (fails > 0) System.exit(1);
     }
 }

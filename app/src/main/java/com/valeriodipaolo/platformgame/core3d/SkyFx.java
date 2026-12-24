@@ -48,6 +48,7 @@ final class SkyFx {
                 flash = Math.max(flash, p * near);
                 s.lightAdd(w, e.x, floor(w, e.x, e.z) + 1.3f, e.z, a < 0 ? 0.7f * (1f + a / 0.7f) : 9f * p);
             } else if (e.type == Enemy3.STAR) {
+                if (w.ice()) continue;                                       // il ghiaccio non fa luce
                 if (e.mode == 1) s.lightAdd(w, e.x, e.y + 0.9f, e.z, 7f * (float) Math.exp(-e.t * 4.5f) + 0.8f * Math.max(0f, 1f - e.t / 1.6f));
                 else {
                     s.lightAdd(w, e.x, e.y, e.z, 1.7f);
@@ -190,7 +191,7 @@ final class SkyFx {
                 if (y != y) continue;
                 MeshBuilder b = s.mb(Scene3D.K_ROCK, z);
                 float t = 0.30f + 0.35f * r.nextFloat();
-                b.colorf(t, t * 0.93f, t * 0.88f);
+                if (w.ice()) b.colorf(1.3f * t + 0.4f, 1.4f * t + 0.45f, 1.5f * t + 0.5f); else b.colorf(t, t * 0.93f, t * 0.88f);
                 b.rock(x, y + s.bumpAt(x, z) + k * 0.25f, z, k * (0.9f + 0.7f * r.nextFloat()), k * (0.6f + 0.5f * r.nextFloat()), k * (0.9f + 0.7f * r.nextFloat()), r.nextInt(9999), 8, 5);
             }
         }
@@ -226,6 +227,7 @@ final class SkyFx {
     private void crater(World3D w, Gfx3D g, Enemy3 e, int q, float t) {
         if (!w.starSpot(e, spot)) return;
         float x = spot[0], y = spot[1], z = e.z0;
+        if (w.ice()) { iceSpot(w, g, e, q, t, x, y, z); return; }
         Decal[] d = pits.get(e);
         if (d == null) {
             float an = 6.283f * Scene3D.hash(q, 4, 363);
@@ -251,6 +253,35 @@ final class SkyFx {
             float u = t * 4.2f + Scene3D.hash(i, q, 371), c = (float) Math.floor(u), ag = u - c, a = 6.283f * Scene3D.hash(i, q, 372), r = 0.5f + 0.9f * Scene3D.hash(i, q, 373);
             fx.add(FireFx.ASH, x + r * (float) Math.cos(a), y + 0.06f + (k - 0.3f) * 0.55f * 4f * ag * (1f - ag), z + r * (float) Math.sin(a), 0.09f, 0.09f, Scene3D.hash(i, q, 374), 0.3f * i, 0.95f);
         }
+    }
+
+    /** Dove cade il ghiaccio: la neve è già scavata fino alla terra, attorno i blocchi degli altri crolli; prima dell'impatto piove polvere di neve. */
+    private void iceSpot(World3D w, Gfx3D g, Enemy3 e, int q, float t, float x, float y, float z) {
+        Decal[] d = pits.get(e);
+        if (d == null) { d = new Decal[] {new Decal(14, Img.R3H_CRATER)}; d[0].lay(s, w, x, z, 3.4f, 6.283f * Scene3D.hash(q, 4, 363), y + 0.6f, 0.055f); pits.put(e, d); }
+        float k = near(w, e);
+        Mat4.setIdentity(m);
+        g.draw(d[0].mesh, m, 1.25f, 1.35f, 1.5f, 0.62f, 0.45f);
+        if (z > w.pz + 40f) return;
+        int n = 2 + Math.round(16f * k);
+        for (int i = 0; i < n; i++) {                                            // polvere e scaglie che piovono dall'alto, sempre di più
+            float u = t * (0.9f + 0.5f * Scene3D.hash(i, q, 366)) + Scene3D.hash(i, q, 367), c = (float) Math.floor(u), ag = u - c, a = 6.283f * Scene3D.hash(i, (int) c, 368), r = 0.8f * (float) Math.sqrt(Scene3D.hash(i, (int) c, 369)), sz = 0.05f + 0.07f * Scene3D.hash(i, q, 370);
+            fx.add(FireFx.SPARK, x + r * (float) Math.cos(a), y + 3.4f * (1f - ag * ag), z + r * (float) Math.sin(a), sz, sz * (1.2f + 1.5f * ag), 0.4f, ag, 0.35f + 0.5f * k);
+        }
+        if (k > 0.3f) for (int i = 0; i < 5; i++) {
+            float u = t * 1.6f + i / 5f, ag = u - (float) Math.floor(u), a = i * 1.26f + q;
+            fx.add(FireFx.MIST, x + 0.7f * (float) Math.cos(a), y + 0.25f + 0.2f * ag, z + 0.7f * (float) Math.sin(a), 0.5f + 0.7f * ag, 0.35f + 0.4f * ag, i * 0.2f, 0.3f + 0.5f * ag, 0.55f * k * (1f - ag));
+        }
+    }
+
+    /** Lo schianto del ghiaccio: uno sbuffo di neve che si apre, e schegge che schizzano. */
+    private void iceBurst(World3D w, Enemy3 e, int q) {
+        float a = e.t, x = e.x, y = e.y + 0.04f, z = e.z;
+        if (a < 1.3f) for (int i = 0; i < 16; i++) {
+            float k = a / 1.3f, an = 6.283f * Scene3D.hash(i, q, 192), v = 1f - (float) Math.exp(-a * 4.2f), r = (0.3f + 2.1f * Scene3D.hash(i, q, 193)) * v, sz = 0.7f + 1.7f * v;
+            fx.add(FireFx.MIST, x + r * (float) Math.cos(an), y + 0.3f + 1.7f * Scene3D.hash(i, q, 195) * v, z + r * (float) Math.sin(an), sz, sz * 0.9f, Scene3D.hash(i, q, 196), 0.25f + 0.6f * k, 0.95f * (1f - k));
+        }
+        blast(x, y, z, a, q, 26, 0.8f, 0.9f);
     }
 
     /** Il temporale: a terra lo segue l'ombra scura della nuvola; quando si ferma e si carica, dal suolo scappano archi elettrici. */
@@ -384,6 +415,7 @@ final class SkyFx {
 
     private void meteor(World3D w, Enemy3 e, int q) {
         float t = w.time;
+        if (w.ice()) { if (e.mode == 1) iceBurst(w, e, q); else s.meteorTrail(w, e, q); return; }
         if (e.mode == 1) {                                                    // lo schianto
             float a = e.t, x = e.x, y = e.y + 0.04f, z = e.z;
             if (a < 0.35f) {
