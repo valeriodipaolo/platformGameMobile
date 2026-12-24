@@ -76,10 +76,18 @@ public class CheckSky {
 
     /** Da un punto d'appoggio si arriva a prendere la gemma g? Prova direzioni e tempi di salto a caso, con la fisica vera. */
     static boolean reach(World3D w, float[] from, float[] g, Random r) {
-        for (int k = 0; k < 260; k++) {
-            w.px = from[0]; w.py = from[1]; w.pz = from[2]; w.setInput(0, 0, false, false); w.state = World3D.PLAYING; w.lives = 99;
-            for (int i = 0; i < 6; i++) { w.invuln = 5f; w.update(1f / 60f); }
-            if (!w.onGround && !pad(w, (int) Math.floor(from[0] + 2.5f), (int) Math.floor(from[2]))) return false;
+        for (int k = 0; k < 600; k++) {
+            w.px = from[0]; w.py = from[1]; w.pz = from[2]; w.vx = w.vy = w.vz = 0;
+            if (from.length == 4) {                                              // parte da un ascensore, in un momento qualsiasi
+                float[] top = null; for (float[] l : w.liftTops()) if (l[2] == from[2]) top = l;
+                w.py = top[1] + 0.01f; w.vx = w.vy = w.vz = 0; w.state = World3D.PLAYING;
+                for (int i = r.nextInt(560); i > 0; i--) { w.invuln = 5f; w.hp = 99; w.setInput(0, 0, false, false); w.update(1f / 60f); }
+                if (Math.hypot(w.px - from[0], w.pz - from[2]) > 0.3 || !w.onGround) continue;
+                from = new float[] {w.px, w.py, w.pz, 1f};
+            }
+            w.setInput(0, 0, false, false); w.state = World3D.PLAYING; w.lives = 99;
+            for (int i = 0; i < (from.length == 5 ? 30 + r.nextInt(120) : 6); i++) { w.invuln = 5f; w.update(1f / 60f); }
+            if (from.length != 5 && !w.onGround && !pad(w, (int) Math.floor(from[0] + 2.5f), (int) Math.floor(from[2]))) continue;
             int j1 = r.nextInt(14), hold = 6 + r.nextInt(24), j2 = j1 + 12 + r.nextInt(22);
             if (k % 4 == 3) j1 = j2 = 999;                                    // un disco lancia da solo: premere salto toglierebbe la spinta
             float aim = 0.35f * (r.nextFloat() - 0.5f);
@@ -100,19 +108,41 @@ public class CheckSky {
         w.enemies.clear();
         List<float[]> todo = new ArrayList<float[]>(), at = new ArrayList<float[]>();
         for (float[] g : w.gemsList) if (Math.abs(g[0]) > 2.6f) todo.add(g);
+        for (float[] l : w.liftTops()) for (Iterator<float[]> it = todo.iterator(); it.hasNext();) { float[] g = it.next(); if (Math.hypot(g[0] - l[0], g[2] - l[2]) < 0.1) it.remove(); }
         int tot = todo.size();
         Random r = new Random(4);
+        for (float[] l : w.liftTops()) at.add(new float[] {l[0], l[1] + 0.68f, l[2], 1f});          // sulle rocce-ascensore si sale e si aspetta
         for (boolean more = true; more;) {
             more = false;
             for (Iterator<float[]> it = todo.iterator(); it.hasNext();) {
                 float[] g = it.next();
                 boolean ok = false;
-                for (float[] p : at) if (!ok && Math.hypot(p[0] - g[0], p[2] - g[2]) < 8f && !w.gemsList.contains(p)) ok = reach(w, new float[] {p[0], p[1] - 0.68f, p[2]}, g, r);
+                for (float[] p : at) if (!ok && Math.hypot(p[0] - g[0], p[2] - g[2]) < 8.5f && !w.gemsList.contains(p)) ok = reach(w, p.length > 3 ? p.clone() : new float[] {p[0], p[1] - 0.68f, p[2]}, g, r);
+                for (float[] d : w.drafts) if (!ok && Math.hypot(d[0] - g[0], d[1] - g[2]) < 8.5f) ok = reach(w, new float[] {d[0], 0f, d[1], 0f, 0f}, g, r);
                 if (w.spans.size() > 0) for (Span s : w.spans) s.reset2();
                 for (int dz = -5; dz <= 5 && !ok; dz++) for (int x = 0; x < 5 && !ok; x += 4) { int z = (int) g[2] + dz; int h = st(w, x, z), hx = h < 0 ? (x == 0 ? 1 : 3) : x; h = st(w, hx, z); if (h >= 0 && Math.hypot(hx - 2f - g[0], dz) < 8) ok = reach(w, new float[] {hx - 2f, h + 0.02f, z + 0.5f}, g, r); }
+                if (System.getProperty("pr") != null && g[2] > 160 && g[2] < 180) System.out.printf("   prova %.1f %.1f %.1f -> %b (appigli %d)%n", g[0], g[1], g[2], ok, at.size());
                 if (ok) { at.add(g); it.remove(); more = true; }
             }
         }
+        int up = 0;
+        for (float[] l : w.liftTops()) {                                            // dal sentiero si sale sull'ascensore quando è in basso
+            boolean ok = false;
+            for (int k = 0; k < 500 && !ok; k++) {
+                int z = (int) l[2] - 3 + r.nextInt(6), x = l[0] < 0 ? r.nextInt(2) : 4 - r.nextInt(2);
+                if (st(w, x, z) < 0) continue;
+                w.state = World3D.PLAYING; w.lives = 99; w.px = x - 2f; w.py = st(w, x, z) + 0.02f; w.pz = z + 0.5f; w.vx = w.vy = w.vz = 0;
+                for (int i = r.nextInt(500); i > 0; i--) { w.invuln = 5f; w.setInput(0, 0, false, false); w.update(1f / 60f); }
+                int j2 = 14 + r.nextInt(24);
+                for (int i = 0; i < 100 && w.state == World3D.PLAYING; i++) {
+                    float dx = l[0] - w.px, dz = l[2] - w.pz, q = Math.max(0.05f, (float) Math.hypot(dx, dz)), v = Math.min(1f, q * 2.2f) / q;
+                    w.invuln = 5f; w.setInput(dx * v, dz * v, i < 10 || i > j2 && i < j2 + 12, false); w.update(1f / 60f);
+                }
+                if (w.state == World3D.PLAYING && w.onGround && Math.hypot(w.px - l[0], w.pz - l[2]) < 0.6) ok = true;
+            }
+            if (ok) up++; else System.out.println("     ascensore irraggiungibile a z " + l[2]);
+        }
+        ok(up == w.liftTops().size(), "livello " + id + ": sulle rocce-ascensore si sale dal sentiero (" + up + ")");
         for (float[] g : todo) System.out.printf("     non raggiunta: x %.1f y %.1f z %.1f%n", g[0], g[1], g[2]);
         ok(todo.isEmpty(), "livello " + id + ": le gemme fuori dal sentiero si raggiungono tutte (" + (tot - todo.size()) + " su " + tot + ")");
     }
@@ -298,7 +328,7 @@ public class CheckSky {
                 jx = dx * k; jy = dz * k;
                 int th = Math.max(0, st(b, mv[0], mv[1]));
                 if (mv[2] == 3) {
-                    if (!second && b.vy < -4f && dz > 1.0f) { second = true; air = true; jump = true; }     // premere prima toglierebbe la spinta del disco
+                    if (!second && b.vy < -4f && dz > 1.0f && b.py < th + 1.6f) { second = true; air = true; jump = true; }     // premere prima toglierebbe la spinta del disco
                     else jump = air && b.vy > 0;
                 } else if (mv[2] == 2) {
                     if (!second && b.vy < 1.0f) { second = true; jump = true; air = true; }
@@ -334,6 +364,17 @@ public class CheckSky {
             if (e.type == Enemy3.STORM) { st++; if (e.y - Math.max(0f, w.topAt(e.x, e.z)) < 4.5f) low++; }
             if (e.type == Enemy3.STAR) { if (w.cell(2, (int) Math.floor(e.z)) == World3D.PIT) continue; stars++; if (w.starHit(e, new float[2])) hit++; else System.out.println("     meteora nel vuoto a z " + e.z); }
         }
+        int spots = 0;                                                               // ogni meteora ha il suo segno fisso, e cade proprio lì
+        for (Enemy3 e : w.enemies) if (e.type == Enemy3.STAR) {
+            float[] o = new float[3];
+            if (!w.starSpot(e, o)) { spots++; continue; }
+            World3D q = new World3D(new MemorySave(), 12);
+            Enemy3 f = q.enemies.get(w.enemies.indexOf(e));
+            q.px = 0; q.pz = e.z0 - 8; q.py = 3;
+            for (int i = 0; i < 400 && f.mode != 1; i++) { q.pz = e.z0 - 8; q.py = 3; q.vy = 0; q.hp = 99; q.invuln = 5; q.update(1f / 60f); }
+            if (f.mode == 1 && Math.abs(f.x - o[0]) < 0.35f) spots++;
+        }
+        ok(spots == stars, "ogni meteora cade sul suo segno (" + spots + " su " + stars + ")");
         ok(low == 0, "temporali alti almeno 4,5 m sopra il sentiero (" + st + ")");
         ok(hit == stars, "tutte le meteore si schiantano sul sentiero, nessuna attraversa il terreno (" + hit + " su " + stars + ")");
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");

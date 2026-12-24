@@ -7,7 +7,8 @@ import java.util.Random;
  * cascate, isole sospese, stormi; e il tempo che cambia lungo la strada (World3D.weather): pioggia, buio, lampi lontani.
  */
 final class SkyDecor {
-    static final float AQUEDUCT = 1, MENHIR = 2, TREE = 3, FLAGS = 4, BRAZIER = 5, FALL = 6, ISLE = 7, BIRDS = 8, WALL = 9, FALLEN = 10;
+    static final float AQUEDUCT = 1, MENHIR = 2, TREE = 3, FLAGS = 4, BRAZIER = 5, FALL = 6, ISLE = 7, BIRDS = 8, WALL = 9, FALLEN = 10,
+            LIFT = 11 /* roccia che sale e scende: giro = escursione */;
     private final Scene3D s;
     private final FireFx fx;
     private final Ridge ridge;
@@ -212,14 +213,14 @@ final class SkyDecor {
             float[] d = w.sights.get(q);
             float x = d[1], y = d[2], z = d[3], k = d[4];
             if (z < w.pz - 25f || z > w.pz + 170f) continue;
-            if (d[0] == ISLE) {
+            if (d[0] == ISLE || d[0] == LIFT) {
                 if (rock == null) { rock = new Mesh[3]; cap = new Mesh[3]; for (int i = 0; i < 3; i++) { rock[i] = SkyfallScene.buildRock(31 + i * 17); cap[i] = SkyfallScene.buildCap(31 + i * 17); } }
                 int v = q % 3;
                 boolean step = k < 2.6f;                                    // piccola: ci si salta sopra, sta ferma
-                float yy = step ? y : y + 0.35f * (float) Math.sin(t * 0.45f + q);
+                float yy = d[0] == LIFT ? y + SkyProps.lift(d[5], z, t) : step ? y : y + 0.35f * (float) Math.sin(t * 0.45f + q);
                 Mat4.setIdentity(m);
                 Mat4.translate(m, x, yy, z);
-                Mat4.rotateY(m, d[5] + (step ? 0f : 0.05f * (float) Math.sin(t * 0.2f + q)));
+                Mat4.rotateY(m, (d[0] == LIFT ? z : d[5]) + (step ? 0f : 0.05f * (float) Math.sin(t * 0.2f + q)));
                 Mat4.scale(m, k, k * 1.35f, k);
                 g.draw(rock[v], m, 1.45f, 1.38f, 1.30f, 1, 0);
                 g.draw(cap[v], m, 1.55f, 1.40f, 1.30f, 1, 0);
@@ -235,7 +236,28 @@ final class SkyDecor {
                 for (int i = 0; i < 3; i++) { float u = t / 1.1f + i / 3f, ag = u - (float) Math.floor(u); fx.add(FireFx.SPARK, x + 0.4f * (float) Math.sin(u * 5f + i), yy + 0.6f + 1.9f * ag, z, 0.08f, 0.08f, 0.4f, ag, 1f - ag); }
             }
         }
+        for (int q = 0; q < w.drafts.size(); q++) draft(w.drafts.get(q), w, t, q);
+        for (Solid s : w.props.lifts) if (Math.abs(s.z - w.pz) < 45f) for (int i = 0; i < 7; i++) {        // sotto le rocce-ascensore l'aria spinge
+            float u = t * 1.3f + i / 7f, ag = u - (float) Math.floor(u), an = i * 2.4f + (float) Math.floor(u);
+            fx.add(FireFx.MIST, s.x + 0.6f * (float) Math.cos(an), s.y0 + s.dy - 0.6f - 2.6f * (1f - ag), s.z + 0.6f * (float) Math.sin(an), 0.5f, 1.5f, i * 0.13f, 0.4f, 0.55f * ag * (1f - ag) * 4f);
+        }
         weather(w);
+    }
+
+    /** Corrente ascensionale: strie d'aria che corrono verso l'alto, foglie risucchiate, un anello di nebbia al piede. */
+    private void draft(float[] d, World3D w, float t, int q) {
+        float x = d[0], z = d[1], R = d[2], top = d[3], bot = -4.5f, H = top - bot + 1.2f;
+        if (z < w.pz - 12f || z > w.pz + 60f) return;
+        for (int i = 0; i < 54; i++) {
+            float h1 = Scene3D.hash(i, q, 351), u = h1 + t * (0.55f + 0.35f * Scene3D.hash(i, q, 352)), c = (float) Math.floor(u), ag = u - c, an = 6.283f * Scene3D.hash(i, (int) c, 353) + 1.6f * ag, r = R * (0.25f + 0.75f * Scene3D.hash(i, (int) c, 354)), fade = Math.min(1f, Math.min(ag * 5f, (1f - ag) * 4f));
+            fx.add(FireFx.MIST, x + r * (float) Math.cos(an), bot + H * ag, z + r * (float) Math.sin(an), 0.42f, 3.0f, h1, 0.4f, 0.95f * fade);
+            if (i % 3 == 0) fx.add(FireFx.SPARK, x + r * (float) Math.cos(an + 1f), bot + H * ag, z + r * (float) Math.sin(an + 1f), 0.07f, 1.5f, h1, ag, 0.85f * fade);
+        }
+        for (int i = 0; i < 12; i++) {
+            float h1 = Scene3D.hash(i, q, 355), u = h1 + t * 0.42f, c = (float) Math.floor(u), ag = u - c, an = 6.283f * h1 + 7f * ag, r = R * 0.8f, sz = 0.14f + 0.10f * h1;
+            fx.add(FireFx.ASH, x + r * (float) Math.cos(an), bot + H * ag, z + r * (float) Math.sin(an), sz, sz, h1, ag * 2f, 0.9f);
+        }
+        for (int i = 0; i < 9; i++) { float an = i * 0.698f + t * 1.8f; fx.add(FireFx.MIST, x + R * (float) Math.cos(an), top + 0.2f, z + R * (float) Math.sin(an), 0.9f, 0.35f, i * 0.1f, 0.4f, 0.45f); }
     }
 
     /** Cascata: un velo d'acqua che corre e si sfilaccia (lo dipinge lo shader, FireFx.WATER) e il pulviscolo dove si perde nelle nuvole. */

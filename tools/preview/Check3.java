@@ -126,8 +126,8 @@ public class Check3 {
         ok(tap > 0.9f && tap < 1.6f, String.format("salto breve: %.2f caselle", tap));
         float dbl = rise(new float[][] {{0, 0.1f}, {0.15f, 2}});
         ok(dbl > hold + 0.8f, String.format("doppio salto in salita: %.2f caselle", dbl));
-        float late = rise(new float[][] {{0, 0.4f}, {0.75f, 2}}), first = rise(new float[][] {{0, 0.4f}});
-        ok(Math.abs(late - first) < 0.05f, "seconda pressione in discesa: nessun doppio salto");
+        float late = rise(new float[][] {{0, 0.4f}, {0.56f, 2}}), first = rise(new float[][] {{0, 0.4f}});
+        ok(late > first + 0.7f, String.format("seconda pressione in discesa: il doppio salto parte lo stesso (%.2f contro %.2f)", late, first));
 
         World3D w = fresh();
         run(w, 0.3f, 0, 0, false, false);

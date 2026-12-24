@@ -7,7 +7,7 @@ import static com.valeriodipaolo.platformgame.core3d.Levels3B.*;
  * Il terreno è disegnato riga per riga (una stringa = un metro, da sinistra a destra) proprio per non avere muri dritti e gradini
  * regolari; curve, salite, pareti e tempo atmosferico li dicono turns, relief, cliffs e weather.
  *
- * Simboli: spazio = vuoto, . = terreno, 1-9 = quota, g = gemma a terra, A B C D E = quota 1-5 con gemma, = ponte di corda, h = ponte con
+ * Simboli: spazio = vuoto, . = terreno, 1-9 = quota, g = gemma a terra, A..I = quota 1-9 con gemma, = ponte di corda, h = ponte con
  * gemma, r = zolla sospesa che cede, o = disco di bronzo che lancia, c = cassa.
  */
 final class LevelSky {
@@ -25,10 +25,10 @@ final class LevelSky {
         // 48 · il ponte di corda, con le raffiche
         ".....", ".....", " === ", " =h= ", " h== ", " === ", " === ", " === ", " ==h ", " =h= ",
         " === ", " === ", " === ", " h== ", " =h= ", " === ", ".....", "..g..",
-        // 66 · la cengia: parete a sinistra, il vuoto a destra, le prime meteore
-        ".....", "...g ", "...  ", ".g.  ", "...  ", "1..  ", "11g  ", "111  ", "1A1  ", "121  ",
-        "222  ", "22B  ", "222  ", "223  ", "233  ", "33C  ", "333  ", "333  ", "3C3  ", "333  ",
-        "332  ", "32B  ", "222  ", "2B2  ", "221  ", "11A  ", "111  ", "1..  ", "...g ", ".....",
+        // 66 · la cengia che si arrampica sulla parete: il vuoto a destra, le prime meteore, in cima sei metri, poi giù
+        ".....", "...g ", "...  ", ".g.  ", "1..  ", "11g  ", "221  ", "2B2  ", "332  ", "33C  ",
+        "443  ", "444  ", "4D4  ", "554  ", "55E  ", "555  ", "665  ", "666  ", "6F6  ", "666  ",
+        "664  ", "554  ", "444  ", "4D2  ", "222  ", "2B2  ", "221  ", "11A  ", "1..  ", "...g ",
         ".....",
         // 97 · le rovine sotto il temporale
         "..g..", ".....", ".....", "111..", ".111g", "..11.", ".....", ".....", "g....", "....g",
@@ -60,11 +60,13 @@ final class LevelSky {
         // 273 · il secondo ponte, dove la bufera finisce: un mulinello ci cammina sopra
         " =h= ", " ==h ", " === ", " === ", " === ", " =h= ", " === ", " === ", " === ", " h== ",
         " === ", " === ", " === ", " =h= ", " ==h ", ".....", ".....",
-        // 290 · la radura degli alberi piegati, due casse, due voli in fila
-        "..g..", ".....", "c...c", ".....", "g...g", ".....", "..1..", ".111.", ".1A1.", "..1..",
-        ".....", "ooooo", "     ", "     ", "     ", "     ", "     ", "     ", "     ", "     ",
-        ".....", ".....", "..g..", ".....", ".....", "ooooo", "     ", "     ", "     ", "     ",
-        "     ", "     ", "     ", "     ", ".....", ".....",
+        // 290 · la radura degli alberi piegati, due casse, e il tornado che la spazza
+        "..g..", ".....", "c...c", ".....", "g...g", ".....", ".....", "..g..", ".....", ".....",
+        // 300 · la guglia: a zig-zag nel vuoto fino a nove metri
+        ".1...", "g11..", " 122 ", "  22 ", "  2D4", "   44", "  444", " 445 ", "55   ", "5E5  ",
+        " 566 ", "  66 ", "  6F ", "   77", "  777", " 78  ", "998  ", "99999", "99I99", "88999",
+        // 320 · e il tuffo: dalla cima si salta e si vola giù lungo il pendio
+        "77788", "66677", "55566", "4D445", "32333", "21B22",
         // 326 · il campo delle meteore: crateri, massi dietro cui ripararsi
         ".....", "g....", "....g", ".22..", ".22..", ".....", "g...g", "1..22", "..g21", ".....",
         ".....", "..g..", "21...", "22..1", "..g..", ".....", "...2.", "..22g", "..1..", ".....",
@@ -91,10 +93,10 @@ final class LevelSky {
             String s = MAP[Math.min(z, MAP.length - 1)];
             for (int x = 0; x < 5; x++) {
                 char c = s.charAt(x);
-                int h = c == ' ' || c == 'r' ? World3D.PIT : c >= '1' && c <= '9' ? c - '0' : c >= 'A' && c <= 'E' ? c - 'A' + 1 : 0;
+                int h = c == ' ' || c == 'r' ? World3D.PIT : c >= '1' && c <= '9' ? c - '0' : c >= 'A' && c <= 'I' ? c - 'A' + 1 : 0;
                 w.height[z * w.W + x] = h;
                 float cx = x - 2f;
-                if (c == 'g' || c >= 'A' && c <= 'E' || c == 'h') gem(w, cx, h + 0.7f, z + 0.5f);
+                if (c == 'g' || c >= 'A' && c <= 'I' || c == 'h') gem(w, cx, h + 0.7f, z + 0.5f);
                 if (c == '=' || c == 'h') w.look[z * w.W + x] = World3D.LOOK_BRIDGE;
                 if (c == 'r') w.rafts.add(new float[] {x, z, -1f, 3.0f});
                 if (c == 'o') w.springs.add(new float[] {cx, z + 0.5f});
@@ -106,8 +108,8 @@ final class LevelSky {
         // --- ponte: perde le assi mentre ci si passa, poi crolla
         w.bridgeHoles.add(54); w.bridgeHoles.add(59);
         // --- cengia: le meteore arrivano dal vuoto e si schiantano sul sentiero, l'aquila gira al largo
-        star(w, 4, 6f, 70.5f, -3f, -3.6f); star(w, 4, 9f, 79.5f, -3f, -3.6f); star(w, 4, 9f, 87.5f, -3f, -3.6f);
-        eagle(w, 8f, 90f, 8.5f);
+        star(w, 4, 6f, 70.5f, -3f, -3.6f); star(w, 4, 12f, 79.5f, -3f, -3.6f); star(w, 4, 9.6f, 87.5f, -3f, -3.6f);
+        eagle(w, 8.5f, 91f, 13f);
         // --- rovine
         storm(w, 0, 101, true, 98f, 105f, 2.9f); storm(w, -1f, 109, true, 106f, 112f, 2.9f);
         // --- volo e arcipelago
@@ -122,7 +124,8 @@ final class LevelSky {
         // --- secondo ponte
         w.bridgeHoles.add(276); w.bridgeHoles.add(280); w.bridgeHoles.add(284);
         // --- radura e voli
-        twister(w, 291f, 299f); flight(w, 301); star(w, 4, 7.5f, 306.5f, -2.6f, -2.8f); flight(w, 315);
+        twister(w, 291f, 298f);
+        for (float[] q : new float[][] {{320.2f, 11.6f}, {321.4f, 11.4f}, {322.6f, 10.4f}, {323.8f, 8.8f}, {325f, 6.6f}, {326.1f, 3.8f}}) gem(w, 0, q[1], q[0]);      // il tuffo: le gemme segnano il volo
         // --- campo delle meteore
         float[][] m = {{4, 328.5f}, {-4, 332.5f}, {4, 336.5f}, {-4, 341.5f}, {4, 345.5f}, {-4, 350.5f}, {4, 352.5f}};
         for (int i = 0; i < m.length; i++) star(w, m[i][0], 6.5f + (i * 7 % 5) * 0.7f, m[i][1], m[i][0] > 0 ? -2.4f - 0.3f * (i % 3) : 2.4f + 0.3f * (i % 3), -4.2f);
@@ -136,11 +139,13 @@ final class LevelSky {
         w.relief = new float[][] {{8, 0}, {24, 1}, {46, -1.5f}, {64, -1.5f}, {70, -1.2f}, {96, 4}, {112, 4.5f}, {150, 2}, {180, 2.5f}, {206, 8}, {240, 7}, {270, 5}, {290, 5.5f}, {326, 1.5f}, {356, 2}, {378, 2.5f}, {404, 6}, {424, 7}};
         w.weather = new float[][] {{92, 0}, {104, 0.35f}, {126, 0.12f}, {160, 0.05f}, {190, 1f}, {258, 1f}, {288, 0}};
         w.cliffs.add(new float[] {25, 47, -1, 9.5f}); w.cliffs.add(new float[] {27, 48, 1, 8f});
-        w.cliffs.add(new float[] {67, 95, -1, 12f});
+        w.cliffs.add(new float[] {67, 95, -1, 15f});
         w.cliffs.add(new float[] {151, 178, 1, 11f});
         w.cliffs.add(new float[] {196, 209, -1, 9f});
         w.cliffs.add(new float[] {327, 340, 1, 7f}); w.cliffs.add(new float[] {379, 402, -1, 11f}); w.cliffs.add(new float[] {396, 407, 1, 6f});
 
+        sight(w, SkyDecor.LIFT, -4.7f, 0.1f, 127.5f, 1.35f, 6.6f); sight(w, SkyDecor.LIFT, -4.6f, 0.2f, 303.5f, 1.35f, 6.4f); sight(w, SkyDecor.LIFT, 4.7f, 0.2f, 335f, 1.3f, 6.0f);
+        w.drafts.add(new float[] {-5.0f, 162.5f, 1.5f, 7.6f}); w.drafts.add(new float[] {-5.0f, 345f, 1.5f, 7.8f});
         for (float[] q : STEPS) sight(w, SkyDecor.ISLE, q[0], q[1], q[2], q[3], q[2]);
         sight(w, SkyDecor.FALLEN, -4.6f, 0, 5, 6.5f, 1.2f); sight(w, SkyDecor.WALL, 3.6f, 0, 8, 7f, 1.6f); sight(w, SkyDecor.TREE, -4.0f, 0, 19, 4.2f, -1f);
         sight(w, SkyDecor.MENHIR, 3.8f, 0, 21, 3.2f, 0);
@@ -169,12 +174,16 @@ final class LevelSky {
     /** Isolotti a cui si arriva saltando, fuori dal sentiero: {x, y, z, grandezza}. */
     private static final float[][] STEPS = {
         {4.4f, 0.1f, 50.5f, 1.25f}, {5.9f, 0.7f, 54f, 1.1f}, {5.2f, 1.2f, 58f, 1.35f}, {4.2f, 0.6f, 62f, 1.15f},                     // accanto al primo ponte
-        {3.6f, 0.4f, 69.5f, 1.2f}, {5.4f, 1.2f, 73f, 1.0f}, {6.4f, 2.1f, 77f, 1.4f}, {4.6f, 2.6f, 81.5f, 1.1f}, {3.8f, 1.9f, 86f, 1.2f},      // nel vuoto della cengia
+        {3.6f, 0.4f, 69.5f, 1.2f}, {5.4f, 1.6f, 73f, 1.0f}, {6.4f, 3.4f, 77f, 1.4f}, {4.6f, 5.0f, 81.5f, 1.1f}, {3.8f, 4.6f, 86f, 1.2f},      // nel vuoto della cengia
         {-4.6f, 0.3f, 131f, 1.2f}, {-5.8f, 1.1f, 135f, 1.1f}, {-4.4f, 1.6f, 139f, 1.3f},                                          // l'arcipelago, a sinistra
         {-4.4f, 0.4f, 171.5f, 1.2f}, {-3.6f, 0.9f, 175.5f, 1.1f},                                                           // davanti alle cascate
         {-4.2f, 2.8f, 247f, 1.2f}, {-4.8f, 3.2f, 251.5f, 1.1f}, {-4.0f, 2.8f, 256f, 1.2f},                                       // dall'altra parte dell'acquedotto
         {4.4f, 0.3f, 274.5f, 1.2f}, {5.4f, 0.9f, 278.5f, 1.15f}, {4.6f, 0.5f, 282.4f, 1.25f}, {3.9f, 0.4f, 286.3f, 1.1f},                                      // accanto al secondo ponte
-        {-4.4f, 1.0f, 306f, 1.4f}, {4.6f, 1.4f, 319f, 1.4f},                                                                 // a metà dei voli
+        {-4.4f, 7.2f, 135f, 1.3f}, {-5.6f, 8.0f, 140f, 1.2f}, {-4.4f, 8.6f, 145f, 1.5f},                                             // il piano di sopra dell'arcipelago: ci porta la roccia-ascensore
+        {-6.2f, 6.4f, 167.5f, 1.4f}, {-4.9f, 7.4f, 172f, 1.2f}, {-5.6f, 8.4f, 176.5f, 1.5f},                                         // sopra le cascate: ci porta la corrente
+        {-4.8f, 7.6f, 309f, 1.3f}, {-5.2f, 9.0f, 313.5f, 1.3f},                                                               // accanto alla guglia
+        {5.2f, 5.6f, 323f, 1.4f},
+        {-6.4f, 6.6f, 349.5f, 1.4f}, {-5.0f, 7.6f, 354f, 1.2f}, {-4.4f, 5.4f, 358.5f, 1.3f},                                         // sopra il campo delle meteore
         {4.2f, 0.2f, 358f, 1.2f}, {4.8f, 0.8f, 362.5f, 1.1f}, {-3.9f, 0.4f, 368f, 1.2f}, {-4.4f, 0.9f, 372.5f, 1.15f},                 // attorno alle zolle
     };
 
@@ -187,7 +196,7 @@ final class LevelSky {
     /** Dopo che il terreno attorno esiste (World3D.props): le gemme appollaiate, ognuna sulla superficie vera. */
     static void finish(World3D w) {
         for (float z = 208.5f; z < 270f; z += 2.6f) { float y = w.topAt(5.6f, z); if (y > 3f) gem(w, 5.6f, y + 0.7f, z); }           // il canale dell'acquedotto: una strada sospesa parallela al crinale
-        for (float[] q : STEPS) gem(w, q[0], w.topAt(q[0], q[2]) + 0.7f, q[2]);
+        for (float[] q : STEPS) gem(w, q[0], q[1] + SkyProps.ISLE_TOP * q[3] + 0.7f, q[2]);
         for (float[] q : PERCHES) { float y = w.topAt(q[0], q[1]); if (y > -3f) gem(w, q[0], y + 0.7f, q[1]); else if (Boolean.getBoolean("sky.log")) System.out.println("     nessun appoggio a x " + q[0] + " z " + q[1]); }
     }
 

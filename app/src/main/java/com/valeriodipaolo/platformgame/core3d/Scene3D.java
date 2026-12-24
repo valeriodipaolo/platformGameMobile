@@ -3073,9 +3073,9 @@ public final class Scene3D {
             for (int s = -1; s <= 1; s++) {
                 float lx = x + s * side - off;
                 if (Math.abs(lx) <= HALF) {                                    // sul sentiero: un gradone appena dietro al robot
-                    if (s != 0 || hz - z < 0.35f) continue;
+                    if (s != 0 && t > 0.3f || hz - z < 0.35f) continue;
                     int h = vis(w, (int) Math.floor(lx + HALF), (int) Math.floor(z));
-                    if (h > 0) best = Math.min(best, y - b - h + 0.35f);
+                    if (h > 0) best = Math.min(best, y - b - h + (t < 0.3f ? -1.4f + 5.8f * t : 0.35f));          // l'occhio sta ben staccato dai gradoni che ha sotto
                     continue;
                 }
                 best = Math.min(best, y - b - w.flank.y(lx, z));
@@ -3490,14 +3490,13 @@ public final class Scene3D {
             Mat4.translate(m, w.px, w.groundY + bumpAt(w.px, w.pz) + 0.03f, w.pz);
             Mat4.scale(m, 1.25f * sh, 1, 1.25f * sh);
             g.draw(shadow, m, 1, 1, 1, 1, 1);
-            // il punto esatto sotto i piedi: un disco scuro dal bordo netto, sempre della stessa misura; in volo lo cerchia un anello chiaro
+            // il punto esatto sotto i piedi: un disco scuro dal bordo netto, sempre della stessa misura
             float up = Math.min(1f, Math.max(0f, w.py - w.groundY - 0.05f) / 0.6f);
             Mat4.setIdentity(m);
             Mat4.translate(m, w.px, w.groundY + bumpAt(w.px, w.pz) + 0.07f, w.pz);
             if (w.open && Math.abs(w.px) > HALF && Math.abs(w.flank.y(w.px, w.pz) - w.groundY) < 0.05f) { w.flank.slope(w.px, w.pz, tiltG); m[1] = tiltG[0]; m[9] = tiltG[1]; }      // sui fianchi segue la pendenza
             if (mark == null) buildMark();
             g.draw(mark, m, 1, 1, 1, 0.42f + 0.26f * up, 1);
-            if (up > 0.02f) g.draw(markRing, m, 1, 1, 1, 0.75f * up, 1);
         }
         for (Enemy3 e : w.enemies) {
             if (e.dead || e.flung || e.z < near || e.z > far) continue;
@@ -3561,22 +3560,18 @@ public final class Scene3D {
         g.end();
     }
 
-    private Mesh mark, markRing;
+    private Mesh mark;
     private final float[] tiltG = new float[2];
 
     private void buildMark() {
-        MeshBuilder d = new MeshBuilder(), r = new MeshBuilder();
+        MeshBuilder d = new MeshBuilder();
         d.colorf(0.015f, 0.015f, 0.03f);
-        r.colorf(1f, 0.96f, 0.82f);
         final int n = 36;
         for (int i = 0; i < n; i++) {
-            float a = i * 6.28319f / n, c = (i + 1) * 6.28319f / n, ax = (float) Math.cos(a), az = (float) Math.sin(a), cx = (float) Math.cos(c), cz = (float) Math.sin(c), R = 0.42f, q0 = 0.46f, q1 = 0.51f;
-            d.vert(0, 0, 0, 0, 1, 0, 0.5f, 0.5f); d.vert(R * ax, 0, R * az, 0, 1, 0, 0.5f, 0.5f); d.vert(R * cx, 0, R * cz, 0, 1, 0, 0.5f, 0.5f);
-            float[][] v = {{q0 * ax, q0 * az}, {q1 * ax, q1 * az}, {q1 * cx, q1 * cz}, {q0 * cx, q0 * cz}};
-            for (int k : new int[] {0, 1, 2, 0, 2, 3}) r.vert(v[k][0], 0.005f, v[k][1], 0, 1, 0, 0.5f, 0.5f);
+            float a = i * 6.28319f / n, c = (i + 1) * 6.28319f / n, R = 0.42f;
+            d.vert(0, 0, 0, 0, 1, 0, 0.5f, 0.5f); d.vert(R * (float) Math.cos(a), 0, R * (float) Math.sin(a), 0, 1, 0, 0.5f, 0.5f); d.vert(R * (float) Math.cos(c), 0, R * (float) Math.sin(c), 0, 1, 0, 0.5f, 0.5f);
         }
         mark = d.build(-1, true, false); mark.castShadow = false;
-        markRing = r.build(-1, true, false); markRing.castShadow = false;
     }
 
     private static final float[][] PETAL_TINT = {{1f, 0.78f, 0.88f}, {1f, 0.9f, 0.95f}, {0.98f, 0.66f, 0.8f}, {1f, 0.96f, 0.98f}};

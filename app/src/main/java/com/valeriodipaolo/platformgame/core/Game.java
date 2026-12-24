@@ -14,7 +14,7 @@ public final class Game {
     private static final float AIR_ACCEL = 30f, AIR_FRICTION = 4f;
     // Salto: tenendo premuto sale a circa 5 caselle, con un tocco breve a circa 2,5.
     private static final float JUMP_V = 19.5f, GRAVITY = 75f, GRAVITY_HOLD = 38f, MAX_FALL = 22f;
-    // Doppio salto: una seconda pressione mentre si sale; anch'esso più alto tenendo premuto.
+    // Doppio salto: una seconda pressione in aria, salendo o cadendo; anch'esso più alto tenendo premuto.
     private static final float AIR_JUMP_V = 17.5f;
     // Planata: con la giravolta in aria si scende lentamente.
     private static final float GLIDE_FALL = 2.5f;
@@ -412,8 +412,9 @@ public final class Game {
         } else if (jumpBuffer > 0 && coyote > 0) {
             p.vy = Math.min(p.vy, -JUMP_V);              // appena lanciati dal fiore a molla il salto non deve frenare la spinta
             jumpBuffer = coyote = 0;
-        } else if (press && !p.onGround && airJumps > 0 && p.vy < 1f && p.vy > -AIR_JUMP_V) {   // salendo più veloci (molla) il doppio salto resta da parte
-            // doppio salto: vale solo in salita (o proprio sulla cima), non quando si sta già scendendo
+        } else if (press && !p.onGround && airJumps > 0 && p.vy > -AIR_JUMP_V
+                && !(p.vy > 0 && level.solid((int) Math.floor(p.x + p.w / 2), (int) Math.floor(p.y + p.h + 0.5f)))) {   // salendo più veloci (molla) il doppio salto resta da parte
+            // doppio salto: sempre, salendo o cadendo; solo a mezzo passo da terra il tocco aspetta l'atterraggio e diventa un salto pieno
             p.vy = -AIR_JUMP_V;
             airJumps--;
             jumpBuffer = 0;

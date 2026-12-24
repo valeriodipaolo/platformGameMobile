@@ -55,6 +55,7 @@ final class SkyFx {
     }
 
     void draw(World3D w, Gfx3D g) {
+        marks(w, g);
         for (int q = 0; q < w.enemies.size(); q++) {
             Enemy3 e = w.enemies.get(q);
             if (e.dead || e.flung || e.z < w.pz - 9f || e.z > w.pz + 75f) continue;
@@ -143,6 +144,88 @@ final class SkyFx {
 
     private static float sway(float h, float t, int q) { return 0.05f * h * (float) Math.sin(h * 0.6f - t * 2.3f + q); }
 
+    // ------------------------------------------------------------------ segni a terra: dove cadrà, prima che cada
+
+    private final java.util.ArrayList<Mesh> decals = new java.util.ArrayList<Mesh>();
+    private int used;
+    /** Bruciature lasciate dai fulmini: {x, quota, z, istante}. */
+    private final java.util.ArrayList<float[]> burns = new java.util.ArrayList<float[]>();
+    private float lastT;
+    private static final int SEG = 36;
+    private static final float[] FIRE = {1f, 0.30f, 0.04f}, BOLT = {0.42f, 0.74f, 1f};
+
+    /** Quota del terreno per un segno: si adagia su gradoni e fianchi; NaN sul vuoto. */
+    private float lay(World3D w, float x, float z) {
+        if (Math.abs(x) <= w.HALF) { int h = w.cell(w.xi(x), World3D.zi(z)); return h == World3D.PIT || h > 90 ? Float.NaN : h + s.bumpAt(x, z); }
+        float y = w.flank == null ? Float.NaN : w.flank.y(x, z);
+        return y < -4f || !w.flank.solid(x, z) ? Float.NaN : y + s.bumpAt(x, z);
+    }
+
+    /** Corona tra r0 e r1 (r0 = 0: disco pieno) stesa sul terreno. */
+    private void band(World3D w, Gfx3D g, float x, float z, float r0, float r1, float[] c, float alpha) {
+        if (alpha < 0.02f || r1 <= r0 + 0.01f) return;
+        if (used == decals.size()) { Mesh m = new Mesh(new float[SEG * 6 * Mesh.STRIDE], SEG * 6, -1, true, false); m.dynamic = true; m.radius = -1f; m.castShadow = false; decals.add(m); }
+        Mesh d = decals.get(used++);
+        float[] v = d.v;
+        int o = 0;
+        float[] ax = new float[4], az = new float[4], ay = new float[4];
+        for (int i = 0; i < SEG; i++) {
+            for (int k = 0; k < 4; k++) {
+                float a = 6.28319f * (i + (k == 1 || k == 2 ? 1 : 0)) / SEG, r = k < 2 ? r0 : r1;
+                ax[k] = x + r * (float) Math.cos(a); az[k] = z + r * (float) Math.sin(a); ay[k] = lay(w, ax[k], az[k]) + 0.085f;
+            }
+            if (ay[0] != ay[0] || ay[1] != ay[1] || ay[2] != ay[2] || ay[3] != ay[3]) continue;
+            if (Math.max(Math.max(ay[0], ay[1]), Math.max(ay[2], ay[3])) - Math.min(Math.min(ay[0], ay[1]), Math.min(ay[2], ay[3])) > 0.45f) continue;      // niente teli sulle alzate dei gradoni: ogni piano ha il suo pezzo
+            for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
+                v[o] = ax[k]; v[o + 1] = ay[k]; v[o + 2] = az[k]; v[o + 3] = 0; v[o + 4] = 1; v[o + 5] = 0; v[o + 6] = v[o + 7] = 0.5f; v[o + 8] = c[0]; v[o + 9] = c[1]; v[o + 10] = c[2]; v[o + 11] = 0;
+                o += Mesh.STRIDE;
+            }
+        }
+        d.live = o / Mesh.STRIDE; d.version++;
+        Mat4.setIdentity(m);
+        if (o > 0) g.draw(d, m, 1, 1, 1, Math.min(1f, alpha), 1f);
+    }
+
+    /** Il bersaglio: bordo sempre visibile, dentro un disco che si allarga e lo riempie quando manca poco (k da 0 a 1). */
+    private void target(World3D w, Gfx3D g, float x, float z, float R, float[] c, float k) {
+        float beat = k > 0.55f ? 0.75f + 0.25f * (float) Math.sin(w.time * 24f) : 1f;
+        for (int i = 0; i < 3; i++) { float a = R * i / 3f, e = R * (i + 1) / 3f; band(w, g, x, z, a, e, c, 0.16f); band(w, g, x, z, a, Math.min(e, R * k), c, (0.22f + 0.38f * k) * beat); }
+        band(w, g, x, z, R * 0.88f, R, c, 0.70f + 0.30f * k);
+    }
+
+    private final float[] spot = new float[3];
+
+    private void marks(World3D w, Gfx3D g) {
+        used = 0;
+        if (w.time < lastT) burns.clear();
+        for (int q = 0; q < w.enemies.size(); q++) {
+            Enemy3 e = w.enemies.get(q);
+            if (e.dead || e.flung || e.z < w.pz - 5f || e.z > w.pz + 42f) continue;
+            if (e.type == Enemy3.STAR) {                                          // la meteora cade sempre lì: il cratere bruciato e il bersaglio non spariscono mai
+                if (!w.starSpot(e, spot)) continue;
+                float left = e.mode == 1 ? 1.6f - e.t + spot[2] : Math.max(0f, spot[2] - (e.y0 - e.y) / (e.hi != 0 ? -e.hi : 4.6f)), k = 1f - Math.min(1f, left / 1.5f);
+                fx.add(FireFx.SCORCH, spot[0], spot[1] + 0.07f, e.z0, 2.7f, 2.7f, Scene3D.hash(q, 2, 184), w.time * 0.1f, 0.85f);
+                target(w, g, spot[0], e.z0, 1.15f, FIRE, e.mode == 1 ? 0f : k);
+            } else if (e.type == Enemy3.STORM) {                                  // il bersaglio cammina sotto la nuvola; quando si ferma si riempie, poi il fulmine
+                float c = e.hopT % Enemy3.STORM_CYCLE, k = c < Enemy3.STORM_WARN ? 0f : Math.min(1f, (c - Enemy3.STORM_WARN) / (Enemy3.STORM_HIT - Enemy3.STORM_WARN));
+                if (c < Enemy3.STORM_HIT) target(w, g, e.x, e.z, Enemy3.BLAST_R + 0.1f, BOLT, k);
+                else if (c < Enemy3.STORM_HIT + 0.2f) {
+                    boolean had = false;
+                    for (float[] f : burns) if (Math.abs(f[0] - e.x) + Math.abs(f[2] - e.z) < 0.3f && w.time - f[3] < 1f) had = true;
+                    float y = lay(w, e.x, e.z);
+                    if (!had && y == y) burns.add(new float[] {e.x, y, e.z, w.time});
+                }
+            }
+        }
+        lastT = w.time;
+        for (int i = burns.size() - 1; i >= 0; i--) {                                // la bruciatura resta, e si spegne piano
+            float[] f = burns.get(i);
+            float a = w.time - f[3];
+            if (a > 9f) { burns.remove(i); continue; }
+            fx.add(FireFx.SCORCH, f[0], f[1] + 0.06f, f[2], 2.6f, 2.6f, Scene3D.hash(i, 1, 184), w.time * 0.1f, Math.min(0.95f, (9f - a) / 4f));
+        }
+    }
+
     // ------------------------------------------------------------------ fulmine
 
     private void storm(World3D w, Gfx3D g, Enemy3 e, int q) {
@@ -193,7 +276,6 @@ final class SkyFx {
             fx.add(FireFx.FLAME, x + r * (float) Math.cos(an), y + 0.3f + 0.7f * k, z + r * (float) Math.sin(an), sz, sz * 1.3f, Scene3D.hash(i, q, 183), 0.1f + 0.8f * k, 0.95f);
         }
         dust(x, y, z, a, q, 1f);
-        fx.add(FireFx.SCORCH, x, y, z, 2.6f, 2.6f, Scene3D.hash(q, 1, 184), t * 0.1f, Math.min(1f, a * 12f));
     }
 
     /** Schegge incandescenti che schizzano a raggiera e ricadono. */
@@ -239,7 +321,6 @@ final class SkyFx {
             }
             blast(x, y, z, a, q, 30, 1.0f, 1f);
             dust(x, y, z, a, q, 1.2f);
-            fx.add(FireFx.SCORCH, x, y, z, 3.2f, 3.2f, Scene3D.hash(q, 2, 184), t * 0.1f, 1f);
             for (int i = 0; i < 4; i++) {                                       // il cratere brucia ancora un po'
                 float u = t / 0.6f + i * 0.25f, ag = u - (float) Math.floor(u), an = i * 1.7f + q;
                 fx.add(FireFx.FLAME, x + 0.55f * (float) Math.cos(an), y + 0.2f + 0.4f * ag, z + 0.55f * (float) Math.sin(an), 0.45f * (1f - 0.4f * ag), 0.6f * (1f - 0.4f * ag), i * 0.2f, ag, 0.8f * Math.max(0f, 1f - a / 1.6f));

@@ -116,6 +116,8 @@ public final class World3D {
     public boolean open;
     Flank flank;
     SkyProps props;
+    /** Cielo: correnti che salgono {x, z, raggio, quota fin dove portano}. */
+    public final List<float[]> drafts = new ArrayList<float[]>();
     /** Ponti di corda che cedono sotto i piedi. */
     public final List<Span> spans = new ArrayList<Span>();
     /** Punti in cui, attraversando un ponte, cade un gruppo di assi (z di inizio). */
@@ -245,7 +247,7 @@ public final class World3D {
         lives = START_LIVES;
         sealed = false;
         crateKind = null; crateT = null; booms.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; camBackUntil = -1f;
-        open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null;
+        open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null;
         belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
         setWidth(levelNo == 26 ? Levels3C.MAZE_W : W5);                 // il labirinto è largo, gli altri livelli hanno cinque corsie
@@ -594,7 +596,7 @@ public final class World3D {
         }
         for (Solid s : props.near(z)) {
             float y = s.top(x, z, R_WALL);
-            if (y == y && y > feet + 0.36f && s.y0 < feet + PLAYER_H * 0.8f) {
+            if (y == y && y > feet + 0.36f && s.y0 + s.dy < feet + PLAYER_H * 0.8f) {
                 float in = s.top(px, pz, R_WALL);                 // già dentro (è cresciuto attorno a lui, o ci è saltato da sotto): se ne può uscire
                 if (in != in || in <= feet + 0.36f) return true;
             }
@@ -724,6 +726,7 @@ public final class World3D {
     private void step(float dt) {
         if (autoFinish()) { joyX = Math.max(-1f, Math.min(1f, -px * 1.4f)); joyY = 1f; jump = false; spin = false; }   // si mette in mezzo e tira dritto
         time += dt;
+        if (props != null) for (Solid s : props.lifts) s.dy = SkyProps.lift(s.amp, s.z, time);
         stateTime += dt;
         if (toastTime > 0) toastTime -= dt;
         if (invuln > 0) invuln -= dt;
@@ -1110,8 +1113,10 @@ public final class World3D {
             vy = inQuick ? JUMP_V * 0.72f : JUMP_V;
             jumpBuffer = coyote = 0;
             onGround = false;
-        } else if (press && !onGround && airJumps > 0 && vy > -0.6f) {
-            vy = AIR_JUMP_V;                          // doppio salto: solo in salita o sulla cima
+        } else if (press && !onGround && airJumps > 0 && !(vy < 0 && py - footAt(px, pz, py) < 0.45f)) {
+            // doppio salto: sempre, salendo o cadendo, anche dopo essere caduti da un bordo. Solo a un palmo da terra il tocco aspetta
+            // l'atterraggio e diventa un salto pieno (jumpBuffer), invece di sprecare il doppio
+            vy = AIR_JUMP_V;
             airJumps--;
             jumpBuffer = 0;
             djX = px; djY = py; djZ = pz;
@@ -1123,6 +1128,14 @@ public final class World3D {
             else vy = Math.max(-GLIDE_FALL, vy - GRAVITY * dt);
         } else {
             vy = Math.max(-MAX_FALL * (fastFall ? 1.3f : 1f), vy - ((vy > 0 && (jump || springBoost > 0 || bounceBoost > 0)) ? GRAVITY_HOLD : GRAVITY * (fastFall && vy <= 0 ? FAST_FALL_G : 1f)) * dt);
+        }
+
+        // correnti ascensionali: dentro la colonna si sale, e il doppio salto torna sempre disponibile
+        for (float[] d : drafts) {
+            float ox = px - d[0], oz = pz - d[1];
+            if (ox * ox + oz * oz > d[2] * d[2] || py > d[3] || py < -5.5f) continue;
+            vy = Math.min(9f, vy + 100f * dt);
+            airJumps = 1; onGround = false;
         }
 
         // spinte esterne: il nastro sotto i piedi e le raffiche di vento
@@ -1423,6 +1436,9 @@ public final class World3D {
         return best;
     }
 
+    /** Per i controlli: cima delle rocce-ascensore adesso, {x, y, z}. */
+    public List<float[]> liftTops() { List<float[]> l = new ArrayList<float[]>(); if (props != null) for (Solid s : props.lifts) l.add(new float[] {s.x, s.y1 + s.dy, s.z}); return l; }
+
     /** Per i controlli: il punto è dentro la montagna o dentro un blocco? */
     public boolean inRock(float x, float y, float z) {
         if (Math.abs(x) > HALF) return y < flank.y(x, z) - 0.05f;
@@ -1662,6 +1678,18 @@ public final class World3D {
         int xi = x < 0 ? 0 : W - 1, zi = (int) Math.floor(z);
         for (int q = zi - 2; q <= zi + 2; q++) if (cell(xi, q) == PIT) return -999f;
         return ax < HALF + 1.2f ? 0f : -0.9f * (ax - HALF - 1.2f);
+    }
+
+    /** Il punto fisso in cui cade ogni volta quella meteora: out = {x, quota, secondi di volo}; false se finisce nel vuoto. */
+    public boolean starSpot(Enemy3 e, float[] out) {
+        float vx = e.lo != 0 ? e.lo : 3.2f, vy = e.hi != 0 ? e.hi : -4.6f;
+        for (float t = 0; t < 5f; t += 0.02f) {
+            float x = e.x0 + vx * t, y = e.y0 + vy * t;
+            if (y < -4f) return false;
+            float g = starFloor(x, e.z0);
+            if (y <= g + 0.15f) { out[0] = x; out[1] = g; out[2] = t; return true; }
+        }
+        return false;
     }
 
     /** Dove e fra quanto si schianterà la meteora: out = {x, secondi}; false se finisce nel vuoto. */

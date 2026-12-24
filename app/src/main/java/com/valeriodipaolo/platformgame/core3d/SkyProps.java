@@ -14,6 +14,8 @@ final class SkyProps {
     static final int BLOCK = 0, DRUM = 1, COLUMN = 2, ROCK = 3;
     final List<float[]> pieces = new ArrayList<float[]>();
     final List<Solid> solids = new ArrayList<Solid>();
+    /** Le rocce che vanno su e giù. */
+    final List<Solid> lifts = new ArrayList<Solid>();
     private Solid[][] rows = new Solid[0][];
     private static final Solid[] NONE = new Solid[0];
 
@@ -34,12 +36,16 @@ final class SkyProps {
             else if (t == SkyDecor.BRAZIER) { float y = f.y(x, z); Solid b = new Solid(Solid.CYL, x, z, y - 1f, y + 1.14f, 0.46f, 0, 0); b.hot = true; solids.add(b); }
             else if (t == SkyDecor.AQUEDUCT) aqueduct(w, d, i);
             else if (t == SkyDecor.ISLE && k < 2.6f) solids.add(new Solid(Solid.CYL, x, z, d[2] - 0.6f * k, d[2] + ISLE_TOP * k, 0.90f * k, 0, 0));
+            else if (t == SkyDecor.LIFT) { Solid s = new Solid(Solid.CYL, x, z, d[2] - 0.6f * k, d[2] + ISLE_TOP * k, 0.90f * k, 0, 0); s.amp = ang; s.dy = lift(ang, z, w.time); solids.add(s); lifts.add(s); }
         }
         scatter(w, f);
         index(w.length + 40);
     }
 
     /** Quota della cima erbosa di un'isola rispetto al suo centro, per unità di grandezza. */
+    /** Di quanto è salita una roccia-ascensore: su e giù con dolcezza, ferma un attimo in basso e in alto. */
+    static float lift(float amp, float z, float t) { float u = 0.5f - 0.65f * (float) Math.cos(t * 0.72f + z); u = Math.max(0f, Math.min(1f, u)); return amp * u; }
+
     static final float ISLE_TOP = 0.50f;
 
     private void index(int len) {

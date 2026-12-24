@@ -13,6 +13,8 @@ final class Solid {
     final float a, b;
     /** Verso dell'asse (coseno e seno). */
     final float c, s;
+    /** Ascensore: escursione, e di quanto è salito adesso (lo aggiorna World3D). */
+    float amp, dy;
     /** Scotta: chi ci sta sopra si brucia (i bracieri). */
     boolean hot;
 
@@ -25,7 +27,9 @@ final class Solid {
     float reach() { return kind == CYL || kind == DOME ? a : (float) Math.sqrt(a * a + b * b); }
 
     /** Quota della superficie sopra (px, pz), allargando la sagoma di grow; NaN se si è fuori. */
-    float top(float px, float pz, float grow) {
+    float top(float px, float pz, float grow) { return dy + shape(px, pz, grow); }
+
+    private float shape(float px, float pz, float grow) {
         float dx = px - x, dz = pz - z;
         switch (kind) {
             case CYL: { float r = a + grow; return dx * dx + dz * dz < r * r ? y1 : Float.NaN; }

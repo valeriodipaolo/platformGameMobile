@@ -244,9 +244,9 @@ public class Check {
         float single = maxRise(new float[][] {{0, 2}}, false);
         float dbl = maxRise(new float[][] {{0, 0.1f}, {0.2f, 2}}, false);
         ok(dbl > single + 1.5f, String.format("doppio salto in salita: %.2f caselle contro %.2f del salto singolo", dbl, single));
-        float tooLate = maxRise(new float[][] {{0, 0.45f}, {0.7f, 2}}, false);
+        float tooLate = maxRise(new float[][] {{0, 0.45f}, {0.62f, 2}}, false);
         float onlyFirst = maxRise(new float[][] {{0, 0.45f}}, false);
-        ok(Math.abs(tooLate - onlyFirst) < 0.05f, String.format("seconda pressione in discesa: nessun doppio salto (%.2f = %.2f)", tooLate, onlyFirst));
+        ok(tooLate > onlyFirst + 1f, String.format("seconda pressione in discesa: il doppio salto parte lo stesso (%.2f contro %.2f)", tooLate, onlyFirst));
         float triple = maxRise(new float[][] {{0, 0.1f}, {0.2f, 0.3f}, {0.4f, 2}}, false);
         float twice = maxRise(new float[][] {{0, 0.1f}, {0.2f, 0.3f}}, false);
         ok(Math.abs(triple - twice) < 0.6f, "non esiste il triplo salto");
