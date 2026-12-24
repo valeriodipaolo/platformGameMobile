@@ -125,7 +125,7 @@ public final class Levels3N {
                 Branches3D.apply(w);
                 break;
             case 12:
-                w.coin = new float[] {-14.4f, 4.8f, 385.8f};     // sull'isola grande della cascata, dietro la parete: dal sentiero non si vede (LevelSky.finish)
+                w.coin = new float[] {-17.6f, 1.2f, 391.6f};     // il posto vero lo dà LevelSky.finish (SECRET)
                 LevelSky.finish(w);
                 break;
             case 14:

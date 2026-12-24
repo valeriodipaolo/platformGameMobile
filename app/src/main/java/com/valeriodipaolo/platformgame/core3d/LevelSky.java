@@ -165,6 +165,7 @@ final class LevelSky {
         sight(w, SkyDecor.ISLE, 13f, 0f, 312, 5f, 0.7f); sight(w, SkyDecor.ISLE, -14f, -2f, 320, 6f, 2.9f); sight(w, SkyDecor.ISLE, 19f, 2f, 336, 7f, 4.0f);
         sight(w, SkyDecor.MENHIR, -4.0f, 0, 330, 2.6f, 0); sight(w, SkyDecor.MENHIR, -3.6f, 0, 346, 3.4f, 0); sight(w, SkyDecor.FALLEN, 3.4f, 0, 343, 5f, 1.4f);
         sight(w, SkyDecor.ISLE, -12f, 1f, 358, 4f, 1.9f); sight(w, SkyDecor.ISLE, 12f, -1f, 366, 5f, 0.2f); sight(w, SkyDecor.ISLE, -16f, 0f, 380, 7f, 3.3f);
+        sight(w, SkyDecor.ISLE, SECRET[0], SECRET[1], SECRET[2], SECRET[3], 1.1f);
         sight(w, SkyDecor.FALL, -4.8f, 6.6f, 386, 2.2f, 10f); sight(w, SkyDecor.TREE, 3.9f, 0, 381, 4f, 1f);
         sight(w, SkyDecor.FLAGS, 3.6f, 0, 407, 11f, 0); sight(w, SkyDecor.FLAGS, -3.6f, 0, 407, 11f, 0);
         for (float z : new float[] {408, 413}) { sight(w, SkyDecor.BRAZIER, -3.9f, 0, z, 1f, 0); sight(w, SkyDecor.BRAZIER, 3.9f, 0, z, 1f, 0); }
@@ -186,8 +187,13 @@ final class LevelSky {
         {-6.4f, 6.6f, 349.5f, 1.85f}, {-5.0f, 7.6f, 354f, 1.58f}, {-4.4f, 5.4f, 358.5f, 1.72f},                                         // sopra il campo delle meteore
         {9.0f, 6.4f, 351f, 1.90f}, {9.6f, 5.2f, 356f, 1.80f},                                                                 // dall'altra parte, con l'ascensore
         {4.0f, 0.2f, 357.5f, 1.58f}, {5.6f, 0.5f, 362.5f, 1.55f}, {-3.9f, 0.4f, 368f, 1.58f}, {-4.4f, 0.9f, 372.5f, 1.52f},                 // attorno alle zolle
-        {-8.7f, 1.2f, 373.2f, 1.45f},                                                                                         // di qui si passa sull'isola grande della cascata
     };
+
+    /**
+     * Il segreto del livello: un masso sospeso dietro l'isola grande della cascata, più in basso del suo orlo. Niente gemme e niente isolotti
+     * che ci portino: sull'isola si arriva solo con un doppio salto lungo che nessuno suggerisce, e il gettone si vede solo dall'orlo in fondo.
+     */
+    private static final float[] SECRET = {-17.4f, -1.2f, 391.4f, 1.7f};
 
     /** Dove, fuori dal sentiero, c'è una gemma da prendere: sopra colonne, muri, menhir, acquedotto, isolotti. */
     private static final float[][] PERCHES = {
@@ -199,8 +205,7 @@ final class LevelSky {
     static void finish(World3D w) {
         for (float z = 208.5f; z < 270f; z += 2.6f) { float y = w.topAt(5.6f, z); if (y > 3f) gem(w, 5.6f, y + 0.7f, z); }           // il canale dell'acquedotto: una strada sospesa parallela al crinale
         for (float[] q : STEPS) gem(w, q[0], q[1] + 0.47f * q[3] + 0.75f, q[2]);
-        for (float[] q : new float[][] {{-11.4f, 377.6f}, {-14.2f, 378.6f}, {-17.6f, 382.6f}}) gem(w, q[0], w.groundUnder(q[0], q[1], 9f) + 0.7f, q[1]);      // l'isola grande: girano attorno alla sorgente, fin dietro la parete, dove sta il gettone
-        if (w.coin != null) w.coin[1] = w.groundUnder(w.coin[0], w.coin[2], 9f) + 0.8f;
+        if (w.coin != null) { w.coin[0] = SECRET[0]; w.coin[2] = SECRET[2] + 0.2f; w.coin[1] = w.groundUnder(w.coin[0], w.coin[2], 9f) + 0.7f; }
         for (float[] d : w.drafts) for (int i = 0; i < 3; i++) gem(w, d[0], 1.2f + 2.2f * i, d[1]);                         // una fila di gemme che sale: è lì che l'aria solleva
         for (float[] q : PERCHES) { float y = w.topAt(q[0], q[1]); if (y > -3f) gem(w, q[0], y + 0.7f, q[1]); else if (Boolean.getBoolean("sky.log")) System.out.println("     nessun appoggio a x " + q[0] + " z " + q[1]); }
     }

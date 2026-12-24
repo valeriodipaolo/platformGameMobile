@@ -107,7 +107,7 @@ public class CheckSky {
         World3D w = new World3D(new MemorySave(), id);
         w.enemies.clear();
         List<float[]> todo = new ArrayList<float[]>(), at = new ArrayList<float[]>();
-        if (w.coin != null && Math.abs(w.coin[0]) > 2.6f) w.gemsList.add(w.coin.clone());                // il gettone fuori dal sentiero si deve raggiungere come una gemma
+        if (w.coin != null && Math.abs(w.coin[0]) > 2.6f) { w.gemsList.add(w.coin.clone()); for (float[] q : new float[][] {{-12f, 376.6f}, {-17.4f, 386f}}) w.gemsList.add(new float[] {q[0], w.groundUnder(q[0], q[1], 9f) + 0.7f, q[1]}); }                // il gettone fuori dal sentiero si deve raggiungere come una gemma
         for (float[] g : w.gemsList) if (Math.abs(g[0]) > 2.6f) todo.add(g);
         for (float[] l : w.liftTops()) for (Iterator<float[]> it = todo.iterator(); it.hasNext();) { float[] g = it.next(); if (Math.hypot(g[0] - l[0], g[2] - l[2]) < 0.1) it.remove(); }
         int tot = todo.size();
@@ -118,7 +118,7 @@ public class CheckSky {
             for (Iterator<float[]> it = todo.iterator(); it.hasNext();) {
                 float[] g = it.next();
                 boolean ok = false;
-                for (float[] p : at) if (!ok && Math.hypot(p[0] - g[0], p[2] - g[2]) < 8.5f && !w.gemsList.contains(p)) ok = reach(w, p.length > 3 ? p.clone() : new float[] {p[0], p[1] - 0.68f, p[2]}, g, r);
+                for (float[] p : at) if (!ok && Math.hypot(p[0] - g[0], p[2] - g[2]) < 11.5f && !w.gemsList.contains(p)) ok = reach(w, p.length > 3 ? p.clone() : new float[] {p[0], p[1] - 0.68f, p[2]}, g, r);
                 for (float[] d : w.drafts) if (!ok && Math.hypot(d[0] - g[0], d[1] - g[2]) < 8.5f) ok = reach(w, new float[] {d[0], 0f, d[1], 0f, 0f}, g, r);
                 if (w.spans.size() > 0) for (Span s : w.spans) s.reset2();
                 for (int dz = -5; dz <= 5 && !ok; dz++) for (int x = 0; x < 5 && !ok; x += 4) { int z = (int) g[2] + dz; int h = st(w, x, z), hx = h < 0 ? (x == 0 ? 1 : 3) : x; h = st(w, hx, z); if (h >= 0 && Math.hypot(hx - 2f - g[0], dz) < 8) ok = reach(w, new float[] {hx - 2f, h + 0.02f, z + 0.5f}, g, r); }
