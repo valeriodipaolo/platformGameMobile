@@ -459,7 +459,7 @@ final class SkyfallScene {
     }
 
     /** Luce del tramonto, come nei livelli sopra le nuvole (Gfx3D.mood). */
-    private static final float[] MOOD = {0.85f, 0.78f, 0.78f, 0.2f, 1f, 0.66f, 0.38f, 0.22f, 0.86f, 0.77f, 0.73f, 0.06f, 1f, 0.86f, 0.62f, 0.7f, 0, 0, 0, 0, 0, 0, 1, 1e6f};
+    private static final float[] MOOD = java.util.Arrays.copyOf(new float[] {0.85f, 0.78f, 0.78f, 0.2f, 1f, 0.66f, 0.38f, 0.22f, 0.86f, 0.77f, 0.73f, 0.06f, 1f, 0.86f, 0.62f, 0.7f, 0, 0, 0, 0, 0, 0, 1, 1e6f}, Gfx3D.MOOD);
 
     private static float hash(int i) {
         float h = (float) Math.sin(i * 127.1f + 311.7f) * 43758.5453f;
