@@ -148,6 +148,7 @@ final class SkyProps {
         Random r = seed(w, i);
         int n = Math.round(len / STEP);
         float[] t = new float[n + 1];
+        if (w.sights.get(i)[5] == 1f) { java.util.Arrays.fill(t, top); return t; }       // tutto in piedi: ci si passa sopra
         for (int k = 0; k <= n; k++) { float u = r.nextFloat(), q = r.nextFloat(); t[k] = u < 0.20f && k > 0 && t[k - 1] == top ? top - 1.4f - 1.2f * q : top; }
         return t;
     }

@@ -92,5 +92,25 @@ def range_(W=2048, H=400):
     c2.save("r3h_range", c, a)
 
 
+def sunset(W=512, H=512):
+    """Tramonto: indaco in alto, poi rosa, arancio, e la fascia d'oro all'orizzonte (a un terzo); veli di cirri accesi da sotto."""
+    y, x = np.mgrid[0:H, 0:W].astype(float); v = y / H
+    c = ramp(v, [(0, (0.52, 0.34, 0.50)), (0.05, (0.74, 0.44, 0.49)), (0.11, (0.92, 0.53, 0.42)), (0.18, (1.0, 0.68, 0.40)), (0.27, (1.0, 0.76, 0.46)), (0.36, (0.98, 0.66, 0.44)), (1, (0.86, 0.56, 0.46))])
+    n = fbm(x / 120.0, y / 9.0, 17, 5); k = smooth(0.52, 0.78, n) * smooth(0.02, 0.08, v) * smooth(0.28, 0.20, v)
+    lit = np.array([1.0, 0.66, 0.46]) * (1 - 0.35 * smooth(0.2, 0.04, v))[..., None]
+    c = c + (lit - c) * (0.55 * k)[..., None]
+    c2.save("r3h_sunset", c + np.random.default_rng(5).normal(0, 0.004, c.shape))
+
+
+def sun(N=512):
+    """Il sole basso: disco quasi bianco, alone largo d'oro."""
+    y, x = (np.mgrid[0:N, 0:N] - N / 2 + 0.5) / (N / 2); q = np.hypot(x, y)
+    disk = smooth(0.135, 0.120, q)
+    halo = 0.85 * np.exp(-np.clip(q - 0.12, 0, 9) * 9) + 0.38 * np.exp(-np.clip(q - 0.12, 0, 9) * 3.0)
+    a = np.maximum(disk, np.clip(halo, 0, 1) * smooth(1.0, 0.7, q))
+    rgb = np.array([1.0, 0.97, 0.86]) * disk[..., None] + (np.array([1.0, 0.80, 0.46]) + np.array([0, 0.14, 0.24]) * np.exp(-q * 5)[..., None]) * (1 - disk)[..., None]
+    c2.save("r3h_sun", rgb, a)
+
+
 if __name__ == "__main__":
-    night(); dawn(); moon(); range_()
+    night(); dawn(); moon(); range_(); sunset(); sun()

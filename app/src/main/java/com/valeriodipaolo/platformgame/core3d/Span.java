@@ -15,6 +15,8 @@ public final class Span {
     public float t0 = -1f, snap = INF;
     public static final float INF = 1e9f, PITCH = 0.31f, HOLD = 0.55f;
     private final int seed;
+    /** Lo si attraversa di corsa: i buchi si aprono molto prima, e le assi che si staccano da sole sono solo quelle già passate. */
+    boolean run;
 
     Span(float xa, float xb, float za, float zb, int[] holes) {
         this.xa = xa; this.xb = xb; this.za = za; this.zb = zb;
@@ -41,12 +43,12 @@ public final class Span {
         if (on && t0 < 0f) {
             t0 = t;
             snap = t + hold();
-            for (int i = 0; i < n; i++) if (Scene3D.hash(i, seed, 311) < 0.13f) drop(i, t + 0.6f + 2.6f * Scene3D.hash(i, seed, 312));     // qualcuna si stacca da sola, qua e là
+            if (!run) for (int i = 0; i < n; i++) if (Scene3D.hash(i, seed, 311) < 0.13f) drop(i, t + 0.6f + 2.6f * Scene3D.hash(i, seed, 312));     // qualcuna si stacca da sola, qua e là
         }
         if (t0 < 0f) return;
         for (int i = 0; i < n; i++) {
             if (on && Math.abs(z[i] - pz) < 0.2f) drop(i, t + HOLD + 0.35f * Scene3D.hash(i, seed, 313));
-            if (weak[i] && z[i] - pz < 3.6f && z[i] > pz) drop(i, t + 0.12f * Scene3D.hash(i, seed, 314));                                    // il buco si apre davanti, in tempo per vederlo
+            if (weak[i] && z[i] - pz < (run ? 11f : 3.6f) && z[i] > pz) drop(i, t + 0.12f * Scene3D.hash(i, seed, 314));                                    // il buco si apre davanti, in tempo per vederlo
         }
         if (t >= snap) for (int i = 0; i < n; i++) drop(i, snap + (z[i] - za) / 9f + 0.12f * Scene3D.hash(i, seed, 315));                      // cede tutto, a partire da dietro
     }

@@ -25,7 +25,7 @@ public final class Levels3N {
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
         switch (id) {
-            case 2: case 4: case 6: case 8: case 10: case 12: case 14: case 16: case 18: case 20: case 22: case 24: case 26: case 28: case 30: case 32: case 34: case 35: case 36: case 37: case 38: case 39: return true;
+            case 2: case 4: case 6: case 8: case 10: case 12: case 14: case 16: case 18: case 20: case 22: case 24: case 26: case 28: case 30: case 32: case 34: case 35: case 36: case 37: case 38: case 39: case 43: return true;
             default: return false;
         }
     }
@@ -34,15 +34,15 @@ public final class Levels3N {
      * Livelli in cui Valerio ha scelto la versione nuova: niente più selettore nel menu, si gioca solo quella.
      * 8 (4): il nuovo è superiore; 10 (16): tracciato vecchio con il gettone nascosto; 12 (26): il nuovo è nettamente migliore;
      * 14 (6): meglio il nuovo, allungato; 16 (18): prima metà nuova, seconda metà e gettone del vecchio; 18 (28): il nuovo, allungato;
-     * 22 (10): il vecchio, con le gemme portate a cento; 2, 4 (14), 26 (30), 29 (8) e 32 (32): nuovi; 35 (12), 37 (24) e 39 (34), il cielo:
+     * 22 (10): il vecchio, con le gemme portate a cento; 2, 4 (14), 26 (30), 29 (8) e 32 (32): nuovi; 35 (12), 37 (24), 39 (34) e 40 (43), il cielo:
      * solo i rifacimenti. Restano da decidere, nel menu, 42-46 (35-39).
      */
     public static boolean decided(int id) {
-        return id <= 34 && id % 2 == 0;
+        return id <= 34 && id % 2 == 0 || id == 43;
     }
 
     /** Livelli del cielo in cui si esce dal sentiero (World3D.open). */
-    static boolean openSides(int id) { return id == 12 || id == 24 || id == 34; }
+    static boolean openSides(int id) { return id == 12 || id == 24 || id == 34 || id == 43; }
 
     /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */
     public static int[][] challengeZones(int id) {
@@ -64,7 +64,7 @@ public final class Levels3N {
             case 30: return new int[][] {{122, 136}};
             case 32: return new int[0][];
             case 34: return new int[][] {{24, 52}, {128, 238}, {250, 390}};   // crepacci, funivia, labirinto e ruota, cornice e correnti, valanga, ultima parete
-            case 35: case 36: case 37: case 38: case 39: return new int[][] {{0, 999}};   // tracciato vecchio: regole vecchie              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
+            case 35: case 36: case 37: case 38: case 39: case 43: return new int[][] {{0, 999}};   // tracciato vecchio: regole vecchie              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
             default: return new int[0][];
         }
     }
@@ -91,6 +91,7 @@ public final class Levels3N {
             case 30: base(w, 380); rovi(w); break;
             case 32: base(w, 404); fugaDalRogo(w); break;
             case 34: base(w, LevelPeak.rows()); LevelPeak.build(w); break;
+            case 43: base(w, LevelRun.rows()); LevelRun.build(w); break;
             // l'isola, le dune, la fabbrica: il tracciato vecchio regge (un'idea per livello, in quattro tempi); cambia il gettone,
             // che torna nel punto di sfida pensato per lui invece di cadere da un nemico, e il forte di casse del 35
             case 35: case 36: case 37: Levels3J.build(w, id); LevelFix.apply(w); if (id == 35) forte(w); if (id == 36) tempioFine(w); isola2(w, id); break;
@@ -155,6 +156,7 @@ public final class Levels3N {
                 w.coinCrate = 162 * w.W + 0;                     // cassa rinforzata sull'isolotto: fermarsi a girarla costa tempo col fuoco dietro
                 steel(w, 4, 104);
                 break;
+            case 43: LevelRun.finish(w); break;
             case 34:
                 LevelPeak.finish(w);
                 break;

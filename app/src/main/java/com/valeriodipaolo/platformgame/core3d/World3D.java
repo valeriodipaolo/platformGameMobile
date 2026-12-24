@@ -707,7 +707,9 @@ public final class World3D {
             int n = 0;
             int[] h = new int[bridgeHoles.size()];
             for (int q : bridgeHoles) if (q > z && q < e) h[n++] = q;
-            spans.add(new Span(x0 - HALF, x1 + 1 - HALF, z, e + 1, java.util.Arrays.copyOf(h, n)));
+            Span s = new Span(x0 - HALF, x1 + 1 - HALF, z, e + 1, java.util.Arrays.copyOf(h, n));
+            s.run = !carts.isEmpty();
+            spans.add(s);
             z = e;
         }
     }
@@ -1253,7 +1255,7 @@ public final class World3D {
         ez += suckZ;
         // spostamento: un asse alla volta, fermandosi contro blocchi e casse più alti dei piedi
         float nx = px + (vx + ex) * dt;
-        if (cart && Math.abs(nx) > CART_X) { nx = Math.signum(nx) * CART_X; vx = 0; }   // il carrello resta sui tre binari centrali
+        if (cart && !open && Math.abs(nx) > CART_X) { nx = Math.signum(nx) * CART_X; vx = 0; }   // il carrello resta sui tre binari centrali
         if (!blocked(nx, pz, py)) px = nx;
         else if (Math.abs(vx) > 0.5f && !cart) { float d = slide(nx, pz, false, dt); if (d != 0) pz += d; else vx = 0; }
         else vx = 0;

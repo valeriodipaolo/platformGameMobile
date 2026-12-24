@@ -7,7 +7,7 @@ import static com.valeriodipaolo.platformgame.core3d.Levels3B.*;
  * attorno al sentiero, gli isolotti, le gemme appollaiate.
  *
  * Simboli: spazio = vuoto, . = terreno, 1-9 = quota, j-n = quota 10-14, g = gemma a terra, A..N = quota 1-14 con gemma, = ponte di corda,
- * h = ponte con gemma, r = zolla sospesa che cede, o = disco di bronzo che lancia, c = cassa.
+ * h = ponte con gemma, r = zolla sospesa che cede (R: con una gemma), o = disco di bronzo che lancia, c = cassa.
  */
 final class SkyKit {
     private SkyKit() {}
@@ -20,16 +20,34 @@ final class SkyKit {
             if (s.length() != 5) throw new IllegalStateException("riga " + z + ": \"" + s + "\"");
             for (int x = 0; x < 5; x++) {
                 char c = s.charAt(x);
-                int h = c == ' ' || c == 'r' ? World3D.PIT : c >= '1' && c <= '9' ? c - '0' : c >= 'j' && c <= 'n' ? c - 'j' + 10 : c >= 'A' && c <= 'N' ? c - 'A' + 1 : 0;
+                int h = c == ' ' || c == 'r' || c == 'R' ? World3D.PIT : c >= '1' && c <= '9' ? c - '0' : c >= 'j' && c <= 'n' ? c - 'j' + 10 : c >= 'A' && c <= 'N' ? c - 'A' + 1 : 0;
                 w.height[z * w.W + x] = h;
                 float cx = x - 2f;
                 if (c == 'g' || c >= 'A' && c <= 'N' || c == 'h') gem(w, cx, h + 0.7f, z + 0.5f);
                 if (c == '=' || c == 'h') w.look[z * w.W + x] = World3D.LOOK_BRIDGE;
-                if (c == 'r') w.rafts.add(new float[] {x, z, -1f, 3.0f});
+                if (c == 'R') gem(w, cx, 0.7f, z + 0.5f);
+                if (c == 'r' || c == 'R') w.rafts.add(new float[] {x, z, -1f, 3.0f});
                 if (c == 'o') w.springs.add(new float[] {cx, z + 0.5f});
                 if (c == 'c') w.crate[z * w.W + x] = true;
             }
         }
+    }
+
+    /** Mappa in forma breve: righe separate da spazi, il vuoto è _, "6:....." ripete una riga, "3( ... )" ripete un gruppo. */
+    static String[] rows(String... parts) {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        for (String p : parts) {
+            int from = -1, times = 0;
+            for (String t : p.trim().split("\\s+")) {
+                if (t.endsWith("(")) { times = Integer.parseInt(t.substring(0, t.length() - 1)); from = out.size(); continue; }
+                if (t.equals(")")) { java.util.List<String> g = new java.util.ArrayList<String>(out.subList(from, out.size())); for (int i = 1; i < times; i++) out.addAll(g); continue; }
+                int c = t.indexOf(':'), n = c < 0 ? 1 : Integer.parseInt(t.substring(0, c));
+                String r = t.substring(c + 1).replace('_', ' ');
+                if (r.length() != 5) throw new IllegalStateException("riga " + out.size() + ": \"" + r + "\" in " + p);
+                for (int i = 0; i < n; i++) out.add(r);
+            }
+        }
+        return out.toArray(new String[0]);
     }
 
     static void sight(World3D w, float type, float x, float y, float z, float size, float turn) { w.sights.add(new float[] {type, x, y, z, size, turn}); }

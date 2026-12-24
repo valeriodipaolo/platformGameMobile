@@ -339,7 +339,7 @@ final class Atmos {
                 fx.add(FireFx.MIST, x + 0.1f * (float) Math.sin(i * 3f), 6.4f - 6f * a * a, z, sz, sz * 1.8f, hash(i, k, 1012), 0.15f + 0.7f * a, 0.5f);
             }
         }
-        if (w.inCart() && w.onGround && w.state == World3D.PLAYING) for (int i = 0; i < 30; i++) {       // scintille dalle ruote sui binari
+        if (w.inCart() && !Levels3W.isRun(w.levelNo) && w.onGround && w.state == World3D.PLAYING) for (int i = 0; i < 30; i++) {       // scintille dalle ruote sui binari
             float a = age(t, 0.32f + 0.22f * hash(i, 1, 1020), i, 1021);
             int c = (int) cyc;
             float sd = i % 2 == 0 ? -1f : 1f, vx = (hash(i, c, 1022) - 0.3f) * 1.6f * sd, vy = 1.2f + 2.6f * hash(i, c, 1023);
