@@ -7,13 +7,13 @@ import java.util.Random;
  * cascate, isole sospese, stormi; e il tempo che cambia lungo la strada (World3D.weather): pioggia, buio, lampi lontani.
  */
 final class SkyDecor {
-    static final float AQUEDUCT = 1, MENHIR = 2, TREE = 3, FLAGS = 4, BRAZIER = 5, FALL = 6, ISLE = 7, BIRDS = 8, WALL = 9, FALLEN = 10,
+    static final float AQUEDUCT = 1, MENHIR = 2, TREE = 3, FLAGS = 4, BRAZIER = 5, FALL = 6, ISLE = 7, WALL = 9, FALLEN = 10,
             LIFT = 11 /* roccia che sale e scende: giro = escursione */;
     private final Scene3D s;
     private final FireFx fx;
     private final Ridge ridge;
     private Mesh[] rock, cap;
-    private Mesh bird, flame, veil;
+    private Mesh flame, veil;
     private final float[] m = new float[16];
     /** Quanto è brutto il tempo dove sta il robot (0 sereno, 1 bufera). */
     float gloom;
@@ -216,7 +216,7 @@ final class SkyDecor {
             if (d[0] == ISLE || d[0] == LIFT) {
                 if (rock == null) { rock = new Mesh[3]; cap = new Mesh[3]; for (int i = 0; i < 3; i++) { rock[i] = SkyfallScene.buildRock(31 + i * 17); cap[i] = SkyfallScene.buildCap(31 + i * 17); } }
                 int v = q % 3;
-                boolean step = k < 2.6f;                                    // piccola: ci si salta sopra, sta ferma
+                boolean step = true;                                         // ci si può salire: sta ferma
                 float yy = d[0] == LIFT ? y + SkyProps.lift(d[5], z, t) : step ? y : y + 0.35f * (float) Math.sin(t * 0.45f + q);
                 Mat4.setIdentity(m);
                 Mat4.translate(m, x, yy, z);
@@ -226,7 +226,6 @@ final class SkyDecor {
                 g.draw(cap[v], m, 1.55f, 1.40f, 1.30f, 1, 0);
                 if (k > 3.2f && z < w.pz + 95f) fall(g, x + k * 0.35f * (float) Math.cos(d[5] * 3f), yy + 0.28f * k, z - k * 0.80f, 0.20f * k, 10f + 1.4f * k, 0f, t, q, 6);
             } else if (d[0] == FALL && z < w.pz + 80f) fall(g, x, y, z, k, d[5], x > 0 ? 0.75f : -0.75f, t, q, 9);
-            else if (d[0] == BIRDS) birds(g, x, y, z, k, t, q);
             else if (d[0] == BRAZIER && z < w.pz + 70f) {
                 float yy = gy(x, z) + 1.15f;
                 for (int i = 0; i < 7; i++) {
@@ -281,29 +280,6 @@ final class SkyDecor {
         for (int i = 0; i < n; i++) {
             float u = t / 1.3f + (i + Scene3D.hash(i, q, 241)) / n, ag = u - (float) Math.floor(u), h1 = Scene3D.hash(i, q, 242) - 0.5f, sz = wide * (0.9f + 1.5f * ag);
             fx.add(FireFx.MIST, x + h1 * wide * (1.4f + ag), y - drop * (0.80f + 0.12f * h1) + 1.0f * ag, z - 0.9f - 0.6f * ag, sz, sz * 0.9f, Scene3D.hash(i, q, 243), 0.25f + 0.5f * ag, 0.8f * (1f - ag));
-        }
-    }
-
-    /** Stormo a V che attraversa il cielo sotto l'orizzonte. */
-    private void birds(Gfx3D g, float x, float y, float z, float n, float t, int q) {
-        if (bird == null) {
-            MeshBuilder b = new MeshBuilder();
-            float[][] v = {{0, 0, 0.32f}, {0.05f, 0.03f, 0}, {0, 0, -0.30f}, {-0.05f, 0.03f, 0}, {1.0f, 0.10f, -0.22f}, {0.52f, 0.12f, 0.12f}, {0.42f, 0.08f, -0.12f}, {-1.0f, 0.10f, -0.22f}, {-0.52f, 0.12f, 0.12f}, {-0.42f, 0.08f, -0.12f}};
-            int[][] f = {{0, 1, 3}, {1, 2, 3}, {1, 5, 6}, {5, 4, 6}, {3, 9, 8}, {8, 9, 7}};
-            for (int[] a : f) for (int i : a) { float c = i == 4 || i == 7 ? 0.14f : 0.92f; b.colorf(c, c, c * 1.02f); b.vert(v[i][0], v[i][1], v[i][2], 0, 1, 0, 0.5f, 0.5f); }
-            bird = b.build(-1, false, true);
-            bird.castShadow = false;
-        }
-        float sp = 3.2f, span = 70f, cx = ((t * sp + q * 23f) % span) - span / 2;
-        if (q % 2 == 1) cx = -cx;
-        for (int i = 0; i < (int) n; i++) {
-            int side = (i + 1) / 2 * (i % 2 == 0 ? 1 : -1);
-            float dir = q % 2 == 1 ? -1 : 1, bx = x + cx - dir * Math.abs(side) * 1.3f, bz = z + side * 1.15f, fl = (float) Math.sin(t * 6.5f + i * 0.9f), by = y + 0.35f * (float) Math.sin(t * 0.7f + i) + 0.10f * fl;
-            Mat4.setIdentity(m);
-            Mat4.translate(m, bx, by, bz);
-            Mat4.rotateY(m, dir * 1.57f);
-            Mat4.scale(m, 0.85f - 0.12f * fl, 1f + 5.5f * fl, 0.85f);
-            g.draw(bird, m, 1, 1, 1, 1, 0.1f);
         }
     }
 

@@ -42,6 +42,7 @@ public class CheckSpring {
                 for (float[] th : g.level.thorns) if (th[0] - p.x > -0.1f && th[0] - p.x < 1.8f) thorn = true;
                 boolean pad = false;
                 for (int d = 0; d <= 2; d++) if (g.level.get((int) Math.floor(p.x + p.w / 2) + d, 10) == Level.SPRING) pad = true;
+                boolean held = jt > 0;                                   // atterrato con il tasto già libero: se c'è subito un vuoto può risaltare
                 if (p.onGround && ((gap && !pad && (row >= 9 || g.level.get((int) Math.floor(p.x + 0.1f), row) == Level.CRUMBLE)) || thorn || p.hitWall) && jt <= 0 && rel <= 0) {
                     int land = 99, x1 = (int) Math.floor(p.x + p.w);
                     for (int dx = 2; dx <= 12 && land == 99; dx++)
@@ -50,7 +51,7 @@ public class CheckSpring {
                     boolean early = !(thorn || p.hitWall) && land > 5 && gw < 5 && g.level.solid((int) Math.floor(p.x + p.w + 0.3f), row);
                     if (!early) { jt = thorn || p.hitWall ? 0.5f : land <= 5 ? 0.1f : 1.4f; wide = !(thorn || p.hitWall) && land > 5 && gw >= 7; }
                 }
-                if (p.onGround) { if (at > 0.2f && g.level.get((int) Math.floor(p.x + 0.1f), (int) Math.floor(p.y + p.h + 0.05f)) != Level.CRUMBLE) { jt = 0; rel = 0.05f; } at = 0; } else at += 1f / 60f;
+                if (p.onGround) { if (held && at > 0.2f && g.level.get((int) Math.floor(p.x + 0.1f), (int) Math.floor(p.y + p.h + 0.05f)) != Level.CRUMBLE) { jt = 0; rel = 0.05f; } at = 0; } else at += 1f / 60f;
                 if (jt > 0) { jump = !(wide && at >= 0.4f && at < 0.45f); jt -= 1f / 60f; if (jt <= 0) rel = 0.08f; } else if (rel > 0) rel -= 1f / 60f;
                 else if (!p.onGround && p.vy > 0 && !g.level.solid((int) Math.floor(p.x + p.w / 2), row + 1) && !g.level.solid((int) Math.floor(p.x + p.w / 2), row + 2)) jump = false;
             }

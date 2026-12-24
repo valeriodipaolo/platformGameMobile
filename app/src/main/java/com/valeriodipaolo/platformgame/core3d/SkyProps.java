@@ -35,17 +35,27 @@ final class SkyProps {
             else if (t == SkyDecor.TREE) { float y = f.y(x, z); if (y > -4f) solids.add(new Solid(Solid.CYL, x, z, y - 1f, y + 0.62f * k, 0.06f * k + 0.05f, 0, 0)); }
             else if (t == SkyDecor.BRAZIER) { float y = f.y(x, z); Solid b = new Solid(Solid.CYL, x, z, y - 1f, y + 1.14f, 0.46f, 0, 0); b.hot = true; solids.add(b); }
             else if (t == SkyDecor.AQUEDUCT) aqueduct(w, d, i);
-            else if (t == SkyDecor.ISLE && k < 2.6f) solids.add(new Solid(Solid.CYL, x, z, d[2] - 0.6f * k, d[2] + ISLE_TOP * k, 0.90f * k, 0, 0));
-            else if (t == SkyDecor.LIFT) { Solid s = new Solid(Solid.CYL, x, z, d[2] - 0.6f * k, d[2] + ISLE_TOP * k, 0.90f * k, 0, 0); s.amp = ang; s.dy = lift(ang, z, w.time); solids.add(s); lifts.add(s); }
+            else if (t == SkyDecor.ISLE) solids.add(isle(x, z, d[2], k, ang, i));
+            else if (t == SkyDecor.LIFT) { Solid s = isle(x, z, d[2], k, z, i); s.amp = ang; s.dy = lift(ang, z, w.time); solids.add(s); lifts.add(s); }
         }
         scatter(w, f);
         index(w.length + 40);
     }
 
-    /** Quota della cima erbosa di un'isola rispetto al suo centro, per unità di grandezza. */
+    /** i = posto nell'elenco: decide quale delle tre forme (SkyDecor). */
+    private static Solid isle(float x, float z, float y, float k, float ang, int i) { Solid s = new Solid(Solid.ISLE, x, z, y - 0.6f * k, y, k, 0, ang); s.seed = 31 + (i % 3) * 17; return s; }
+
+    /** La roccia di una zolla sospesa come la disegna Crag.rafts: serve solo per i fianchi, sopra si sta sulla casella. */
+    static Solid raft(World3D w, float[] r) {
+        Solid s = new Solid(Solid.ISLE, r[0] - w.HALF + 0.5f, r[1] + 0.5f, -1f, -0.36f, Crag.RAFT, 0, r[0] * 1.9f + r[1] * 0.7f);
+        s.tall = 1.15f; s.seed = 61 + ((int) (r[0] * 3 + r[1])) % 3 * 13;
+        return s;
+    }
+
     /** Di quanto è salita una roccia-ascensore: su e giù con dolcezza, ferma un attimo in basso e in alto. */
     static float lift(float amp, float z, float t) { float u = 0.5f - 0.65f * (float) Math.cos(t * 0.72f + z); u = Math.max(0f, Math.min(1f, u)); return amp * u; }
 
+    /** Quota della cima erbosa di un'isola rispetto al suo centro, per unità di grandezza. */
     static final float ISLE_TOP = 0.50f;
 
     private void index(int len) {

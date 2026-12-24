@@ -62,9 +62,18 @@ final class Ridge {
             q += (1.7f * (ff + sm((tt - ff - 0.3f) / 0.5f)) - q) * 0.55f * sm(v / 1.2f);
             q -= 1.9f * Math.max(0f, d - 7f);                               // dietro la cima scende di nuovo nelle nuvole
             q -= 12f * sm((2.4f - g) / 2.4f) * sm((d + 0.02f) / (0.9f * g + 0.02f)) * (1f - sm((d - 0.5f) / 1.3f));   // accanto a un vuoto la parete sale dal fondo
+            // il sentiero che sale lungo la parete è appoggiato alla montagna: niente fossato tra i due
+            float e = edge(w, x, z);
+            if (e > 0f) q = Math.max(q, e - 0.10f - 0.22f * Scene3D.vnoise(x * 1.3f, z * 1.3f, 109) + 0.9f * sm((d - 1.0f) / 2f) * Scene3D.vnoise(z * 0.6f, 2f, 110) - 9f * Math.max(0f, d - 5f));
             y += (q - y) * k;
         }
         return Math.max(-19f, y);
+    }
+
+    /** Quota della corsia di bordo in z (tra due caselle, la più bassa); 0 se è a terra o c'è il vuoto. */
+    private static float edge(World3D w, float x, float z) {
+        int xi = x < 0 ? 0 : w.W - 1, a = (int) Math.floor(z - 0.01f), b = (int) Math.floor(z + 0.01f), ha = Scene3D.vis(w, xi, a), hb = Scene3D.vis(w, xi, b);
+        return ha == World3D.PIT || hb == World3D.PIT ? 0f : Math.max(0, Math.min(ha, hb));
     }
 
     /** Quanto è vicina una parete su quel lato (0 = nessuna, 1 = in piena parete): lì niente colonne né ciuffi in piedi sul vuoto. */

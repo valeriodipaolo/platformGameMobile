@@ -192,12 +192,12 @@ final class SkyfallScene {
     }
 
     // isolotto sospeso: un pezzo di montagna strappato via, con il prato sopra (raggio 1); bordo e fianchi dallo stesso rumore
-    private static float rim(double a, int seed) {
+    static float rim(double a, int seed) {
         float c = (float) Math.cos(a), s = (float) Math.sin(a);
         return 0.80f + 0.30f * Scene3D.vnoise(c * 1.6f + 7f, s * 1.6f + 7f, seed) + 0.10f * Scene3D.vnoise(c * 5f + 7f, s * 5f + 7f, seed + 1);
     }
 
-    private static float capY(float x, float z, int seed) {
+    static float capY(float x, float z, int seed) {
         float d = (float) Math.hypot(x, z);
         return 0.30f + 0.16f * Scene3D.vnoise(x * 1.8f + 4f, z * 1.8f + 4f, seed + 2) + 0.06f * Scene3D.vnoise(x * 6f + 4f, z * 6f + 4f, seed + 3) - 0.10f * d * d * d;
     }

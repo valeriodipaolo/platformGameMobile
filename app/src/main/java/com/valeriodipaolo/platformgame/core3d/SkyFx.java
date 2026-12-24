@@ -49,7 +49,10 @@ final class SkyFx {
                 s.lightAdd(w, e.x, floor(w, e.x, e.z) + 1.3f, e.z, a < 0 ? 0.7f * (1f + a / 0.7f) : 9f * p);
             } else if (e.type == Enemy3.STAR) {
                 if (e.mode == 1) s.lightAdd(w, e.x, e.y + 0.9f, e.z, 7f * (float) Math.exp(-e.t * 4.5f) + 0.8f * Math.max(0f, 1f - e.t / 1.6f));
-                else s.lightAdd(w, e.x, e.y, e.z, 1.7f);
+                else {
+                    s.lightAdd(w, e.x, e.y, e.z, 1.7f);
+                    if (w.starSpot(e, spot)) { float k = near(w, e); s.lightAdd(w, spot[0], spot[1] + 0.6f, e.z0, 0.35f + 2.6f * k * k); }      // il cratere si arroventa
+                }
             }
         }
     }
@@ -146,85 +149,134 @@ final class SkyFx {
 
     // ------------------------------------------------------------------ segni a terra: dove cadrà, prima che cada
 
-    private final java.util.ArrayList<Mesh> decals = new java.util.ArrayList<Mesh>();
-    private int used;
-    /** Bruciature lasciate dai fulmini: {x, quota, z, istante}. */
-    private final java.util.ArrayList<float[]> burns = new java.util.ArrayList<float[]>();
+    /** Cratere di una meteora: la buca bruciata e le sue braci, stesi una volta sola. */
+    private final java.util.IdentityHashMap<Enemy3, Decal[]> pits = new java.util.IdentityHashMap<Enemy3, Decal[]>();
+    /** Ombra della nuvola a terra, una per temporale in vista. */
+    private final java.util.IdentityHashMap<Enemy3, Decal> shades = new java.util.IdentityHashMap<Enemy3, Decal>();
+    /** Bruciature lasciate dai fulmini: posto, istante, immagine stesa. */
+    private static final class Burn { float x, y, z, t; Decal d; }
+    private final java.util.ArrayList<Burn> burns = new java.util.ArrayList<Burn>();
+    private final java.util.ArrayList<Decal> spare = new java.util.ArrayList<Decal>();
     private float lastT;
-    private static final int SEG = 36;
-    private static final float[] FIRE = {1f, 0.30f, 0.04f}, BOLT = {0.42f, 0.74f, 1f};
-
-    /** Quota del terreno per un segno: si adagia su gradoni e fianchi; NaN sul vuoto. */
-    private float lay(World3D w, float x, float z) {
-        if (Math.abs(x) <= w.HALF) { int h = w.cell(w.xi(x), World3D.zi(z)); return h == World3D.PIT || h > 90 ? Float.NaN : h + s.bumpAt(x, z); }
-        float y = w.flank == null ? Float.NaN : w.flank.y(x, z);
-        return y < -4f || !w.flank.solid(x, z) ? Float.NaN : y + s.bumpAt(x, z);
-    }
-
-    /** Corona tra r0 e r1 (r0 = 0: disco pieno) stesa sul terreno. */
-    private void band(World3D w, Gfx3D g, float x, float z, float r0, float r1, float[] c, float alpha) {
-        if (alpha < 0.02f || r1 <= r0 + 0.01f) return;
-        if (used == decals.size()) { Mesh m = new Mesh(new float[SEG * 6 * Mesh.STRIDE], SEG * 6, -1, true, false); m.dynamic = true; m.radius = -1f; m.castShadow = false; decals.add(m); }
-        Mesh d = decals.get(used++);
-        float[] v = d.v;
-        int o = 0;
-        float[] ax = new float[4], az = new float[4], ay = new float[4];
-        for (int i = 0; i < SEG; i++) {
-            for (int k = 0; k < 4; k++) {
-                float a = 6.28319f * (i + (k == 1 || k == 2 ? 1 : 0)) / SEG, r = k < 2 ? r0 : r1;
-                ax[k] = x + r * (float) Math.cos(a); az[k] = z + r * (float) Math.sin(a); ay[k] = lay(w, ax[k], az[k]) + 0.085f;
-            }
-            if (ay[0] != ay[0] || ay[1] != ay[1] || ay[2] != ay[2] || ay[3] != ay[3]) continue;
-            if (Math.max(Math.max(ay[0], ay[1]), Math.max(ay[2], ay[3])) - Math.min(Math.min(ay[0], ay[1]), Math.min(ay[2], ay[3])) > 0.45f) continue;      // niente teli sulle alzate dei gradoni: ogni piano ha il suo pezzo
-            for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
-                v[o] = ax[k]; v[o + 1] = ay[k]; v[o + 2] = az[k]; v[o + 3] = 0; v[o + 4] = 1; v[o + 5] = 0; v[o + 6] = v[o + 7] = 0.5f; v[o + 8] = c[0]; v[o + 9] = c[1]; v[o + 10] = c[2]; v[o + 11] = 0;
-                o += Mesh.STRIDE;
-            }
-        }
-        d.live = o / Mesh.STRIDE; d.version++;
-        Mat4.setIdentity(m);
-        if (o > 0) g.draw(d, m, 1, 1, 1, Math.min(1f, alpha), 1f);
-    }
-
-    /** Il bersaglio: bordo sempre visibile, dentro un disco che si allarga e lo riempie quando manca poco (k da 0 a 1). */
-    private void target(World3D w, Gfx3D g, float x, float z, float R, float[] c, float k) {
-        float beat = k > 0.55f ? 0.75f + 0.25f * (float) Math.sin(w.time * 24f) : 1f;
-        for (int i = 0; i < 3; i++) { float a = R * i / 3f, e = R * (i + 1) / 3f; band(w, g, x, z, a, e, c, 0.16f); band(w, g, x, z, a, Math.min(e, R * k), c, (0.22f + 0.38f * k) * beat); }
-        band(w, g, x, z, R * 0.88f, R, c, 0.70f + 0.30f * k);
-    }
-
     private final float[] spot = new float[3];
 
-    private void marks(World3D w, Gfx3D g) {
-        used = 0;
-        if (w.time < lastT) burns.clear();
-        for (int q = 0; q < w.enemies.size(); q++) {
-            Enemy3 e = w.enemies.get(q);
-            if (e.dead || e.flung || e.z < w.pz - 5f || e.z > w.pz + 42f) continue;
-            if (e.type == Enemy3.STAR) {                                          // la meteora cade sempre lì: il cratere bruciato e il bersaglio non spariscono mai
-                if (!w.starSpot(e, spot)) continue;
-                float left = e.mode == 1 ? 1.6f - e.t + spot[2] : Math.max(0f, spot[2] - (e.y0 - e.y) / (e.hi != 0 ? -e.hi : 4.6f)), k = 1f - Math.min(1f, left / 1.5f);
-                fx.add(FireFx.SCORCH, spot[0], spot[1] + 0.07f, e.z0, 2.7f, 2.7f, Scene3D.hash(q, 2, 184), w.time * 0.1f, 0.85f);
-                target(w, g, spot[0], e.z0, 1.15f, FIRE, e.mode == 1 ? 0f : k);
-            } else if (e.type == Enemy3.STORM) {                                  // il bersaglio cammina sotto la nuvola; quando si ferma si riempie, poi il fulmine
-                float c = e.hopT % Enemy3.STORM_CYCLE, k = c < Enemy3.STORM_WARN ? 0f : Math.min(1f, (c - Enemy3.STORM_WARN) / (Enemy3.STORM_HIT - Enemy3.STORM_WARN));
-                if (c < Enemy3.STORM_HIT) target(w, g, e.x, e.z, Enemy3.BLAST_R + 0.1f, BOLT, k);
-                else if (c < Enemy3.STORM_HIT + 0.2f) {
-                    boolean had = false;
-                    for (float[] f : burns) if (Math.abs(f[0] - e.x) + Math.abs(f[2] - e.z) < 0.3f && w.time - f[3] < 1f) had = true;
-                    float y = lay(w, e.x, e.z);
-                    if (!had && y == y) burns.add(new float[] {e.x, y, e.z, w.time});
-                }
+    /** Quanto manca allo schianto: 0 lontano, 1 adesso. */
+    private float near(World3D w, Enemy3 e) {
+        if (e.mode == 1) return 0f;
+        float left = Math.max(0f, spot[2] - (e.y0 - e.y) / (e.hi != 0 ? -e.hi : 4.6f));
+        return 1f - Math.min(1f, left / 1.6f);
+    }
+
+    /** Sassi anneriti sparsi attorno ai crateri, e quelli grossi sull'orlo: fanno parte del terreno. */
+    void rubble(World3D w) {
+        for (Enemy3 e : w.enemies) {
+            if (e.type != Enemy3.STAR || !w.starSpot(e, spot)) continue;
+            java.util.Random r = new java.util.Random(Math.round(e.z0 * 10f) * 31L);
+            for (int i = 0; i < 17; i++) {
+                float a = 6.283f * r.nextFloat(), d = i < 9 ? 0.72f + 0.22f * r.nextFloat() : 0.9f + 1.0f * r.nextFloat(), x = spot[0] + d * (float) Math.cos(a), z = e.z0 + d * (float) Math.sin(a), y = w.groundUnder(x, z, spot[1] + 0.3f), k = (i < 9 ? 0.09f : 0.05f) + 0.08f * r.nextFloat() * r.nextFloat();
+                if (y != y) continue;
+                MeshBuilder b = s.mb(Scene3D.K_ROCK, z);
+                float t = 0.30f + 0.35f * r.nextFloat();
+                b.colorf(t, t * 0.93f, t * 0.88f);
+                b.rock(x, y + s.bumpAt(x, z) + k * 0.25f, z, k * (0.9f + 0.7f * r.nextFloat()), k * (0.6f + 0.5f * r.nextFloat()), k * (0.9f + 0.7f * r.nextFloat()), r.nextInt(9999), 8, 5);
             }
         }
-        lastT = w.time;
-        for (int i = burns.size() - 1; i >= 0; i--) {                                // la bruciatura resta, e si spegne piano
-            float[] f = burns.get(i);
-            float a = w.time - f[3];
-            if (a > 9f) { burns.remove(i); continue; }
-            fx.add(FireFx.SCORCH, f[0], f[1] + 0.06f, f[2], 2.6f, 2.6f, Scene3D.hash(i, 1, 184), w.time * 0.1f, Math.min(0.95f, (9f - a) / 4f));
+    }
+
+    private void marks(World3D w, Gfx3D g) {
+        float t = w.time;
+        if (t < lastT) { for (Burn f : burns) spare.add(f.d); burns.clear(); }
+        lastT = t;
+        for (int q = 0; q < w.enemies.size(); q++) {
+            Enemy3 e = w.enemies.get(q);
+            if (e.dead || e.flung || e.z0 < w.pz - 12f || e.z0 > w.pz + 70f) continue;
+            if (e.type == Enemy3.STAR) crater(w, g, e, q, t);
+            else if (e.type == Enemy3.STORM) cloudShade(w, g, e, q, t);
+        }
+        for (int i = burns.size() - 1; i >= 0; i--) {                                // la bruciatura resta e fuma, poi l'erba la riprende
+            Burn f = burns.get(i);
+            float a = t - f.t;
+            if (a > 16f) { spare.add(f.d); burns.remove(i); continue; }
+            Mat4.setIdentity(m);
+            g.draw(f.d.mesh, m, 1, 1, 1, Math.min(0.95f, (16f - a) / 6f), 0.35f);
+            if (a < 7f) for (int k = 0; k < 4; k++) {
+                float u = t / 2.2f + k * 0.25f, ag = u - (float) Math.floor(u), h1 = Scene3D.hash(k, i + (int) Math.floor(u), 361) - 0.5f;
+                fx.add(FireFx.MIST, f.x + 0.5f * h1 + 0.3f * ag, f.y + 0.15f + 1.3f * ag, f.z + 0.4f * h1, 0.35f + 0.6f * ag, 0.5f + 0.6f * ag, Scene3D.hash(k, i, 362), 0.4f, 0.5f * (1f - ag) * Math.min(1f, (7f - a) / 3f));
+            }
         }
     }
+
+    /**
+     * Il punto dove cade sempre quella meteora: un cratere vero, con le crepe, i sassi buttati fuori e il fumo. Man mano che la prossima si
+     * avvicina la terra si scalda: le crepe si accendono, le braci si alzano, i sassolini saltano.
+     */
+    private void crater(World3D w, Gfx3D g, Enemy3 e, int q, float t) {
+        if (!w.starSpot(e, spot)) return;
+        float x = spot[0], y = spot[1], z = e.z0;
+        Decal[] d = pits.get(e);
+        if (d == null) {
+            float an = 6.283f * Scene3D.hash(q, 4, 363);
+            d = new Decal[] {new Decal(14, Img.R3H_CRATER), new Decal(14, Img.R3H_EMBER)};
+            d[0].lay(s, w, x, z, 3.7f, an, y + 0.6f, 0.055f); d[1].lay(s, w, x, z, 3.7f, an, y + 0.6f, 0.075f);
+            pits.put(e, d);
+        }
+        float k = near(w, e), after = e.mode == 1 ? (float) Math.exp(-e.t * 0.9f) : 0f, heat = Math.min(1f, 0.16f + 0.84f * k * k + after), fl = 0.86f + 0.10f * (float) Math.sin(t * 7.3f + q) + 0.06f * (float) Math.sin(t * 17f + q * 3f);
+        Mat4.setIdentity(m);
+        g.draw(d[0].mesh, m, 1, 1, 1, 1f, 0.25f);
+        g.draw(d[1].mesh, m, 1f, 0.24f + 0.70f * heat * heat, 0.05f + 0.75f * heat * heat, Math.min(1f, (0.12f + heat) * fl), 1f);      // rosso cupo da fredda, gialla poco prima dello schianto
+        if (z > w.pz + 40f) return;
+        for (int i = 0; i < 3; i++) {                                            // un filo di fumo, sempre
+            float u = t / 2.6f + i / 3f, ag = u - (float) Math.floor(u), h1 = Scene3D.hash(i, q + (int) Math.floor(u), 364) - 0.5f;
+            fx.add(FireFx.SMOKE, x + 0.6f * h1 + 0.35f * ag, y + 0.2f + 1.5f * ag, z + 0.5f * h1, 0.4f + 0.8f * ag, 0.55f + 0.8f * ag, Scene3D.hash(i, q, 365), 0.35f + 0.6f * ag, 0.32f * (1f - ag));
+        }
+        int n = 3 + Math.round(20f * k);
+        for (int i = 0; i < n; i++) {                                            // braci che si staccano, sempre di più
+            float u = t * (0.5f + 0.4f * Scene3D.hash(i, q, 366)) + Scene3D.hash(i, q, 367), c = (float) Math.floor(u), ag = u - c, a = 6.283f * Scene3D.hash(i, (int) c, 368), r = 0.75f * (float) Math.sqrt(Scene3D.hash(i, (int) c, 369)), sz = 0.05f + 0.05f * Scene3D.hash(i, q, 370);
+            fx.add(FireFx.SPARK, x + r * (float) Math.cos(a) + 0.2f * (float) Math.sin(ag * 6f + i), y + 0.08f + (0.8f + 1.2f * k) * ag, z + r * (float) Math.sin(a), sz, sz * 1.4f, 0.4f, ag, (0.5f + 0.5f * k) * (1f - ag));
+        }
+        if (k > 0.35f) for (int i = 0; i < 14; i++) {                                 // la terra trema: i sassolini saltellano
+            float u = t * 4.2f + Scene3D.hash(i, q, 371), c = (float) Math.floor(u), ag = u - c, a = 6.283f * Scene3D.hash(i, q, 372), r = 0.5f + 0.9f * Scene3D.hash(i, q, 373);
+            fx.add(FireFx.ASH, x + r * (float) Math.cos(a), y + 0.06f + (k - 0.3f) * 0.55f * 4f * ag * (1f - ag), z + r * (float) Math.sin(a), 0.09f, 0.09f, Scene3D.hash(i, q, 374), 0.3f * i, 0.95f);
+        }
+    }
+
+    /** Il temporale: a terra lo segue l'ombra scura della nuvola; quando si ferma e si carica, dal suolo scappano archi elettrici. */
+    private void cloudShade(World3D w, Gfx3D g, Enemy3 e, int q, float t) {
+        float c = e.hopT % Enemy3.STORM_CYCLE;
+        Decal d = shades.get(e);
+        if (d == null) shades.put(e, d = new Decal(12, Img.SHADOW));
+        float gy = w.topAt(e.x, e.z);
+        if (gy < -500f) return;
+        if (e.z < w.pz + 45f) {
+            d.lay(s, w, e.x, e.z, 3.6f, 0f, gy + 1.2f, 0.05f);
+            Mat4.setIdentity(m);
+            g.draw(d.mesh, m, 1, 1, 1, 1f, 1f);
+        }
+        if (c >= Enemy3.STORM_WARN && c < Enemy3.STORM_HIT && e.z < w.pz + 45f) {
+            if (bolt == null) buildBolt();
+            float k = (c - Enemy3.STORM_WARN) / (Enemy3.STORM_HIT - Enemy3.STORM_WARN);
+            int f = (int) (t * 17f), n = 3 + Math.round(7f * k);
+            for (int i = 0; i < n; i++) {
+                float a = 6.283f * Scene3D.hash(i, f, 375), r = 1.0f * (float) Math.sqrt(Scene3D.hash(i, f, 376)), x = e.x + r * (float) Math.cos(a), z = e.z + r * (float) Math.sin(a), y = w.groundUnder(x, z, gy + 1.2f), h = (0.35f + 0.9f * Scene3D.hash(i, f, 377)) * (0.6f + 0.6f * k);
+                if (y != y) continue;
+                Mat4.setIdentity(m);
+                Mat4.translate(m, x, y, z);
+                Mat4.rotateZ(m, 1.9f * (Scene3D.hash(i, f, 378) - 0.5f));
+                Mat4.scale(m, 0.40f * h * (Scene3D.hash(i, f, 379) < 0.5f ? -1 : 1), h, 1f);
+                g.draw(bolt, m, 1, 1, 1, 0.65f + 0.35f * k, 1f);
+            }
+        }
+        if (c >= Enemy3.STORM_HIT && c < Enemy3.STORM_HIT + 0.25f) {
+            for (Burn b : burns) if (Math.abs(b.x - e.x) + Math.abs(b.z - e.z) < 0.3f && t - b.t < 1f) return;
+            Burn b = new Burn();
+            b.x = e.x; b.y = gy; b.z = e.z; b.t = t;
+            b.d = spare.isEmpty() ? new Decal(14, Img.R3H_BURN) : spare.remove(spare.size() - 1);
+            b.d.lay(s, w, e.x, e.z, 3.0f, 6.283f * Scene3D.hash(q, f(t), 380), gy + 0.8f, 0.06f);
+            burns.add(b);
+        }
+    }
+
+    private static int f(float t) { return (int) (t * 10f); }
 
     // ------------------------------------------------------------------ fulmine
 
@@ -236,10 +288,9 @@ final class SkyFx {
             float k = 1f + a / (Enemy3.STORM_HIT - Enemy3.STORM_WARN);
             if (ground) {
                 for (int i = 0; i < 12; i++) {
-                    float u = t * 2.2f + Scene3D.hash(i, q, 171), ag = u - (float) Math.floor(u), an = 6.283f * Scene3D.hash(i, q + (int) Math.floor(u) * 7, 172), r = 0.95f * (1f - 0.5f * ag * k);
+                    float u = t * 2.2f + Scene3D.hash(i, q, 171), ag = u - (float) Math.floor(u), an = 6.283f * Scene3D.hash(i, q + (int) Math.floor(u) * 7, 172), r = 1.05f * (float) Math.sqrt(Scene3D.hash(i, q + (int) Math.floor(u) * 7, 381));
                     fx.add(FireFx.SPARK, e.x + r * (float) Math.cos(an), gy + 0.08f + 1.5f * ag * k, e.z + r * (float) Math.sin(an), 0.09f, 0.28f, Scene3D.hash(i, q, 173), ag, (0.5f + 0.5f * k) * (1f - ag));
                 }
-                fx.add(FireFx.GLOW, e.x, gy + 0.05f, e.z, 2.3f, 2.3f, 0.3f, 0f, 0.25f + 0.55f * k * (0.6f + 0.4f * (float) Math.sin(t * 40f)));
             }
             for (int i = 0; i < 5; i++) {                                       // la pancia della nuvola sfrigola
                 float an = 6.283f * Scene3D.hash(i, (int) (t * 18f), 174);
@@ -300,8 +351,6 @@ final class SkyFx {
 
     // ------------------------------------------------------------------ meteora
 
-    private final float[] hit = new float[2];
-
     private void meteor(World3D w, Enemy3 e, int q) {
         float t = w.time;
         if (e.mode == 1) {                                                    // lo schianto
@@ -328,16 +377,5 @@ final class SkyFx {
             return;
         }
         s.meteorTrail(w, e, q);
-        if (w.starHit(e, hit)) {                                               // dove cadrà: un cerchio rovente che si stringe
-            float left = hit[1], k = Math.max(0f, 1f - left / 1.3f);
-            if (k > 0f) {
-                float gy = floor(w, hit[0], e.z) + 0.05f;
-                fx.add(FireFx.GLOW, hit[0], gy, e.z, 3.4f - 1.2f * k, 3.4f - 1.2f * k, 0.4f, 0f, 0.35f + 0.6f * k);
-                for (int i = 0; i < 10; i++) {
-                    float an = i * 0.6283f + t * 2.5f, r = 1.5f - 0.7f * k;
-                    fx.add(FireFx.SPARK, hit[0] + r * (float) Math.cos(an), gy + 0.05f, e.z + r * (float) Math.sin(an), 0.13f, 0.13f, 0.5f, 0f, 0.4f + 0.6f * k);
-                }
-            }
-        }
     }
 }

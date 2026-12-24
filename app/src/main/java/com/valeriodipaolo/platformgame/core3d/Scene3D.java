@@ -1570,7 +1570,7 @@ public final class Scene3D {
         hot.clear();
         atmos.build(w, z0, z1);
         buildTrees();
-        if (heaven) { ridge.build(w, z0, z1); crag.bridges(w); skyDecor.build(w); }
+        if (heaven) { ridge.build(w, z0, z1); crag.bridges(w); skyDecor.build(w); skyFx.rubble(w); }
         else if (dry != 0) buildDry(w, z0, z1);
         else {
             buildUndergrowth(w, z0, z1);
@@ -3084,26 +3084,61 @@ public final class Scene3D {
         return best;
     }
 
-    /** Cerca, tra le posizioni vicine a quella normale, la più comoda da cui il robot si vede: verso il centro del sentiero, più alta, più vicina. */
+    /** Velocità con cui si muovono le grandezze della camera (di lato, altezza dell'occhio, quota di riferimento, i tre scarti). */
+    private final float[] camVel = new float[6];
+
+    /** Insegue want senza strappi, partendo e fermandosi con dolcezza, in circa t secondi (molla smorzata, a 60 fotogrammi al secondo). */
+    private float damp(float cur, float want, int slot, float t) {
+        float o = 2f / t, dt = 1f / 60f, x = o * dt, ex = 1f / (1f + x + 0.48f * x * x + 0.235f * x * x * x), d = cur - want, tmp = (camVel[slot] + o * d) * dt;
+        camVel[slot] = (camVel[slot] - o * tmp) * ex;
+        return want + (d + tmp) * ex;
+    }
+
+    private float steady, steadyWant, steadyT;
+
+    /**
+     * Quota di riferimento della camera nei livelli aperti: ferma mentre si salta e si passa su gradini e massi, si sposta solo quando il robot
+     * si è fermato davvero a un altro piano (o ne è lontano), e lo fa piano.
+     */
+    private float steadyBase(World3D w) {
+        float at = Math.max(-1f, w.py);
+        if (!camEyeInit) { steady = steadyWant = Math.max(0f, w.groundY); steadyT = 0f; java.util.Arrays.fill(camVel, 0f); return steady; }
+        float off = at - steadyWant;
+        steadyT = w.onGround && Math.abs(off) > 0.6f ? steadyT + 1f / 60f : 0f;
+        if (steadyT > 0.30f) { steadyWant = at; steadyT = 0f; }                      // è salito o sceso di piano
+        if (off > 3.4f) steadyWant = at - 3.4f;                                         // sollevato molto in alto: lo si accompagna
+        if (off < -2.0f) steadyWant = at + 2.0f;
+        steady = damp(steady, steadyWant, 2, 0.70f);
+        return steady;
+    }
+
+    private float hideT, holdT;
+
+    /**
+     * La camera sta ferma al suo posto. Solo se una parete copre il robot per più di un terzo di secondo si sposta, piano, dove lo si vede, e ci
+     * resta almeno un secondo e mezzo; intanto la roccia davanti a lui si apre (covered).
+     */
     private void seeHero(World3D w, float at, float here, float top, float eyeZ) {
-        float keepX = eyeWant[0], keepY = eyeWant[1], keepZ = eyeWant[2];
-        eyeWant[0] = eyeWant[1] = eyeWant[2] = 0f;
-        float base = camX + here + turnK * (eyeZ - at);
-        if (clearView(w, base, top + bendAt(eyeZ), eyeZ) < 0.5f) {
-            float cost = 1e9f, sg = Math.signum(camX);
-            if (sg == 0f) sg = 1f;
-            for (int k = 0; k < 4; k++) for (int j = -2; j < 5; j++) for (int u = 0; u < 3; u++) {
-                float dz = k * 1.5f, dx = -sg * j * 0.9f, dy = u * 1.4f - k * 0.35f, z = eyeZ + dz;
+        float base = camX + here + turnK * (eyeZ - at), plain = clearView(w, base, top + bendAt(eyeZ), eyeZ);
+        boolean moved = eyeWant[0] != 0f || eyeWant[1] != 0f || eyeWant[2] != 0f;
+        hideT = plain < 0.05f ? hideT + 1f / 60f : 0f;
+        holdT -= 1f / 60f;
+        if (moved && holdT <= 0f && plain > 0.7f) eyeWant[0] = eyeWant[1] = eyeWant[2] = 0f;
+        else if (holdT <= 0f && (moved ? plain < 0.7f : hideT > 0.35f)) {
+            float cost = 1e9f, sg = camX < 0 ? -1f : 1f, bx = 0, by = 0, bz = 0;
+            for (int k = 0; k < 3; k++) for (int j = 0; j < 5; j++) for (int u = 0; u < 4; u++) {
+                float dz = k * 1.2f, dx = -sg * j * 0.9f, dy = u * 1.3f, z = eyeZ + dz;
                 float c = clearView(w, camX + dx + here + turnK * (z - at), top + dy + bendAt(z), z);
-                float q = dz * 0.55f + Math.abs(j) * 0.5f + u * 0.75f + (c < 0.5f ? 8f + 4f * (0.5f - Math.max(-3f, c)) : 0f);
-                if (Math.abs(dx - keepX) + Math.abs(dy - keepY) + Math.abs(dz - keepZ) < 0.01f) q -= 0.6f;      // non saltella tra due posti equivalenti
-                if (q < cost) { cost = q; eyeWant[0] = dx; eyeWant[1] = dy; eyeWant[2] = dz; }
+                float q = dz * 0.9f + j * 0.5f + u * 0.45f + (c < 0.4f ? 8f + 4f * (0.4f - Math.max(-3f, c)) : 0f);
+                if (Math.abs(dx - eyeWant[0]) + Math.abs(dy - eyeWant[1]) + Math.abs(dz - eyeWant[2]) < 0.01f) q -= 1.5f;      // se il posto di prima va ancora bene non si muove
+                if (q < cost) { cost = q; bx = dx; by = dy; bz = dz; }
             }
+            if (bx != eyeWant[0] || by != eyeWant[1] || bz != eyeWant[2]) holdT = 1.5f;
+            eyeWant[0] = bx; eyeWant[1] = by; eyeWant[2] = bz;
         }
-        float k = eyeWant[0] == 0f && eyeWant[1] == 0f && eyeWant[2] == 0f ? 0.05f : 0.13f;                        // si sposta in fretta, torna con calma
-        for (int i = 0; i < 3; i++) eyeAdj[i] += (eyeWant[i] - eyeAdj[i]) * k;
+        for (int i = 0; i < 3; i++) eyeAdj[i] = damp(eyeAdj[i], eyeWant[i], 3 + i, 0.8f);
         float z = eyeZ + eyeAdj[2], c = clearView(w, camX + eyeAdj[0] + here + turnK * (z - at), top + eyeAdj[1] + bendAt(z), z);
-        covered += ((c < 0.05f ? 1f : 0f) - covered) * 0.15f;                                                     // solo se proprio non c'è posto la roccia si apre
+        covered += ((c < 0.05f ? 1f : 0f) - covered) * 0.15f;
     }
 
     /** 1 = il robot è coperto anche dalla posizione migliore: la roccia davanti a lui si apre (Atmos.mood). */
@@ -3131,7 +3166,7 @@ public final class Scene3D {
             rehearsing = false;
             while (w.hits.size() > h0) w.hits.remove(w.hits.size() - 1);
             w.px = x; w.py = y; w.pz = z; w.groundY = gy; w.shake = sh;
-            camInit = false; camEyeInit = false; camEye = 0; lastEnemyT = -1f; liftT = -1f; turnK = Float.NaN;
+            camInit = false; camEyeInit = false; camEye = 0; java.util.Arrays.fill(eyeAdj, 0f); java.util.Arrays.fill(eyeWant, 0f); covered = hideT = holdT = 0f; lastEnemyT = -1f; liftT = -1f; turnK = Float.NaN;
         }
         return Math.min(1f, first + (1f - first) * (step + 1) / Math.max(1f, (float) Math.ceil(w.flagZ / stride)) + 1e-4f);
     }
@@ -3184,7 +3219,7 @@ public final class Scene3D {
         if (!camInit) { camX = tx; camZ = tz; camY = w.groundY; camInit = true; backK = wantBack ? 1 : 0; }
         backK += ((wantBack ? 1f : 0f) - backK) * 0.035f;            // si gira con calma alla fine della fuga
         back = backK > 0.5f;
-        camX += (tx - camX) * 0.25f;
+        if (w.open) camX = damp(camX, tx, 0, 0.28f); else camX += (tx - camX) * 0.25f;
         camZ = tz;
         // la camera sta sopra anche a ciò che c'è sotto di lei (6 m dietro il robot): niente terrazze che le passano attraverso
         int cp = Math.max(0, Math.min(CAM_NAMES.length - 1, camPreset));
@@ -3197,11 +3232,12 @@ public final class Scene3D {
             float h = w.topAt(w.twist != null ? 0f : w.px, w.pz + dz);
             if (h > -500f) base = Math.min(base, h);
         }
-        base = base > 98f ? Math.max(0, w.groundY) : Math.max(0f, Math.min(base, w.groundY));
+        if (w.open) base = steadyBase(w);
+        else base = base > 98f ? Math.max(0, w.groundY) : Math.max(0f, Math.min(base, w.groundY));
         if (inFork) base = Math.max(0f, w.groundY);                   // nel bivio (scalinate, terrazze): la quota del piano dove sta il robot, senza sbalzi
         // lo sguardo segue il terreno del robot (non la struttura alle spalle); l'occhio invece sale quanto basta perché la
         // linea fino alla testa del robot passi sopra le terrazze rimaste dietro: si guarda giù oltre il bordo, il robot resta visibile
-        camY += ((back ? Math.max(base, behind) : base) - camY) * 0.06f;
+        if (w.open) camY = base; else camY += ((back ? Math.max(base, behind) : base) - camY) * 0.06f;
         float head = base + 1.0f, eye = base + CAM_EYE[cp] + 1.0f * forkK;   // nel bivio un po' più alta: si guarda giù nei vuoti
         if (!back) {
             for (float d = 0.5f; d <= cBack + 0.01f; d += 0.5f) {
@@ -3218,8 +3254,9 @@ public final class Scene3D {
                 }
         }
         if (!camEyeInit) { camEye = eye; camEyeInit = true; }
-        camEye += (eye - camEye) * (eye > camEye ? 0.18f : 0.06f);       // sale in fretta (mai coperto), scende con calma
-        float lift = Math.max(0, w.py - camY - 1.6f) * 0.35f;          // un muretto o un salto normale non spostano la camera
+        if (w.open) camEye = base + damp(camEye - base, eye - base, 1, 0.55f);
+        else camEye += (eye - camEye) * (eye > camEye ? 0.18f : 0.06f);       // sale in fretta (mai coperto), scende con calma
+        float lift = w.open ? 0f : Math.max(0, w.py - camY - 1.6f) * 0.35f;          // un muretto o un salto normale non spostano la camera
         float bk = backK * backK * (3 - 2 * backK);
         float eyeY = back ? camY + 3.3f : camEye;
         // davanti al robot, più in alto, guardando indietro: si vede il masso che arriva e il robot che corre verso lo schermo
@@ -3235,7 +3272,7 @@ public final class Scene3D {
             // il robot, andando dritto, si spostava da solo di lato sullo schermo e sembrava spinto dal vento
             float at = spun ? camZ : w.pz, here = turnAt(at), sl = (turnAt(at + 2.5f) - turnAt(at - 2.5f)) / 5f;
             if (Float.isNaN(turnK) || Math.abs(sl - turnK) > 0.5f) turnK = sl;
-            turnK += (sl - turnK) * 0.12f;
+            turnK += (sl - turnK) * (w.open ? 0.05f : 0.12f);
             float top = eyeY + lift, ex = camX;
             if (w.open) {
                 seeHero(w, at, here, top, eyeZ);
@@ -3485,18 +3522,12 @@ public final class Scene3D {
 
         // ---- trasparenze: ombre, anelli, bandiera
         if (w.topAt(w.px, w.pz) > -500 && w.state != World3D.DYING) {       // niente ombra sopra il vuoto
-            float sh = Math.max(0.35f, 1f - (w.py - w.groundY) * 0.14f);
+            // ombra morbida, sempre della stessa misura e forza, adagiata su qualunque superficie: prato, roccia in pendenza, gradoni, isolotti, assi
+            if (heroShade == null) heroShade = new Decal(10, Img.SHADOW);
+            heroShade.lay(this, w, w.px, w.pz, 1.35f, 0f, w.groundY + 0.4f, 0.06f);
             Mat4.setIdentity(m);
-            Mat4.translate(m, w.px, w.groundY + bumpAt(w.px, w.pz) + 0.03f, w.pz);
-            Mat4.scale(m, 1.25f * sh, 1, 1.25f * sh);
-            g.draw(shadow, m, 1, 1, 1, 1, 1);
-            // il punto esatto sotto i piedi: un disco scuro dal bordo netto, sempre della stessa misura
-            float up = Math.min(1f, Math.max(0f, w.py - w.groundY - 0.05f) / 0.6f);
-            Mat4.setIdentity(m);
-            Mat4.translate(m, w.px, w.groundY + bumpAt(w.px, w.pz) + 0.07f, w.pz);
-            if (w.open && Math.abs(w.px) > HALF && Math.abs(w.flank.y(w.px, w.pz) - w.groundY) < 0.05f) { w.flank.slope(w.px, w.pz, tiltG); m[1] = tiltG[0]; m[9] = tiltG[1]; }      // sui fianchi segue la pendenza
-            if (mark == null) buildMark();
-            g.draw(mark, m, 1, 1, 1, 0.42f + 0.26f * up, 1);
+            g.draw(heroShade.mesh, m, 1, 1, 1, 1, 1);
+            g.draw(heroShade.mesh, m, 1, 1, 1, 0.45f, 1);
         }
         for (Enemy3 e : w.enemies) {
             if (e.dead || e.flung || e.z < near || e.z > far) continue;
@@ -3560,19 +3591,7 @@ public final class Scene3D {
         g.end();
     }
 
-    private Mesh mark;
-    private final float[] tiltG = new float[2];
-
-    private void buildMark() {
-        MeshBuilder d = new MeshBuilder();
-        d.colorf(0.015f, 0.015f, 0.03f);
-        final int n = 36;
-        for (int i = 0; i < n; i++) {
-            float a = i * 6.28319f / n, c = (i + 1) * 6.28319f / n, R = 0.42f;
-            d.vert(0, 0, 0, 0, 1, 0, 0.5f, 0.5f); d.vert(R * (float) Math.cos(a), 0, R * (float) Math.sin(a), 0, 1, 0, 0.5f, 0.5f); d.vert(R * (float) Math.cos(c), 0, R * (float) Math.sin(c), 0, 1, 0, 0.5f, 0.5f);
-        }
-        mark = d.build(-1, true, false); mark.castShadow = false;
-    }
+    private Decal heroShade;
 
     private static final float[][] PETAL_TINT = {{1f, 0.78f, 0.88f}, {1f, 0.9f, 0.95f}, {0.98f, 0.66f, 0.8f}, {1f, 0.96f, 0.98f}};
     private static final float[][] GOLD_TINT = {{1f, 0.88f, 0.4f}, {1f, 0.97f, 0.75f}, {1f, 0.8f, 0.35f}, {1f, 1f, 0.9f}};

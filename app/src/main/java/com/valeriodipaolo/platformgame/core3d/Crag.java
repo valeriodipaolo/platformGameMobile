@@ -280,6 +280,9 @@ final class Crag {
 
     private Mesh[] rock, cap;
 
+    /** Grandezza di una zolla. */
+    static final float RAFT = 0.74f;
+
     /** Pezzi di montagna che galleggiano: reggono un istante chi ci sale, poi cedono e precipitano nelle nuvole; dopo un po' ne risale un'altra. */
     void rafts(World3D w, Gfx3D g, float near, float far) {
         if (w.rafts.isEmpty()) return;
@@ -292,7 +295,7 @@ final class Crag {
             float z = r[1] + 0.5f, x = r[0] - w.HALF + 0.5f;
             if (z < near || z > far + 4) continue;
             float sink = World3D.raftSink(r, w.time), age = r[2] < 0 ? -1f : w.time - r[2];
-            float y = -0.36f + 0.05f * (float) Math.sin(w.time * 1.4f + z * 2.1f + x), k = 0.66f, shake = 0f;
+            float y = -0.36f + 0.05f * (float) Math.sin(w.time * 1.4f + z * 2.1f + x), k = RAFT, shake = 0f;
             if (age >= 0f && age < 0.55f) shake = age / 0.55f;                       // trema prima di cedere
             else if (sink > 0f) {
                 if (age < r[3]) { float t = age - 0.55f; if (t > 1.3f) continue; y -= 11f * t * t + 1.2f * t; }

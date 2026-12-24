@@ -10,8 +10,8 @@ public final class Game {
     private static final float STEP = 1f / 120f;
     // Comandi: accelerazione e frenata molto rapide, così il personaggio parte e si ferma quando lo vuoi tu.
     private static final float MAX_SPEED = 8f, ACCEL = 110f, FRICTION = 110f;
-    // In aria lo spostamento è molto più limitato: si conserva lo slancio e si corregge poco.
-    private static final float AIR_ACCEL = 30f, AIR_FRICTION = 4f;
+    // In aria si comanda come a terra: ci si gira, si torna indietro, lasciando la direzione si cade dritti.
+    private static final float AIR_ACCEL = 95f, AIR_FRICTION = 70f;
     // Salto: tenendo premuto sale a circa 5 caselle, con un tocco breve a circa 2,5.
     private static final float JUMP_V = 19.5f, GRAVITY = 75f, GRAVITY_HOLD = 38f, MAX_FALL = 22f;
     // Doppio salto: una seconda pressione in aria, salendo o cadendo; anch'esso più alto tenendo premuto.
@@ -389,7 +389,7 @@ public final class Game {
             float a = inWater ? SWIM_ACCEL : p.onGround ? ACCEL : AIR_ACCEL;
             if (dir * p.vx < 0) a *= p.onGround ? 2f : 1.5f;      // inversione più reattiva
             p.vx += dir * a * dt;
-            if (p.onGround || inWater) facing = dir > 0 ? 1 : -1;            // in aria il personaggio non si volta (in acqua sì)
+            if (!flung) facing = dir > 0 ? 1 : -1;
         } else if (!flung) {
             float f = (inWater ? SWIM_FRICTION : p.onGround ? FRICTION : AIR_FRICTION) * dt;
             if (Math.abs(p.vx) <= f) p.vx = 0; else p.vx -= Math.signum(p.vx) * f;

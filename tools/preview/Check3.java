@@ -140,13 +140,13 @@ public class Check3 {
         run(w, 0.4f, 0, -1, false, false);
         ok(Math.abs(Math.abs(w.yaw) - Math.PI) < 0.4f, "andando indietro a terra si gira");
 
-        // in aria: non si volta e si muove meno
+        // in aria si comanda come a terra: si volta e torna indietro
         w = fresh();
         run(w, 0.3f, 0, 1, false, false);
         float yaw = w.yaw;
         w.setInput(0, 1, true, false); w.update(1f / 60f);
         run(w, 0.3f, -1, -1, true, false);
-        ok(!w.onGround && Math.abs(w.yaw - yaw) < 0.01f, "in salto il robot non si volta");
+        ok(!w.onGround && Math.abs(w.yaw - yaw) > 1.5f && w.vz < -3f, "in salto il robot si volta e torna indietro");
 
 
         // burrone: cadendo si perde una vita e si riparte dal punto sicuro

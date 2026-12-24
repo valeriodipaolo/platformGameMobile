@@ -261,13 +261,13 @@ public class Check {
         ds.setInput(false, false, true); ds.update(1f / 60f);
         ok(vyBefore < 0 && ds.player.vy < -15f, "seconda pressione mentre sale: la velocità verso l'alto riparte (vy=" + ds.player.vy + ")");
 
-        // ---- direzione bloccata in aria e movimento limitato
+        // ---- in aria si comanda come a terra: ci si volta, si torna indietro, lasciando la direzione si cade dritti
         Game fc = fresh();
         run(fc, 0.3f, false, true, false);
         ok(fc.facing == 1, "a terra va a destra, guarda a destra");
         fc.setInput(false, true, true); fc.update(1f / 60f);
         for (int i = 0; i < 30; i++) { fc.setInput(true, false, true); fc.update(1f / 60f); }
-        ok(!fc.player.onGround && fc.facing == 1, "in salto, premendo indietro il personaggio non si volta");
+        ok(!fc.player.onGround && fc.facing == -1 && fc.player.vx < -6f, "in salto, premendo indietro il personaggio si volta e torna indietro");
         run(fc, 3f, false, false, false);
         run(fc, 0.3f, true, false, false);
         ok(fc.facing == -1, "a terra si volta normalmente");
@@ -280,13 +280,13 @@ public class Check {
         run(gb, 0.5f, false, false, false);
         gb.setInput(false, false, true); gb.update(1f / 60f);
         runS(gb, 0.1f, false, true, true, false);
-        ok(gb.player.vx < groundV * 0.6f, String.format("in aria si accelera molto meno: %.1f contro %.1f a terra", gb.player.vx, groundV));
+        ok(gb.player.vx > groundV * 0.85f, String.format("in aria si accelera quasi come a terra: %.1f contro %.1f a terra", gb.player.vx, groundV));
         Game gc = fresh();
         run(gc, 0.5f, false, true, false);
         gc.setInput(false, true, true); gc.update(1f / 60f);
         float airV = gc.player.vx;
         run(gc, 0.3f, false, false, true);
-        ok(gc.player.vx > airV * 0.7f, "in aria lasciando la direzione si conserva lo slancio");
+        ok(airV > 6f && gc.player.vx == 0f, "in aria lasciando la direzione ci si ferma e si cade dritti");
 
         // ---- giravolta: tenendo premuto dura di più; in aria fa planare
         Game sh = fresh();

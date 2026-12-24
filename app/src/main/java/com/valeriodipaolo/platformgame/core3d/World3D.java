@@ -31,7 +31,7 @@ public final class World3D {
     public static final int MAX_HP = 3;
 
     private static final float STEP = 1f / 120f;
-    private static final float MAX_SPEED = 7f, ACCEL = 70f, FRICTION = 70f, AIR_ACCEL = 22f, AIR_FRICTION = 3f;
+    private static final float MAX_SPEED = 7f, ACCEL = 70f, FRICTION = 70f, AIR_ACCEL = 62f, AIR_FRICTION = 48f;          // in aria si comanda quasi come a terra: ci si gira e si torna indietro, lasciando la levetta si cade dritti
     private static final float JUMP_V = 10.5f, AIR_JUMP_V = 9.5f, GRAVITY = 45f, GRAVITY_HOLD = 24f, MAX_FALL = 18f;
     private static final float GLIDE_FALL = 1.6f;
     public static final float SPIN_MIN = 0.4f, SPIN_MAX = 1.3f, SPIN_COOLDOWN = 0.4f;
@@ -295,6 +295,7 @@ public final class World3D {
             Coins3D.place(this);                         // prima dei tratti speciali: lì il gettone resta dov'è (e il suo nemico pure)
             Branches3D.apply(this);                      // tratti speciali: percorsi, il bivio del livello 2, la galleria del 18
         }
+        if (open) flatSpots();
         seasonSkins();
         if (coinFoeIdx >= 0 && coinFoeIdx < enemies.size()) coinFoe = enemies.get(coinFoeIdx);
         gemsList.removeIf(g -> g[2] < 1.5f + 0.6f && g[1] < 2.5f);     // niente gemme dietro (o sotto) il punto di partenza: si parte e si va avanti
@@ -581,7 +582,7 @@ public final class World3D {
             if (y > Flank.LOWEST && y > best && y <= max && flank.solid(x, z) && flank.slope(x, z, grad) < Flank.STEEP) best = y;
         }
         for (Solid s : props.near(z)) {
-            float y = s.top(x, z, 0.12f);
+            float y = s.top(x, z, REST);
             if (y == y && y > best && y <= max - 0.2f) best = y;
         }
         return best;
@@ -594,14 +595,75 @@ public final class World3D {
             float y = flank.y(x, z);
             if (y > feet + 0.05f && (y > feet + 0.6f || flank.slope(x, z, grad) > Flank.STEEP && y > (Math.abs(px) > HALF ? flank.y(px, pz) : 0f) + 1e-4f)) return true;
         }
+        if (rockSide(x, z) > feet + 0.80f && rockSide(x, z) > rockSide(px, pz) + 1e-4f) return true;      // il corpo ha un suo spessore: non entra nella parete con mezza spalla
         for (Solid s : props.near(z)) {
             float y = s.top(x, z, R_WALL);
-            if (y == y && y > feet + 0.36f && s.y0 + s.dy < feet + PLAYER_H * 0.8f) {
-                float in = s.top(px, pz, R_WALL);                 // già dentro (è cresciuto attorno a lui, o ci è saltato da sotto): se ne può uscire
-                if (in != in || in <= feet + 0.36f) return true;
-            }
+            if (y != y && s.kind != Solid.ISLE || y == y && y <= feet + 0.36f) continue;
+            float in = s.depth(x, z, feet + 0.36f, feet + PLAYER_H, R_WALL, dir);
+            if (in > 0f && in > s.depth(px, pz, feet + 0.36f, feet + PLAYER_H, R_WALL, dir) - 1e-4f) return true;      // se è già a contatto può solo allontanarsi
         }
         return false;
+    }
+
+    /** Di quanto il piede può sporgere dall'orlo di un oggetto e reggersi ancora; più del raggio del corpo, così sull'orlo ci si appoggia sempre. */
+    private static final float REST = 0.28f, BODY = 0.30f;
+    private final float[] dir = new float[2];
+    private Solid[] raftSides;
+
+    /** Quota del fianco disegnato in (x, z); molto bassa sul sentiero e dove il terreno è ritagliato sul vuoto. */
+    private float side(float x, float z) { return Math.abs(x) > HALF && flank.solid(x, z) ? flank.y(x, z) : -99f; }
+
+    /** La roccia più alta che toccherebbe il corpo sui quattro lati. */
+    private float rockSide(float x, float z) {
+        float r = 0.24f;
+        return Math.max(Math.max(side(x + r, z), side(x - r, z)), Math.max(side(x, z + r), side(x, z - r)));
+    }
+
+    /**
+     * In volo, mai dentro la roccia: chi è entrato di lato in un'isola, una zolla, un pilone o nel bordo del sentiero viene accompagnato fuori
+     * subito, e chi ci sale da sotto ci batte la testa.
+     */
+    private void expel(float dt) {
+        for (Solid s : props.near(pz)) {
+            float y = s.top(px, pz, REST);
+            if (y == y && y <= py + 0.40f) continue;                              // ci si sta per appoggiare
+            shove(s, dt);
+        }
+        if (raftSides == null) { raftSides = new Solid[rafts.size()]; for (int i = 0; i < raftSides.length; i++) raftSides[i] = SkyProps.raft(this, rafts.get(i)); }
+        for (int i = 0; i < raftSides.length; i++) {
+            if (Math.abs(raftSides[i].z - pz) > 1.6f || py > -0.6f) continue;
+            float[] r = rafts.get(i);
+            if (r[2] >= 0f && time - r[2] >= 0.55f && time - r[2] < r[3]) continue;      // precipitata; quella che risale scosta già chi c'è sotto
+            shove(raftSides[i], dt);
+        }
+        float e = side(px + BODY, pz) - py, o = side(px - BODY, pz) - py, n = side(px, pz + BODY) - py, u = side(px, pz - BODY) - py, lim = 0.8f;      // le pareti dei fianchi affacciate sul vuoto
+        if (e > lim != o > lim) px += (e > lim ? -4f : 4f) * dt;
+        if (n > lim != u > lim) pz += (n > lim ? -4f : 4f) * dt;
+        for (int k = 0; k < 4; k++) {
+            float ox = k == 0 ? BODY : k == 1 ? -BODY : 0f, oz = k == 2 ? BODY : k == 3 ? -BODY : 0f;
+            int cx = xi(px + ox), cz = zi(pz + oz);
+            if (cx < 0 || cx >= W || spanAt(cx, cz) != null || isRamp(cx, cz)) continue;
+            int h = cell(cx, cz);
+            if (h == PIT || h <= py + 0.6f) continue;
+            px -= Math.signum(ox) * 3f * dt; pz -= Math.signum(oz) * 3f * dt;
+        }
+    }
+
+    /** Sotto il bordo di una casella del sentiero? */
+    private boolean rocky(float x, float z) {
+        int cx = xi(x), cz = zi(z);
+        if (cx < 0 || cx >= W || isRamp(cx, cz) || spanAt(cx, cz) != null) return false;
+        int h = cell(cx, cz);
+        return h != PIT && h > py + 0.6f;
+    }
+
+    private void shove(Solid s, float dt) {
+        float d = s.depth(px, pz, py + 0.05f, py + PLAYER_H, BODY, dir);
+        if (d <= 0f) return;
+        if (d > BODY && vy > 0f) vy = 0f;                                         // ci batte la testa
+        float k = Math.min(d, 9f * dt), into = vx * dir[0] + vz * dir[1];
+        px += dir[0] * k; pz += dir[1] * k;
+        if (into < 0f) { vx -= dir[0] * into; vz -= dir[1] * into; }
     }
 
     /** Un ponte per ogni gruppo di righe con caselle LOOK_BRIDGE. */
@@ -1063,7 +1125,7 @@ public final class World3D {
             spinAngle = 0;
         }
 
-        // movimento: la velocità insegue quella chiesta dal joystick; in aria si corregge molto meno
+        // movimento: la velocità insegue quella chiesta dal joystick; in aria quasi altrettanto in fretta
         float max = spinActive ? MAX_SPEED * 1.2f : MAX_SPEED;
         boolean cart = inCart();
         boolean inQuick = onGround && quickAt(px, pz);
@@ -1072,7 +1134,7 @@ public final class World3D {
         float tx = joyX * max, tz = joyY * max;
         if (cart) { tx = joyX * 6f; tz = cartSpeed(pz); steering = true; }     // il carrello va da solo: si sterza tra i binari
         boolean flung = springBoost > 0 && !onGround;            // lanciato dal fiore: tiene la spinta fino all'atterraggio, sterzando di poco
-        if (flung) { tx = springDx + joyX * 3f; tz = springDz + joyY * 3f; steering = true; }
+        if (flung) { tx = springDx + joyX * 6f; tz = springDz + joyY * 3f; steering = true; }
         float rate = onGround ? (steering ? ACCEL : FRICTION) : (steering ? AIR_ACCEL : AIR_FRICTION);
         float dx = tx - vx, dz = tz - vz;
         float dl = (float) Math.sqrt(dx * dx + dz * dz), stepV = rate * dt;
@@ -1096,9 +1158,9 @@ public final class World3D {
             if (Math.abs(d) > 0.01f && d * lastSide >= 0 && hc != PIT && hc < 90 && Math.abs(hc - py) < 0.3f) lanePull = Math.max(-maxPull, Math.min(maxPull, d * 8f));
         }
 
-        // a terra il robot si gira verso dove va; in aria non si volta
+        // il robot si gira verso dove va, anche in aria
         float sp = (float) Math.sqrt(vx * vx + vz * vz);
-        if (onGround && sp > 0.5f) {
+        if (sp > 0.5f && (onGround || !flung && joyX != 0 || !flung && joyY != 0)) {
             float want = (float) Math.atan2(vx, vz) * (cart ? 0.35f : 1f), d = want - yaw;      // in carrello guarda avanti, si piega appena
             while (d > Math.PI) d -= 2 * Math.PI;
             while (d < -Math.PI) d += 2 * Math.PI;
@@ -1170,7 +1232,12 @@ public final class World3D {
             vy = 0;
             onGround = true;
         }
-        if (open && !onGround && Math.abs(px) > HALF) tumble(dt);
+        if (open && !onGround) {
+            float ox = px, oz = pz;
+            expel(dt);
+            if (Math.abs(px) > HALF) tumble(dt);
+            if (rocky(px, pz)) { if (!rocky(px, oz)) pz = oz; else if (!rocky(ox, pz)) px = ox; else { px = ox; pz = oz; } }      // la spinta non lo infila sotto il sentiero
+        }
         if (g > -500f) groundY = g;
         if (onGround && !cart) pocket(dt);
         if (open && onGround) for (Solid s : props.near(pz)) if (s.hot && s.top(px, pz, 0.1f) == py) hurtFrom(s.x, py - 0.4f, s.z);
@@ -1325,7 +1392,6 @@ public final class World3D {
         if (d > R0 || py > e.y + 7f || py < e.y - 2f) return;
         float k = 1f - d / R0, p = gone * SUCK * (0.4f + 0.6f * size) * k * (float) Math.sqrt(k) * (invuln > 0 ? 0.25f : 1f), l = Math.max(0.2f, d);
         suckX += p * (dx + 0.45f * dz) / l; suckZ += p * (dz - 0.45f * dx) / l;      // verso il centro, girandogli attorno
-        shake = Math.max(shake, 0.35f * k);
         if (d < CORE * (0.3f + 0.7f * size) && invuln <= 0) {
             hurtFrom(e.x, py + 0.6f, e.z);
             if (state == PLAYING) { twist = e; twistT = 0; twistA = (float) Math.atan2(-dz, -dx); onGround = false; spinActive = false; }
@@ -1437,13 +1503,21 @@ public final class World3D {
     }
 
     /** Per i controlli: cima delle rocce-ascensore adesso, {x, y, z}. */
-    public List<float[]> liftTops() { List<float[]> l = new ArrayList<float[]>(); if (props != null) for (Solid s : props.lifts) l.add(new float[] {s.x, s.y1 + s.dy, s.z}); return l; }
+    public List<float[]> liftTops() { List<float[]> l = new ArrayList<float[]>(); if (props != null) for (Solid s : props.lifts) l.add(new float[] {s.x, s.top(s.x, s.z, 0f), s.z}); return l; }
 
     /** Per i controlli: il punto è dentro la montagna o dentro un blocco? */
     public boolean inRock(float x, float y, float z) {
-        if (Math.abs(x) > HALF) return y < flank.y(x, z) - 0.05f;
+        if (Math.abs(x) > HALF) return y < flank.y(x, z) - 0.05f && flank.solid(x, z);
+        if (spanAt(xi(x), zi(z)) != null) return false;                     // sotto le assi del ponte c'è aria
         int h = cell(xi(x), zi(z));
         return h != PIT && h < 90 && y < h - 0.05f;
+    }
+
+    /** Per i controlli: quel punto è dentro un oggetto, un'isola o una zolla? */
+    public boolean inSolid(float x, float y, float z) {
+        for (Solid s : props.near(z)) if (s.depth(x, z, y, y + 0.01f, 0f, dir) > 0f) return true;
+        for (float[] r : rafts) if (Math.abs(r[1] + 0.5f - z) < 1.4f && raftSink(r, time) <= 0f && SkyProps.raft(this, r).depth(x, z, y, y + 0.01f, 0f, dir) > 0f) return true;
+        return false;
     }
 
     /** Durata della picchiata dell'aquila: a metà passa dove ha mirato. */
@@ -1521,7 +1595,7 @@ public final class World3D {
                 e.y = e.baseY + 0.2f * (float) Math.sin(e.anim * 1.8f);
                 int ph = Enemy3.stormPhase(e.hopT);
                 if (ph != 0) speed = 0;
-                if (ph == 2 && e.mode != 2 && Math.abs(e.z - pz) < 16f) shake = Math.max(shake, 0.55f * (1f - Math.abs(e.z - pz) / 22f));
+                if (ph == 2 && e.mode != 2 && Math.abs(e.z - pz) < 16f) shake = Math.max(shake, 0.22f * (1f - Math.abs(e.z - pz) / 22f));
                 e.mode = ph;
             }
             if (Float.isNaN(e.floor)) e.floor = e.type == Enemy3.ACORN ? e.baseY : e.y;
@@ -1678,6 +1752,48 @@ public final class World3D {
         int xi = x < 0 ? 0 : W - 1, zi = (int) Math.floor(z);
         for (int q = zi - 2; q <= zi + 2; q++) if (cell(xi, q) == PIT) return -999f;
         return ax < HALF + 1.2f ? 0f : -0.9f * (ax - HALF - 1.2f);
+    }
+
+    /** Quota della superficie nel punto (x, z), non più alta di max; NaN sul vuoto. Per ciò che si stende a terra: ombre, crateri, bruciature. */
+    public float groundUnder(float x, float z, float max) {
+        float best = Float.NaN;
+        int cx = xi(x), cz = zi(z);
+        if (cx >= 0 && cx < W && cz >= 0) {
+            int h = cell(cx, cz);
+            if (h != PIT && h < 90 && !(open && gone(cx, cz, z))) { float y = surface(cx, cz, z); if (y <= max) best = y; }
+        } else if (flank != null && z > 0f) {
+            float y = flank.y(x, z);
+            if (y > -5f && y <= max && flank.solid(x, z)) best = y;
+        } else if (flank == null) best = 0f;
+        if (props != null) for (Solid s : props.near(z)) { float y = s.top(x, z, 0f); if (y == y && y <= max && !(best >= y)) best = y; }
+        return best;
+    }
+
+    /** È in piano attorno a (x, z)? */
+    private boolean level(float x, float z) {
+        float c = groundUnder(x, z, 1e6f);
+        if (c != c) return false;
+        for (int i = 0; i < 12; i++) { float a = i * 0.5236f, r = i % 2 == 0 ? 1.15f : 0.7f, y = groundUnder(x + r * (float) Math.cos(a), z + r * (float) Math.sin(a), 1e6f); if (y != y || Math.abs(y - c) > 0.12f) return false; }
+        return true;
+    }
+
+    /** Le meteore cadono dove c'è un pezzo di terreno in piano: il cratere non si spezza sui gradini. Le sposta di poco, dritte com'erano. */
+    private void flatSpots() {
+        float[] o = new float[3];
+        for (Enemy3 e : enemies) {
+            if (e.type != Enemy3.STAR || !starSpot(e, o) || Math.abs(o[0]) < HALF && level(o[0], e.z0)) continue;
+            float bx = e.x0, bz = e.z0, hx = o[0], best = 1e9f, fx = bx, fz = bz;
+            for (float dz = -4.5f; dz <= 4.51f; dz += 0.5f) for (float x = -1.5f; x <= 1.51f; x += 0.5f) {
+                float cost = Math.abs(dz) + 0.5f * Math.abs(x - hx);
+                if (cost >= best || !level(x, bz + dz)) continue;
+                boolean near = false;
+                for (Enemy3 q : enemies) if (q != e && q.type == Enemy3.STAR && Math.abs(q.z0 - bz - dz) < 2.2f) near = true;
+                if (near) continue;
+                float vx = e.lo != 0 ? e.lo : 3.2f, vy = e.hi != 0 ? e.hi : -4.6f;
+                best = cost; fz = bz + dz; fx = x - vx * (e.y0 - groundUnder(x, fz, 1e6f) - 0.15f) / -vy;
+            }
+            e.x = e.x0 = fx; e.z = e.z0 = fz;
+        }
     }
 
     /** Il punto fisso in cui cade ogni volta quella meteora: out = {x, quota, secondi di volo}; false se finisce nel vuoto. */
@@ -1974,7 +2090,7 @@ public final class World3D {
                 float sg = starFloor(e.x, e.z);
                 if (e.y <= sg + 0.15f) {
                     e.y = sg; e.mode = 1; e.t = 0;
-                    if (Math.abs(e.z - pz) < 16f) shake = Math.max(shake, 0.6f * (1f - Math.abs(e.z - pz) / 22f));
+                    if (Math.abs(e.z - pz) < 16f) shake = Math.max(shake, 0.25f * (1f - Math.abs(e.z - pz) / 22f));
                 } else if (e.y < -9f) { e.x = e.x0; e.y = e.y0; e.z = e.z0; }       // nel vuoto: la inghiottono le nuvole
                 if (state == PLAYING) touch(e, false);
                 return true;
