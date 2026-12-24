@@ -18,7 +18,7 @@ public class CheckBuried {
                 w.setInput(0, 0, false, false); w.update(1f / 60f);
                 if (f % 3 != 0) continue;
                 for (Enemy3 e : w.enemies) {
-                    if (e.dead || e.flung || e.flatTime > 0 || told.contains(e) || e.type == Enemy3.LAPILLO || e.type == Enemy3.STAR) continue;
+                    if (e.dead || e.flung || e.flatTime > 0 || told.contains(e) || e.type == Enemy3.LAPILLO || e.type == Enemy3.STAR || e.type == Enemy3.EAGLE || e.type == Enemy3.WHIRL && w.open) continue;      // il tornado è aria, l'aquila sorvola
                     int x = (int) Math.floor(e.x + w.W / 2f), zz = (int) Math.floor(e.z);
                     if (x < 0 || x >= w.W || zz < 0 || zz >= w.length) continue;
                     n++;

@@ -265,6 +265,18 @@ public final class GlShaders {
             + "  return h;\n"
             + "}\n"
             + "void main() {\n"
+            + "  if (uSpec.x < -6.5) {\n"                                    // tornado: nastri di polvere e vapore che si avvitano; vUV.x = altezza del nastro, vUV.y = lungo il giro
+            + "    HP float y = vUV.y * 9.0 - uClock * 2.2;\n"
+            + "    HP float x = vUV.x * 2.2 + vCol.g * 31.0;\n"
+            + "    float a1 = fnoise(vec2(x * 2.2, y * 0.55)), a2 = fnoise(vec2(x * 6.0 + 7.0, y * 1.1)), a3 = fnoise(vec2(x * 13.0 + 3.0, y * 1.6));\n"
+            + "    float n = a1 * 0.45 + a2 * 0.33 + a3 * 0.22;\n"
+            + "    float edge = min(vUV.x, 1.0 - vUV.x) * 2.0, tip = min(1.0, min(vUV.y * 6.0, (0.80 - vUV.y) * 5.0));\n"
+            + "    float a = smoothstep(0.05, 0.55, edge + (n - 0.5) * 1.1) * smoothstep(0.20, 0.52, n) * tip * 0.94 * uAlpha;\n"
+            + "    float lit = 0.5 + 0.5 * dot(normalize(vN), uLightV);\n"
+            + "    vec3 c = mix(vec3(0.17, 0.145, 0.13), vec3(0.80, 0.71, 0.63), smoothstep(0.30, 0.72, n) * (0.35 + 0.65 * lit)) * vCol.b;\n"
+            + "    gl_FragColor = vec4(mix(c * a, uFogColor * a, vFog * 0.6), a);\n"
+            + "    return;\n"
+            + "  }\n"
             + "  if (uSpec.x < -5.5) {\n"                                    // cascata: fili d'acqua che corrono sempre più veloci, bordi sfilacciati, in fondo solo vapore
             + "    HP float y = vUV.y * vCol.r * 10.0, run = sqrt(y + 0.4) * 2.6 - uClock * 3.4;\n"
             + "    HP float x = vUV.x * vCol.b * 3.0 + vCol.g * 31.0;\n"
@@ -443,6 +455,21 @@ public final class GlShaders {
                     + "    n = normalize(mix(bn, n, smoothstep(18.0, 40.0, -vP.z)));\n"
                     + "  }\n");
 
+
+    /**
+     * Lo stesso shader senza i rami che servono solo a fuoco, nuvole, acqua e trasparenze, e senza "discard": con quello nel programma
+     * molti telefoni non possono scartare in anticipo i punti coperti e li calcolano tutti. Terreno, rocce e personaggi (quasi tutto lo
+     * schermo) si disegnano con questo.
+     */
+    public static String solid(String f) {
+        int a = f.indexOf("  if (uSpec.x < -6.5)"), b = f.indexOf("  vec4 t;\n  vec3 n");
+        f = f.substring(0, a) + f.substring(b);
+        a = f.indexOf("  if (uOpaque < 0.5) {"); b = f.indexOf("  if (uCut > 0.5 && t.a");
+        return f.substring(0, a) + f.substring(f.indexOf('\n', b) + 1);
+    }
+
+    /** La mesh si può disegnare col programma ridotto? */
+    public static boolean isSolid(Mesh m) { return !m.blend && !m.cutout && m.spec > -0.5f; }
 
     // ---- ombre: profondità vista dal sole, scritta in due canali (OpenGL ES 2 non garantisce le texture di profondità)
     public static final String SHADOW_VERTEX =

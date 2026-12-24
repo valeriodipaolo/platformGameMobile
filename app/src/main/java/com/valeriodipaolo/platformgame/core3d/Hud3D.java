@@ -21,6 +21,15 @@ public final class Hud3D {
     public void draw(World3D w, Painter p, float sw, float sh, boolean joyActive, float joyCx, float joyCy,
                      float joyDx, float joyDy, String error) {
         float s = sh / 12f;
+        if (w.loading < 1f && error == null) {      // caricamento: titolo del livello e barra, finché tutto è pronto sulla scheda grafica
+            p.rect(0, 0, sw, sh, 0xFF14161C);
+            p.text(com.valeriodipaolo.platformgame.core.Levels.title(w.levelNo), sw / 2, sh * 0.46f, 0.75f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
+            float bw = 0.36f * sw, bh = 0.16f * s, bx = (sw - bw) / 2, by = sh * 0.56f;
+            p.rect(bx, by, bw, bh, 0xFF343842);
+            p.rect(bx, by, bw * Math.max(0.03f, Math.min(1f, w.loading)), bh, 0xFFFFC94D);
+            p.text("Caricamento", sw / 2, by + 0.95f * s, 0.38f * s, Painter.ALIGN_CENTER, 0xFF9AA0AC);
+            return;
+        }
         float fd = w.fade();                        // dissolvenza nel buio del portone
         if (fd > 0) p.rect(0, 0, sw, sh, ((int) (fd * 255) << 24));
         float m = 0.06f * sw, ts = 0.5f * s, base = 0.95f * s;

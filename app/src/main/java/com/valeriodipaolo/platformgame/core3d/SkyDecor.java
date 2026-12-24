@@ -22,16 +22,15 @@ final class SkyDecor {
     private static float sm(float t) { t = Math.max(0f, Math.min(1f, t)); return t * t * (3 - 2 * t); }
 
     void build(World3D w) {
-        Random r = new Random(w.levelNo * 77L + 3);
-        for (float[] d : w.sights) {
+        for (int i = 0; i < w.sights.size(); i++) {
+            float[] d = w.sights.get(i);
+            Random r = SkyProps.seed(w, i);
             float t = d[0];
-            if (t == AQUEDUCT) aqueduct(d[1], d[2], d[3], d[4], r);
+            if (t == AQUEDUCT) aqueduct(d[1], d[2], d[3], d[4], SkyProps.tops(w, i, d[4], d[2]), r);
             else if (t == MENHIR) menhir(d[1], d[3], d[4], r);
             else if (t == TREE) tree(d[1], d[3], d[4], d[5], r);
             else if (t == FLAGS) flags(d[1], d[3], d[4], r);
             else if (t == BRAZIER) brazier(d[1], d[3], r);
-            else if (t == WALL) wall(d[1], d[3], d[4], d[5], r);
-            else if (t == FALLEN) fallen(d[1], d[3], d[4], d[5], r);
         }
     }
 
@@ -40,14 +39,13 @@ final class SkyDecor {
     private void stone(MeshBuilder b, float x, float z, float t) { s.lightAt(x, z, 1f); b.colorf(s.lt[0] * t * 1.3f, s.lt[1] * t * 1.27f, s.lt[2] * t * 1.22f); }
 
     /** Fila di piloni con archi, alta y sopra il sentiero; qua e là è crollata. x = lato, size = lunghezza. */
-    private void aqueduct(float x, float top, float z0, float len, Random r) {
-        final float step = 5.2f, wd = 1.5f, dp = 1.25f;
-        int n = Math.round(len / step);
-        float[] tops = new float[n + 1];
-        for (int i = 0; i <= n; i++) { float u = r.nextFloat(); tops[i] = u < 0.24f ? top - 2.2f - 2.6f * r.nextFloat() : top; }
+    private void aqueduct(float x, float top, float z0, float len, float[] tops, Random r) {
+        final float step = SkyProps.STEP, wd = 1.5f, dp = 1.25f;
+        int n = tops.length - 1;
         for (int i = 0; i <= n; i++) {
-            float z = z0 + i * step, xx = x + 0.15f * (r.nextFloat() - 0.5f);
-            float y = tops[i] == top ? top - 2.4f : tops[i];
+            float z = z0 + i * step, xx = x;
+            boolean arch = i > 0 && tops[i] == top && tops[i - 1] == top || i < n && tops[i] == top && tops[i + 1] == top;
+            float y = arch ? top - 2.4f : tops[i];
             int row = 0;
             for (float yy = y; yy > -15f; row++) {                              // pilone a conci sfalsati, più largo in basso
                 float h = yy > -6f ? 0.62f + 0.16f * r.nextFloat() : 1.6f, wide = 1f + 0.05f * Math.max(0f, y - yy) * 0.35f;
@@ -75,7 +73,6 @@ final class SkyDecor {
                 b.rough(mk, 0.05f, 2.1f, 40 + k);
             }
             for (float q = 0; q < step; q += 1.04f) {
-                if (r.nextFloat() < 0.08f) continue;
                 float qz = z + q + 0.52f;
                 MeshBuilder b = s.mb(Scene3D.K_STONE, qz);
                 stone(b, xx, qz, 0.80f + 0.25f * r.nextFloat());
@@ -198,33 +195,13 @@ final class SkyDecor {
         s.atmos.lamps.add(new float[] {x, y + 1.7f, z, 1.5f});
     }
 
-    /** Muro diroccato lungo la spalla: filari irregolari che si sgretolano verso le estremità. */
-    private void wall(float x, float z0, float len, float h, Random r) {
-        for (float z = z0; z < z0 + len; ) {
-            float bw = 0.6f + 0.6f * r.nextFloat(), zc = z + bw / 2, u = (zc - z0) / len, top = h * (0.35f + 0.65f * (float) Math.sin(3.1416f * u)) * (0.65f + 0.5f * r.nextFloat()), y = gy(x, zc);
-            z += bw;
-            if (y < -3f) continue;
-            for (float yy = y - 0.3f; yy < y + top; ) {
-                float bh = 0.34f + 0.16f * r.nextFloat();
-                MeshBuilder b = s.mb(Scene3D.K_STONE, zc);
-                stone(b, x, zc, 0.75f + 0.3f * r.nextFloat());
-                int mk = b.mark();
-                b.roundBox(x + 0.08f * (r.nextFloat() - 0.5f), yy + bh / 2, zc + 0.05f * (r.nextFloat() - 0.5f), 0.55f + 0.12f * r.nextFloat(), bh * 0.98f, bw * 0.97f, 0.06f, 63, 1);
-                b.rough(mk, 0.05f, 2.2f, 70);
-                yy += bh;
-            }
-            if (r.nextFloat() < 0.4f) s.tuft(Scene3D.K_TUFT, x, y + top, zc, 0.25f, 3, 0.3f, r);
-        }
-    }
-
-    /** Colonna gigante caduta, in rocchi: size = lunghezza, giro = direzione. */
-    private void fallen(float x, float z, float len, float ang, Random r) {
-        float dx = (float) Math.cos(ang), dz = (float) Math.sin(ang), rad = 0.55f;
-        for (float t = 0; t < len; ) {
-            float l = 1.1f + 0.5f * r.nextFloat(), cx = x + dx * (t + l / 2) + 0.12f * (r.nextFloat() - 0.5f), cz = z + dz * (t + l / 2) + 0.12f * (r.nextFloat() - 0.5f), y = gy(cx, cz);
-            if (y > -4f) ridge.drumAt(cx, cz, rad, l * 0.94f, ang + 0.16f * (r.nextFloat() - 0.5f), 1.0f);
-            t += l + 0.08f + 0.2f * r.nextFloat();
-        }
+    /** Un concio dei muri diroccati (SkyProps.BLOCK). */
+    void block(float[] p) {
+        MeshBuilder b = s.mb(Scene3D.K_STONE, p[3]);
+        stone(b, p[1], p[3], p[7]);
+        int mk = b.mark();
+        b.roundBox(p[1], p[2] + s.bumpAt(p[1], p[3]), p[3], p[4], p[5], p[6], 0.06f, 63, 1);
+        b.rough(mk, 0.05f, 2.2f, 70);
     }
 
     // ------------------------------------------------------------------ cose che si muovono
@@ -238,10 +215,11 @@ final class SkyDecor {
             if (d[0] == ISLE) {
                 if (rock == null) { rock = new Mesh[3]; cap = new Mesh[3]; for (int i = 0; i < 3; i++) { rock[i] = SkyfallScene.buildRock(31 + i * 17); cap[i] = SkyfallScene.buildCap(31 + i * 17); } }
                 int v = q % 3;
-                float yy = y + 0.35f * (float) Math.sin(t * 0.45f + q);
+                boolean step = k < 2.6f;                                    // piccola: ci si salta sopra, sta ferma
+                float yy = step ? y : y + 0.35f * (float) Math.sin(t * 0.45f + q);
                 Mat4.setIdentity(m);
                 Mat4.translate(m, x, yy, z);
-                Mat4.rotateY(m, d[5] + 0.05f * (float) Math.sin(t * 0.2f + q));
+                Mat4.rotateY(m, d[5] + (step ? 0f : 0.05f * (float) Math.sin(t * 0.2f + q)));
                 Mat4.scale(m, k, k * 1.35f, k);
                 g.draw(rock[v], m, 1.45f, 1.38f, 1.30f, 1, 0);
                 g.draw(cap[v], m, 1.55f, 1.40f, 1.30f, 1, 0);

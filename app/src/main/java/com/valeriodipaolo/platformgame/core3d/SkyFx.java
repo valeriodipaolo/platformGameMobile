@@ -58,10 +58,89 @@ final class SkyFx {
         for (int q = 0; q < w.enemies.size(); q++) {
             Enemy3 e = w.enemies.get(q);
             if (e.dead || e.flung || e.z < w.pz - 9f || e.z > w.pz + 75f) continue;
-            if (e.type == Enemy3.STORM) storm(w, g, e, q);
+            if (e.type == Enemy3.WHIRL && w.open) twister(w, g, e, q);
+            else if (e.type == Enemy3.STORM) storm(w, g, e, q);
             else if (e.type == Enemy3.STAR) meteor(w, e, q);
         }
     }
+
+    /** Carica anche ciò che si vede solo a tratti: il fulmine e il tornado. */
+    void rehearse(World3D w, Gfx3D g) {
+        if (bolt == null) buildBolt();
+        if (ribbons == null) buildRibbons();
+        Mat4.setIdentity(m);
+        Mat4.translate(m, 0, w.groundY, w.pz + 5f);
+        g.draw(bolt, m, 1, 1, 1, 0.02f, 1f);
+        g.draw(ribbons, m, 1, 0.3f, 1, 1, 1);
+    }
+
+    private void buildBolt() {
+        MeshBuilder b = new MeshBuilder();
+        b.quad(-0.5f, 0, 0, 0.5f, 0, 0, 0.5f, 1, 0, -0.5f, 1, 0, 0, 0, -1, 0, 0, 1, 1);
+        bolt = b.build(Img.HV_BOLT, true, true);
+        bolt.castShadow = false;
+    }
+
+    // ------------------------------------------------------------------ tornado
+
+    private Mesh ribbons;
+    static final float TALL = 6.4f;
+
+    /** Raggio dell'imbuto a quell'altezza. */
+    private static float wide(float y) { return 0.52f + 0.17f * y + 0.036f * y * y; }
+
+    /** Nastri di vapore a elica: lo shader delle cascate ci fa correre i fili d'aria lungo il giro. */
+    private void buildRibbons() {
+        MeshBuilder b = new MeshBuilder();
+        int n = 40;
+        for (int k = 0; k < 26; k++) {
+            float y0 = TALL * (float) Math.pow(k / 26f, 1.35f) - 0.15f, a0 = k * 2.4f, turn = 5.2f + 1.3f * Scene3D.hash(k, 1, 331), rise = 0.6f + 0.4f * Scene3D.hash(k, 2, 331), hgt = 0.85f + 0.12f * y0, off = 0.90f + 0.22f * Scene3D.hash(k, 3, 331);
+            for (int i = 0; i < n; i++) for (int[] v : new int[][] {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}}) {
+                float t = (i + v[0]) / (float) n, a = a0 - t * turn, y = y0 + rise * t + v[1] * hgt, r = wide(y) * off;
+                b.vert(r * (float) Math.cos(a), y, r * (float) Math.sin(a), (float) Math.cos(a) * 0.9f, -0.35f, (float) Math.sin(a) * 0.9f, v[1], t * 0.80f);
+            }
+        }
+        ribbons = b.build(-1, true, true);
+        ribbons.castShadow = false; ribbons.spec = FireFx.TWIST; ribbons.shine = 1f;
+    }
+
+    private void twister(World3D w, Gfx3D g, Enemy3 e, int q) {
+        if (ribbons == null) buildRibbons();
+        float t = w.time, far = Math.abs(e.z - w.pz), S = e.reach > 0f ? e.reach : 1f, lod = (far < 22f ? 1f : far < 40f ? 0.6f : 0.35f) * (0.4f + 0.6f * S);
+        float F = Math.max(0.22f, Math.min(1f, 1f + (e.z - w.pz - 0.5f) / 4.5f));       // tra la camera e il robot si fa trasparente: non lo nasconde
+        for (int k = 1; k >= 0; k--) {                                         // due imbuti concentrici che girano a velocità diverse
+            float sc = k == 0 ? 1f : 0.72f;
+            Mat4.setIdentity(m);
+            Mat4.translate(m, e.x, e.y - 0.1f, e.z);
+            Mat4.rotateZ(m, 0.05f * (float) Math.sin(t * 1.7f + q)); Mat4.rotateX(m, 0.05f * (float) Math.cos(t * 1.3f + q));
+            Mat4.rotateY(m, t * (k == 0 ? 5.2f : 8.4f));
+            Mat4.scale(m, sc * S, S, sc * S);
+            g.draw(ribbons, m, 1f, 0.3f + 0.4f * k, k == 0 ? 1f : 0.62f, F, 1);
+        }
+        int n = Math.round(74 * lod);
+        for (int i = 0; i < n; i++) {                                           // il corpo: sbuffi che salgono girando
+            float u = Scene3D.hash(i, q, 332) + t * (0.16f + 0.10f * Scene3D.hash(i, q, 333)), c = (float) Math.floor(u), h = (u - c) * TALL, r = wide(h) * (0.55f + 0.5f * Scene3D.hash(i, (int) c, 334));
+            float a = 6.283f * Scene3D.hash(i, (int) c, 335) - t * 7.5f / (0.7f + 0.45f * r), sz = 0.75f + r * 1.05f, edge = Math.min(1f, Math.min((u - c) * 8f, (1f - u + c) * 3.5f));
+            boolean dark = i % 3 != 0;
+            fx.add(dark ? FireFx.SMOKE : FireFx.MIST, e.x + S * sway(h, t, q) + S * r * (float) Math.cos(a), e.y + S * h, e.z + S * r * (float) Math.sin(a), S * sz * 1.25f, S * sz, Scene3D.hash(i, q, 336), dark ? 0.55f : 0.4f, F * (dark ? 0.62f : 0.26f) * edge);
+        }
+        for (int i = 0; i < Math.round(22 * lod); i++) {                          // al piede: anello di polvere
+            float u = Scene3D.hash(i, q, 337) + t * 0.9f, ag = u - (float) Math.floor(u), a = i * 0.571f - t * 6f, r = 0.7f + 1.5f * ag, sz = 0.7f + 1.1f * ag;
+            fx.add(FireFx.MIST, e.x + S * r * (float) Math.cos(a), e.y + 0.25f + 0.45f * ag, e.z + S * r * (float) Math.sin(a), S * sz, S * sz * 0.7f, Scene3D.hash(i, q, 338), 0.3f + 0.3f * ag, F * 0.85f * (1f - ag));
+        }
+        for (int i = 0; i < Math.round(46 * lod); i++) {                          // foglie, zolle e schegge strappate da terra
+            float h1 = Scene3D.hash(i, q, 339), h2 = Scene3D.hash(i, q, 340), u = h1 + t * (0.22f + 0.2f * h2), ag = u - (float) Math.floor(u), h = ag * TALL * 0.9f, r = wide(h) * (1.0f + 0.5f * h2), a = 6.283f * h2 - t * (6.5f / (0.8f + 0.4f * r));
+            float sz = 0.13f + 0.20f * h1 * h1;
+            fx.add(FireFx.ASH, e.x + S * sway(h, t, q) + S * r * (float) Math.cos(a), e.y + 0.2f + S * h, e.z + S * r * (float) Math.sin(a), sz, sz, h1, ag * 2f, 0.95f);
+        }
+        for (int i = 0; i < Math.round(26 * lod); i++) {                          // l'aria risucchiata: scie a spirale rasoterra, da dove comincia a tirare
+            float h1 = Scene3D.hash(i, q, 341), u = h1 + t * 0.75f, c = (float) Math.floor(u), ag = u - c, r = World3D.SUCK_R * (1f - ag) + 0.6f, a = 6.283f * Scene3D.hash(i, (int) c, 342) - 2.6f * ag * ag - t * 0.4f;
+            float sz = 0.16f + 0.10f * h1, y = e.y + 0.15f + 0.7f * Scene3D.hash(i, (int) c, 343);
+            fx.add(i % 3 == 0 ? FireFx.ASH : FireFx.MIST, e.x + S * r * (float) Math.cos(a), y, e.z + S * r * (float) Math.sin(a), i % 3 == 0 ? sz : sz * 5f, i % 3 == 0 ? sz : sz * 1.2f, h1, 0.4f, 0.8f * Math.min(1f, ag * 4f));
+        }
+    }
+
+    private static float sway(float h, float t, int q) { return 0.05f * h * (float) Math.sin(h * 0.6f - t * 2.3f + q); }
 
     // ------------------------------------------------------------------ fulmine
 
@@ -86,12 +165,7 @@ final class SkyFx {
         }
         float p = pulse(a);
         if (p > 0.02f) {
-            if (bolt == null) {
-                MeshBuilder b = new MeshBuilder();
-                b.quad(-0.5f, 0, 0, 0.5f, 0, 0, 0.5f, 1, 0, -0.5f, 1, 0, 0, 0, -1, 0, 0, 1, 1);
-                bolt = b.build(Img.HV_BOLT, true, true);
-                bolt.castShadow = false;
-            }
+            if (bolt == null) buildBolt();
             float top = e.y + 0.25f, h = top - gy;
             int beat = a < 0.11f ? 0 : a < 0.22f ? 1 : 2;
             for (int i = 0; i < 3; i++) {                                      // il canale e due rami, diversi a ogni battuta

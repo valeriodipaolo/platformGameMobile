@@ -35,7 +35,7 @@ final class Crag {
         boolean l = nb(w, x - 1, z) < h, r = nb(w, x + 1, z) < h, n = nb(w, x, z - 1) < h, f = nb(w, x, z + 1) < h;
         MeshBuilder top = s.mb(Scene3D.K_BANK, z);
         float[][][] g = new float[SUB + 1][SUB + 1][];
-        for (int i = 0; i <= SUB; i++) for (int j = 0; j <= SUB; j++) g[i][j] = point(fx, z, i, j, h, l, r, n, f, 0f, h);
+        for (int i = 0; i <= SUB; i++) for (int j = 0; j <= SUB; j++) g[i][j] = point(fx, z, i, j, h, 0f, h);
         for (int i = 0; i < SUB; i++) for (int j = 0; j < SUB; j++) {
             float[][] q = {g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]};
             for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
@@ -47,23 +47,24 @@ final class Crag {
                 top.vert(p[0], p[1], p[2], nx / m, 2 * e / m, nz / m, 0, 0);
             }
         }
-        if (l) side(w, x, z, h, 0, l, r, n, f);
-        if (r) side(w, x, z, h, 1, l, r, n, f);
-        if (n) side(w, x, z, h, 2, l, r, n, f);
-        if (f) side(w, x, z, h, 3, l, r, n, f);
+        if (l) side(w, x, z, h, 0);
+        if (r) side(w, x, z, h, 1);
+        if (n) side(w, x, z, h, 2);
+        if (f) side(w, x, z, h, 3);
         Random rr = new Random(x * 131 + z * 17);
         for (int k = 0; k < 3; k++) s.tuft(Scene3D.K_TUFT, fx + 0.1f + 0.8f * rr.nextFloat(), h - 0.02f, z + 0.1f + 0.8f * rr.nextFloat(), 0.16f + 0.16f * rr.nextFloat(), 3, 0.3f, rr);
         if (rr.nextFloat() < 0.16f) pebble(fx + 0.15f + 0.7f * rr.nextFloat(), h, z + 0.15f + 0.7f * rr.nextFloat(), 0.07f + 0.08f * rr.nextFloat(), rr);
     }
 
-    /** Ombra al piede delle caselle più alte accanto: così i gradoni si leggono anche dall'alto. */
-    private float foot(World3D w, int x, int z, int h, float u, float v) {
+    /** Ombra al piede delle caselle più alte attorno: così i gradoni si leggono anche dall'alto. (u, v) = posizione nella casella. */
+    static float foot(World3D w, int x, int z, int h, float u, float v) {
         float d = 9f;
-        if (up1(w, x - 1, z, h)) d = Math.min(d, u);
-        if (up1(w, x + 1, z, h)) d = Math.min(d, 1f - u);
-        if (up1(w, x, z - 1, h)) d = Math.min(d, v);
-        if (up1(w, x, z + 1, h)) d = Math.min(d, 1f - v);
-        return d > 0.8f ? 1f : 0.42f + 0.58f * sm(Math.max(0f, d) / 0.8f);
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+            if (i == 0 && j == 0 || !up1(w, x + i, z + j, h)) continue;
+            float dx = i == 0 ? 0f : i < 0 ? Math.max(0f, u) : Math.max(0f, 1f - u), dz = j == 0 ? 0f : j < 0 ? Math.max(0f, v) : Math.max(0f, 1f - v);
+            d = Math.min(d, (float) Math.sqrt(dx * dx + dz * dz));
+        }
+        return d > 0.8f ? 1f : 0.42f + 0.58f * sm(d / 0.8f);
     }
 
     private static boolean up1(World3D w, int x, int z, int h) { return x >= 0 && x < w.W && z >= 0 && z < w.length && Scene3D.vis(w, x, z) > h; }
@@ -78,28 +79,36 @@ final class Crag {
 
     private static float up(float x, float z) { return 0.045f * (MeshBuilder.noise3(x * 2.1f, 0, z * 2.1f, 207) - 0.5f) * 2f; }
 
+    /** Quanto è pieno il quadrato di mezzo metro attorno a (x, z) di terreno alto almeno h: 1 dentro, 0,5 sul bordo, 0,25 sugli spigoli. */
+    private float full(float x, float z, int h) {
+        World3D w = s.lvl;
+        float u = x + w.HALF - 0.5f, v = z - 0.5f;
+        int i = (int) Math.floor(u), j = (int) Math.floor(v);
+        u -= i; v -= j;
+        return ((nb(w, i, j) >= h ? 1 - u : 0) + (nb(w, i + 1, j) >= h ? u : 0)) * (1 - v) + ((nb(w, i, j + 1) >= h ? 1 - u : 0) + (nb(w, i + 1, j + 1) >= h ? u : 0)) * v;
+    }
+
     /**
-     * Punto (i, j) della griglia della casella alla quota y; out = quanto sporge il fianco lì. Gli angoli liberi si smussano verso
-     * l'interno, i bordi liberi seguono il rumore, il resto sta fermo.
+     * Punto (i, j) della griglia della casella alla quota y; out = quanto sporge il fianco lì. Tutto dipende solo da dove sta il punto e
+     * da quali caselle attorno sono alte almeno h: due caselle vicine trovano lo stesso risultato e non resta nessuna fessura.
      */
-    private float[] point(float fx, float fz, int i, int j, float y, boolean l, boolean r, boolean n, boolean f, float out, int h) {
-        float u = i / (float) SUB, v = j / (float) SUB, x = fx + u, z = fz + v;
-        float el = l ? sm(1f - u * 2f) : 0f, er = r ? sm(u * 2f - 1f) : 0f, en = n ? sm(1f - v * 2f) : 0f, ef = f ? sm(v * 2f - 1f) : 0f;
-        float cut = 0.24f;                                                    // smusso degli angoli
-        x += cut * (el * (en * en + ef * ef) - er * (en * en + ef * ef));
-        z += cut * (en * (el * el + er * er) - ef * (el * el + er * er));
-        if (i == 0 && l) x -= out; if (i == SUB && r) x += out;
-        if (j == 0 && n) z -= out; if (j == SUB && f) z += out;
+    private float[] point(float fx, float fz, int i, int j, float y, float out, int h) {
+        float x = fx + i / (float) SUB, z = fz + j / (float) SUB, e = 0.25f, F = full(x, z, h);
+        float gx = full(x + e, z, h) - full(x - e, z, h), gz = full(x, z + e, h) - full(x, z - e, h), l = (float) Math.sqrt(gx * gx + gz * gz);
         float[] p = {x, y, z};
+        if (l > 1e-3f && F < 0.99f) {
+            float in = 0.34f * sm((0.5f - F) * 4f) - (F <= 0.76f ? out : 0f);              // spigoli smussati verso l'interno, fianchi in fuori
+            p[0] += gx / l * in; p[2] += gz / l * in;
+        }
         wobble(p, 0.17f);
-        if (y == h) p[1] = h + up(p[0], p[2]) - 0.06f * Math.max(Math.max(el, er), Math.max(en, ef)) * Math.max(Math.max(el, er), Math.max(en, ef));
+        if (y == h) { float k = Math.min(1f, (1f - F) * 2f); p[1] = h + up(p[0], p[2]) - 0.06f * k * k; }
         return p;
     }
 
     private static float sm(float t) { t = Math.max(0f, Math.min(1f, t)); return t * t * (3 - 2 * t); }
 
     /** Fianco libero: dal prato della cima giù fino al terreno del vicino, o fin dentro le nuvole. */
-    private void side(World3D w, int x, int z, int h, int sd, boolean l, boolean r, boolean n, boolean f) {
+    private void side(World3D w, int x, int z, int h, int sd) {
         float fx = x - w.HALF, base = 0;
         int nx = sd == 0 ? x - 1 : sd == 1 ? x + 1 : x, nz = sd == 2 ? z - 1 : sd == 3 ? z + 1 : z;
         int hn = nb(w, nx, nz);
@@ -116,7 +125,7 @@ final class Crag {
             float yy = ys.get(a), dn = h - yy;
             float ledge = Scene3D.vnoise((fx + i / 4f + z + j / 4f) * 0.9f, yy * 1.7f, 208);
             float out = a == 0 ? 0f : a == 1 ? 0.02f : -0.05f + 0.05f * Math.min(4f, dn) + 0.20f * (ledge - 0.45f) * Math.min(1f, dn);     // sotto il ciglio rientra, poi si allarga a balze
-            p[a][k] = point(fx, z, i, j, yy, l, r, n, f, Math.max(-0.07f, out), h);
+            p[a][k] = point(fx, z, i, j, yy, Math.max(-0.07f, out), h);
         }
         MeshBuilder b = s.mb(Scene3D.K_FOREST, z);
         float sx = sd == 0 ? -1 : sd == 1 ? 1 : 0, sz = sd == 2 ? -1 : sd == 3 ? 1 : 0;
@@ -161,58 +170,110 @@ final class Crag {
         return false;
     }
 
+    /** La parte ferma: pali storti alle estremità, con la corda annodata. Assi e corde si muovono: le disegna spans. */
     private void build(float xa, float xb, float za, float zb) {
         Random r = new Random((long) (za * 31));
-        float len = zb - za;
-        for (float z = za - 0.25f; z < zb + 0.25f; z += 0.29f + 0.03f * r.nextFloat()) {         // le assi: larghezze, inclinazioni e toni diversi, qualcuna spezzata
-            MeshBuilder b = s.mb(Scene3D.K_TRUNK, z);
-            float y = sag(z, za, zb) - 0.045f, wd = 0.105f + 0.03f * r.nextFloat(), t = 1.15f + 0.6f * r.nextFloat(), yaw = 0.07f * (r.nextFloat() - 0.5f), roll = 0.05f * (r.nextFloat() - 0.5f);
-            float ea = xa - 0.12f - 0.16f * r.nextFloat(), eb = xb + 0.12f + 0.16f * r.nextFloat();
-            if (r.nextFloat() < 0.10f) { if (r.nextBoolean()) ea += 0.35f; else eb -= 0.35f; }
-            b.colorf(0.92f * t, 0.80f * t, 0.66f * t);
-            int mk = b.mark();
-            plank(b, ea, eb, y, z, wd, 0.035f, yaw, roll);
-            b.rough(mk, 0.015f, 5f, 3);
+        float[] rope = {0.62f, 0.50f, 0.34f};
+        for (int sd = -1; sd <= 1; sd += 2) for (int e = 0; e < 2; e++) {
+            float x = sd < 0 ? xa - 0.10f : xb + 0.10f, z = e == 0 ? za - 0.15f : zb + 0.15f, lx = 0.10f * sd, h = 1.25f + 0.3f * r.nextFloat();
+            FoeModels.tube(s.mb(Scene3D.K_TRUNK, z), x, -0.4f, z, x + lx, h, z + 0.08f * (r.nextFloat() - 0.5f), 0.10f, 0.075f, 9, FoeModels.flat(new float[] {1.2f, 1.02f, 0.84f}));
+            FoeModels.tube(s.mb(Scene3D.K_PROP, z), x + lx * 0.6f, 0.86f, z, x + lx * 0.7f, 1.0f, z, 0.115f, 0.115f, 9, FoeModels.flat(rope));
         }
-        for (int sd = -1; sd <= 1; sd += 2) {
-            float x = sd < 0 ? xa - 0.10f : xb + 0.10f;
+    }
+
+    private Mesh[] plankMesh, ropeMesh;
+    private final MeshBuilder tmp = new MeshBuilder();
+
+    private static Mesh dyn(int verts, int tex) { Mesh m = new Mesh(new float[verts * Mesh.STRIDE], verts, tex, false, true); m.dynamic = true; m.radius = -1f; return m; }
+
+    private void load(Mesh m) {
+        int n = Math.min(tmp.n, m.v.length);
+        System.arraycopy(tmp.d, 0, m.v, 0, n);
+        m.live = n / Mesh.STRIDE; m.version++;
+        tmp.n = 0;
+    }
+
+    /** Assi e corde dei ponti: ondeggiano sotto il peso, le assi si staccano e precipitano, alla fine le corde si strappano e pendono. */
+    void spans(World3D w, Gfx3D g, float[] ident, float near, float far) {
+        if (w.spans.isEmpty()) return;
+        int cnt = w.spans.size();
+        if (plankMesh == null || plankMesh.length != cnt) { plankMesh = new Mesh[cnt]; ropeMesh = new Mesh[cnt]; }
+        for (int q = 0; q < cnt; q++) {
+            Span p = w.spans.get(q);
+            if (p.zb < near - 2f || p.za > far) continue;
+            if (plankMesh[q] == null) { plankMesh[q] = dyn(p.n * 36, s.ktex[Scene3D.K_TRUNK]); ropeMesh[q] = dyn(6000, -1); }
+            float t = w.time, load = w.onGround && w.pz > p.za && w.pz < p.zb ? 1f : 0f;
+            tmp.n = 0;
+            for (int i = 0; i < p.n; i++) {
+                float z = p.z[i], h1 = Scene3D.hash(i, q, 321), h2 = Scene3D.hash(i, q, 322), h3 = Scene3D.hash(i, q, 323), h4 = Scene3D.hash(i, q, 324), age = t - p.fall[i];
+                if (age > 1.7f) continue;
+                float dz = z - w.pz, y = sag(z, p.za, p.zb) - 0.045f - 0.05f * load * (float) Math.exp(-dz * dz * 1.3f) + 0.012f * (float) Math.sin(t * 2.1f + z * 0.8f), x = 0.02f * (float) Math.sin(t * 1.3f + z * 0.4f);
+                float tone = 1.15f + 0.6f * h1, yaw = 0.07f * (h2 - 0.5f), roll = 0.05f * (h3 - 0.5f), pitch = 0f, ea = p.xa - 0.12f - 0.16f * h2, eb = p.xb + 0.12f + 0.16f * h3;
+                if (h4 < 0.10f) { if (h1 < 0.5f) ea += 0.35f; else eb -= 0.35f; }
+                if (age > -0.35f && age <= 0f) { float k = 1f + age / 0.35f; roll += 0.10f * k * (float) Math.sin(t * 55f + i); y -= 0.03f * k; }             // cigola prima di staccarsi
+                if (age > 0f) { y -= 1.2f * age + 9f * age * age; roll += (h1 - 0.5f) * 5.5f * age; pitch = (h2 - 0.5f) * 9f * age; yaw += (h3 - 0.5f) * 1.6f * age; }
+                tmp.colorf(0.92f * tone, 0.80f * tone, 0.66f * tone);
+                plank(tmp, ea + x, eb + x, y, z, 0.105f + 0.03f * h3, 0.035f, yaw, Math.max(-1.4f, Math.min(1.4f, roll)), pitch);
+            }
+            load(plankMesh[q]);
+            g.draw(plankMesh[q], ident, 1, 1, 1, 1, 0);
+            float a = t >= p.snap ? t - p.snap : 0f, th = a <= 0f ? 0f : 1.42f * (1f - (float) (Math.exp(-1.5f * a) * Math.cos(2.7f * a)));
             float[] rope = {0.62f, 0.50f, 0.34f};
+            float len = p.zb - p.za;
             int n = Math.max(6, Math.round(len / 0.8f));
-            for (int level = 0; level < 2; level++) {                                          // corrimano e corda che regge le assi
-                for (int i = 0; i < n; i++) {
-                    float z0 = za + len * i / n, z1 = za + len * (i + 1) / n;
-                    float y0 = level == 0 ? hand(z0, za, zb) : sag(z0, za, zb) - 0.07f, y1 = level == 0 ? hand(z1, za, zb) : sag(z1, za, zb) - 0.07f;
-                    FoeModels.tube(s.mb(Scene3D.K_PROP, z0), x, y0, z0, x, y1, z1, 0.028f, 0.028f, 6, FoeModels.flat(rope));
+            for (int sd = -1; sd <= 1; sd += 2) {
+                float x = sd < 0 ? p.xa - 0.10f : p.xb + 0.10f;
+                for (int level = 0; level < 2; level++) {
+                    float[] o = null;
+                    for (int i = 0; i <= n; i++) {
+                        float z = p.za + len * i / n;
+                        float[] c = hung(x + 0.02f * (float) Math.sin(t * 1.3f + z * 0.4f), level == 0 ? hand(z, p.za, p.zb) : sag(z, p.za, p.zb) - 0.07f, z, p.zb, th, level);
+                        if (o != null) FoeModels.tube(tmp, o[0], o[1], o[2], c[0], c[1], c[2], 0.028f, 0.028f, 5, FoeModels.flat(rope));
+                        o = c;
+                    }
+                }
+                int k = 0;
+                for (float z = p.za + 0.5f; z < p.zb - 0.2f; z += 0.95f, k++) {
+                    float[] c = hung(x, sag(z, p.za, p.zb) - 0.06f, z, p.zb, th, 1), d = hung(x + 0.03f * (Scene3D.hash(k, q, 325) - 0.5f), hand(z, p.za, p.zb), z, p.zb, th, 0);
+                    FoeModels.tube(tmp, c[0], c[1], c[2], d[0], d[1], d[2], 0.014f, 0.014f, 4, FoeModels.flat(rope));
                 }
             }
-            for (float z = za + 0.5f; z < zb - 0.2f; z += 0.85f + 0.25f * r.nextFloat())
-                FoeModels.tube(s.mb(Scene3D.K_PROP, z), x, sag(z, za, zb) - 0.06f, z, x + 0.03f * (r.nextFloat() - 0.5f), hand(z, za, zb), z + 0.08f * (r.nextFloat() - 0.5f), 0.014f, 0.014f, 5, FoeModels.flat(rope));
-            for (int e = 0; e < 2; e++) {                                                       // pali storti, legati
-                float z = e == 0 ? za - 0.15f : zb + 0.15f, lx = 0.10f * sd, h = 1.25f + 0.3f * r.nextFloat();
-                MeshBuilder b = s.mb(Scene3D.K_TRUNK, z);
-                FoeModels.tube(b, x, -0.4f, z, x + lx, h, z + 0.08f * (r.nextFloat() - 0.5f), 0.10f, 0.075f, 9, FoeModels.flat(new float[] {1.2f, 1.02f, 0.84f}));
-                FoeModels.tube(s.mb(Scene3D.K_PROP, z), x + lx * 0.6f, 0.86f, z, x + lx * 0.7f, 1.0f, z, 0.115f, 0.115f, 9, FoeModels.flat(rope));
+            load(ropeMesh[q]);
+            g.draw(ropeMesh[q], ident, 1, 1, 1, 1, 0);
+        }
+    }
+
+    /** Un punto della corda, che dopo lo strappo ruota attorno al capo rimasto legato (z1). */
+    private static float[] hung(float x, float y, float z, float z1, float th, int level) {
+        if (th <= 0f) return new float[] {x, y, z};
+        float l = z1 - z, a = th * Math.min(1f, 0.55f + 0.45f * l / 3f), y0 = level == 0 ? 0.95f : -0.05f, dy = y - y0;
+        return new float[] {x, y0 + dy * (float) Math.cos(a) - l * (float) Math.sin(a), z1 - l * (float) Math.cos(a) - dy * (float) Math.sin(a) * 0.3f + 0.12f};
+    }
+
+    private static float sag(float z, float za, float zb) { float t = Math.max(0f, Math.min(1f, (z - za) / (zb - za))); return -0.01f - 0.05f * 4f * t * (1 - t); }
+
+    private static float hand(float z, float za, float zb) { float t = Math.max(0f, Math.min(1f, (z - za) / (zb - za))); return 1.0f - 0.34f * 4f * t * (1 - t); }
+
+    private static void plank(MeshBuilder b, float xa, float xb, float y, float z, float hw, float hh, float yaw, float roll, float pitch) {
+        float cx = (xa + xb) / 2, hl = (xb - xa) / 2;
+        float[][] c = new float[8][];
+        float cr = (float) Math.cos(roll), sr = (float) Math.sin(roll), cp = (float) Math.cos(pitch), sp = (float) Math.sin(pitch), cy = (float) Math.cos(yaw), sy = (float) Math.sin(yaw);
+        for (int i = 0; i < 8; i++) c[i] = turn((i & 1) == 0 ? -hl : hl, (i & 2) == 0 ? -hh : hh, (i & 4) == 0 ? -hw : hw, cr, sr, cp, sp, cy, sy, cx, y, z);
+        int[][] f = {{2, 3, 7, 6}, {0, 1, 5, 4}, {0, 1, 3, 2}, {4, 5, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};
+        float[][] n = {{0, 1, 0}, {0, -1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
+        for (int k = 0; k < 6; k++) {
+            float[] m = turn(n[k][0], n[k][1], n[k][2], cr, sr, cp, sp, cy, sy, 0, 0, 0);
+            for (int q : new int[] {0, 1, 2, 0, 2, 3}) {
+                int i = f[k][q];
+                float[] v = c[i];
+                b.vert(v[0], v[1], v[2], m[0], m[1], m[2], ((i & 4) == 0 ? -hw : hw) * 1.5f + ((i & 2) == 0 ? 0f : 0.1f) + z * 1.5f, ((i & 1) == 0 ? -hl : hl) * 0.45f + z * 0.37f);
             }
         }
     }
 
-    private static float sag(float z, float za, float zb) { float t = Math.max(0f, Math.min(1f, (z - za) / (zb - za))); return -0.02f - 0.10f * 4f * t * (1 - t); }
-
-    private static float hand(float z, float za, float zb) { float t = Math.max(0f, Math.min(1f, (z - za) / (zb - za))); return 1.0f - 0.34f * 4f * t * (1 - t); }
-
-    private static void plank(MeshBuilder b, float xa, float xb, float y, float z, float hw, float hh, float yaw, float roll) {
-        float cx = (xa + xb) / 2, hl = (xb - xa) / 2;
-        float[][] c = new float[8][];
-        for (int i = 0; i < 8; i++) {
-            float dx = (i & 1) == 0 ? -hl : hl, dy = (i & 2) == 0 ? -hh : hh, dz = (i & 4) == 0 ? -hw : hw;
-            c[i] = new float[] {cx + dx + dz * yaw, y + dy + dx * roll, z + dz - dx * yaw};
-        }
-        int[][] f = {{2, 3, 7, 6}, {0, 1, 5, 4}, {0, 1, 3, 2}, {4, 5, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};
-        float[][] n = {{0, 1, 0}, {0, -1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
-        for (int k = 0; k < 6; k++) for (int q : new int[] {0, 1, 2, 0, 2, 3}) {
-            float[] v = c[f[k][q]];
-            b.vert(v[0], v[1], v[2], n[k][0], n[k][1], n[k][2], (v[2] + v[1]) * 1.5f, v[0] * 0.45f + z * 0.37f);
-        }
+    private static float[] turn(float x, float y, float z, float cr, float sr, float cp, float sp, float cy, float sy, float ox, float oy, float oz) {
+        float y1 = y * cp - z * sp, z1 = y * sp + z * cp, x2 = x * cr - y1 * sr, y2 = x * sr + y1 * cr;
+        return new float[] {ox + x2 * cy + z1 * sy, oy + y2, oz - x2 * sy + z1 * cy};
     }
 
     // ------------------------------------------------------------------ zolle sospese (le zattere del cielo)

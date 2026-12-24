@@ -37,6 +37,12 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
     private final float[] light = new float[16], lmvp = new float[16];
     private float fogR, fogG, fogB, gradeR = 1, gradeG = 1, gradeB = 1, time;
     private int uMVP, uMV, uTint, uAlpha, uEmissive, uFog, uFogColor, uOpaque, uCut, uTex, uLightV, uUpV, uSpec, uNorm, uNM;
+    /** 0 = programma completo (fuoco, nuvole, trasparenze, fogliame), 1 = ridotto per le superfici piene (GlShaders.solid). */
+    private final int[] progs = new int[2];
+    private final int[][] locs = new int[2][];
+    private int current;
+    /** Prova generale prima di giocare: tutto quello che il livello userà si carica adesso sulla scheda grafica, non a metà corsa. */
+    private float load;
     private int uTurn, uMx, uSideClip, uSideVv, uSlide, uBend, uLift, uHill, uHillK, uMy, uMz, uUpClip, uUpVv, uZV;
     private final float[] hill = new float[256];
     private float hillZ0, hillK;
@@ -55,7 +61,11 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
      * bagliore): su molti telefoni non si stava nei 60 fotogrammi e il gioco scattava. La scena si disegna più piccola e la si allarga
      * nell'ultimo passaggio; se i fotogrammi arrivano in ritardo si scende ancora, se avanzano si risale.
      */
-    private float renderScale = 0.85f;
+    private float renderScale = keptScale;
+    /** Risoluzione trovata nel livello precedente: si riparte da lì, senza rifare le prove (ogni cambio è un piccolo intoppo). */
+    private static float keptScale = 0.85f;
+    /** Risoluzione che si è già rivelata troppo alta: non ci si riprova. */
+    private float tooHigh = 9f;
     private float slowT, fastT, avgDt = 1f / 60f;
     private int sceneW = 1, sceneH = 1;
     private static final float SCALE_MIN = 0.6f, SCALE_MAX = 1f;
@@ -76,7 +86,12 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         nmOn = String.valueOf(GLES20.glGetString(GLES20.GL_EXTENSIONS)).contains("GL_OES_standard_derivatives");
         program = nmOn ? link(GlShaders.VERTEX, GlShaders.FRAGMENT_NM) : 0;
         if (program == 0) { nmOn = false; program = link(GlShaders.VERTEX, GlShaders.FRAGMENT); }
-        if (program != 0) locate(program);
+        progs[0] = program;
+        progs[1] = program == 0 ? 0 : link(GlShaders.VERTEX, GlShaders.solid(nmOn ? GlShaders.FRAGMENT_NM : GlShaders.FRAGMENT));
+        if (progs[1] == 0) progs[1] = program;             // il programma ridotto è solo più veloce: senza, si usa quello completo
+        for (int k = 1; k >= 0; k--) if (program != 0) { locate(progs[k]); store(k); }
+        load = 0f;
+        world.loading = 0f;
         shadowProg = link(GlShaders.SHADOW_VERTEX, GlShaders.SHADOW_FRAGMENT);
         brightProg = link(GlShaders.POST_VERTEX, GlShaders.BRIGHT_FRAGMENT);
         blurProg = link(GlShaders.POST_VERTEX, GlShaders.BLUR_FRAGMENT);
@@ -110,6 +125,14 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         long now = System.nanoTime();
         float raw = last == 0 ? 0 : Math.min(0.25f, (now - last) / 1e9f);
         last = now;
+        if (load < 1f && program != 0 && screenW > 1) {                 // la prova generale: un tratto del livello per fotogramma, dietro la schermata di caricamento
+            nOps = 0;
+            load = scene.rehearse(world, this, aspect, load);
+            world.loading = load;
+            last = 0;
+            owed = 0f;
+            return;
+        }
         host.step(world, pace(raw));
         adaptScale(raw);
         if (program == 0) {
@@ -145,10 +168,10 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         else if (avgDt < p * 1.04f) { fastT += raw; slowT = 0f; }
         else { slowT = 0f; fastT = 0f; }
         float ns = renderScale;
-        if (slowT > 1.5f && renderScale > SCALE_MIN + 0.01f) ns = Math.max(SCALE_MIN, renderScale - 0.1f);
-        else if (fastT > 8f && renderScale < SCALE_MAX - 0.01f) ns = Math.min(SCALE_MAX, renderScale + 0.05f);
+        if (slowT > 1.5f && renderScale > SCALE_MIN + 0.01f) { tooHigh = Math.min(tooHigh, renderScale); ns = Math.max(SCALE_MIN, renderScale - 0.1f); }
+        else if (fastT > 8f && renderScale + 0.05f < Math.min(SCALE_MAX + 0.01f, tooHigh - 0.01f)) ns = Math.min(SCALE_MAX, renderScale + 0.05f);
         if (ns != renderScale) {
-            renderScale = ns;
+            renderScale = keptScale = ns;
             slowT = fastT = 0f;
             makeTargets(Math.round(screenW * ns), Math.round(screenH * ns));
         }
@@ -323,8 +346,18 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
     }
 
     private void mainPass(boolean shadows) {
-        GLES20.glUseProgram(program);
         attribs(31);
+        for (int k = progs[1] == progs[0] ? 0 : 1; k >= 0; k--) { use(k); frame(shadows); }
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, shadows ? shadowTex : whiteTex);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glDepthMask(true);
+        drawOps();
+    }
+
+    /** Le uniform uguali per tutto il fotogramma, nel programma in uso. */
+    private void frame(boolean shadows) {
         float[] v = view;
         // sole e "alto" nello spazio della camera (parte rotatoria della matrice di vista)
         GLES20.glUniform3f(uLightV, v[0] * LX + v[4] * LY + v[8] * LZ, v[1] * LX + v[5] * LY + v[9] * LZ, v[2] * LX + v[6] * LY + v[10] * LZ);
@@ -355,14 +388,14 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glUniform1i(uShadow, 1);
         if (nmOn) GLES20.glUniform1i(uNorm, 2);
         GLES20.glUniform1f(uShadowOn, shadows ? 1f : 0f);
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, shadows ? shadowTex : whiteTex);
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-        GLES20.glDisable(GLES20.GL_BLEND);
-        GLES20.glDepthMask(true);
+    }
+
+    private void drawOps() {
         for (int i = 0; i < nOps; i++) {
             Op o = ops[i];
             Mesh m = o.m;
+            int want = !o.back && progs[1] != progs[0] && GlShaders.isSolid(m) ? 1 : 0;
+            if (want != current) use(want);
             if (o.back) {
                 GLES20.glDisable(GLES20.GL_DEPTH_TEST);
                 GLES20.glDepthMask(false);
@@ -682,6 +715,19 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         uUpVv = GLES20.glGetUniformLocation(p, "uUpVv");
         uZV = GLES20.glGetUniformLocation(p, "uZV");
         uNM = GLES20.glGetUniformLocation(p, "uNM");
+    }
+
+    private void store(int k) {
+        locs[k] = new int[] {uLightMVP, uShadow, uShadowOn, uTime, uGrade, uFire, uFireOn, uMood, uClock, uMVP, uMV, uLightV, uUpV, uSpec, uCut, uAlpha, uTint, uEmissive, uFog, uFogColor, uOpaque, uTex, uNorm, uBend, uLift, uHill, uTurn, uMx, uSideClip, uSideVv, uSlide, uHillK, uMy, uMz, uUpClip, uUpVv, uZV, uNM};
+    }
+
+    /** Passa al programma k: le uniform del fotogramma le ha già ricevute (frame). */
+    private void use(int k) {
+        current = k;
+        int[] l = locs[k];
+        int i = 0;
+        GLES20.glUseProgram(progs[k]);
+        uLightMVP = l[i++]; uShadow = l[i++]; uShadowOn = l[i++]; uTime = l[i++]; uGrade = l[i++]; uFire = l[i++]; uFireOn = l[i++]; uMood = l[i++]; uClock = l[i++]; uMVP = l[i++]; uMV = l[i++]; uLightV = l[i++]; uUpV = l[i++]; uSpec = l[i++]; uCut = l[i++]; uAlpha = l[i++]; uTint = l[i++]; uEmissive = l[i++]; uFog = l[i++]; uFogColor = l[i++]; uOpaque = l[i++]; uTex = l[i++]; uNorm = l[i++]; uBend = l[i++]; uLift = l[i++]; uHill = l[i++]; uTurn = l[i++]; uMx = l[i++]; uSideClip = l[i++]; uSideVv = l[i++]; uSlide = l[i++]; uHillK = l[i++]; uMy = l[i++]; uMz = l[i++]; uUpClip = l[i++]; uUpVv = l[i++]; uZV = l[i++]; uNM = l[i++];
     }
 
     private int compile(int type, String src) {

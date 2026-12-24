@@ -112,6 +112,14 @@ public final class World3D {
     public static final byte LOOK_BRIDGE = 1;
     /** Cielo: scenografia attorno al percorso {tipo (SkyDecor), x, y, z, grandezza, giro}. */
     public final List<float[]> sights = new ArrayList<float[]>();
+    /** Cielo: si può uscire dal sentiero. I fianchi della cresta e le cose che ci stanno sopra sono terreno vero, e oltre si cade. */
+    public boolean open;
+    Flank flank;
+    SkyProps props;
+    /** Ponti di corda che cedono sotto i piedi. */
+    public final List<Span> spans = new ArrayList<Span>();
+    /** Punti in cui, attraversando un ponte, cade un gruppo di assi (z di inizio). */
+    final List<Integer> bridgeHoles = new ArrayList<Integer>();
     /** Raffiche di vento: {z0, z1, periodo, fase, verso (+1 destra, -1 sinistra)}. */
     public final List<float[]> winds = new ArrayList<float[]>();
     public static final float GUST = 1.7f, GUST_PUSH = 1.3f;     // raffica leggera: sposta di poco, si corregge senza fatica
@@ -197,6 +205,8 @@ public final class World3D {
     public boolean coinOwned, gemOwned;
     public String toast;
     public float toastTime, invuln, stateTime, time, spinT, spinCool, spinAngle, djTime, djX, djY, djZ;
+    /** Caricamento della scena, 0..1 (1 = si gioca): lo aggiorna chi disegna, l'interfaccia ne mostra la barra. */
+    public volatile float loading = 1f;
     /** Altezza del terreno sotto il giocatore (per l'ombra e la camera). */
     public float groundY;
 
@@ -235,7 +245,7 @@ public final class World3D {
         lives = START_LIVES;
         sealed = false;
         crateKind = null; crateT = null; booms.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; camBackUntil = -1f;
-        cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null;
+        open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null;
         belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
         setWidth(levelNo == 26 ? Levels3C.MAZE_W : W5);                 // il labirinto è largo, gli altri livelli hanno cinque corsie
@@ -254,6 +264,23 @@ public final class World3D {
             float g = 0f;
             for (float q = e.lo; q <= e.hi + 0.01f; q += 0.5f) g = Math.max(g, e.alongZ ? topAt(e.x, q) : topAt(q, e.z));     // il terreno più alto della sua ronda
             e.baseY = e.y = g + STORM_H;
+        }
+        if (theme == 12) {                               // il terreno attorno al sentiero, com'è disegnato
+            flank = new Flank(this);
+            props = new SkyProps(this);
+            open = redesigned && Levels3N.openSides(levelNo);
+            if (open) winds.clear();                      // niente vento che sposta il robot: sembrava di scivolare
+            buildSpans();
+            if (open) for (int i = enemies.size() - 1; i >= 0; i--) {
+                Enemy3 e = enemies.get(i);
+                if (e.type == Enemy3.WHIRL && e.reach == 0f) e.reach = 0.62f;                       // mulinelli dei tracciati di prima: tornado più piccoli
+                boolean narrow = e.type == Enemy3.WHIRL && e.alongZ && (topAt(-1, e.z) < -500f || topAt(1, e.z) < -500f);
+                if (e.type != Enemy3.CROW && !narrow) continue;
+                // il falco che andava avanti e indietro, e il tornado su una passerella dove non si può scansare: al loro posto un'aquila
+                float g = topAt(0, e.z);
+                enemies.remove(i);
+                if (g > -500f) { float sd = i % 2 == 0 ? 8f : -8f; Enemy3 q = new Enemy3(sd, e.z, true, e.z, e.z); q.type = Enemy3.EAGLE; q.y = q.baseY = q.y0 = Math.max(0f, g) + 6.5f; q.x = sd + 6f; enemies.add(i, q); }
+            }
         }
         gateOpen = 0;
         sealed = true;
@@ -368,7 +395,13 @@ public final class World3D {
         airJumps = 1;
         djTime = 0;
         groundY = py;
+        twist = null;
+        for (Span s : spans) if (s.zb > cpZ) s.reset();
     }
+
+    /** Il tornado che si è preso il robot, da quanto tempo, e a che punto del giro. */
+    Enemy3 twist;
+    float twistT, twistA;
 
     /** joyX: -1 sinistra .. 1 destra; joyY: -1 indietro .. 1 avanti. */
     public void setInput(float joyX, float joyY, boolean jump, boolean spin) {
@@ -526,12 +559,85 @@ public final class World3D {
         for (int cz = zi(z - R); cz <= zi(z + R); cz++) {
             for (int cx = xi(x - R); cx <= xi(x + R); cx++) {
                 int c = cell(cx, cz);
-                if (c == 99 || c == PIT) continue;
+                if (c == 99 || c == PIT || open && gone(cx, cz, z)) continue;
                 float h = surface(cx, cz, z);
                 if (h > best && h <= feet + 0.6f) best = h;
             }
         }
+        if (open) best = Math.max(best, outside(x, z, feet + 0.6f));
         return best == PIT ? -1000f : best;
+    }
+
+    /** Pendenza massima su cui si sta in piedi: la legge chi interroga i fianchi. */
+    private final float[] grad = new float[2];
+
+    /** Quota di quello che c'è fuori dalle caselle in (x, z), tra ciò che non è più alto di max: fianco della cresta e oggetti; PIT se niente. */
+    private float outside(float x, float z, float max) {
+        float best = PIT;
+        if (Math.abs(x) > HALF && z > 0f) {
+            float y = flank.y(x, z);
+            if (y > Flank.LOWEST && y > best && y <= max && flank.solid(x, z) && flank.slope(x, z, grad) < Flank.STEEP) best = y;
+        }
+        for (Solid s : props.near(z)) {
+            float y = s.top(x, z, 0.12f);
+            if (y == y && y > best && y <= max - 0.2f) best = y;
+        }
+        return best;
+    }
+
+    /** Fuori dalle caselle il passo in (x, z) è chiuso? Pareti troppo ripide, oggetti più alti dei piedi, la partenza e il tempio. */
+    private boolean walled(float x, float z, float feet) {
+        if (Math.abs(x) > HALF) {
+            if (z < 0.4f || z > flagZ - 0.9f) return true;
+            float y = flank.y(x, z);
+            if (y > feet + 0.05f && (y > feet + 0.6f || flank.slope(x, z, grad) > Flank.STEEP && y > (Math.abs(px) > HALF ? flank.y(px, pz) : 0f) + 1e-4f)) return true;
+        }
+        for (Solid s : props.near(z)) {
+            float y = s.top(x, z, R_WALL);
+            if (y == y && y > feet + 0.36f && s.y0 < feet + PLAYER_H * 0.8f) {
+                float in = s.top(px, pz, R_WALL);                 // già dentro (è cresciuto attorno a lui, o ci è saltato da sotto): se ne può uscire
+                if (in != in || in <= feet + 0.36f) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Un ponte per ogni gruppo di righe con caselle LOOK_BRIDGE. */
+    private void buildSpans() {
+        if (look == null) return;
+        for (int z = 1; z < length - 1; z++) {
+            int x0 = W, x1 = -1;
+            for (int x = 0; x < W; x++) if (look[z * W + x] == LOOK_BRIDGE && look[(z - 1) * W + x] != LOOK_BRIDGE) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+            if (x1 < 0) continue;
+            int e = z;
+            while (e + 1 < length && look[(e + 1) * W + x0] == LOOK_BRIDGE) e++;
+            int n = 0;
+            int[] h = new int[bridgeHoles.size()];
+            for (int q : bridgeHoles) if (q > z && q < e) h[n++] = q;
+            spans.add(new Span(x0 - HALF, x1 + 1 - HALF, z, e + 1, java.util.Arrays.copyOf(h, n)));
+            z = e;
+        }
+    }
+
+    /** Il ponte che passa in (x, z), o null. */
+    private Span spanAt(int cx, int cz) {
+        if (look == null || spans.isEmpty() || cx < 0 || cx >= W || cz < 0 || cz >= length || look[cz * W + cx] != LOOK_BRIDGE) return null;
+        for (Span s : spans) if (cz >= s.za - 0.01f && cz < s.zb) return s;
+        return null;
+    }
+
+    /** Lì il ponte ha perso le assi? */
+    private boolean gone(int cx, int cz, float z) {
+        Span s = spanAt(cx, cz);
+        return s != null && !s.holds(z, time);
+    }
+
+    private void stepSpans() {
+        for (Span s : spans) {
+            boolean on = onGround && spanAt(xi(px), zi(pz)) == s;
+            s.step(time, px, pz, on);
+            if (s.down(time) && onGround && pz < s.za - 0.3f && time > s.snap + 4.5f) s.reset();      // è rimasto dalla parte sbagliata: il ponte torna
+        }
     }
 
     /** Quota più alta sotto l'impronta del giocatore; molto negativa se sotto c'è solo vuoto. */
@@ -540,11 +646,12 @@ public final class World3D {
         for (int cz = zi(z - R); cz <= zi(z + R); cz++) {
             for (int cx = xi(x - R); cx <= xi(x + R); cx++) {
                 int c = cell(cx, cz);
-                if (c == 99 || c == PIT) continue;
+                if (c == 99 || c == PIT || open && gone(cx, cz, z)) continue;
                 float h = surface(cx, cz, z);
                 if (h > best) best = h;
             }
         }
+        if (open && Math.abs(x) > HALF) best = Math.max(best, outside(x, z, 1e6f));
         return best == PIT ? -1000f : best;
     }
 
@@ -560,13 +667,14 @@ public final class World3D {
         final float R = R_WALL;
         for (int cz = zi(z - R); cz <= zi(z + R); cz++) {
             for (int cx = xi(x - R); cx <= xi(x + R); cx++) {
+                if (open && (cx < 0 || cx >= W)) continue;          // oltre il bordo non c'è un muro: ci pensa walled
                 int h = cell(cx, cz);
                 if (h == PIT) continue;
                 if (h != 99 && isRamp(cx, cz)) { if (rampY(Math.min(cz + 1f, z + R)) > feet + 0.3f) return true; continue; }   // la rampa si sale camminando
                 if (h > feet + 0.05f) return true;
             }
         }
-        return false;
+        return open && walled(x, z, feet);
     }
 
     /**
@@ -644,7 +752,7 @@ public final class World3D {
             if ((coinPop[3] += dt) > 1.0f) coinPop = null;
         }
         if (state == PLAYING) {
-            stepPlayer(dt);
+            if (twist != null) stepTwist(dt); else stepPlayer(dt);
             stepFire(dt);
             if (!debris.isEmpty() || shake > 0) stepDebris(dt);
             stepIsland(dt);
@@ -979,7 +1087,7 @@ public final class World3D {
         boolean pushedX = false;                                       // nastri di traverso e vento: la spinta laterale è il gioco, niente calamita
         if (belt != null) { int b = belt[Math.max(0, Math.min(length - 1, zi(pz))) * W + Math.max(0, Math.min(W - 1, xi(px)))]; pushedX = b == 1 || b == 2; }
         for (float[] wd : winds) if (pz >= wd[0] - 1f && pz < wd[1] + 1f) pushedX = true;
-        if (onGround && joyX == 0 && Math.abs(vx) < 0.3f && !pushedX && !cart && !flung && sky == null && !spinActive) {
+        if (onGround && joyX == 0 && Math.abs(vx) < 0.3f && !pushedX && !cart && !flung && sky == null && !spinActive && !open) {
             float cxL = (float) Math.floor(px + HALF) + 0.5f - HALF, d = cxL - px;
             int hc = cell(xi(px), zi(pz));                             // mai verso il centro di una casella vuota o di altra quota
             float maxPull = running ? 1.4f : 1.8f;
@@ -1024,7 +1132,8 @@ public final class World3D {
             int bi = Math.max(0, Math.min(length - 1, zi(pz))) * W + Math.max(0, Math.min(W - 1, xi(px)));
             switch (belt[bi]) { case 1: ex = BELT_SIDE; break; case 2: ex = -BELT_SIDE; break; case 3: ez = BELT_SPEED; break; case 4: ez = -BELT_SPEED; break; default: break; }
         }
-        ex += windPush(pz, time) + lanePull;
+        ex += windPush(pz, time) + lanePull + suckX;
+        ez += suckZ;
         // spostamento: un asse alla volta, fermandosi contro blocchi e casse più alti dei piedi
         float nx = px + (vx + ex) * dt;
         if (cart && Math.abs(nx) > CART_X) { nx = Math.signum(nx) * CART_X; vx = 0; }   // il carrello resta sui tre binari centrali
@@ -1042,15 +1151,18 @@ public final class World3D {
         float g = footAt(px, pz, py);
         boolean wasGround = onGround;
         onGround = false;
-        if (wasGround && vy <= 0 && py > g && py - g < 0.12f) py = g;     // in discesa sulla rampa i piedi restano attaccati
+        if (wasGround && vy <= 0 && py > g && py - g < (open && (Math.abs(px) > HALF || py != Math.round(py)) ? 0.28f : 0.12f)) py = g;     // in discesa sulla rampa i piedi restano attaccati
         float vyIn = vy;
         if (py <= g && vy <= 0 && py > g - 0.6f) {
             py = g;
             vy = 0;
             onGround = true;
         }
+        if (open && !onGround && Math.abs(px) > HALF) tumble(dt);
         if (g > -500f) groundY = g;
         if (onGround && !cart) pocket(dt);
+        if (open && onGround) for (Solid s : props.near(pz)) if (s.hot && s.top(px, pz, 0.1f) == py) hurtFrom(s.x, py - 0.4f, s.z);
+        if (!spans.isEmpty()) stepSpans();
         if (!onGround && quick != null) sinkT = Math.max(0, sinkT - dt * 3f);
         if (springBoost > 0) springBoost -= dt;
         if (bounceBoost > 0) bounceBoost -= dt;
@@ -1084,8 +1196,21 @@ public final class World3D {
         }
         if (onGround && sp > 0.3f) runPhase += sp * dt * 2.1f;
 
-        if (onGround && g == 0) updateCheckpoint();
+        if (onGround && g == 0 && (!open || Math.abs(px) < HALF - 0.2f && spanAt(xi(px), zi(pz)) == null)) updateCheckpoint();
         if (py < -6f) die();
+    }
+
+    /** Troppo ripido per starci in piedi: la roccia lo respinge a valle mentre scende, fino a un ripiano o nelle nuvole. */
+    private void tumble(float dt) {
+        float y = flank.y(px, pz);
+        if (py >= y || y < -14f || !flank.solid(px, pz)) return;
+        float k = flank.slope(px, pz, grad);
+        if (k < 0.2f) return;
+        float push = Math.min(12f * dt, (y - py) / k), gx = grad[0] / k, gz = grad[1] / k;
+        px -= gx * push; pz -= gz * push;
+        float up = vx * gx + vz * gz;
+        if (up > 0f) { vx -= gx * up; vz -= gz * up; }                 // la spinta contro la parete si perde
+        vy = Math.max(vy, -9f);
     }
 
     /** Ultimo punto di prato sicuro: niente vuoto né ostacoli nelle caselle attorno. */
@@ -1156,7 +1281,129 @@ public final class World3D {
         stepEnemies(dt);
     }
 
+    /** Quanto tirano i tornado in questo momento (m/s). */
+    private float suckX, suckZ;
+    /** Tornado: fin dove si sente, quanto tira al massimo, raggio della colonna che si porta via il robot. */
+    static final float SUCK_R = 6.0f, SUCK = 4.6f, CORE = 0.95f;
+
+    /**
+     * Tornado: percorre il suo tratto serpeggiando, sale sopra gli ostacoli, non lo si può colpire. Aspira chi gli sta vicino (correndo
+     * se ne esce sempre) e chi finisce nella colonna viene sollevato, fatto girare e scagliato indietro.
+     */
+    private void stepWhirl(Enemy3 e, float dt) {
+        if (Float.isNaN(e.floor)) { e.floor = 0; e.t = Math.max(0f, topAt(e.x, e.z)); }
+        float sd = steer(e, dt);
+        if (e.alongZ) {
+            e.z += sd * 1.55f * dt;
+            e.x = e.x0 + 1.55f * (float) Math.sin(e.anim * 0.75f + e.z0);
+            if (e.z > e.hi) e.dir = -1; else if (e.z < e.lo) e.dir = 1;
+        } else {
+            e.x += sd * 1.45f * dt;
+            if (e.x > e.hi) e.dir = -1; else if (e.x < e.lo) e.dir = 1;
+        }
+        float gnd = topAt(Math.max(-HALF, Math.min(HALF, e.x)), e.z);
+        gnd = gnd < -500f ? e.t : Math.max(0f, gnd);
+        e.t += (gnd - e.t) * Math.min(1f, 3.5f * dt);
+        e.y = e.t;
+        if (state != PLAYING || twist != null) return;
+        float dx = e.x - px, dz = e.z - pz, d = (float) Math.sqrt(dx * dx + dz * dz);
+        float size = e.reach, R0 = SUCK_R * (0.35f + 0.65f * size);
+        if (d > R0 || py > e.y + 7f || py < e.y - 2f) return;
+        float k = 1f - d / R0, p = SUCK * (0.4f + 0.6f * size) * k * (float) Math.sqrt(k) * (invuln > 0 ? 0.25f : 1f), l = Math.max(0.2f, d);
+        suckX += p * (dx + 0.45f * dz) / l; suckZ += p * (dz - 0.45f * dx) / l;      // verso il centro, girandogli attorno
+        shake = Math.max(shake, 0.35f * k);
+        if (d < CORE * (0.3f + 0.7f * size) && invuln <= 0) {
+            hurtFrom(e.x, py + 0.6f, e.z);
+            if (state == PLAYING) { twist = e; twistT = 0; twistA = (float) Math.atan2(-dz, -dx); onGround = false; spinActive = false; }
+        }
+    }
+
+    /** Il robot è dentro il tornado: gira, sale, e viene sputato indietro su terreno buono. */
+    private void stepTwist(float dt) {
+        Enemy3 e = twist;
+        twistT += dt;
+        invuln = Math.max(invuln, 0.2f);
+        twistA -= dt * (7f + 7f * twistT);
+        yaw += dt * 14f;
+        float up = Math.max(0f, py - e.y) / e.reach, r = Math.min(0.4f + 4f * twistT, e.reach * (0.52f + 0.17f * up + 0.036f * up * up) + 0.35f);       // appena fuori dalla colonna: lo si vede girare
+        px = e.x + r * (float) Math.cos(twistA); pz = e.z + r * (float) Math.sin(twistA);
+        py += (1.5f + 4.2f * twistT) * dt * 1.25f;
+        vx = vz = 0; vy = 0;
+        if (twistT < 1.05f) return;
+        int q = zi(e.z) - 4;
+        while (q > 2 && !(cell(2, q) != PIT && cell(1, q) != PIT && cell(3, q) != PIT && cell(2, q) < 90)) q--;
+        float t = 0.62f;
+        springDx = Math.max(-8f, Math.min(8f, -px / t)); springDz = Math.max(-13f, Math.min(-2f, (q + 0.5f - pz) / t));
+        vx = springDx; vz = springDz; vy = 3f;
+        springBoost = 0.6f; airJumps = 1;
+        invuln = Math.max(invuln, 2.2f);
+        twist = null;
+    }
+
+    /**
+     * Aquila: gira larga in quota sopra il suo tratto; quando il robot arriva gli si porta davanti, prende la mira e piomba in picchiata
+     * lungo una curva che passa proprio dove sta lui, poi risale alle sue spalle e torna a girare. Vola sempre in avanti, inclinandosi
+     * nelle virate; al passaggio più basso la si può colpire.
+     */
+    private void stepEagle(Enemy3 e, float dt) {
+        e.t += dt;
+        float dzp = pz - e.z0;
+        if (Float.isNaN(e.floor)) { e.floor = 0; e.vx = 6f; e.vz = 0; e.vy = 0; e.y = e.baseY; }
+        float ox = e.vx, oz = e.vz;
+        if (e.mode == 2) {                                               // picchiata: parabola da S, per T (il robot), a X
+            float u = Math.min(1f, e.t / DIVE), dx = e.ex - e.sx, dz = e.ez - e.sz, l = Math.max(0.5f, (float) Math.sqrt(dx * dx + dz * dz));
+            float xx = e.ex + dx / l * 9f, xz = e.ez + dz / l * 9f, xy = e.ey + 5.5f;
+            float cx = 2 * e.ex - (e.sx + xx) / 2, cy = 2 * e.ey - (e.sy + xy) / 2, cz = 2 * e.ez - (e.sz + xz) / 2, a = 1 - u;
+            float x = a * a * e.sx + 2 * a * u * cx + u * u * xx, y = a * a * e.sy + 2 * a * u * cy + u * u * xy, z = a * a * e.sz + 2 * a * u * cz + u * u * xz;
+            e.vx = (x - e.x) / dt; e.vy = (y - e.y) / dt; e.vz = (z - e.z) / dt;
+            e.x = x; e.y = y; e.z = z;
+            if (u >= 1f) { e.mode = 3; e.t = 0; }
+        } else {
+            float tx, ty, tz, sp = 7f, turn = 2.0f;
+            if (e.mode == 1) {                                           // si porta davanti al robot, alta, dalla parte in cui già sta
+                tx = px + (e.x > px ? 2.6f : -2.6f); ty = Math.max(0f, groundY) + 5.2f; tz = pz + 10f; sp = 12f; turn = 4.5f;
+                float d = Math.abs(tz - e.z) + Math.abs(tx - e.x);
+                if (d < 3f || e.t > 1.5f) {
+                    if (e.z > pz + 4f && e.y > py + 2.2f) {
+                        float lead = DIVE * 0.5f;
+                        e.mode = 2; e.t = 0;
+                        e.sx = e.x; e.sy = e.y; e.sz = e.z;
+                        e.ex = px + Math.max(-3f, Math.min(3f, vx)) * lead * 0.7f; e.ez = pz + Math.max(-2f, Math.min(7f, vz)) * lead * 0.9f;
+                        float g = topAt(Math.max(-HALF, Math.min(HALF, e.ex)), e.ez);
+                        e.ey = (g < -500f ? py : Math.max(Math.max(0f, g), py - 0.5f)) + 0.45f;
+                        return;
+                    }
+                    if (e.t > 2.6f) { e.mode = 3; e.t = 0; }
+                }
+            } else {
+                float an = (float) Math.atan2(e.z - e.z0, e.x - e.x0) + 0.75f, r = 6.5f;     // gira attorno al suo punto
+                tx = e.x0 + r * (float) Math.cos(an); tz = e.z0 + r * (float) Math.sin(an); ty = e.baseY + 0.5f * (float) Math.sin(e.anim * 0.8f);
+                if (e.mode == 3 && e.t > 1.3f) { e.mode = 0; e.t = 0; }
+                if (e.mode == 0 && e.t > 0.5f && dzp > -13f && dzp < 6f && state == PLAYING) { e.mode = 1; e.t = 0; }
+            }
+            float dx = tx - e.x, dy = ty - e.y, dz = tz - e.z, l = Math.max(0.01f, (float) Math.sqrt(dx * dx + dy * dy + dz * dz));
+            float k = Math.min(1f, turn * dt);
+            e.vx += (dx / l * sp - e.vx) * k; e.vy += (dy / l * sp - e.vy) * k; e.vz += (dz / l * sp - e.vz) * k;
+            e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt;
+        }
+        float hs = (float) Math.sqrt(e.vx * e.vx + e.vz * e.vz), was = (float) Math.atan2(ox, oz), is = (float) Math.atan2(e.vx, e.vz), dy = is - e.yaw;
+        while (dy > Math.PI) dy -= 2 * Math.PI;
+        while (dy < -Math.PI) dy += 2 * Math.PI;
+        float k = Math.min(1f, 9f * dt);
+        e.yaw += dy * k;
+        float rate = is - was;
+        while (rate > Math.PI) rate -= 2 * Math.PI;
+        while (rate < -Math.PI) rate += 2 * Math.PI;
+        e.bank += (Math.max(-1.1f, Math.min(1.1f, -rate / dt * 0.32f)) - e.bank) * Math.min(1f, 5f * dt);
+        e.pitch += (Math.max(-0.8f, Math.min(1.0f, (float) Math.atan2(-e.vy, hs))) - e.pitch) * k;
+        if (state == PLAYING && e.mode == 2) touch(e, true);
+    }
+
+    /** Durata della picchiata dell'aquila: a metà passa dove ha mirato. */
+    static final float DIVE = 1.35f;
+
     private void stepEnemies(float dt) {
+        suckX = suckZ = 0f;
         for (Enemy3 e : enemies) {
             if (e.dead) continue;
             if (e.flatTime > 0) {
@@ -1175,6 +1422,8 @@ public final class World3D {
             }
             if (Math.abs(e.z - pz) > 45) continue;
             e.anim += dt;
+            if (e.type == Enemy3.EAGLE) { stepEagle(e, dt); continue; }
+            if (e.type == Enemy3.WHIRL && open) { stepWhirl(e, dt); continue; }
             float speed = e.type == Enemy3.HOG ? ENEMY_SPEED * 0.8f : e.type == Enemy3.CROW ? ENEMY_SPEED * 2.7f : e.type == Enemy3.WHIRL ? ENEMY_SPEED * 1.7f
                     : e.type == Enemy3.STORM ? ENEMY_SPEED * 0.7f : e.type == Enemy3.SNAIL ? (e.mode == 1 ? 0f : ENEMY_SPEED * (e.mode == 2 ? 0.65f : 0.4f)) : e.type == Enemy3.PENGUIN ? (e.alongZ ? ENEMY_SPEED * 0.6f : ENEMY_SPEED * 2.3f)
                     : e.type == Enemy3.SALAMANDER ? (e.mode == 0 ? ENEMY_SPEED * 0.8f : 0f) : e.skin == Enemy3.SKIN_CRAB ? ENEMY_SPEED * 1.8f : ENEMY_SPEED;

@@ -6,7 +6,8 @@ package com.valeriodipaolo.platformgame.core3d;
  */
 public final class Enemy3 {
     public static final int BEETLE = 0, HOG = 1, CROW = 2, ACORN = 3, STORM = 4, WHIRL = 5,
-            MOLE = 6 /* non più usato */, SNAIL = 7, CHESTNUT = 8, OWL = 9, PENGUIN = 10, SNOWMAN = 11, LAPILLO = 12, SALAMANDER = 13, FROG = 14, PLANT = 15, STAR = 16, SUNNY = 17;
+            MOLE = 6 /* non più usato */, SNAIL = 7, CHESTNUT = 8, OWL = 9, PENGUIN = 10, SNOWMAN = 11, LAPILLO = 12, SALAMANDER = 13, FROG = 14, PLANT = 15, STAR = 16, SUNNY = 17,
+            EAGLE = 18 /* aquila: gira in quota e piomba sul robot */;
     public int type;
     /** Aspetto diverso con lo stesso comportamento (isola tropicale): granchio = scarabeo veloce, totem = pupazzo che tira noci di cocco, piranha = lapillo. */
     public int skin;
@@ -33,7 +34,7 @@ public final class Enemy3 {
     /** Pupazzo di neve: verso dove guarda e tira (0 verso lo schermo, 1 a destra, -1 a sinistra). */
     public int face;
     /** Gufo: orientamento morbido (imbardata, beccheggio, rollio) e punti della traiettoria in corso. */
-    /** Pianta carnivora: quanto è allungata la testa verso il robot (m). */
+    /** Tornado: grandezza (1 = quello grosso). Pianta carnivora: quanto è allungata la testa verso il robot (m). */
     public float reach;
     public float yaw, pitch, bank, sx, sy, sz, ex, ey, ez;
     /** Lumaca appena uscita dal guscio: per un attimo non subisce né fa danno. */
@@ -61,7 +62,7 @@ public final class Enemy3 {
 
     /** Vola (corvo, nuvola temporalesca): non ha terreno sotto i piedi. */
     public boolean flies() {
-        return type == CROW || type == STORM || type == OWL || type == STAR || type == SUNNY || type == CHESTNUT;
+        return type == CROW || type == STORM || type == OWL || type == STAR || type == SUNNY || type == CHESTNUT || type == EAGLE;
     }
 
     public Enemy3(float x, float z, boolean alongZ, float lo, float hi) {

@@ -197,6 +197,12 @@ public final class Levels3B {
 
     static void storm(World3D w, float x, float z, boolean alongZ, float lo, float hi, float y) { add(w, Enemy3.STORM, x, z, alongZ, lo, hi, y); }
 
+    /** Aquila che gira attorno a (x, z) alla quota y e piomba su chi passa. */
+    static void eagle(World3D w, float x, float z, float y) { Enemy3 e = add(w, Enemy3.EAGLE, x, z, true, z, z, y); e.x0 = x; e.z0 = z; e.x = x + 6f; }
+
+    /** Tornado che percorre il sentiero da z0 a z1 serpeggiando. */
+    static void twister(World3D w, float z0, float z1) { add(w, Enemy3.WHIRL, 0, (z0 + z1) / 2, true, z0, z1, 0).reach = 1f; }
+
     static void whirl(World3D w, float x, float z, boolean alongZ, float lo, float hi) { add(w, Enemy3.WHIRL, x, z, alongZ, lo, hi, 0); }
 
 

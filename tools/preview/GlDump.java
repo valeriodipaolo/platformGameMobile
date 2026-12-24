@@ -52,6 +52,8 @@ public class GlDump implements Gfx3D {
     private void floats(float[] a) throws IOException { for (int i = 0; i < 16; i++) out.writeFloat(a[i]); }
 
     /** Camera ravvicinata facoltativa (-Dcam=ex,ey,ez,tx,ty,tz): per guardare da vicino un nemico o un oggetto. */
+    /** Prova del programma ridotto: solo le superfici piene, con lo shader ridotto (true) o con quello completo (ref): le due immagini devono coincidere. */
+    static final String ONLY_SOLID = System.getProperty("solid");
     static float[] CAM;
     static Scene3D SCENE;          // per alzare la camera ravvicinata sui dossi del terreno, come tutto il resto
 
@@ -74,6 +76,7 @@ public class GlDump implements Gfx3D {
     }
 
     @Override public void draw(Mesh m, float[] model, float r, float g, float b, float a, float em) {
+        if (ONLY_SOLID != null && !GlShaders.isSolid(m)) return;
         if (m == null || m.count == 0) return;
         int id = mesh(m);
         if (m.noBend && (m.lift != 0f || m.slide != 0f)) { model = model.clone(); model[13] += m.lift; model[12] += m.slide; }   // anteprima: il robot alzato sui dossi (anche nell'ombra)
@@ -119,6 +122,7 @@ public class GlDump implements Gfx3D {
         com.valeriodipaolo.platformgame.core.Debug.on = Boolean.getBoolean("debug");
         if (System.getProperty("firez") != null) w.fireZ = Float.parseFloat(System.getProperty("firez"));
         float fw = Float.parseFloat(System.getProperty("fwd", "0.6"));
+        if (System.getProperty("snap") != null) for (Span q : w.spans) { q.t0 = 0f; q.snap = Float.parseFloat(System.getProperty("snap")); }      // ponti che crollano a quell'istante
         for (int i = 0; i < upd; i++) { w.setInput(0, i > 25 ? fw : 0f, false, false); w.hp = 99; w.update(1f / 60f); }
         // anteprima dell'effetto di un colpo: -Dfx=tipo:età:distanza (0 dall'alto, 1 giravolta) davanti al robot
         int fxl = Integer.getInteger("fxl", 2);
@@ -162,12 +166,13 @@ public class GlDump implements Gfx3D {
         DataOutputStream o = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(a[0]), 1 << 20));
         o.writeInt(0x474C4431);
         str(o, GlShaders.VERTEX);
-        str(o, GlShaders.FRAGMENT_NM);
+        str(o, "true".equals(ONLY_SOLID) ? GlShaders.solid(GlShaders.FRAGMENT_NM) : GlShaders.FRAGMENT_NM);
         for (String sh : new String[] {GlShaders.SHADOW_VERTEX, GlShaders.SHADOW_FRAGMENT, GlShaders.POST_VERTEX, GlShaders.BRIGHT_FRAGMENT, GlShaders.BLUR_FRAGMENT, GlShaders.COMPOSITE_FRAGMENT}) str(o, sh);
         o.writeInt(GlShaders.SHADOW_SIZE);
         o.writeFloat(GlShaders.SHADOW_RADIUS);
         o.writeFloat(Gfx3D.LX); o.writeFloat(Gfx3D.LY); o.writeFloat(Gfx3D.LZ);
         GlDump d = new GlDump(o);
+        if (Boolean.getBoolean("rehearse")) for (float at = 0f; at < 1f; ) at = sc.rehearse(w, d, 1280f / 576f, at);      // come sul telefono
         sc.render(w, d, 1280f / 576f);       // un primo giro prepara le mesh (alcune nascono al primo disegno)
         for (int i = Integer.getInteger("warm", 0); i > 0; i--) sc.render(w, d, 1280f / 576f);   // la camera si assesta (si scarta)
         o.writeByte(9);                      // 9 = da qui inizia il fotogramma da mostrare

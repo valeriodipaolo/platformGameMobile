@@ -101,36 +101,34 @@ final class LevelSky {
                 if (c == 'c') w.crate[z * w.W + x] = true;
             }
         }
-        // --- forra
-        whirl(w, 0, 31, false, -2f, 2f); whirl(w, -1f, 39, false, -2f, 2f); crow(w, 0, 47, false, -2f, 2f, 2.1f);
-        // --- ponte: raffiche alterne, il falco lo taglia
-        Levels3W.wind(w, 51, 63, 4.6f, 0f, 1f); crow(w, 0, 57, false, -2f, 2f, 2.1f);
-        // --- cengia: le meteore arrivano dal vuoto e si schiantano sul sentiero
+        // --- forra: il primo tornado, tra due pareti
+        twister(w, 31f, 43f);
+        // --- ponte: perde le assi mentre ci si passa, poi crolla
+        w.bridgeHoles.add(54); w.bridgeHoles.add(59);
+        // --- cengia: le meteore arrivano dal vuoto e si schiantano sul sentiero, l'aquila gira al largo
         star(w, 4, 6f, 70.5f, -3f, -3.6f); star(w, 4, 9f, 79.5f, -3f, -3.6f); star(w, 4, 9f, 87.5f, -3f, -3.6f);
+        eagle(w, 8f, 90f, 8.5f);
         // --- rovine
         storm(w, 0, 101, true, 98f, 105f, 2.9f); storm(w, -1f, 109, true, 106f, 112f, 2.9f);
         // --- volo e arcipelago
-        flight(w, 115); crow(w, 0, 120.5f, false, -2f, 2f, 4.6f);
-        crow(w, 0, 136, false, -2f, 2f, 2.1f); storm(w, 1f, 140, true, 138f, 142f, 2.9f);
+        flight(w, 115); storm(w, 1f, 140, true, 138f, 142f, 2.9f);
         // --- cascate
-        whirl(w, 0, 167, false, -2f, 2f); crow(w, 0, 173, false, -2f, 2f, 2.1f); star(w, -4, 6f, 164.5f, 3f, -3.4f);
+        eagle(w, -8f, 160f, 7.5f); star(w, -4, 6f, 164.5f, 3f, -3.4f);
         // --- bufera
         storm(w, 0, 186, true, 183f, 188f, 3.9f); storm(w, 0, 192, true, 189f, 194f, 4.9f); storm(w, 0, 199, true, 196f, 201f, 5.9f); storm(w, 0, 205, true, 203f, 207f, 6.9f);
         storm(w, -0.5f, 211, true, 209f, 214f, 6.9f); storm(w, 0.5f, 225, true, 222f, 229f, 6.9f); storm(w, 0, 236, true, 233f, 239f, 4.9f);
         // --- acquedotto
-        crow(w, 0, 250.5f, false, -2f, 2f, 5.1f); crow(w, 0, 264, false, -2f, 2f, 5.1f); storm(w, 0, 259, true, 252f, 262f, 5.9f);
+        storm(w, 0, 259, true, 252f, 262f, 5.9f);
         // --- secondo ponte
-        whirl(w, 0, 281, true, 275f, 286f); Levels3W.wind(w, 276, 286, 5f, 1.5f, -1f);
+        w.bridgeHoles.add(276); w.bridgeHoles.add(280); w.bridgeHoles.add(284);
         // --- radura e voli
-        whirl(w, 0, 294, false, -2f, 2f); flight(w, 301); star(w, 4, 7.5f, 306.5f, -2.6f, -2.8f); flight(w, 315); crow(w, 0, 320.5f, false, -2f, 2f, 4.6f);
+        twister(w, 291f, 299f); flight(w, 301); star(w, 4, 7.5f, 306.5f, -2.6f, -2.8f); flight(w, 315);
         // --- campo delle meteore
         float[][] m = {{4, 328.5f}, {-4, 332.5f}, {4, 336.5f}, {-4, 341.5f}, {4, 345.5f}, {-4, 350.5f}, {4, 352.5f}};
         for (int i = 0; i < m.length; i++) star(w, m[i][0], 6.5f + (i * 7 % 5) * 0.7f, m[i][1], m[i][0] > 0 ? -2.4f - 0.3f * (i % 3) : 2.4f + 0.3f * (i % 3), -4.2f);
-        whirl(w, 0, 338, false, -2f, 2f);
-        // --- zolle
-        crow(w, 0, 361.5f, false, -2f, 2f, 2.1f); crow(w, 0, 369, false, -2f, 2f, 2.1f);
-        // --- ultima salita
-        whirl(w, 0, 394, false, -2f, 2f); storm(w, 0, 390, true, 387f, 397f, 5.9f); crow(w, 0, 404.5f, false, -2f, 2f, 2.1f);
+        // --- ultima salita: l'aquila, poi il tornado che scende dai gradoni, il temporale sul ripiano
+        eagle(w, 8f, 384f, 8f); twister(w, 396f, 403f); storm(w, 0, 390, true, 387f, 394f, 5.9f);
+        eagle(w, -8f, 411f, 7f);
         w.flagZ = 420;
 
         // ================================================= com'è fatto il mondo attorno
@@ -143,9 +141,10 @@ final class LevelSky {
         w.cliffs.add(new float[] {196, 209, -1, 9f});
         w.cliffs.add(new float[] {327, 340, 1, 7f}); w.cliffs.add(new float[] {379, 402, -1, 11f}); w.cliffs.add(new float[] {396, 407, 1, 6f});
 
+        for (float[] q : STEPS) sight(w, SkyDecor.ISLE, q[0], q[1], q[2], q[3], q[2]);
         sight(w, SkyDecor.FALLEN, -4.6f, 0, 5, 6.5f, 1.2f); sight(w, SkyDecor.WALL, 3.6f, 0, 8, 7f, 1.6f); sight(w, SkyDecor.TREE, -4.0f, 0, 19, 4.2f, -1f);
         sight(w, SkyDecor.MENHIR, 3.8f, 0, 21, 3.2f, 0);
-        sight(w, SkyDecor.FLAGS, 3.4f, 0, 47.5f, 18f, 0); sight(w, SkyDecor.FLAGS, -3.4f, 0, 49, 15f, 0);
+        sight(w, SkyDecor.FLAGS, -3.4f, 0, 48, 17f, 0);
         sight(w, SkyDecor.ISLE, 17f, -2f, 60, 5.5f, 0.4f); sight(w, SkyDecor.ISLE, -19f, 1f, 82, 4f, 1.4f); sight(w, SkyDecor.ISLE, 15f, 1.5f, 92, 3.4f, 2.2f); sight(w, SkyDecor.ISLE, 24f, -3f, 118, 8f, 3.1f);
         sight(w, SkyDecor.BIRDS, 14f, 0.5f, 78, 9, 0); sight(w, SkyDecor.BIRDS, 0f, -2.5f, 128, 11, 0);
         for (int i = 0; i < 7; i++) { float a = 3.1416f * (i + 0.5f) / 7f; sight(w, SkyDecor.MENHIR, (i % 2 == 0 ? -1 : 1) * (3.5f + 0.5f * (i % 3)), 0, 97.5f + i * 2.3f, 2.2f + 1.3f * (i * 5 % 3) / 2f, 0); }
@@ -155,7 +154,7 @@ final class LevelSky {
         sight(w, SkyDecor.TREE, -4.2f, 0, 178, 3.8f, -1f); sight(w, SkyDecor.FLAGS, 3.5f, 0, 181, 16f, 0);
         for (float z : new float[] {184, 197, 206}) { sight(w, SkyDecor.BRAZIER, 3.5f, 0, z, 1f, 0); }
         sight(w, SkyDecor.BRAZIER, -3.4f, 0, 219, 1f, 0); sight(w, SkyDecor.BRAZIER, 3.4f, 0, 219, 1f, 0); sight(w, SkyDecor.MENHIR, -3.9f, 0, 217.5f, 3.6f, 0); sight(w, SkyDecor.MENHIR, 4.0f, 0, 221, 3.0f, 0);
-        sight(w, SkyDecor.AQUEDUCT, 7.2f, 3.4f, 208, 78f, 0); sight(w, SkyDecor.AQUEDUCT, -8.6f, 2.0f, 236, 42f, 0);
+        sight(w, SkyDecor.AQUEDUCT, 5.6f, 3.6f, 207, 63f, 0); sight(w, SkyDecor.AQUEDUCT, -8.6f, 2.0f, 236, 42f, 0);
         sight(w, SkyDecor.FLAGS, 3.3f, 0, 271.5f, 17f, 0);
         sight(w, SkyDecor.TREE, -4.0f, 0, 291, 4.6f, -1f); sight(w, SkyDecor.TREE, 3.9f, 0, 294, 3.6f, -1f); sight(w, SkyDecor.TREE, -5.0f, 0, 297.5f, 5.2f, -1f); sight(w, SkyDecor.TREE, 4.4f, 0, 299.5f, 4.4f, -1f);
         sight(w, SkyDecor.BIRDS, -10f, 1f, 304, 13, 0); sight(w, SkyDecor.ISLE, 13f, 0f, 312, 5f, 0.7f); sight(w, SkyDecor.ISLE, -14f, -2f, 320, 6f, 2.9f); sight(w, SkyDecor.ISLE, 19f, 2f, 336, 7f, 4.0f);
@@ -165,6 +164,31 @@ final class LevelSky {
         sight(w, SkyDecor.FLAGS, 3.6f, 0, 407, 11f, 0); sight(w, SkyDecor.FLAGS, -3.6f, 0, 407, 11f, 0);
         for (float z : new float[] {408, 413}) { sight(w, SkyDecor.BRAZIER, -3.9f, 0, z, 1f, 0); sight(w, SkyDecor.BRAZIER, 3.9f, 0, z, 1f, 0); }
         sight(w, SkyDecor.ISLE, 22f, 2f, 410, 9f, 0.9f); sight(w, SkyDecor.ISLE, -21f, 4f, 422, 8f, 2.1f);
+    }
+
+    /** Isolotti a cui si arriva saltando, fuori dal sentiero: {x, y, z, grandezza}. */
+    private static final float[][] STEPS = {
+        {4.4f, 0.1f, 50.5f, 1.25f}, {5.9f, 0.7f, 54f, 1.1f}, {5.2f, 1.2f, 58f, 1.35f}, {4.2f, 0.6f, 62f, 1.15f},                     // accanto al primo ponte
+        {3.6f, 0.4f, 69.5f, 1.2f}, {5.4f, 1.2f, 73f, 1.0f}, {6.4f, 2.1f, 77f, 1.4f}, {4.6f, 2.6f, 81.5f, 1.1f}, {3.8f, 1.9f, 86f, 1.2f},      // nel vuoto della cengia
+        {-4.6f, 0.3f, 131f, 1.2f}, {-5.8f, 1.1f, 135f, 1.1f}, {-4.4f, 1.6f, 139f, 1.3f},                                          // l'arcipelago, a sinistra
+        {-4.4f, 0.4f, 171.5f, 1.2f}, {-3.6f, 0.9f, 175.5f, 1.1f},                                                           // davanti alle cascate
+        {-4.2f, 2.8f, 247f, 1.2f}, {-4.8f, 3.2f, 251.5f, 1.1f}, {-4.0f, 2.8f, 256f, 1.2f},                                       // dall'altra parte dell'acquedotto
+        {4.4f, 0.3f, 274.5f, 1.2f}, {5.4f, 0.9f, 278.5f, 1.15f}, {4.6f, 0.5f, 283f, 1.25f},                                      // accanto al secondo ponte
+        {-4.4f, 1.0f, 306f, 1.4f}, {4.6f, 1.4f, 319f, 1.4f},                                                                 // a metà dei voli
+        {4.2f, 0.2f, 358f, 1.2f}, {4.8f, 0.8f, 362.5f, 1.1f}, {-3.9f, 0.4f, 368f, 1.2f}, {-4.4f, 0.9f, 372.5f, 1.15f},                 // attorno alle zolle
+    };
+
+    /** Dove, fuori dal sentiero, c'è una gemma da prendere: sopra colonne, muri, menhir, acquedotto, isolotti. */
+    private static final float[][] PERCHES = {
+        {-3.55f, 7.8f}, {-2.75f, 9.9f}, {3.6f, 2.6f}, {3.6f, 4.6f}, {3.8f, 21f}, {3.5f, 13f}, {3.9f, 101.2f},
+        {-3.8f, 293f}, {3.7f, 343.8f}, {3.9f, 398f}, {-4.0f, 330f},
+    };
+
+    /** Dopo che il terreno attorno esiste (World3D.props): le gemme appollaiate, ognuna sulla superficie vera. */
+    static void finish(World3D w) {
+        for (float z = 208.5f; z < 270f; z += 2.6f) { float y = w.topAt(5.6f, z); if (y > 3f) gem(w, 5.6f, y + 0.7f, z); }           // il canale dell'acquedotto: una strada sospesa parallela al crinale
+        for (float[] q : STEPS) gem(w, q[0], w.topAt(q[0], q[2]) + 0.7f, q[2]);
+        for (float[] q : PERCHES) { float y = w.topAt(q[0], q[1]); if (y > -3f) gem(w, q[0], y + 0.7f, q[1]); else if (Boolean.getBoolean("sky.log")) System.out.println("     nessun appoggio a x " + q[0] + " z " + q[1]); }
     }
 
     private static void sight(World3D w, float type, float x, float y, float z, float size, float turn) { w.sights.add(new float[] {type, x, y, z, size, turn}); }

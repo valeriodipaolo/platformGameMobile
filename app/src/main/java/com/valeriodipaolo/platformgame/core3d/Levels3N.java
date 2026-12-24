@@ -41,6 +41,9 @@ public final class Levels3N {
         return id <= 34 && id % 2 == 0 && id != 12 && id != 24 && id != 34;
     }
 
+    /** Livelli del cielo in cui si esce dal sentiero (World3D.open). */
+    static boolean openSides(int id) { return id == 12 || id == 24 || id == 34; }
+
     /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */
     public static int[][] challengeZones(int id) {
         switch (id) {
@@ -123,6 +126,7 @@ public final class Levels3N {
                 break;
             case 12:
                 w.coin = new float[] {2f, 2.8f, 146.0f};         // sul pilastro a destra dell'arcipelago: ci si arriva solo sulle zolle che cedono
+                LevelSky.finish(w);
                 break;
             case 14:
                 steel(w, 4, 57);

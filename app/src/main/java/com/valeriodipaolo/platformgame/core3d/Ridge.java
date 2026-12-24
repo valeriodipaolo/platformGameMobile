@@ -26,15 +26,15 @@ final class Ridge {
     private static float ridge(float x, float z, int seed) { return 1f - Math.abs(2f * Scene3D.vnoise(x, z, seed) - 1f); }
 
     /** Quanto è lontana lungo z la prima casella vuota sul bordo del lato di x: davanti ai vuoti i fianchi si aprono e passa la nuvola. */
-    private float gap(World3D w, float x, float z) {
+    static float gap(World3D w, float x, float z) {
         int xi = x < 0 ? 0 : w.W - 1, zi = (int) Math.floor(z);
         float best = 9f;
-        for (int q = zi - 3; q <= zi + 3; q++) if (s.vis(w, xi, q) == World3D.PIT) best = Math.min(best, Math.max(0f, Math.max(q - z, z - q - 1)));
+        for (int q = zi - 3; q <= zi + 3; q++) if (Scene3D.vis(w, xi, q) == World3D.PIT) best = Math.min(best, Math.max(0f, Math.max(q - z, z - q - 1)));
         return best;
     }
 
     /** Quota dei fianchi: spalla erbosa di larghezza variabile, poi giù a balze rocciose fin dentro le nuvole. d = metri dal bordo. */
-    float height(World3D w, float x, float z, float d) {
+    static float height(World3D w, float x, float z, float d) {
         float side = x < 0 ? 40f : 0f;
         float sh = 0.5f + 2.6f * Scene3D.vnoise(z * 0.07f + side, 3.3f, 91), u = Math.max(0f, d - sh);
         int fl0 = w.flagZ;
@@ -68,7 +68,7 @@ final class Ridge {
     }
 
     /** Quanto è vicina una parete su quel lato (0 = nessuna, 1 = in piena parete): lì niente colonne né ciuffi in piedi sul vuoto. */
-    float cliffK(World3D w, float x, float z) {
+    static float cliffK(World3D w, float x, float z) {
         float m = 0f;
         for (float[] c : w.cliffs) if (c[2] * x > 0) m = Math.max(m, sm((z - c[0] + 6f) / 9f) * sm((c[1] + 6f - z) / 9f));
         return m;
@@ -139,23 +139,19 @@ final class Ridge {
                 if (y < -3.6f || Math.abs(s.meshAt(x + 0.3f, zz) - y) + Math.abs(s.meshAt(x, zz + 0.3f) - y) > 0.45f) continue;     // niente ciuffi sulle pareti
                 s.tuft(Scene3D.K_TUFT, x, y, zz, 0.26f + 0.34f * r.nextFloat(), 3, 0.34f, r);
             }
-            for (float z = z0; z < z1; z += 2.1f + 2.4f * r.nextFloat()) {        // massi e lastre che affiorano
-                float d = 0.8f + 7f * r.nextFloat(), x = side * (H + d);
-                if (gap(w, x, z) < 1.2f) continue;
-                float y = s.meshAt(x, z), k = 0.25f + 0.75f * r.nextFloat() * r.nextFloat() + 0.07f * d;
+        }
+        for (float[] p : w.props.pieces) {                                    // massi, colonne spezzate, rocchi e muri: gli stessi che si toccano (SkyProps)
+            float x = p[1], z = p[3];
+            if (p[0] == SkyProps.ROCK) {
                 s.lightAt(x, z, 1f);
                 MeshBuilder b = s.mb(Scene3D.K_ROCK, z);
-                float t = 0.85f + 0.25f * r.nextFloat();
-                b.colorf(s.lt[0] * t, s.lt[1] * t, s.lt[2] * t);
-                b.rock(x, y + k * 0.12f, z, k * (0.8f + 0.5f * r.nextFloat()), k * (0.45f + 0.5f * r.nextFloat()), k * (0.8f + 0.5f * r.nextFloat()), r.nextInt(9999), 9, 6);
-            }
-            for (float z = z0 + 9f + 7f * r.nextFloat(); z < z1 - 4f; z += 11f + 13f * r.nextFloat()) {   // resti di un colonnato
-                float d = 0.95f + 0.7f * r.nextFloat(), x = side * (H + d);
-                if (gap(w, x, z) < 1.4f || cliffK(w, x, z) > 0.2f) continue;
+                b.colorf(s.lt[0] * p[8], s.lt[1] * p[8], s.lt[2] * p[8]);
+                b.rock(x, s.meshAt(x, z) + p[9] * 0.12f, z, p[4], p[5], p[6], (int) p[7], 9, 6);
+            } else if (p[0] == SkyProps.COLUMN) {
                 s.lightAt(x, z, 1f);
-                column(s.mb(Scene3D.K_STONE, z), s.lt[0] * 1.35f, s.lt[1] * 1.33f, s.lt[2] * 1.3f, x, s.meshAt(x, z), z, 0.30f + 0.05f * r.nextFloat(), 0.5f + 2.3f * r.nextFloat(), true, r);
-                if (r.nextFloat() < 0.6f) drum(side * (H + d + 1.1f + 0.8f * r.nextFloat()), z + 1.2f * (r.nextFloat() - 0.3f), 0.3f, 0.7f + 0.8f * r.nextFloat(), r);
-            }
+                column(s.mb(Scene3D.K_STONE, z), s.lt[0] * 1.35f, s.lt[1] * 1.33f, s.lt[2] * 1.3f, x, s.meshAt(x, z), z, p[4], p[5], true, new Random((long) p[6]));
+            } else if (p[0] == SkyProps.DRUM) drumAt(x, z, p[4], p[5], p[6], p[7]);
+            else s.skyDecor.block(p);
         }
     }
 
@@ -268,8 +264,6 @@ final class Ridge {
     }
 
     /** Rocchio caduto, mezzo affondato nell'erba. */
-    private void drum(float x, float z, float rad, float len, Random r) { drumAt(x, z, rad, len, 3.1416f * r.nextFloat(), 1f); }
-
     void drumAt(float x, float z, float rad, float len, float ang, float tone) {
         float y = s.meshAt(x, z);
         if (y < -4f) return;
