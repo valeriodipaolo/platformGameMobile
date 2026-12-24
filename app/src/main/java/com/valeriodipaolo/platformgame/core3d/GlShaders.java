@@ -69,7 +69,7 @@ public final class GlShaders {
             + "}\n"
             + "void main() {\n"
             + "  vec3 p = aPos;\n"
-            + "  vWY = aPos.y;\n"
+            + "  vWY = uBend > 0.5 ? dot(uMy, vec4(aPos, 1.0)) : aPos.y;\n"
             + SWAY
             + "  vec4 vp = uMV * vec4(p, 1.0);\n"
             + "  vec3 nv = (uMV * vec4(aNormal, 0.0)).xyz;\n"
@@ -138,7 +138,7 @@ public final class GlShaders {
             + "uniform vec3 uGrade;\n"
             + "uniform vec4 uFire[4];\n"                 // luci di fuoco nello spazio della camera: posizione e forza
             + "uniform float uFireOn;\n"
-            + "uniform vec4 uMood[6];\n"                 // atmosfera (Gfx3D.mood): foschia in alto, luci, nebbie e ombre, scintille e bordi
+            + "uniform vec4 uMood[11];\n"                 // atmosfera (Gfx3D.mood): foschia in alto, luci, nebbie e ombre, scintille e bordi
             + "uniform HP float uClock;\n"               // secondi: fa scorrere la lava
             + "uniform float uPeek;\n"
             + "varying vec3 vCol;\n"
@@ -278,6 +278,11 @@ public final class GlShaders {
             + "  h += fnoise(q * vec2(0.75, 0.62) + vec2(t * 0.5, t * 0.35)) * 0.16 * (1.0 - smoothstep(40.0, 180.0, d));\n"
             + "  return h;\n"
             + "}\n"
+            + "float blob(HP vec4 b) {\n"
+            + "  HP vec3 d = b.xyz - vP;\n"
+            + "  HP float h = dot(d, uUpV);\n"
+            + "  return step(-0.22, h) * (1.0 - smoothstep(0.30, 1.0, length(d - uUpV * h) / max(b.w, 0.01)));\n"
+            + "}\n"
             + "void main() {\n"
             + PEEK
             + "  if (uSpec.x < -6.5) {\n"                                    // tornado: nastri di polvere e vapore che si avvitano; vUV.x = altezza del nastro, vUV.y = lungo il giro
@@ -289,6 +294,7 @@ public final class GlShaders {
             + "    float a = smoothstep(0.05, 0.55, edge + (n - 0.5) * 1.1) * smoothstep(0.20, 0.52, n) * tip * 0.94 * uAlpha;\n"
             + "    float lit = 0.5 + 0.5 * dot(normalize(vN), uLightV);\n"
             + "    vec3 c = mix(vec3(0.17, 0.145, 0.13), vec3(0.80, 0.71, 0.63), smoothstep(0.30, 0.72, n) * (0.35 + 0.65 * lit)) * vCol.b;\n"
+            + "    if (vCol.r < 0.5) { c = mix(vec3(0.30, 0.55, 0.74), vec3(0.96, 0.99, 1.0), smoothstep(0.44, 0.74, a1 * 0.7 + a2 * 0.3)); a *= smoothstep(0.34, 0.66, a1 * 0.6 + a2 * 0.4); }\n"      // corrente ascensionale: aria azzurra con le creste bianche
             + "    gl_FragColor = vec4(mix(c * a, uFogColor * a, vFog * 0.6), a);\n"
             + "    return;\n"
             + "  }\n"
@@ -409,6 +415,14 @@ public final class GlShaders {
             + "    float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);\n"
             + "    vec3 rc = mix((vec3(" + SKY_R + ", " + SKY_G + ", " + SKY_B + ") * 0.55 + sun * 0.35) * 0.55, uMood[1].rgb * 0.95, uMood[3].w);\n"     // il bordo è acceso dalla luce del posto
             + "    c += rc * rim * (0.35 + 0.65 * hemi);\n"
+            + "  }\n"
+            // ombre morbide sotto il robot, le nuvole e l'aquila: calcolate nel punto stesso, quindi seguono qualunque superficie (gradoni, rocce, assi, isole)
+            + "  if (uMood[10].x + uMood[10].y + uMood[10].z + uMood[10].w > 0.0) {\n"
+            + "    float up = smoothstep(0.05, 0.45, dot(n, uUpV));\n"
+            + "    c *= 1.0 - uMood[10].x * up * blob(uMood[6]);\n"
+            + "    c *= 1.0 - uMood[10].y * up * blob(uMood[7]);\n"
+            + "    c *= 1.0 - uMood[10].z * up * blob(uMood[8]);\n"
+            + "    c *= 1.0 - uMood[10].w * up * blob(uMood[9]);\n"
             + "  }\n"
             + "  c += alb * uMood[1].rgb * (uMood[1].w * abs(n.x) * (0.6 + 0.4 * hemi));\n"     // chiarore dai lati: il bosco in fiamme, l'aurora, il tramonto
             + "  if (uFireOn > 0.5) {\n"

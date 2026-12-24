@@ -3134,6 +3134,7 @@ public final class Scene3D {
             float t = i / 12.3f, z = ez + (hz - ez) * t, y = ey + (hy - ey) * t, x = ex + (hx - ex) * t, off = turnAt(z), b = bendAt(z), side = 0.9f * (1f - t) + 0.15f;
             for (int s = -1; s <= 1; s++) {
                 float lx = x + s * side - off;
+                if (t < 0.95f && w.touches(x + s * side * 0.6f - off, y - b, z, 0.12f)) best = Math.min(best, -1f);      // isole, colonne, pilastri
                 if (Math.abs(lx) <= HALF) {                                    // sul sentiero: un gradone appena dietro al robot
                     if (s != 0 && t > 0.3f || hz - z < 0.35f) continue;
                     int h = vis(w, (int) Math.floor(lx + HALF), (int) Math.floor(z));
@@ -3287,7 +3288,7 @@ public final class Scene3D {
         // la camera sta sopra anche a ciò che c'è sotto di lei (6 m dietro il robot): niente terrazze che le passano attraverso
         int cp = Math.max(0, Math.min(CAM_NAMES.length - 1, camPreset));
         float cBack = CAM_BACK[cp];
-        float behind = Math.max(0f, w.topAt(Math.max(sLo, Math.min(sHi, camX)), camZ + (back ? 16f : -cBack)));
+        float over = w.open ? w.py + 2.6f : 1e6f, behind = Math.max(0f, w.topBelow(Math.max(sLo, Math.min(sHi, camX)), camZ + (back ? 16f : -cBack), over));
         // quota "di riferimento": il terreno più basso nei dintorni del robot (1,5 m avanti e indietro). Salendo su un muretto la camera
         // non si muove; su un rialzo appena più lungo sale con il robot (con calma), così si vede che si è saliti
         float base = 99f;
@@ -3305,7 +3306,7 @@ public final class Scene3D {
         if (!back) {
             for (float d = 0.5f; d <= cBack + 0.01f; d += 0.5f) {
                 float sx = w.px + (camX - w.px) * d / cBack;
-                float h = Math.max(0f, w.topAt(Math.max(sLo, Math.min(sHi, sx)), w.pz - d));   // il costone accanto non conta
+                float h = Math.max(0f, w.topBelow(Math.max(sLo, Math.min(sHi, sx)), w.pz - d, w.open ? w.py + 3.4f : 1e6f));   // il costone accanto non conta
                 if (h >= base + 2.5f) eye = Math.max(eye, head + (h + 0.45f - head) * cBack / d);   // solo gli ostacoli alti fanno alzare l'occhio
             }
             eye = Math.min(eye, base + Math.max(11f, CAM_EYE[cp] + 5f));
@@ -3584,22 +3585,13 @@ public final class Scene3D {
         drawLeaves(w, g);
 
         // ---- trasparenze: ombre, anelli, bandiera
-        if (w.topAt(w.px, w.pz) > -500 && w.state != World3D.DYING) {       // niente ombra sopra il vuoto
+        if (!w.open && w.topAt(w.px, w.pz) > -500 && w.state != World3D.DYING) {       // nei livelli aperti l'ombra la calcola lo shader (SkyFx.shades); niente ombra sopra il vuoto
             // ombra morbida, sempre della stessa misura e forza, adagiata su qualunque superficie: prato, roccia in pendenza, gradoni, isolotti, assi
             if (heroShade == null) heroShade = new Decal(10, Img.SHADOW);
             heroShade.lay(this, w, w.px, w.pz, 1.35f, 0f, w.groundY + 0.4f, 0.06f);
             Mat4.setIdentity(m);
             g.draw(heroShade.mesh, m, 1, 1, 1, 1, 1);
             g.draw(heroShade.mesh, m, 1, 1, 1, 0.45f, 1);
-        }
-        if (heaven) for (Enemy3 e : w.enemies) {                             // l'aquila si annuncia anche con la sua ombra, che corre sul terreno e si stringe quando scende
-            if (e.type != Enemy3.EAGLE || e.dead || e.flung || Math.abs(e.z - w.pz) > 32f) continue;
-            float gy = w.topAt(e.x, e.z), up = e.y - gy;
-            if (gy < -20f || up < 0f || up > 14f) continue;
-            if (eagleShade == null) eagleShade = new Decal(12, Img.SHADOW);
-            eagleShade.lay(this, w, e.x, e.z, 2.0f + 0.16f * up, 0f, gy + 0.6f, 0.07f);
-            Mat4.setIdentity(m);
-            g.draw(eagleShade.mesh, m, 1, 1, 1, 1f - 0.035f * up, 1);
         }
         for (Enemy3 e : w.enemies) {
             if (e.dead || e.flung || e.z < near || e.z > far) continue;
@@ -3664,7 +3656,7 @@ public final class Scene3D {
         g.end();
     }
 
-    private Decal heroShade, eagleShade;
+    private Decal heroShade;
 
     private static final float[][] PETAL_TINT = {{1f, 0.78f, 0.88f}, {1f, 0.9f, 0.95f}, {0.98f, 0.66f, 0.8f}, {1f, 0.96f, 0.98f}};
     private static final float[][] GOLD_TINT = {{1f, 0.88f, 0.4f}, {1f, 0.97f, 0.75f}, {1f, 0.8f, 0.35f}, {1f, 1f, 0.9f}};
@@ -4121,7 +4113,7 @@ public final class Scene3D {
     private final Ridge ridge = new Ridge(this);
     private final Crag crag = new Crag(this);
     private Mesh stormVeil;
-    private final SkyFx skyFx = new SkyFx(this, fx);
+    final SkyFx skyFx = new SkyFx(this, fx);
     final SkyDecor skyDecor = new SkyDecor(this, fx, ridge);
 
     /**

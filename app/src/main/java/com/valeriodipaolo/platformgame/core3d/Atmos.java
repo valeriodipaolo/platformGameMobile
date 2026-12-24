@@ -67,6 +67,8 @@ final class Atmos {
             float[] v = s.view;
             float x = w.px + s.turnAt(w.pz), y = w.py + 0.75f + s.bendAt(w.pz), z = w.pz;
             for (int k = 0; k < 3; k++) mood[20 + k] = v[k] * x + v[4 + k] * y + v[8 + k] * z + v[12 + k];
+            for (int i = 0; i < 4; i++) for (int k = 0; k < 3; k++) mood[24 + i * 4 + k] = 0f;
+            s.skyFx.shades(w, mood, v);
             mood[23] = s.covered < 0.04f ? 1e6f : Math.max(w.py, w.groundY) + 0.55f + 6f * (1f - s.covered);
         }
         g.mood(mood);

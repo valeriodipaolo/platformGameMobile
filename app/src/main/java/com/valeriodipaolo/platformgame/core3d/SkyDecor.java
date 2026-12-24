@@ -221,7 +221,7 @@ final class SkyDecor {
             float x = d[1], y = d[2], z = d[3], k = d[4];
             if (z < w.pz - 25f || z > w.pz + 170f) continue;
             if (d[0] == ISLE || d[0] == LIFT) {
-                if (rock == null) { rock = new Mesh[3]; cap = new Mesh[3]; for (int i = 0; i < 3; i++) { rock[i] = SkyfallScene.buildRock(31 + i * 17); cap[i] = SkyfallScene.buildCap(31 + i * 17); } }
+                if (rock == null) { rock = new Mesh[3]; cap = new Mesh[3]; for (int i = 0; i < 3; i++) { rock[i] = SkyfallScene.buildRock(31 + i * 17); cap[i] = SkyfallScene.buildCap(31 + i * 17); rock[i].peek = cap[i].peek = true; } }      // se copre il robot si apre attorno a lui
                 int v = q % 3;
                 boolean step = true;                                         // ci si può salire: sta ferma
                 float yy = d[0] == LIFT ? y + SkyProps.lift(d[5], z, t) : step ? y : y + 0.35f * (float) Math.sin(t * 0.45f + q);
@@ -240,8 +240,8 @@ final class SkyDecor {
                 for (int i = 0; i < 3; i++) { float u = t / 1.1f + i / 3f, ag = u - (float) Math.floor(u); fx.add(FireFx.SPARK, x + 0.4f * (float) Math.sin(u * 5f + i), yy + 0.6f + 1.9f * ag, z, 0.08f, 0.08f, 0.4f, ag, 1f - ag); }
             }
         }
+        for (int q = 0; q < w.drafts.size(); q++) draft(g, w.drafts.get(q), w, t, q);
         falls.draw(w, g);
-        for (int q = 0; q < w.drafts.size(); q++) draft(w.drafts.get(q), w, t, q);
         for (Solid s : w.props.lifts) if (Math.abs(s.z - w.pz) < 45f) for (int i = 0; i < 7; i++) {        // sotto le rocce-ascensore l'aria spinge
             float u = t * 1.3f + i / 7f, ag = u - (float) Math.floor(u), an = i * 2.4f + (float) Math.floor(u);
             fx.add(FireFx.MIST, s.x + 0.6f * (float) Math.cos(an), s.y0 + s.dy - 0.6f - 2.6f * (1f - ag), s.z + 0.6f * (float) Math.sin(an), 0.5f, 1.5f, i * 0.13f, 0.4f, 0.55f * ag * (1f - ag) * 4f);
@@ -249,33 +249,64 @@ final class SkyDecor {
         weather(w);
     }
 
+    private Mesh gale;
+
+    /** Nastri d'aria che salgono avvitandosi su una colonna di raggio e altezza 1: lo shader del tornado ci fa correre i fili verso l'alto. */
+    private void buildGale() {
+        MeshBuilder b = new MeshBuilder();
+        final int n = 22;
+        for (int k = 0; k < 13; k++) {
+            float a0 = k * 2.39996f, r0 = k < 9 ? 0.86f + 0.14f * Scene3D.hash(k, 1, 411) : 0.45f + 0.2f * Scene3D.hash(k, 1, 411), y0 = -0.10f + 0.28f * Scene3D.hash(k, 2, 411), hh = 0.80f + 0.25f * Scene3D.hash(k, 3, 411), wd = 0.15f + 0.09f * Scene3D.hash(k, 4, 411), tw = 0.9f + 0.5f * Scene3D.hash(k, 5, 411);
+            for (int i = 0; i < n; i++) for (int[] v : new int[][] {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}}) {
+                float t = (i + v[0]) / (float) n, a = a0 + t * tw + (v[1] - 0.5f) * wd * 2f, r = r0 * (0.92f + 0.10f * t);
+                b.vert(r * (float) Math.cos(a), y0 + hh * t, r * (float) Math.sin(a), (float) Math.cos(a), 0.2f, (float) Math.sin(a), v[1], t * 0.80f);
+            }
+        }
+        gale = b.build(-1, true, true);
+        gale.castShadow = false; gale.spec = FireFx.TWIST; gale.shine = 1f;
+    }
+
     /**
-     * Corrente ascensionale: strie d'aria e foglie che corrono verso l'alto in una colonna larga. Alla quota del sentiero un vortice di
-     * polvere e foglie ne disegna la bocca, e dal ciglio l'aria trascina le foglie verso la colonna: si vede da dove saltarci dentro.
+     * Corrente ascensionale: una colonna larga di nastri d'aria azzurri che salgono, zolle di terra e foglie sollevate, e alla quota del
+     * sentiero un anello di sassi che gira sospeso attorno alla bocca. Da vicino e da lontano si capisce dove saltare.
      */
-    private void draft(float[] d, World3D w, float t, int q) {
-        float x = d[0], z = d[1], R = d[2], top = d[3], bot = -4.5f, H = top - bot + 1.2f, far = z - w.pz;
-        if (far < -12f || far > 60f) return;
-        int n = far < 30f ? 64 : 34;
-        for (int i = 0; i < n; i++) {
-            float h1 = Scene3D.hash(i, q, 351), u = h1 + t * (0.50f + 0.30f * Scene3D.hash(i, q, 352)), c = (float) Math.floor(u), ag = u - c, an = 6.283f * Scene3D.hash(i, (int) c, 353) + 1.4f * ag, r = R * (float) Math.sqrt(0.06f + 0.94f * Scene3D.hash(i, (int) c, 354)), fade = Math.min(1f, Math.min(ag * 5f, (1f - ag) * 4f));
-            fx.add(FireFx.MIST, x + r * (float) Math.cos(an), bot + H * ag, z + r * (float) Math.sin(an), 0.50f, 3.4f, h1, 0.4f, 0.85f * fade);
-            if (i % 2 == 0) fx.add(FireFx.SPARK, x + r * (float) Math.cos(an + 1f), bot + H * ag, z + r * (float) Math.sin(an + 1f), 0.06f, 1.7f, h1, 0f, 0.55f * fade);
+    private void draft(Gfx3D g, float[] d, World3D w, float t, int q) {
+        float x = d[0], z = d[1], rx = d[2], rz = d[4], top = d[3], bot = -6.5f, H = top - bot + 1.0f, far = z - w.pz;
+        if (far < -14f || far > 75f) return;
+        if (gale == null) buildGale();
+        for (int k = 0; k < 2; k++) {
+            Mat4.setIdentity(m);
+            Mat4.translate(m, x, bot, z);
+            Mat4.scale(m, rx * (k == 0 ? 1f : 0.72f), H, rz * (k == 0 ? 1f : 0.72f));
+            Mat4.rotateY(m, (k == 0 ? -0.5f : -0.8f) * t + k * 1.3f);
+            g.draw(gale, m, 0f, 0.3f + 0.35f * k + 0.1f * q, 1f, k == 0 ? 0.62f : 0.5f, 1);
         }
-        for (int i = 0; i < 34; i++) {                                              // foglie che salgono a spirale
-            float h1 = Scene3D.hash(i, q, 355), u = h1 + t * (0.30f + 0.14f * h1), c = (float) Math.floor(u), ag = u - c, an = 6.283f * Scene3D.hash(i, (int) c, 356) + 6f * ag, r = R * (0.45f + 0.55f * Scene3D.hash(i, (int) c, 357)), sz = 0.15f + 0.12f * h1;
-            fx.add(FireFx.ASH, x + r * (float) Math.cos(an), bot + H * ag, z + r * (float) Math.sin(an), sz, sz, h1, ag * 2f, 0.95f);
+        if (rock != null) for (int i = 0; i < 20; i++) {                             // zolle: otto salgono nella colonna, dodici girano attorno alla bocca
+            boolean ring = i >= 8;
+            float h1 = Scene3D.hash(i, q, 412), u = h1 + t * (0.20f + 0.08f * h1), c = (float) Math.floor(u), ag = u - c, an, y, k, rr;
+            if (ring) { an = 6.283f * (i - 8) / 12f + t * 0.75f; rr = 1.02f + 0.06f * h1; y = 0.25f + 0.28f * (float) Math.sin(t * 1.3f + i * 1.9f); k = 0.17f + 0.13f * h1; }
+            else { an = 6.283f * Scene3D.hash(i, (int) c, 413) + 2.2f * ag; rr = 0.25f + 0.6f * Scene3D.hash(i, (int) c, 414); y = bot + 1f + (H - 1f) * ag; k = (0.13f + 0.12f * h1) * Math.min(1f, Math.min(ag * 6f, (1f - ag) * 6f)); }
+            if (k < 0.02f) continue;
+            Mat4.setIdentity(m);
+            Mat4.translate(m, x + rx * rr * (float) Math.cos(an), y, z + rz * rr * (float) Math.sin(an));
+            Mat4.rotateY(m, t * (1.2f + h1) + i); Mat4.rotateZ(m, 0.35f * (float) Math.sin(t * 1.7f + i));
+            Mat4.scale(m, k, k * 0.9f, k);
+            g.draw(rock[i % 3], m, 1.35f, 1.28f, 1.2f, 1, 0);
+            g.draw(cap[i % 3], m, 1.55f, 1.40f, 1.30f, 1, 0);
         }
-        for (int i = 0; i < 26; i++) {                                              // la bocca, alla quota del sentiero
-            float h1 = Scene3D.hash(i, q, 358), an = 6.283f * i / 26f + t * 1.5f, r = R * (0.86f + 0.22f * h1), y = 0.1f + 0.5f * h1 + 0.12f * (float) Math.sin(t * 2f + i);
-            fx.add(FireFx.MIST, x + r * (float) Math.cos(an), y, z + r * (float) Math.sin(an), 1.25f, 0.42f, h1, 0.4f, 0.55f);
-            if (i % 2 == 0) fx.add(FireFx.ASH, x + r * (float) Math.cos(an + 0.1f), y + 0.15f, z + r * (float) Math.sin(an + 0.1f), 0.17f, 0.17f, h1, t % 2f, 0.95f);
+        int n = far < 35f ? 46 : 22;
+        for (int i = 0; i < n; i++) {                                               // foglie risucchiate in alto
+            float h1 = Scene3D.hash(i, q, 355), u = h1 + t * (0.34f + 0.16f * h1), c = (float) Math.floor(u), ag = u - c, an = 6.283f * Scene3D.hash(i, (int) c, 356) + 4f * ag, r = 0.35f + 0.65f * Scene3D.hash(i, (int) c, 357), sz = 0.20f + 0.14f * h1;
+            fx.add(FireFx.ASH, x + rx * r * (float) Math.cos(an), bot + H * ag, z + rz * r * (float) Math.sin(an), sz, sz, h1, ag * 2f, 0.95f);
+        }
+        for (int i = 0; i < 26; i++) {                                              // scie luminose veloci, il verso della spinta
+            float h1 = Scene3D.hash(i, q, 351), u = h1 + t * (0.75f + 0.35f * h1), c = (float) Math.floor(u), ag = u - c, an = 6.283f * Scene3D.hash(i, (int) c, 353), r = (float) Math.sqrt(Scene3D.hash(i, (int) c, 354));
+            fx.add(FireFx.SPARK, x + rx * r * (float) Math.cos(an), bot + H * ag, z + rz * r * (float) Math.sin(an), 0.10f, 2.2f, h1, 0f, 0.9f * Math.min(1f, Math.min(ag * 6f, (1f - ag) * 5f)));
         }
         float sg = x < 0 ? -1f : 1f;
-        for (int i = 0; i < 12; i++) {                                              // dal ciglio l'aria tira le foglie nella colonna
-            float h1 = Scene3D.hash(i, q, 359), u = h1 + t * 0.55f, c = (float) Math.floor(u), ag = u - c, zz = z + (Scene3D.hash(i, (int) c, 360) - 0.5f) * 2f * R, x0 = sg * 1.2f, x1 = x - sg * R * 0.4f, sz = 0.13f + 0.08f * h1;
-            fx.add(FireFx.ASH, x0 + (x1 - x0) * ag, 0.35f + 0.5f * h1 + 1.6f * ag * ag, zz + (z - zz) * ag * 0.5f, sz, sz, h1, ag * 2f, 0.9f * Math.min(1f, ag * 6f));
-            if (i % 3 == 0) fx.add(FireFx.MIST, x0 + (x1 - x0) * ag, 0.4f + 0.5f * h1 + 1.4f * ag * ag, zz + (z - zz) * ag * 0.5f, 1.7f, 0.22f, h1, 0.4f, 0.55f * Math.min(1f, ag * 5f) * (1f - ag));
+        for (int i = 0; i < 16; i++) {                                              // dal ciglio l'aria tira le foglie nella colonna
+            float h1 = Scene3D.hash(i, q, 359), u = h1 + t * 0.6f, c = (float) Math.floor(u), ag = u - c, zz = z + (Scene3D.hash(i, (int) c, 360) - 0.5f) * 1.8f * rz, x0 = sg * 0.8f, x1 = x - sg * rx * 0.3f, sz = 0.18f + 0.10f * h1;
+            fx.add(FireFx.ASH, x0 + (x1 - x0) * ag, Math.max(0.3f, w.groundY + 0.3f) + 0.5f * h1 + 1.8f * ag * ag, zz + (z - zz) * ag * 0.4f, sz, sz, h1, ag * 2f, 0.95f * Math.min(1f, ag * 6f));
         }
     }
 

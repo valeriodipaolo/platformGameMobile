@@ -53,15 +53,17 @@ final class Falls {
         float px = sg * (H + at + 0.35f), py = top + 0.12f, vx = 1.5f, vy = 0f, run = 0f, lx = px, ly = py;
         p.add(new float[] {px, py, z});
         boolean pool = false;
+        float air = 0f, lastHit = top;
         for (int i = 0; i < 1500; i++) {
             float dt = 0.005f;
             vy -= 9.8f * dt;
             px -= sg * vx * dt; py += vy * dt;
             float d = Math.abs(px) - H, g = d > at - 0.3f ? top + 0.06f : w.flank.y(px, z) + 0.05f, k = (g - (w.flank.y(px - sg * 0.12f, z) + 0.05f)) / 0.12f;
             if (d <= at - 0.3f && !w.flank.solid(px, z)) g = -99f;
-            if (py <= g) {
-                if (vy < -4.5f) { if (g < top - 2.5f) f.hits.add(new float[] {px, g, z, Math.min(1.4f, -vy / 7f)}); vx = 0.8f; }
-                py = g; vy = Math.min(0f, -Math.max(0f, k) * vx);
+            if (py > g) air += dt;
+            else {
+                if (vy < -4.5f && air > 0.12f && lastHit - g > 1.6f && f.hits.size() < 2) { lastHit = g; if (g < top - 2.0f) f.hits.add(new float[] {px, g, z, Math.min(1.4f, -vy / 7f)}); vx = 0.8f; }
+                air = 0f; py = g; vy = Math.min(0f, -Math.max(0f, k) * vx);
                 vx += ((k > 1.5f ? 0.9f : 1.3f) - vx) * 0.03f;
                 run = k < 0.8f && py < top - 1.5f ? run + vx * dt : 0f;
                 if (run > 0.45f || d < 0.5f && py < top - 1.5f) { pool = true; }

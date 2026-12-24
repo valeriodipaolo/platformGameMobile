@@ -47,8 +47,9 @@ public interface Gfx3D {
     void mood(float[] m);
 
     /** 20-22 = dove sta il robot nello spazio della camera, 23 = quota del mondo sopra cui la roccia tra la camera e lui si apre (Mesh.peek). */
-    int MOOD = 24;
-    float[] CALM = {0, 0, 0, 0, 1f, 0.36f, 0.085f, 0, 0.6f, 0.6f, 0.6f, 0, 1f, 0.34f, 0.06f, 0, 0, 0, 0, 0, 0, 0, 1, 1e6f};
+    int MOOD = 44;
+    /** 24-39 = quattro ombre a macchia (robot, nuvole, aquila) nello spazio della camera, con il raggio; 40-43 quanto sono scure. */
+    float[] CALM = java.util.Arrays.copyOf(new float[] {0, 0, 0, 0, 1f, 0.36f, 0.085f, 0, 0.6f, 0.6f, 0.6f, 0, 1f, 0.34f, 0.06f, 0, 0, 0, 0, 0, 0, 0, 1, 1e6f}, MOOD);
 
     void end();
 

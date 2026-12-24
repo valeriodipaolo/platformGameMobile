@@ -365,7 +365,7 @@ class Pipeline:
         gl.glUniform1f(rp.u["uTime"], f(t))
         gl.glUniform3f(rp.u["uGrade"], *[f(x) for x in grade])
         gl.glUniform1f(rp.u["uClock"], f(t % 600))
-        gl.glUniform4fv(rp.u["uMood"], 6, (ctypes.c_float * 24)(*getattr(rp, "mood", [0, 0, 0, 0, 1, .36, .085, 0, .6, .6, .6, 0, 1, .34, .06, 0, 0, 0, 0, 0, 0, 0, 1, 1e6])))
+        gl.glUniform4fv(rp.u["uMood"], 11, (ctypes.c_float * 44)(*getattr(rp, "mood", [0, 0, 0, 0, 1, .36, .085, 0, .6, .6, .6, 0, 1, .34, .06, 0, 0, 0, 0, 0, 0, 0, 1, 1e6] + [0] * 20)))
         fr = getattr(rp, "fires", None)
         gl.glUniform1f(rp.u["uFireOn"], f(1 if fr and max(fr[3::4]) > 0.01 else 0))
         if fr:
@@ -493,7 +493,7 @@ def main():
                 print("oggetti disegnati:", len(ops), "che fanno ombra:", sum(1 for o in ops if o[0] == "d" and rp.meshes[o[1]]["cast"] and not rp.meshes[o[1]]["blend"] and o[4] < 0.5 and in_area(rp.light, o[2], rp.meshes[o[1]]["sphere"], pipe.R)))
                 break
         elif op == 12:
-            rp.mood = list(r.f(24))
+            rp.mood = list(r.f(44))
         elif op == 11:
             rp.fires = list(r.f(16))
         elif op == 10:

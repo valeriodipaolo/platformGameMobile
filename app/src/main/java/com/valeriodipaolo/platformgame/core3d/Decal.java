@@ -14,7 +14,7 @@ final class Decal {
     Decal(int n, int tex) {
         this.n = n;
         y = new float[(n + 1) * (n + 1)];
-        mesh = new Mesh(new float[n * n * 6 * Mesh.STRIDE], n * n * 6, tex, true, false);
+        mesh = new Mesh(new float[n * n * 6 * Mesh.STRIDE * 3], n * n * 18, tex, true, false);
         mesh.dynamic = true; mesh.radius = -1f; mesh.castShadow = false;
     }
 
@@ -30,7 +30,24 @@ final class Decal {
         int o = 0;
         for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) {
             float a = y[i * (n + 1) + j], e = y[(i + 1) * (n + 1) + j], f = y[(i + 1) * (n + 1) + j + 1], g = y[i * (n + 1) + j + 1];
-            if (!(Math.max(Math.max(a, e), Math.max(f, g)) - Math.min(Math.min(a, e), Math.min(f, g)) < STEP)) continue;      // vuoto, o la parete di un gradino
+            if (!(Math.max(Math.max(a, e), Math.max(f, g)) - Math.min(Math.min(a, e), Math.min(f, g)) < STEP)) {      // sul ciglio di un gradino: a quadretti fini, fermandosi un palmo prima dell'orlo (la roccia è smussata)
+                final int fine = 4;
+                for (int p = 0; p < fine * fine; p++) {
+                    float u0 = (i + (p % fine) / (float) fine) / n, v0 = (j + (p / fine) / (float) fine) / n, du = 1f / (n * fine), uc = (u0 + du / 2 - 0.5f) * size, vc = (v0 + du / 2 - 0.5f) * size, cx = x + uc * c - vc * sn, cz = z + uc * sn + vc * c, h = w.groundUnder(cx, cz, max);
+                    if (h != h || o + 6 * Mesh.STRIDE > d.length) continue;
+                    boolean brink = false;
+                    for (int q = 0; q < 4 && !brink; q++) { float t = w.groundUnder(cx + (q == 0 ? 0.13f : q == 1 ? -0.13f : 0f), cz + (q == 2 ? 0.13f : q == 3 ? -0.13f : 0f), 1e6f); brink = !(t > h - STEP); }
+                    if (brink) continue;
+                    for (int k = 0; k < 6; k++) {
+                        float uu = u0 + (k == 1 || k == 2 || k == 4 ? du : 0f), vv = v0 + (k == 2 || k == 4 || k == 5 ? du : 0f), u = (uu - 0.5f) * size, v = (vv - 0.5f) * size;
+                        d[o] = x + u * c - v * sn; d[o + 1] = h + s.bumpAt(cx, cz) + lift; d[o + 2] = z + u * sn + v * c;
+                        d[o + 3] = 0; d[o + 4] = 1; d[o + 5] = 0; d[o + 6] = uu; d[o + 7] = vv; d[o + 8] = d[o + 9] = d[o + 10] = 1f; d[o + 11] = 0;
+                        o += Mesh.STRIDE;
+                    }
+                }
+                continue;
+            }
+            if (o + 6 * Mesh.STRIDE > d.length) continue;
             for (int k = 0; k < 6; k++) {
                 int di = k == 1 || k == 2 || k == 4 ? 1 : 0, dj = k == 2 || k == 4 || k == 5 ? 1 : 0;
                 float uu = (i + di) / (float) n, vv = (j + dj) / (float) n, u = (uu - 0.5f) * size, v = (vv - 0.5f) * size;

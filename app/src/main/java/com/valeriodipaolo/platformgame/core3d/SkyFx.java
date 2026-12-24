@@ -91,14 +91,14 @@ final class SkyFx {
     static final float TALL = 6.4f;
 
     /** Raggio dell'imbuto a quell'altezza. */
-    private static float wide(float y) { return 0.52f + 0.17f * y + 0.036f * y * y; }
+    private static float wide(float y) { if (y < 0f) return Math.max(0.12f, 0.52f + 0.22f * y); return 0.52f + 0.17f * y + 0.036f * y * y; }
 
     /** Nastri di vapore a elica: lo shader delle cascate ci fa correre i fili d'aria lungo il giro. */
     private void buildRibbons() {
         MeshBuilder b = new MeshBuilder();
         int n = 40;
         for (int k = 0; k < 15; k++) {
-            float y0 = TALL * (float) Math.pow(k / 15f, 1.30f) - 0.15f, a0 = k * 2.4f, turn = 5.2f + 1.3f * Scene3D.hash(k, 1, 331), rise = 0.6f + 0.4f * Scene3D.hash(k, 2, 331), hgt = 1.05f + 0.16f * y0, off = 0.90f + 0.22f * Scene3D.hash(k, 3, 331);
+            float y0 = TALL * (float) Math.pow(k / 15f, 1.30f) - 1.3f, a0 = k * 2.4f, turn = 5.2f + 1.3f * Scene3D.hash(k, 1, 331), rise = 0.6f + 0.4f * Scene3D.hash(k, 2, 331), hgt = 1.05f + 0.16f * y0, off = 0.90f + 0.22f * Scene3D.hash(k, 3, 331);
             for (int i = 0; i < n; i++) for (int[] v : new int[][] {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}}) {
                 float t = (i + v[0]) / (float) n, a = a0 - t * turn, y = y0 + rise * t + v[1] * hgt, r = wide(y) * off;
                 b.vert(r * (float) Math.cos(a), y, r * (float) Math.sin(a), (float) Math.cos(a) * 0.9f, -0.35f, (float) Math.sin(a) * 0.9f, v[1], t * 0.80f);
@@ -107,7 +107,7 @@ final class SkyFx {
         MeshBuilder c = new MeshBuilder();                                      // il cuore: un imbuto pieno e scuro, che copre quello che ha dietro (e costa pochissimo)
         final int sg = 30, rows = 22;
         for (int i = 0; i < rows; i++) for (int j = 0; j < sg; j++) for (int[] v : new int[][] {{0, 0}, {0, 1}, {1, 1}, {0, 0}, {1, 1}, {1, 0}}) {
-            float y = -0.15f + (TALL + 0.5f) * (i + v[0]) / rows, a = (j + v[1]) % sg * 6.2832f / sg, tw = a + y * 0.95f, ca = (float) Math.cos(a), sa = (float) Math.sin(a), l = 0.085f + 0.022f * (float) Math.sin(tw * 3f) + 0.014f * (float) Math.sin(tw * 5f + 1f) + 0.012f * y / TALL, q = wide(y) * (0.66f + 0.05f * (float) Math.sin(tw * 3f) + 0.03f * (float) Math.sin(y * 3.3f));
+            float y = -1.6f + (TALL + 1.95f) * (i + v[0]) / rows, a = (j + v[1]) % sg * 6.2832f / sg, tw = a + y * 0.95f, ca = (float) Math.cos(a), sa = (float) Math.sin(a), l = 0.085f + 0.022f * (float) Math.sin(tw * 3f) + 0.014f * (float) Math.sin(tw * 5f + 1f) + 0.012f * y / TALL, q = wide(y) * (0.66f + 0.05f * (float) Math.sin(tw * 3f) + 0.03f * (float) Math.sin(y * 3.3f));
             c.colorf(l, l * 0.98f, l * 1.10f);
             c.vert(q * ca, y, q * sa, ca * 0.9f, -0.35f, sa * 0.9f, 0.5f, 0.5f);
         }
@@ -141,7 +141,7 @@ final class SkyFx {
         }
         for (int i = 0; i < Math.round(13 * lod); i++) {                          // al piede: anello di polvere
             float u = Scene3D.hash(i, q, 337) + t * 0.9f, ag = u - (float) Math.floor(u), a = i * 0.571f - t * 6f, r = 0.7f + 1.5f * ag, sz = 0.7f + 1.1f * ag;
-            fx.add(FireFx.MIST, e.x + S * r * (float) Math.cos(a), e.y + 0.25f + 0.45f * ag, e.z + S * r * (float) Math.sin(a), S * sz, S * sz * 0.7f, Scene3D.hash(i, q, 338), 0.3f + 0.3f * ag, F * 0.85f * (1f - ag));
+            fx.add(FireFx.MIST, e.x + S * r * (float) Math.cos(a), soil(w, e, e.x + S * r * (float) Math.cos(a), e.z + S * r * (float) Math.sin(a)) + 0.25f + 0.45f * ag, e.z + S * r * (float) Math.sin(a), S * sz, S * sz * 0.7f, Scene3D.hash(i, q, 338), 0.3f + 0.3f * ag, F * 0.85f * (1f - ag));
         }
         for (int i = 0; i < Math.round(36 * lod); i++) {                          // foglie, zolle e schegge strappate da terra
             float h1 = Scene3D.hash(i, q, 339), h2 = Scene3D.hash(i, q, 340), u = h1 + t * (0.22f + 0.2f * h2), ag = u - (float) Math.floor(u), h = ag * TALL * 0.9f, r = wide(h) * (1.0f + 0.5f * h2), a = 6.283f * h2 - t * (6.5f / (0.8f + 0.4f * r));
@@ -150,12 +150,15 @@ final class SkyFx {
         }
         for (int i = 0; i < Math.round(18 * lod); i++) {                          // l'aria risucchiata: scie a spirale rasoterra, da dove comincia a tirare
             float h1 = Scene3D.hash(i, q, 341), u = h1 + t * 0.75f, c = (float) Math.floor(u), ag = u - c, r = World3D.SUCK_R * (1f - ag) + 0.6f, a = 6.283f * Scene3D.hash(i, (int) c, 342) - 2.6f * ag * ag - t * 0.4f;
-            float sz = 0.16f + 0.10f * h1, y = e.y + 0.15f + 0.7f * Scene3D.hash(i, (int) c, 343);
+            float sz = 0.16f + 0.10f * h1, y = soil(w, e, e.x + S * r * (float) Math.cos(a), e.z + S * r * (float) Math.sin(a)) + 0.15f + 0.7f * Scene3D.hash(i, (int) c, 343);
             fx.add(i % 3 == 0 ? FireFx.ASH : FireFx.MIST, e.x + S * r * (float) Math.cos(a), y, e.z + S * r * (float) Math.sin(a), i % 3 == 0 ? sz : sz * 5f, i % 3 == 0 ? sz : sz * 1.2f, h1, 0.4f, 0.8f * Math.min(1f, ag * 4f));
         }
     }
 
     private static float sm(float t) { t = Math.max(0f, Math.min(1f, t)); return t * t * (3 - 2 * t); }
+
+    /** Il suolo vicino al piede del tornado; dove non c'è, la sua quota. */
+    private static float soil(World3D w, Enemy3 e, float x, float z) { float y = w.groundUnder(x, z, e.y + 1.6f); return y != y || y < e.y - 2.5f ? e.y : y; }
 
     private static float sway(float h, float t, int q) { return 0.05f * h * (float) Math.sin(h * 0.6f - t * 2.3f + q); }
 
@@ -163,8 +166,6 @@ final class SkyFx {
 
     /** Cratere di una meteora: la buca bruciata e le sue braci, stesi una volta sola. */
     private final java.util.IdentityHashMap<Enemy3, Decal[]> pits = new java.util.IdentityHashMap<Enemy3, Decal[]>();
-    /** Ombra della nuvola a terra, una per temporale in vista. */
-    private final java.util.IdentityHashMap<Enemy3, Decal> shades = new java.util.IdentityHashMap<Enemy3, Decal>();
     /** Bruciature lasciate dai fulmini: posto, istante, immagine stesa. */
     private static final class Burn { float x, y, z, t; Decal d; }
     private final java.util.ArrayList<Burn> burns = new java.util.ArrayList<Burn>();
@@ -255,15 +256,8 @@ final class SkyFx {
     /** Il temporale: a terra lo segue l'ombra scura della nuvola; quando si ferma e si carica, dal suolo scappano archi elettrici. */
     private void cloudShade(World3D w, Gfx3D g, Enemy3 e, int q, float t) {
         float c = e.hopT % Enemy3.STORM_CYCLE;
-        Decal d = shades.get(e);
-        if (d == null) shades.put(e, d = new Decal(12, Img.SHADOW));
         float gy = w.topAt(e.x, e.z);
         if (gy < -500f) return;
-        if (e.z < w.pz + 45f) {
-            d.lay(s, w, e.x, e.z, 3.6f, 0f, gy + 1.2f, 0.05f);
-            Mat4.setIdentity(m);
-            g.draw(d.mesh, m, 1, 1, 1, 1f, 1f);
-        }
         if (c >= Enemy3.STORM_WARN && c < Enemy3.STORM_HIT && e.z < w.pz + 45f) {
             if (bolt == null) buildBolt();
             float k = (c - Enemy3.STORM_WARN) / (Enemy3.STORM_HIT - Enemy3.STORM_WARN);
@@ -286,6 +280,31 @@ final class SkyFx {
             b.d.lay(s, w, e.x, e.z, 3.0f, 6.283f * Scene3D.hash(q, f(t), 380), gy + 0.8f, 0.06f);
             burns.add(b);
         }
+    }
+
+    /**
+     * Le ombre a macchia del fotogramma, per lo shader (Gfx3D.mood da 24 in poi): 0 il robot, 1 e 2 le nuvole più vicine, 3 l'aquila.
+     * v = matrice di vista.
+     */
+    void shades(World3D w, float[] mood, float[] v) {
+        for (int i = 24; i < Gfx3D.MOOD; i++) mood[i] = 0f;
+        if (w.state != World3D.DYING) shade(mood, v, 0, w.px, w.py + 0.05f, w.pz, 0.98f, 0.96f);
+        Enemy3 a = null, b = null, g = null;
+        for (Enemy3 e : w.enemies) {
+            if (e.dead || e.flung || e.z < w.pz - 9f || e.z > w.pz + 50f) continue;
+            float d = Math.abs(e.z - w.pz - 3f);
+            if (e.type == Enemy3.STORM) { if (a == null || d < Math.abs(a.z - w.pz - 3f)) { b = a; a = e; } else if (b == null || d < Math.abs(b.z - w.pz - 3f)) b = e; }
+            else if (e.type == Enemy3.EAGLE && (g == null || d < Math.abs(g.z - w.pz - 3f))) g = e;
+        }
+        if (a != null) shade(mood, v, 1, a.x, a.y, a.z, 2.1f, 0.74f);
+        if (b != null) shade(mood, v, 2, b.x, b.y, b.z, 2.1f, 0.74f);
+        if (g != null) shade(mood, v, 3, g.x, g.y, g.z, 1.3f, 0.78f);
+    }
+
+    private void shade(float[] mood, float[] v, int i, float x, float y, float z, float r, float k) {
+        x += s.turnAt(z); y += s.bendAt(z);
+        for (int q = 0; q < 3; q++) mood[24 + i * 4 + q] = v[q] * x + v[4 + q] * y + v[8 + q] * z + v[12 + q];
+        mood[27 + i * 4] = r; mood[40 + i] = k;
     }
 
     private static int f(float t) { return (int) (t * 10f); }

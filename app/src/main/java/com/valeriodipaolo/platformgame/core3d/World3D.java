@@ -1194,8 +1194,7 @@ public final class World3D {
 
         // correnti ascensionali: dentro la colonna si sale, e il doppio salto torna sempre disponibile
         for (float[] d : drafts) {
-            float ox = px - d[0], oz = pz - d[1];
-            if (ox * ox + oz * oz > d[2] * d[2] || py > d[3] || py < -5.5f) continue;
+            if (!inDraft(d, px, pz) || py > d[3] || py < -5.5f || onGround && Math.abs(px) <= HALF) continue;      // sul sentiero non strappa via: ci si salta dentro
             vy = Math.min(9f, vy + 100f * dt);
             airJumps = 1; onGround = false;
         }
@@ -1380,9 +1379,12 @@ public final class World3D {
             e.x += sd * 1.45f * dt;
             if (e.x > e.hi) e.dir = -1; else if (e.x < e.lo) e.dir = 1;
         }
-        float gnd = topAt(Math.max(-HALF, Math.min(HALF, e.x)), e.z);
-        gnd = gnd < -500f ? e.t : Math.max(0f, gnd);
-        e.t += (gnd - e.t) * Math.min(1f, 3.5f * dt);
+        // segue la forma larga del terreno, non i singoli sassi: media di un ampio tratto, inseguita con dolcezza (il piede dell'imbuto affonda)
+        float sum = 0f; int cnt = 0;
+        for (int i = -3; i <= 3; i++) for (int k = -1; k <= 1; k++) { float g = topAt(k * 1.5f, e.z + i * 1.1f); if (g > -500f && g < 90f) { sum += Math.max(0f, g); cnt++; } }
+        float gnd = cnt == 0 ? e.t : sum / cnt, o = 2.2f;
+        e.vy += (o * o * (gnd - e.t) - 2f * o * e.vy) * dt;
+        e.t += e.vy * dt;
         e.y = e.t;
         if (state != PLAYING || twist != null) return;
         float dx = e.x - px, dz = e.z - pz, d = (float) Math.sqrt(dx * dx + dz * dz);
@@ -1434,15 +1436,22 @@ public final class World3D {
         if (Float.isNaN(e.floor)) { e.floor = 0; e.vx = 6f; e.vz = 0; e.vy = 0; e.y = e.baseY; }
         float ox = e.vx, oz = e.vz;
         if (e.mode == 2) {                                               // picchiata: parabola da S, per T (il robot), a X
-            float u = Math.min(1f, e.t / DIVE), dx = e.ex - e.sx, dz = e.ez - e.sz, l = Math.max(0.5f, (float) Math.sqrt(dx * dx + dz * dz));
+            float s0 = e.t / DIVE, u = Math.min(1f, s0 < 0.25f ? 2f * s0 * s0 : s0 - 0.125f), dx = e.ex - e.sx, dz = e.ez - e.sz, l = Math.max(0.5f, (float) Math.sqrt(dx * dx + dz * dz));
             float xx = e.ex + Math.signum(e.x0) * 5f, xz = e.ez + dz / l * 9f, xy = e.ey + 6f;          // esce dalla parte aperta, da cui è venuta: mai contro la parete
             float cx = 2 * e.ex - (e.sx + xx) / 2, cy = 2 * e.ey - (e.sy + xy) / 2, cz = 2 * e.ez - (e.sz + xz) / 2, a = 1 - u;
             float x = a * a * e.sx + 2 * a * u * cx + u * u * xx, y = a * a * e.sy + 2 * a * u * cy + u * u * xy, z = a * a * e.sz + 2 * a * u * cz + u * u * xz;
-            if (Math.abs(x) > HALF) y = Math.max(y, over(x, z) + 0.9f);
-            else for (int q = -1; q <= 1; q++) for (int r = -1; r <= 1; r++) { float g = topAt(Math.max(-HALF + 0.3f, Math.min(HALF - 0.3f, x + q * 0.8f)), z + r * 0.7f); if (g < e.sy) y = Math.max(y, g + (q == 0 && r == 0 ? 0.3f : 0.02f)); }      // sui gradoni li segue
+            // quanto deve stare più in alto della parabola per scavalcare quello che c'è adesso e poco più avanti: cresce e cala con dolcezza
+            float need = 0f;
+            for (int i = 0; i <= 4; i++) {
+                float v = Math.min(1f, u + i * 0.034f), b = 1 - v, x1 = b * b * e.sx + 2 * b * v * cx + v * v * xx, y1 = b * b * e.sy + 2 * b * v * cy + v * v * xy, z1 = b * b * e.sz + 2 * b * v * cz + v * v * xz;
+                need = Math.max(need, (1f - 0.15f * i) * (clearance(x1, z1, v < 0.62f ? 0.25f : 0.9f) - y1));
+            }
+            float o = need > e.floor ? 14f : 5f;
+            e.floor += (need - e.floor) * Math.min(1f, o * dt);
+            y += e.floor;
             e.vx = (x - e.x) / dt; e.vy = (y - e.y) / dt; e.vz = (z - e.z) / dt;
             e.x = x; e.y = y; e.z = z;
-            if (u >= 1f) { e.mode = 3; e.t = 0; }
+            if (u >= 1f) { e.mode = 3; e.t = 0; e.floor = 0f; }
         } else {
             float tx, ty, tz, sp = 7f, turn = 2.0f;
             if (e.mode == 1) {                                           // si porta davanti al robot, alta, dalla parte in cui già sta
@@ -1452,8 +1461,8 @@ public final class World3D {
                     if (e.z > pz + 4f && e.y > py + 2.2f) {
                         if (e.hopT < HOVER) { e.hopT += dt; hover(e, dt); return; }      // si ferma a battere le ali sopra di lui: ecco, sta per scendere
                         e.hopT = 0f;
-                        float lead = DIVE * 0.5f;
-                        e.mode = 2; e.t = 0;
+                        float lead = DIVE * 0.625f;
+                        e.mode = 2; e.t = 0; e.floor = 0f;
                         e.sx = e.x; e.sy = e.y; e.sz = e.z;
                         e.ex = px + Math.max(-3f, Math.min(3f, vx)) * lead * 0.7f; e.ez = pz + Math.max(-2f, Math.min(7f, vz)) * lead * 0.9f;
                         float g = topAt(Math.max(-HALF, Math.min(HALF, e.ex)), e.ez);
@@ -1464,22 +1473,25 @@ public final class World3D {
                 }
             } else {
                 // da lontano viene incontro al robot e gli gira davanti, dove la si vede; poi non lo lascia finché non ha superato il suo punto
-                float cz = Math.max(e.z0 - 30f, Math.min(e.z0 + 4f, pz + 16f)), cx = e.x0 * 0.45f, an = (float) Math.atan2(e.z - cz, e.x - cx) + 0.75f, r = 5.5f;
+                float cz = Math.min(flagZ - 17f, Math.max(e.z0 - 30f, Math.min(e.z0 + 4f, pz + 16f))), base = Math.max(0f, groundY), cx = over(-6f, cz) > base + 4f ? over(6f, cz) > base + 4f ? 0f : 3.5f : over(6f, cz) > base + 4f ? -3.5f : e.x0 * 0.45f, an = (float) Math.atan2(e.z - cz, e.x - cx) + 0.75f, r = 5.5f;
                 tx = cx + r * (float) Math.cos(an); tz = cz + r * (float) Math.sin(an); ty = Math.max(0f, groundY) + 5.4f + 0.5f * (float) Math.sin(e.anim * 0.8f);
                 if (Math.abs(e.z - cz) > 14f) sp = 11f;
                 e.grace = e.z > pz + 4f && e.z < pz + 26f ? e.grace + dt : e.grace;
                 if (e.mode == 3 && e.t > 1.3f) { e.mode = 0; e.t = 0; }
-                if (e.mode == 0 && e.t > 0.5f && e.grace > 2.5f && dzp > -13f && dzp < 6f && state == PLAYING) { e.mode = 1; e.t = 0; e.hopT = 0f; }
+                if (e.mode == 0 && e.t > 0.5f && e.grace > 2.5f && dzp > -13f && dzp < 6f && pz < flagZ - 14f && state == PLAYING) { e.mode = 1; e.t = 0; e.hopT = 0f; }
             }
-            float wall = Math.max(over(e.x + e.vx * 0.35f, e.z + e.vz * 0.35f), over(e.x + e.vx * 0.8f, e.z + e.vz * 0.8f)) + 2.2f;      // vede la roccia per tempo e la scavalca
+            float wall = -9f;                                         // guarda un secondo e mezzo avanti: la quota la decide il punto più alto della strada, non il sasso che ha sotto
+            for (int i = 0; i <= 6; i++) wall = Math.max(wall, over(e.x + e.vx * 0.25f * i, e.z + e.vz * 0.25f * i) + 2.0f);
+            e.floor += (wall - e.floor) * Math.min(1f, (wall > e.floor ? 6f : 0.7f) * dt);
+            wall = e.floor;
             ty = Math.max(ty, wall);
             float dx = tx - e.x, dy = ty - e.y, dz = tz - e.z, l = Math.max(0.01f, (float) Math.sqrt(dx * dx + dy * dy + dz * dz));
-            if (wall > e.y) { dy *= 2.5f; turn = Math.max(turn, 5f); }
+            if (wall > e.y) { dy *= 1f + 1.5f * Math.min(1f, (wall - e.y) / 1.5f); turn = Math.max(turn, 2f + 3f * Math.min(1f, (wall - e.y) / 1.5f)); }
             float k = Math.min(1f, turn * dt);
             e.vx += (dx / l * sp - e.vx) * k; e.vy += (dy / l * sp - e.vy) * k; e.vz += (dz / l * sp - e.vz) * k;
             e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt;
-            float low = over(e.x, e.z) + 1.1f;
-            if (e.y < low) { e.y += Math.min(low - e.y, 14f * dt); e.vy = Math.max(e.vy, 1f); }
+            float low = over(e.x, e.z) + 0.9f;
+            if (e.y < low) { e.vy += (Math.min(9f, 2f + 5f * (low - e.y)) - e.vy) * Math.min(1f, 12f * dt); }
         }
         float hs = (float) Math.sqrt(e.vx * e.vx + e.vz * e.vz), was = (float) Math.atan2(ox, oz), is = (float) Math.atan2(e.vx, e.vz), dy = is - e.yaw;
         while (dy > Math.PI) dy -= 2 * Math.PI;
@@ -1492,6 +1504,14 @@ public final class World3D {
         e.bank += (Math.max(-1.1f, Math.min(1.1f, -rate / dt * 0.32f)) - e.bank) * Math.min(1f, 5f * dt);
         e.pitch += (Math.max(-0.8f, Math.min(1.0f, (float) Math.atan2(-e.vy, hs))) - e.pitch) * k;
         if (state == PLAYING && e.mode == 2) touch(e, true);
+    }
+
+    /** Quota minima per chi vola radente in (x, z): il punto più alto sotto le ali, più un margine. */
+    private float clearance(float x, float z, float gap) {
+        if (Math.abs(x) > HALF + 0.4f) return over(x, z) + gap;
+        float m = -9f;
+        for (int q = -1; q <= 1; q++) for (int r = -1; r <= 1; r++) { float g = topAt(Math.max(-HALF + 0.3f, Math.min(HALF - 0.3f, x + q * 0.7f)), z + r * 0.6f); if (g > -500f) m = Math.max(m, g + (q == 0 && r == 0 ? gap : Math.min(gap, 0.02f))); }
+        return m;
     }
 
     /** Quanto resta ferma in aria prima della picchiata. */
@@ -1510,7 +1530,7 @@ public final class World3D {
 
     /** La cosa più alta attorno a (x, z), per chi vola: caselle, fianchi della cresta, oggetti, isole sospese. */
     float over(float x, float z) {
-        float best = -9f;
+        float best = z > flagZ - 3.5f ? 11f : -9f;                       // il tempio con il suo muro
         for (int k = 0; k < 5; k++) {
             float qx = x + (k == 1 ? 1.2f : k == 2 ? -1.2f : 0f), qz = z + (k == 3 ? 1.2f : k == 4 ? -1.2f : 0f);
             if (Math.abs(qx) > HALF) best = Math.max(best, flank.y(qx, qz));
@@ -1787,6 +1807,22 @@ public final class World3D {
         if (props != null) for (Solid s : props.near(z)) { float y = s.top(x, z, 0f); if (y == y && y <= max && !(best >= y)) best = y; }
         return best;
     }
+
+    /** Come topAt, ma non più in alto di max: per la camera un'isola che sta sopra la testa del robot non è terreno. */
+    public float topBelow(float x, float z, float max) {
+        if (!open || Math.abs(x) <= HALF) return topAt(x, z);               // sul sentiero non ci sono isole sospese: vale la casella
+        float y = groundUnder(x, z, max);
+        return y != y ? -1000f : y;
+    }
+
+    /** Un oggetto o un'isola tocca il punto, allargato di grow? */
+    boolean touches(float x, float y, float z, float grow) {
+        for (Solid s : props.near(z)) if (s.depth(x, z, y - grow, y + grow, grow, dir) > 0f) return true;
+        return false;
+    }
+
+    /** Dentro la corrente ascensionale d = {x, z, mezza larghezza, cima, mezza lunghezza}? */
+    static boolean inDraft(float[] d, float x, float z) { float a = (x - d[0]) / d[2], b = (z - d[1]) / d[4]; return a * a * a * a + b * b * b * b < 1f; }
 
     /** È in piano attorno a (x, z)? */
     private boolean level(float x, float z) {

@@ -120,7 +120,7 @@ final class FoeEagle {
         if (body == null) build();
         float[] p = pose.get(e);
         if (p == null) pose.put(e, p = new float[] {0f, 0f, e.anim});
-        float dt = Math.max(0f, Math.min(0.1f, e.anim - p[2])), u = e.mode == 2 ? e.t / World3D.DIVE : 0f;
+        float dt = Math.max(0f, Math.min(0.1f, e.anim - p[2])), u = e.mode == 2 ? Math.max(0f, e.t / World3D.DIVE - 0.11f) : 0f;
         p[2] = e.anim;
         float fold = e.mode == 2 && u < 0.36f ? 1f : 0f, reach = e.mode == 2 && u > 0.22f && u < 0.62f ? 1f : 0f;
         p[0] += (fold - p[0]) * Math.min(1f, 7f * dt); p[1] += (reach - p[1]) * Math.min(1f, 9f * dt);
