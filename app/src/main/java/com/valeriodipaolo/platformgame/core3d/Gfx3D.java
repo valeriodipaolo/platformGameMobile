@@ -39,15 +39,16 @@ public interface Gfx3D {
     int LIGHTS = 4;
 
     /**
-     * Atmosfera del mondo, 20 numeri (si chiama dopo begin(), che la azzera): 0-2 colore della foschia in alto e 3 quanto conta;
+     * Atmosfera del mondo, 24 numeri (si chiama dopo begin(), che la azzera): 0-2 colore della foschia in alto e 3 quanto conta;
      * 4-6 colore delle luci vicine e 7 chiarore che arriva dai lati; 8-10 colore di nebbie, fumi e polveri e 11 quanto sono
      * schiarite le ombre; 12-14 colore di scintille, lucciole e fiocchi e 15 quanto il bordo dei personaggi prende il colore delle luci; 16 quota
      * (rispetto all'occhio) sotto cui tutto affonda nelle nuvole, 17 quanto in fretta per metro, 18 quanto (0 = niente nuvole basse), 19 quota dell'occhio.
      */
     void mood(float[] m);
 
-    int MOOD = 20;
-    float[] CALM = {0, 0, 0, 0, 1f, 0.36f, 0.085f, 0, 0.6f, 0.6f, 0.6f, 0, 1f, 0.34f, 0.06f, 0, 0, 0, 0, 0};
+    /** 20-22 = dove sta il robot nello spazio della camera, 23 = quota del mondo sopra cui la roccia tra la camera e lui si apre (Mesh.peek). */
+    int MOOD = 24;
+    float[] CALM = {0, 0, 0, 0, 1f, 0.36f, 0.085f, 0, 0.6f, 0.6f, 0.6f, 0, 1f, 0.34f, 0.06f, 0, 0, 0, 0, 0, 0, 0, 1, 1e6f};
 
     void end();
 

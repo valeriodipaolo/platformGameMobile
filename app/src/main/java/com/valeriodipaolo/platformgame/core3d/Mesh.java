@@ -28,6 +28,8 @@ public final class Mesh {
     public boolean overlay;
     /** Lontano e legato alla camera (montagne, aurora): non segue i dossi del terreno. */
     public boolean noBend;
+    /** Roccia vicina: si apre dove sta tra la camera e il robot (GlShaders.PEEK). */
+    public boolean peek;
     /** Come lift, ma di lato: lo spostamento delle curve. */
     public float slide;
     /** Per le mesh noBend sui livelli coi dossi: di quanto alzarle tutte intere (solo nel disegno, non nell'ombra: come i dossi). */

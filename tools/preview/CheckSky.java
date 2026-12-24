@@ -206,6 +206,55 @@ public class CheckSky {
         for (int i = 0; i < 900 && w.lives == lives; i++) { w.hp = 99; w.setInput(0, 0, false, false); w.update(1f / 60f); }
         boolean fell = w.lives < lives;
         for (int i = 0; i < 400; i++) { w.setInput(0, 0, false, false); w.update(1f / 60f); }
+        // attraversato e crollato, resta crollato anche tornando indietro; e senza ponte si passa lo stesso, dagli isolotti accanto
+        World3D v = new World3D(new MemorySave(), 12);
+        v.enemies.clear();
+        int bad2 = 0, near = 0;
+        for (Span q : v.spans) {
+            v.px = 0; v.pz = q.za + 0.5f; v.py = 0.02f; v.setInput(0, 0, false, false); v.update(1f / 60f); v.update(1f / 60f);
+            for (int where = 0; where < 2; where++) for (int i = 0; i < 700; i++) { v.px = 0; v.py = 0.01f; v.pz = where == 0 ? q.zb + 1f : q.za - 1.5f; v.vy = 0; v.hp = 99; v.setInput(0, 0, false, false); v.update(1f / 60f); }
+            for (int i = 0; i < q.n; i++) if (q.fall[i] > v.time) bad2++;
+            for (float[] g : v.gemsList) if (Math.abs(g[0]) < 1.6f && g[2] > q.za && g[2] < q.zb) for (int i = 0; i < q.n; i++) if (q.weak[i] && Math.abs(q.z[i] - g[2]) < 0.75f) { near++; break; }
+        }
+        ok(bad2 == 0, "ponte: una volta crollato non torna, da nessuna delle due parti");
+        ok(near == 0, "ponte: nessuna gemma sopra le assi che cedono (" + near + ")");
+        for (Span q : v.spans) {
+            float[] goal = {0, 0.9f, q.zb + 1.2f};
+            v.gemsList.add(goal);
+            List<float[]> todo = new ArrayList<float[]>(), at = new ArrayList<float[]>();
+            for (float[] g : v.gemsList) if (Math.abs(g[0]) > 2.6f && g[2] > q.za - 1f && g[2] < q.zb + 3f && g[1] > 0) todo.add(g);
+            todo.add(goal);
+            at.add(new float[] {1.5f, 0.7f, q.za - 0.6f});
+            Random r = new Random(9);
+            boolean there = false;
+            for (boolean more = true; more && !there;) {
+                more = false;
+                for (Iterator<float[]> it = todo.iterator(); it.hasNext() && !there;) {
+                    float[] g = it.next();
+                    boolean ok = false;
+                    for (float[] p : at) if (!ok && Math.hypot(p[0] - g[0], p[2] - g[2]) < 8f) ok = reach(v, new float[] {p[0], p[1] - 0.68f, p[2]}, g, r);
+                    if (ok) { at.add(g); it.remove(); more = true; there = g == goal; }
+                }
+            }
+            ok(there, "ponte a z " + (int) q.za + ": crollato, si passa dagli isolotti");
+        }
+        // aquile: il corpo e le ali non entrano mai nella roccia
+        v = new World3D(new MemorySave(), 12);
+        for (int i = v.enemies.size() - 1; i >= 0; i--) if (v.enemies.get(i).type != Enemy3.EAGLE) v.enemies.remove(i);
+        int in = 0, seen = 0;
+        for (Enemy3 e : v.enemies) for (int k = 0; k < 6; k++) {
+            float z0 = e.z0 - 13f + k * 3f;
+            for (int i = 0; i < 900; i++) {
+                int x = 2, zz = (int) z0; while (zz > 0 && st(v, x, zz) < 0) zz--;
+                v.px = (k % 3 - 1) * 1.2f; v.pz = zz + 0.5f; v.py = Math.max(0, st(v, x, zz)); v.hp = 99; v.invuln = 9; v.vx = v.vz = v.vy = 0; v.setInput(0, 0, false, false); v.update(1f / 60f);
+                seen++;
+                float c = (float) Math.cos(e.yaw) * (float) Math.cos(e.bank), sn = (float) Math.sin(e.yaw) * (float) Math.cos(e.bank);
+                boolean inside = false;
+                for (int q = -1; q <= 1; q++) inside |= v.inRock(e.x + q * 1.1f * c, e.y + 0.35f + q * 1.1f * (float) Math.sin(e.bank), e.z - q * 1.1f * sn);
+                if (inside && in++ < 6) System.out.printf("     aquila nella roccia: x %.1f y %.1f z %.1f fase %d%n", e.x, e.y, e.z, e.mode);
+            }
+        }
+        ok(in <= seen / 400, "aquila: non attraversa le pareti (" + in + " istanti su " + seen + ")");
         ok(w.spans.size() == 2 && fell && s.fall[s.n / 2] == Span.INF, "ponte: fermandosi si cade, e ripartendo è di nuovo intero");
     }
 

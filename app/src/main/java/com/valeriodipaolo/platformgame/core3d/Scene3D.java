@@ -105,6 +105,7 @@ public final class Scene3D {
     private final java.util.ArrayList<float[]> caveLights = new java.util.ArrayList<>();
     private boolean camEyeInit;
     private float backK, nearZ, farZ;
+    private static final int[] PEEK_KINDS = {K_BANK, K_FOREST, K_ROCK, K_STONE, K_TUFT, K_TRUNK};
     boolean back;
     private boolean camInit;
     final float[] lt = new float[3];
@@ -1477,7 +1478,7 @@ public final class Scene3D {
                 boolean pitNear = rowNearPit(w, side, z);
                 for (int k = 0; k + 1 < D.length; k++) {
                     boolean grassy = D[k + 1] <= SEAM + 0.01f;
-                    boolean cliffy = heaven && grassy && Math.abs(Ridge.height(w, side * (HALF + D[k + 1]), z + 0.5f, D[k + 1]) - Ridge.height(w, side * (HALF + D[k]), z + 0.5f, D[k])) > 1.15f * (D[k + 1] - D[k]);
+                    boolean cliffy = heaven && grassy && (D[k] > 0.7f && Ridge.cliffK(w, side * HALF, z + 0.5f) > 0.25f || Math.abs(Ridge.height(w, side * (HALF + D[k + 1]), z + 0.5f, D[k + 1]) - Ridge.height(w, side * (HALF + D[k]), z + 0.5f, D[k])) > 1.0f * (D[k + 1] - D[k]));
                     MeshBuilder g = mb(grassy && !cliffy ? K_BANK : K_FOREST, z);             // dove è ripido, roccia pura
                     if (pitNear && D[k] < 2.4f && grassy) {                 // il burrone entra un po' nel prato: niente parete dritta
                         final float sd = side;
@@ -1544,6 +1545,7 @@ public final class Scene3D {
                     for (int v : new int[] {0, 1, 3, 0, 3, 2}) {
                         ground(g, px[v & 1], z, px[v & 1] * 0.5f, z * 0.5f, 0.92f, 0.92f, 0.92f);      // stesso colore del prato in quel punto
                         g.d[g.n - Mesh.STRIDE + 1] = v < 2 ? lo[v & 1] : hi[v & 1];
+                        if (heaven && hi[v & 1] - lo[v & 1] > 0.5f) { g.d[g.n - Mesh.STRIDE + 3] = 0f; g.d[g.n - Mesh.STRIDE + 4] = 0.25f; g.d[g.n - Mesh.STRIDE + 5] = -0.97f; }      // sulle pareti la scheggia è alta: la trama va proiettata di fronte, non di lato
                     }
                 }
             }
@@ -2505,6 +2507,7 @@ public final class Scene3D {
     /** Altezza da disegnare: prima dell'inizio e dopo la fine il prato continua. */
     static int vis(World3D w, int x, int z) {
         if (z < 0 || z >= w.length) return 0;
+        if (w.look != null && w.look[z * w.W + x] == World3D.LOOK_BRIDGE) return World3D.PIT;      // sotto un ponte di corda c'è il vuoto: le testate hanno la loro parete anche quando è crollato
         return w.height[z * w.W + x];
     }
 
@@ -3059,6 +3062,53 @@ public final class Scene3D {
 
     private boolean rehearsing;
 
+    /** Spostamento dell'occhio (di lato, in su, in avanti) per non avere mai una parete tra la camera e il robot, e quello verso cui sta andando. */
+    private final float[] eyeAdj = new float[3], eyeWant = new float[3];
+
+    /** Quanto passa libera la vista dall'occhio al robot (metri dal terreno nel punto più stretto; negativo = coperta). */
+    private float clearView(World3D w, float ex, float ey, float ez) {
+        float hx = w.px + turnAt(w.pz), hy = w.py + 1.0f + bendAt(w.pz), hz = w.pz, best = 99f;
+        for (int i = 0; i < 12; i++) {
+            float t = i / 12.3f, z = ez + (hz - ez) * t, y = ey + (hy - ey) * t, x = ex + (hx - ex) * t, off = turnAt(z), b = bendAt(z), side = 0.9f * (1f - t) + 0.15f;
+            for (int s = -1; s <= 1; s++) {
+                float lx = x + s * side - off;
+                if (Math.abs(lx) <= HALF) {                                    // sul sentiero: un gradone appena dietro al robot
+                    if (s != 0 || hz - z < 0.35f) continue;
+                    int h = vis(w, (int) Math.floor(lx + HALF), (int) Math.floor(z));
+                    if (h > 0) best = Math.min(best, y - b - h + 0.35f);
+                    continue;
+                }
+                best = Math.min(best, y - b - w.flank.y(lx, z));
+            }
+        }
+        return best;
+    }
+
+    /** Cerca, tra le posizioni vicine a quella normale, la più comoda da cui il robot si vede: verso il centro del sentiero, più alta, più vicina. */
+    private void seeHero(World3D w, float at, float here, float top, float eyeZ) {
+        float keepX = eyeWant[0], keepY = eyeWant[1], keepZ = eyeWant[2];
+        eyeWant[0] = eyeWant[1] = eyeWant[2] = 0f;
+        float base = camX + here + turnK * (eyeZ - at);
+        if (clearView(w, base, top + bendAt(eyeZ), eyeZ) < 0.5f) {
+            float cost = 1e9f, sg = Math.signum(camX);
+            if (sg == 0f) sg = 1f;
+            for (int k = 0; k < 4; k++) for (int j = -2; j < 5; j++) for (int u = 0; u < 3; u++) {
+                float dz = k * 1.5f, dx = -sg * j * 0.9f, dy = u * 1.4f - k * 0.35f, z = eyeZ + dz;
+                float c = clearView(w, camX + dx + here + turnK * (z - at), top + dy + bendAt(z), z);
+                float q = dz * 0.55f + Math.abs(j) * 0.5f + u * 0.75f + (c < 0.5f ? 8f + 4f * (0.5f - Math.max(-3f, c)) : 0f);
+                if (Math.abs(dx - keepX) + Math.abs(dy - keepY) + Math.abs(dz - keepZ) < 0.01f) q -= 0.6f;      // non saltella tra due posti equivalenti
+                if (q < cost) { cost = q; eyeWant[0] = dx; eyeWant[1] = dy; eyeWant[2] = dz; }
+            }
+        }
+        float k = eyeWant[0] == 0f && eyeWant[1] == 0f && eyeWant[2] == 0f ? 0.05f : 0.13f;                        // si sposta in fretta, torna con calma
+        for (int i = 0; i < 3; i++) eyeAdj[i] += (eyeWant[i] - eyeAdj[i]) * k;
+        float z = eyeZ + eyeAdj[2], c = clearView(w, camX + eyeAdj[0] + here + turnK * (z - at), top + eyeAdj[1] + bendAt(z), z);
+        covered += ((c < 0.05f ? 1f : 0f) - covered) * 0.15f;                                                     // solo se proprio non c'è posto la roccia si apre
+    }
+
+    /** 1 = il robot è coperto anche dalla posizione migliore: la roccia davanti a lui si apre (Atmos.mood). */
+    float covered;
+
     /**
      * Prova generale: disegna il livello tratto per tratto, da cima a fondo, senza far passare il tempo. Così vertici, immagini e modelli
      * arrivano sulla scheda grafica prima di cominciare; prima ci arrivavano la prima volta che entravano nell'inquadratura, e a ogni
@@ -3186,8 +3236,11 @@ public final class Scene3D {
             float at = spun ? camZ : w.pz, here = turnAt(at), sl = (turnAt(at + 2.5f) - turnAt(at - 2.5f)) / 5f;
             if (Float.isNaN(turnK) || Math.abs(sl - turnK) > 0.5f) turnK = sl;
             turnK += (sl - turnK) * 0.12f;
-            float ex = camX, top = eyeY + lift;
-            if (w.open) for (int i = 0; i < 12 && Math.abs(ex) > HALF && w.flank.y(ex, eyeZ) > top - 0.9f; i++) ex *= 0.88f;                 // mai dentro la montagna
+            float top = eyeY + lift, ex = camX;
+            if (w.open) {
+                seeHero(w, at, here, top, eyeZ);
+                ex += eyeAdj[0]; top += eyeAdj[1]; eyeZ += eyeAdj[2];
+            }
             Mat4.lookAt(view, ex + shx + here + turnK * (eyeZ - at), top + shk + bendAt(eyeZ), eyeZ,
                     camX * 0.95f + here + turnK * (lookZ - at), camY + CAM_LOOKY[cp] + lift + bendAt(lookZ), lookZ);
         }
@@ -3272,6 +3325,7 @@ public final class Scene3D {
         for (int c = 0; c < nChunks; c++) {
             float cz0 = zBase + c * CH, cz1 = cz0 + CH;
             if (cz1 < vz0 || cz0 > vz1) continue;
+            if (w.open) for (int k : PEEK_KINDS) if (land[k][c] != null) land[k][c].peek = cz0 < w.pz + 0.5f && cz1 > w.pz - 13f;      // solo la roccia vicina paga l'apertura
             boolean farChunk = back ? cz1 < camZ - 68f : cz0 > camZ + 68f;          // in lontananza erba, fiori e piccoli oggetti non si distinguono: non si disegnano
             for (int k = 0; k < K_N; k++) {
                 if (farChunk && (k == K_TUFT || k == K_FERN || k == K_FLOWER || k == K_PROP || k == K_GLOW)) continue;
@@ -3436,6 +3490,14 @@ public final class Scene3D {
             Mat4.translate(m, w.px, w.groundY + bumpAt(w.px, w.pz) + 0.03f, w.pz);
             Mat4.scale(m, 1.25f * sh, 1, 1.25f * sh);
             g.draw(shadow, m, 1, 1, 1, 1, 1);
+            // il punto esatto sotto i piedi: un disco scuro dal bordo netto, sempre della stessa misura; in volo lo cerchia un anello chiaro
+            float up = Math.min(1f, Math.max(0f, w.py - w.groundY - 0.05f) / 0.6f);
+            Mat4.setIdentity(m);
+            Mat4.translate(m, w.px, w.groundY + bumpAt(w.px, w.pz) + 0.07f, w.pz);
+            if (w.open && Math.abs(w.px) > HALF && Math.abs(w.flank.y(w.px, w.pz) - w.groundY) < 0.05f) { w.flank.slope(w.px, w.pz, tiltG); m[1] = tiltG[0]; m[9] = tiltG[1]; }      // sui fianchi segue la pendenza
+            if (mark == null) buildMark();
+            g.draw(mark, m, 1, 1, 1, 0.42f + 0.26f * up, 1);
+            if (up > 0.02f) g.draw(markRing, m, 1, 1, 1, 0.75f * up, 1);
         }
         for (Enemy3 e : w.enemies) {
             if (e.dead || e.flung || e.z < near || e.z > far) continue;
@@ -3497,6 +3559,24 @@ public final class Scene3D {
         }
         drawHits(w, g);                                // per ultimi: la scintilla della giravolta va sopra a tutto
         g.end();
+    }
+
+    private Mesh mark, markRing;
+    private final float[] tiltG = new float[2];
+
+    private void buildMark() {
+        MeshBuilder d = new MeshBuilder(), r = new MeshBuilder();
+        d.colorf(0.015f, 0.015f, 0.03f);
+        r.colorf(1f, 0.96f, 0.82f);
+        final int n = 36;
+        for (int i = 0; i < n; i++) {
+            float a = i * 6.28319f / n, c = (i + 1) * 6.28319f / n, ax = (float) Math.cos(a), az = (float) Math.sin(a), cx = (float) Math.cos(c), cz = (float) Math.sin(c), R = 0.42f, q0 = 0.46f, q1 = 0.51f;
+            d.vert(0, 0, 0, 0, 1, 0, 0.5f, 0.5f); d.vert(R * ax, 0, R * az, 0, 1, 0, 0.5f, 0.5f); d.vert(R * cx, 0, R * cz, 0, 1, 0, 0.5f, 0.5f);
+            float[][] v = {{q0 * ax, q0 * az}, {q1 * ax, q1 * az}, {q1 * cx, q1 * cz}, {q0 * cx, q0 * cz}};
+            for (int k : new int[] {0, 1, 2, 0, 2, 3}) r.vert(v[k][0], 0.005f, v[k][1], 0, 1, 0, 0.5f, 0.5f);
+        }
+        mark = d.build(-1, true, false); mark.castShadow = false;
+        markRing = r.build(-1, true, false); markRing.castShadow = false;
     }
 
     private static final float[][] PETAL_TINT = {{1f, 0.78f, 0.88f}, {1f, 0.9f, 0.95f}, {0.98f, 0.66f, 0.8f}, {1f, 0.96f, 0.98f}};

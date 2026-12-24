@@ -103,6 +103,19 @@ public final class GlShaders {
             + "  gl_Position = clip;\n"
             + "}\n";
 
+    /**
+     * La roccia che sta tra la camera e il robot, più in alto dei suoi piedi, si apre attorno a lui con una retinatura: una parete non lo
+     * nasconde mai. uMood[5] = robot nello spazio della camera, e quota sopra cui si apre.
+     */
+    static final String PEEK =
+            "  if (uPeek > 0.5 && vWY > uMood[5].w) {\n"
+            + "    HP vec3 rb = uMood[5].xyz;\n"
+            + "    HP float q = dot(vP, rb) / dot(rb, rb);\n"
+            + "    float keep = max(smoothstep(1.5, 2.7, length(vP - rb * q) / max(q, 0.05)), smoothstep(0.80, 0.93, q));\n"
+            + "    HP float dt = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));\n"
+            + "    if (dt >= keep) discard;\n"
+            + "  }\n";
+
     // Le texture arrivano da Android con il colore già moltiplicato per la trasparenza.
     // Oggetti opachi: luce in spazio lineare (sole, cielo, terra, riflesso, bordo luminoso), foschia, tono filmico.
     public static final String FRAGMENT =
@@ -125,8 +138,9 @@ public final class GlShaders {
             + "uniform vec3 uGrade;\n"
             + "uniform vec4 uFire[4];\n"                 // luci di fuoco nello spazio della camera: posizione e forza
             + "uniform float uFireOn;\n"
-            + "uniform vec4 uMood[5];\n"                 // atmosfera (Gfx3D.mood): foschia in alto, luci, nebbie e ombre, scintille e bordi
+            + "uniform vec4 uMood[6];\n"                 // atmosfera (Gfx3D.mood): foschia in alto, luci, nebbie e ombre, scintille e bordi
             + "uniform HP float uClock;\n"               // secondi: fa scorrere la lava
+            + "uniform float uPeek;\n"
             + "varying vec3 vCol;\n"
             + "varying vec3 vN;\n"
             + "varying vec3 vP;\n"
@@ -265,6 +279,7 @@ public final class GlShaders {
             + "  return h;\n"
             + "}\n"
             + "void main() {\n"
+            + PEEK
             + "  if (uSpec.x < -6.5) {\n"                                    // tornado: nastri di polvere e vapore che si avvitano; vUV.x = altezza del nastro, vUV.y = lungo il giro
             + "    HP float y = vUV.y * 9.0 - uClock * 2.2;\n"
             + "    HP float x = vUV.x * 2.2 + vCol.g * 31.0;\n"
@@ -461,12 +476,17 @@ public final class GlShaders {
      * molti telefoni non possono scartare in anticipo i punti coperti e li calcolano tutti. Terreno, rocce e personaggi (quasi tutto lo
      * schermo) si disegnano con questo.
      */
-    public static String solid(String f) {
+    public static String solid(String f) { return strip(f).replace(PEEK, ""); }
+
+    private static String strip(String f) {
         int a = f.indexOf("  if (uSpec.x < -6.5)"), b = f.indexOf("  vec4 t;\n  vec3 n");
         f = f.substring(0, a) + f.substring(b);
         a = f.indexOf("  if (uOpaque < 0.5) {"); b = f.indexOf("  if (uCut > 0.5 && t.a");
         return f.substring(0, a) + f.substring(f.indexOf('\n', b) + 1);
     }
+
+    /** Il ridotto per la roccia vicina alla camera: quello con l'apertura attorno al robot (PEEK); solid lo toglie. */
+    public static String solidPeek(String f) { return strip(f); }
 
     /** La mesh si può disegnare col programma ridotto? */
     public static boolean isSolid(Mesh m) { return !m.blend && !m.cutout && m.spec > -0.5f; }

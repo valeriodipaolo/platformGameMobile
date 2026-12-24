@@ -32,7 +32,7 @@ public final class Span {
     public void reset2() { reset(); }
 
     /** Secondi che il ponte regge dal primo passo: si passa senza correre alla cieca, ma non ci si ferma. */
-    float hold() { return 1.8f + (zb - za) / 7f * 1.55f; }
+    float hold() { return 2.6f + (zb - za) / 7f * 1.6f; }
 
     private void drop(int i, float at) { if (at < fall[i]) fall[i] = at; }
 

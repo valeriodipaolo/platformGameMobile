@@ -124,7 +124,7 @@ final class FoeModels4 {
     }
 
     // ================================================================== nuvola temporalesca
-    private Mesh cloud, cloudDark, cloudFace, cloudGlow;
+    private Mesh cloud, cloudDark, cloudGlow;
 
     private void buildCloud() {
         final float[] base = rgb(34, 38, 50), mid = rgb(78, 84, 100), top = rgb(150, 154, 168);
@@ -154,19 +154,6 @@ final class FoeModels4 {
         }
         cloudDark = b.build(Img.HV_BOLT, true, true);
         // faccia arrabbiata sul davanti: occhi incavati con la pupilla gialla elettrica, sopracciglia a V, bocca storta
-        b = new MeshBuilder();
-        for (int s = -1; s <= 1; s += 2) {
-            b.colorf(0.12f, 0.13f, 0.18f);
-            b.ellipsoid(s * 0.17f, 0.5f, 0.66f, 0.11f, 0.09f, 0.05f, 12, 7);
-            b.colorf(0.96f, 0.97f, 1f);
-            b.ellipsoid(s * 0.17f, 0.49f, 0.69f, 0.085f, 0.06f, 0.03f, 12, 7);
-            b.colorf(1f, 0.9f, 0.25f);
-            b.ellipsoid(s * 0.15f, 0.48f, 0.715f, 0.035f, 0.035f, 0.012f, 8, 5);
-            FoeModels.tube(b, s * 0.3f, 0.66f, 0.62f, s * 0.06f, 0.57f, 0.72f, 0.03f, 0.025f, 6, FoeModels.flat(rgb(40, 42, 56)));   // sopracciglio
-        }
-        FoeModels.tube(b, new float[][] {{-0.16f, 0.29f, 0.68f}, {-0.06f, 0.33f, 0.72f}, {0.05f, 0.31f, 0.72f}, {0.17f, 0.26f, 0.67f}}, new float[] {0.02f, 0.026f, 0.026f, 0.02f}, 6,
-                FoeModels.flat(rgb(30, 30, 42)));
-        cloudFace = fin(b, -1, 0.5f, 30f);
         // bagliore dei lampi dentro la nuvola: nucleo azzurro-bianco visto attraverso i cumuli
         b = new MeshBuilder();
         b.colorf(0.75f, 0.85f, 1f);
@@ -181,17 +168,20 @@ final class FoeModels4 {
     float tilt;
     private Mesh head;
 
-    private void drawThunderhead(Gfx3D g, float[] m, float[] face, Enemy3 e, float flash) {
+    private void drawThunderhead(Gfx3D g, float[] m, Enemy3 e, float flash) {
         if (head == null) {
             MeshBuilder b = new MeshBuilder();
-            // x, y base, z, mezza larghezza, altezza, casella dell'immagine; dal più lontano al più vicino a chi guarda
-            float[][] p = {{0.12f, -0.02f, 0.42f, 1.10f, 1.75f, 1}, {-0.42f, -0.12f, 0.2f, 0.85f, 1.25f, 2}, {0.48f, -0.10f, 0.05f, 0.82f, 1.15f, 0}, {0f, -0.16f, -0.2f, 1.02f, 1.12f, 3}};
+            // x, y base, z, mezza larghezza, altezza, casella dell'immagine, tono; dal più lontano al più vicino a chi guarda. Larga e a più
+            // strati: torri chiare dietro, pancia bassa e quasi nera davanti, sfilacciata ai lati
+            float[][] p = {{0.35f, 0.10f, 0.95f, 1.75f, 2.35f, 1, 1.05f}, {-0.75f, 0.05f, 0.75f, 1.45f, 1.95f, 2, 0.95f}, {1.25f, -0.02f, 0.55f, 1.35f, 1.35f, 0, 0.85f}, {-1.45f, -0.05f, 0.40f, 1.30f, 1.15f, 3, 0.80f},
+                    {0.15f, -0.12f, 0.20f, 1.55f, 1.45f, 2, 0.75f}, {0.95f, -0.20f, 0.0f, 1.35f, 0.95f, 3, 0.62f}, {-0.70f, -0.24f, -0.15f, 1.55f, 0.95f, 0, 0.55f}, {0.25f, -0.32f, -0.35f, 1.75f, 0.80f, 3, 0.45f}};
             for (float[] q : p) {
                 int c = (int) q[5];
                 float u0 = (c % 2) * 0.5f + 0.002f, v0 = (c / 2) * 0.5f + 0.002f, u1 = u0 + 0.496f, v1 = v0 + 0.496f;
+                if (q[0] < 0) { float t = u0; u0 = u1; u1 = t; }
                 float[][] k = {{q[0] - q[3], q[1], u0, v1}, {q[0] + q[3], q[1], u1, v1}, {q[0] + q[3], q[1] + q[4], u1, v0}, {q[0] - q[3], q[1] + q[4], u0, v0}};
                 for (int i : new int[] {0, 1, 2, 0, 2, 3}) {
-                    if (i < 2) b.colorf(0.17f, 0.18f, 0.22f); else b.colorf(0.60f, 0.60f, 0.61f);
+                    if (i < 2) b.colorf(0.13f * q[6], 0.14f * q[6], 0.18f * q[6]); else b.colorf(0.62f * q[6], 0.62f * q[6], 0.66f * q[6]);
                     b.vert(k[i][0], k[i][1], q[2], 0, 0, -1, k[i][2], k[i][3]);
                 }
             }
@@ -205,8 +195,6 @@ final class FoeModels4 {
         if (tilt > 0) { Mat4.rotateX(b4, tilt); Mat4.translate(b4, 0, -0.5f * sy, 0); }
         Mat4.scale(b4, sx * br, sy / br, sx);
         g.draw(head, b4, 1f + flash * 1.5f, 1f + flash * 1.6f, 1f + flash * 1.9f, 1, 1);
-        if (tilt > 0) { Mat4.rotateY(b4, PI); Mat4.translate(b4, 0, 0, -0.1f); g.draw(cloudFace, b4, 1, 1, 1, 1, 0.7f); return; }
-        g.draw(cloudFace, face, 1, 1, 1, 1, 0.7f);
     }
 
     private final float[] b4 = new float[16];
@@ -219,9 +207,8 @@ final class FoeModels4 {
         float flash = 0f;
         if (ph == 1) flash = Math.max(0f, (float) Math.sin(e.anim * 37f) * (float) Math.sin(e.anim * 11f)) * 0.6f;
         if (ph == 2) flash = 0.5f;
-        if (sky) { drawThunderhead(g, m, a, e, flash); return; }
+        if (sky) { drawThunderhead(g, m, e, flash); return; }
         g.draw(cloud, a, 1f + flash * 0.4f, 1f + flash * 0.45f, 1f + flash * 0.6f, 1, flash * 0.5f);
-        g.draw(cloudFace, a, 1, 1, 1, 1, 0.25f + flash);
         if (flash > 0.05f) g.draw(cloudGlow, a, 1, 1, 1, flash * 0.5f, 1f);
         if (ph >= 1) g.draw(cloudDark, a, 1, 1, 1, ph == 2 ? 0.45f : 0.22f, 0.3f);
     }

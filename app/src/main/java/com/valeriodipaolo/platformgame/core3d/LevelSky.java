@@ -23,8 +23,8 @@ final class LevelSky {
         ".....", "...g1", "..122", "...12", ".g...", ".....", ".....", "..2..", ".122g", "..21.",
         "g....", "1...1", "1.g.1", ".....",
         // 48 · il ponte di corda, con le raffiche
-        ".....", ".....", " === ", " =h= ", " === ", " === ", " h== ", " === ", " === ", " ==h ",
-        " === ", " === ", " =h= ", " === ", " === ", " === ", ".....", "..g..",
+        ".....", ".....", " === ", " =h= ", " h== ", " === ", " === ", " === ", " ==h ", " =h= ",
+        " === ", " === ", " === ", " h== ", " =h= ", " === ", ".....", "..g..",
         // 66 · la cengia: parete a sinistra, il vuoto a destra, le prime meteore
         ".....", "...g ", "...  ", ".g.  ", "...  ", "1..  ", "11g  ", "111  ", "1A1  ", "121  ",
         "222  ", "22B  ", "222  ", "223  ", "233  ", "33C  ", "333  ", "333  ", "3C3  ", "333  ",
@@ -58,8 +58,8 @@ final class LevelSky {
         " 3C  ", " 333 ", "     ", "     ", "     ", " 222 ", " 2B2 ", " 111 ", ".....", "..g..",
         ".....",
         // 273 · il secondo ponte, dove la bufera finisce: un mulinello ci cammina sopra
-        " === ", " =h= ", " === ", " === ", " === ", " === ", " =h= ", " === ", " === ", " === ",
-        " === ", " =h= ", " === ", " === ", " === ", ".....", ".....",
+        " =h= ", " ==h ", " === ", " === ", " === ", " =h= ", " === ", " === ", " === ", " h== ",
+        " === ", " === ", " === ", " =h= ", " ==h ", ".....", ".....",
         // 290 · la radura degli alberi piegati, due casse, due voli in fila
         "..g..", ".....", "c...c", ".....", "g...g", ".....", "..1..", ".111.", ".1A1.", "..1..",
         ".....", "ooooo", "     ", "     ", "     ", "     ", "     ", "     ", "     ", "     ",
@@ -128,7 +128,7 @@ final class LevelSky {
         for (int i = 0; i < m.length; i++) star(w, m[i][0], 6.5f + (i * 7 % 5) * 0.7f, m[i][1], m[i][0] > 0 ? -2.4f - 0.3f * (i % 3) : 2.4f + 0.3f * (i % 3), -4.2f);
         // --- ultima salita: l'aquila, poi il tornado che scende dai gradoni, il temporale sul ripiano
         eagle(w, 8f, 384f, 8f); twister(w, 396f, 403f); storm(w, 0, 390, true, 387f, 394f, 5.9f);
-        eagle(w, -8f, 411f, 7f);
+        eagle(w, -9f, 417f, 7f);
         w.flagZ = 420;
 
         // ================================================= com'è fatto il mondo attorno
@@ -173,7 +173,7 @@ final class LevelSky {
         {-4.6f, 0.3f, 131f, 1.2f}, {-5.8f, 1.1f, 135f, 1.1f}, {-4.4f, 1.6f, 139f, 1.3f},                                          // l'arcipelago, a sinistra
         {-4.4f, 0.4f, 171.5f, 1.2f}, {-3.6f, 0.9f, 175.5f, 1.1f},                                                           // davanti alle cascate
         {-4.2f, 2.8f, 247f, 1.2f}, {-4.8f, 3.2f, 251.5f, 1.1f}, {-4.0f, 2.8f, 256f, 1.2f},                                       // dall'altra parte dell'acquedotto
-        {4.4f, 0.3f, 274.5f, 1.2f}, {5.4f, 0.9f, 278.5f, 1.15f}, {4.6f, 0.5f, 283f, 1.25f},                                      // accanto al secondo ponte
+        {4.4f, 0.3f, 274.5f, 1.2f}, {5.4f, 0.9f, 278.5f, 1.15f}, {4.6f, 0.5f, 282.4f, 1.25f}, {3.9f, 0.4f, 286.3f, 1.1f},                                      // accanto al secondo ponte
         {-4.4f, 1.0f, 306f, 1.4f}, {4.6f, 1.4f, 319f, 1.4f},                                                                 // a metà dei voli
         {4.2f, 0.2f, 358f, 1.2f}, {4.8f, 0.8f, 362.5f, 1.1f}, {-3.9f, 0.4f, 368f, 1.2f}, {-4.4f, 0.9f, 372.5f, 1.15f},                 // attorno alle zolle
     };

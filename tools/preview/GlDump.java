@@ -35,7 +35,7 @@ public class GlDump implements Gfx3D {
             out.writeInt(id);
             out.writeInt(m.drawCount());
             str(out, m.tex < 0 ? "" : Img.NAMES[m.tex]);
-            out.writeByte((m.blend ? (m.overlay ? 2 : 1) : 0) | (m.noBend ? 4 : 0));
+            out.writeByte((m.blend ? (m.overlay ? 2 : 1) : 0) | (m.noBend ? 4 : 0) | (m.peek ? 8 : 0));
             out.writeByte(m.cutout ? 1 : 0);
             out.writeByte(m.fog ? Math.max(1, Math.round(m.fogK * 100)) : 0);   // nebbia: 0 = no, altrimenti percentuale
             out.writeByte(m.castShadow ? 1 : 0);

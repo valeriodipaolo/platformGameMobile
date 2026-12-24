@@ -17,7 +17,9 @@ final class SkyProps {
     private Solid[][] rows = new Solid[0][];
     private static final Solid[] NONE = new Solid[0];
 
-    static Random seed(World3D w, int i) { return new Random(w.levelNo * 7919L + i * 104729L + 3); }
+    /** Caso legato al posto, non all'ordine in elenco: aggiungere una cosa non cambia le altre. */
+    static Random seed(World3D w, int i) { float[] d = w.sights.get(i); return new Random(w.levelNo * 7919L + Math.round(d[1] * 10f) * 104729L + Math.round(d[3] * 10f) * 1299709L + SALT); }
+    private static final long SALT = 5;
 
     SkyProps(World3D w) {
         Flank f = w.flank;

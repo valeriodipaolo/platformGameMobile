@@ -38,12 +38,12 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
     private float fogR, fogG, fogB, gradeR = 1, gradeG = 1, gradeB = 1, time;
     private int uMVP, uMV, uTint, uAlpha, uEmissive, uFog, uFogColor, uOpaque, uCut, uTex, uLightV, uUpV, uSpec, uNorm, uNM;
     /** 0 = programma completo (fuoco, nuvole, trasparenze, fogliame), 1 = ridotto per le superfici piene (GlShaders.solid). */
-    private final int[] progs = new int[2];
-    private final int[][] locs = new int[2][];
+    private final int[] progs = new int[3];
+    private final int[][] locs = new int[3][];
     private int current;
     /** Prova generale prima di giocare: tutto quello che il livello userà si carica adesso sulla scheda grafica, non a metà corsa. */
     private float load;
-    private int uTurn, uMx, uSideClip, uSideVv, uSlide, uBend, uLift, uHill, uHillK, uMy, uMz, uUpClip, uUpVv, uZV;
+    private int uTurn, uMx, uSideClip, uSideVv, uSlide, uBend, uLift, uHill, uHillK, uMy, uMz, uUpClip, uUpVv, uZV, uPeek;
     private final float[] hill = new float[256];
     private float hillZ0, hillK;
     private boolean bendOn;
@@ -89,7 +89,9 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         progs[0] = program;
         progs[1] = program == 0 ? 0 : link(GlShaders.VERTEX, GlShaders.solid(nmOn ? GlShaders.FRAGMENT_NM : GlShaders.FRAGMENT));
         if (progs[1] == 0) progs[1] = program;             // il programma ridotto è solo più veloce: senza, si usa quello completo
-        for (int k = 1; k >= 0; k--) if (program != 0) { locate(progs[k]); store(k); }
+        progs[2] = program == 0 || progs[1] == program ? program : link(GlShaders.VERTEX, GlShaders.solidPeek(nmOn ? GlShaders.FRAGMENT_NM : GlShaders.FRAGMENT));
+        if (progs[2] == 0) progs[2] = program;
+        for (int k = 2; k >= 0; k--) if (program != 0) { locate(progs[k]); store(k); }
         load = 0f;
         world.loading = 0f;
         shadowProg = link(GlShaders.SHADOW_VERTEX, GlShaders.SHADOW_FRAGMENT);
@@ -347,7 +349,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
 
     private void mainPass(boolean shadows) {
         attribs(31);
-        for (int k = progs[1] == progs[0] ? 0 : 1; k >= 0; k--) { use(k); frame(shadows); }
+        for (int k = 2; k >= 0; k--) if (k == 0 || progs[k] != progs[0]) { use(k); frame(shadows); }
         GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, shadows ? shadowTex : whiteTex);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
@@ -394,7 +396,8 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         for (int i = 0; i < nOps; i++) {
             Op o = ops[i];
             Mesh m = o.m;
-            int want = !o.back && progs[1] != progs[0] && GlShaders.isSolid(m) ? 1 : 0;
+            int want = o.back || !GlShaders.isSolid(m) ? 0 : m.peek ? 2 : 1;
+            if (progs[want] == progs[0]) want = 0;
             if (want != current) use(want);
             if (o.back) {
                 GLES20.glDisable(GLES20.GL_DEPTH_TEST);
@@ -557,6 +560,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         GLES20.glUniform1f(uEmissive, emissive);
         GLES20.glUniform1f(uOpaque, m.blend ? 0f : 1f);
         GLES20.glUniform1f(uCut, m.cutout ? 1f : 0f);
+        GLES20.glUniform1f(uPeek, m.peek ? 1f : 0f);
         GLES20.glUniform2f(uSpec, m.spec, m.shine);
         if (fog) GLES20.glUniform3f(uFog, fogStart, 1f / (fogEnd - fogStart), fogMax * m.fogK);
         else GLES20.glUniform3f(uFog, 0f, 0f, 0f);
@@ -714,11 +718,12 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         uUpClip = GLES20.glGetUniformLocation(p, "uUpClip");
         uUpVv = GLES20.glGetUniformLocation(p, "uUpVv");
         uZV = GLES20.glGetUniformLocation(p, "uZV");
+        uPeek = GLES20.glGetUniformLocation(p, "uPeek");
         uNM = GLES20.glGetUniformLocation(p, "uNM");
     }
 
     private void store(int k) {
-        locs[k] = new int[] {uLightMVP, uShadow, uShadowOn, uTime, uGrade, uFire, uFireOn, uMood, uClock, uMVP, uMV, uLightV, uUpV, uSpec, uCut, uAlpha, uTint, uEmissive, uFog, uFogColor, uOpaque, uTex, uNorm, uBend, uLift, uHill, uTurn, uMx, uSideClip, uSideVv, uSlide, uHillK, uMy, uMz, uUpClip, uUpVv, uZV, uNM};
+        locs[k] = new int[] {uLightMVP, uShadow, uShadowOn, uTime, uGrade, uFire, uFireOn, uMood, uClock, uMVP, uMV, uLightV, uUpV, uSpec, uCut, uAlpha, uTint, uEmissive, uFog, uFogColor, uOpaque, uTex, uNorm, uBend, uLift, uHill, uTurn, uMx, uSideClip, uSideVv, uSlide, uHillK, uMy, uMz, uUpClip, uUpVv, uZV, uPeek, uNM};
     }
 
     /** Passa al programma k: le uniform del fotogramma le ha già ricevute (frame). */
@@ -727,7 +732,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         int[] l = locs[k];
         int i = 0;
         GLES20.glUseProgram(progs[k]);
-        uLightMVP = l[i++]; uShadow = l[i++]; uShadowOn = l[i++]; uTime = l[i++]; uGrade = l[i++]; uFire = l[i++]; uFireOn = l[i++]; uMood = l[i++]; uClock = l[i++]; uMVP = l[i++]; uMV = l[i++]; uLightV = l[i++]; uUpV = l[i++]; uSpec = l[i++]; uCut = l[i++]; uAlpha = l[i++]; uTint = l[i++]; uEmissive = l[i++]; uFog = l[i++]; uFogColor = l[i++]; uOpaque = l[i++]; uTex = l[i++]; uNorm = l[i++]; uBend = l[i++]; uLift = l[i++]; uHill = l[i++]; uTurn = l[i++]; uMx = l[i++]; uSideClip = l[i++]; uSideVv = l[i++]; uSlide = l[i++]; uHillK = l[i++]; uMy = l[i++]; uMz = l[i++]; uUpClip = l[i++]; uUpVv = l[i++]; uZV = l[i++]; uNM = l[i++];
+        uLightMVP = l[i++]; uShadow = l[i++]; uShadowOn = l[i++]; uTime = l[i++]; uGrade = l[i++]; uFire = l[i++]; uFireOn = l[i++]; uMood = l[i++]; uClock = l[i++]; uMVP = l[i++]; uMV = l[i++]; uLightV = l[i++]; uUpV = l[i++]; uSpec = l[i++]; uCut = l[i++]; uAlpha = l[i++]; uTint = l[i++]; uEmissive = l[i++]; uFog = l[i++]; uFogColor = l[i++]; uOpaque = l[i++]; uTex = l[i++]; uNorm = l[i++]; uBend = l[i++]; uLift = l[i++]; uHill = l[i++]; uTurn = l[i++]; uMx = l[i++]; uSideClip = l[i++]; uSideVv = l[i++]; uSlide = l[i++]; uHillK = l[i++]; uMy = l[i++]; uMz = l[i++]; uUpClip = l[i++]; uUpVv = l[i++]; uZV = l[i++]; uPeek = l[i++]; uNM = l[i++];
     }
 
     private int compile(int type, String src) {

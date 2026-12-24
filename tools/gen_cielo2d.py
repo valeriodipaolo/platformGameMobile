@@ -339,7 +339,6 @@ def foes(clouds):
             yy, xx = np.mgrid[0:H, 0:W]
             k = np.exp(-(((xx - W * 0.5) / 62.0) ** 2 + ((yy - H * 0.66) / 40.0) ** 2))[..., None]
             img[..., :3] += k * np.array([0.55, 0.62, 0.95]) * (0.35 + 0.9 * l)
-        face(img, W * 0.5, H * 0.60, 62, (1.0, 0.85, 0.30) if on else (0.95, 0.66, 0.20))
         save(nm, img[..., :3], img[..., 3])
     # fulmine: spezzata frattale con le ramificazioni e l'alone azzurro
     W, H, ss = 96, 384, 3

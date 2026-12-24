@@ -396,7 +396,7 @@ public final class World3D {
         djTime = 0;
         groundY = py;
         twist = null;
-        for (Span s : spans) if (s.zb > cpZ) s.reset();
+        for (Span s : spans) if (s.za > cpZ) s.reset();                   // dopo una caduta si riparte da prima del ponte, e lo si ritrova intero; mai in altri casi
     }
 
     /** Il tornado che si è preso il robot, da quanto tempo, e a che punto del giro. */
@@ -636,7 +636,6 @@ public final class World3D {
         for (Span s : spans) {
             boolean on = onGround && spanAt(xi(px), zi(pz)) == s;
             s.step(time, px, pz, on);
-            if (s.down(time) && onGround && pz < s.za - 0.3f && time > s.snap + 4.5f) s.reset();      // è rimasto dalla parte sbagliata: il ponte torna
         }
     }
 
@@ -1307,9 +1306,11 @@ public final class World3D {
         e.y = e.t;
         if (state != PLAYING || twist != null) return;
         float dx = e.x - px, dz = e.z - pz, d = (float) Math.sqrt(dx * dx + dz * dz);
+        float gone = behind(e.z - pz);                                 // ormai alle spalle si è dissolto: non si vede e non tira
+        if (gone <= 0f) return;
         float size = e.reach, R0 = SUCK_R * (0.35f + 0.65f * size);
         if (d > R0 || py > e.y + 7f || py < e.y - 2f) return;
-        float k = 1f - d / R0, p = SUCK * (0.4f + 0.6f * size) * k * (float) Math.sqrt(k) * (invuln > 0 ? 0.25f : 1f), l = Math.max(0.2f, d);
+        float k = 1f - d / R0, p = gone * SUCK * (0.4f + 0.6f * size) * k * (float) Math.sqrt(k) * (invuln > 0 ? 0.25f : 1f), l = Math.max(0.2f, d);
         suckX += p * (dx + 0.45f * dz) / l; suckZ += p * (dz - 0.45f * dx) / l;      // verso il centro, girandogli attorno
         shake = Math.max(shake, 0.35f * k);
         if (d < CORE * (0.3f + 0.7f * size) && invuln <= 0) {
@@ -1317,6 +1318,9 @@ public final class World3D {
             if (state == PLAYING) { twist = e; twistT = 0; twistA = (float) Math.atan2(-dz, -dx); onGround = false; spinActive = false; }
         }
     }
+
+    /** Quanto resta di un tornado che sta a dz metri dal robot lungo il sentiero (negativo = alle spalle): 1 intero, 0 dissolto. */
+    static float behind(float dz) { return Math.max(0f, Math.min(1f, (dz + 4.2f) / 2.6f)); }
 
     /** Il robot è dentro il tornado: gira, sale, e viene sputato indietro su terreno buono. */
     private void stepTwist(float dt) {
@@ -1352,16 +1356,18 @@ public final class World3D {
         float ox = e.vx, oz = e.vz;
         if (e.mode == 2) {                                               // picchiata: parabola da S, per T (il robot), a X
             float u = Math.min(1f, e.t / DIVE), dx = e.ex - e.sx, dz = e.ez - e.sz, l = Math.max(0.5f, (float) Math.sqrt(dx * dx + dz * dz));
-            float xx = e.ex + dx / l * 9f, xz = e.ez + dz / l * 9f, xy = e.ey + 5.5f;
+            float xx = e.ex + Math.signum(e.x0) * 5f, xz = e.ez + dz / l * 9f, xy = e.ey + 6f;          // esce dalla parte aperta, da cui è venuta: mai contro la parete
             float cx = 2 * e.ex - (e.sx + xx) / 2, cy = 2 * e.ey - (e.sy + xy) / 2, cz = 2 * e.ez - (e.sz + xz) / 2, a = 1 - u;
             float x = a * a * e.sx + 2 * a * u * cx + u * u * xx, y = a * a * e.sy + 2 * a * u * cy + u * u * xy, z = a * a * e.sz + 2 * a * u * cz + u * u * xz;
+            if (Math.abs(x) > HALF) y = Math.max(y, over(x, z) + 0.9f);
+            else for (int q = -1; q <= 1; q++) for (int r = -1; r <= 1; r++) { float g = topAt(Math.max(-HALF + 0.3f, Math.min(HALF - 0.3f, x + q * 0.8f)), z + r * 0.7f); if (g < e.sy) y = Math.max(y, g + (q == 0 && r == 0 ? 0.3f : 0.02f)); }      // sui gradoni li segue
             e.vx = (x - e.x) / dt; e.vy = (y - e.y) / dt; e.vz = (z - e.z) / dt;
             e.x = x; e.y = y; e.z = z;
             if (u >= 1f) { e.mode = 3; e.t = 0; }
         } else {
             float tx, ty, tz, sp = 7f, turn = 2.0f;
             if (e.mode == 1) {                                           // si porta davanti al robot, alta, dalla parte in cui già sta
-                tx = px + (e.x > px ? 2.6f : -2.6f); ty = Math.max(0f, groundY) + 5.2f; tz = pz + 10f; sp = 12f; turn = 4.5f;
+                tx = px + Math.signum(e.x0) * 2.6f; ty = Math.max(0f, groundY) + 5.2f; tz = pz + 10f; sp = 12f; turn = 4.5f;
                 float d = Math.abs(tz - e.z) + Math.abs(tx - e.x);
                 if (d < 3f || e.t > 1.5f) {
                     if (e.z > pz + 4f && e.y > py + 2.2f) {
@@ -1381,10 +1387,15 @@ public final class World3D {
                 if (e.mode == 3 && e.t > 1.3f) { e.mode = 0; e.t = 0; }
                 if (e.mode == 0 && e.t > 0.5f && dzp > -13f && dzp < 6f && state == PLAYING) { e.mode = 1; e.t = 0; }
             }
+            float wall = Math.max(over(e.x + e.vx * 0.35f, e.z + e.vz * 0.35f), over(e.x + e.vx * 0.8f, e.z + e.vz * 0.8f)) + 2.2f;      // vede la roccia per tempo e la scavalca
+            ty = Math.max(ty, wall);
             float dx = tx - e.x, dy = ty - e.y, dz = tz - e.z, l = Math.max(0.01f, (float) Math.sqrt(dx * dx + dy * dy + dz * dz));
+            if (wall > e.y) { dy *= 2.5f; turn = Math.max(turn, 5f); }
             float k = Math.min(1f, turn * dt);
             e.vx += (dx / l * sp - e.vx) * k; e.vy += (dy / l * sp - e.vy) * k; e.vz += (dz / l * sp - e.vz) * k;
             e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt;
+            float low = over(e.x, e.z) + 1.1f;
+            if (e.y < low) { e.y += Math.min(low - e.y, 14f * dt); e.vy = Math.max(e.vy, 1f); }
         }
         float hs = (float) Math.sqrt(e.vx * e.vx + e.vz * e.vz), was = (float) Math.atan2(ox, oz), is = (float) Math.atan2(e.vx, e.vz), dy = is - e.yaw;
         while (dy > Math.PI) dy -= 2 * Math.PI;
@@ -1397,6 +1408,26 @@ public final class World3D {
         e.bank += (Math.max(-1.1f, Math.min(1.1f, -rate / dt * 0.32f)) - e.bank) * Math.min(1f, 5f * dt);
         e.pitch += (Math.max(-0.8f, Math.min(1.0f, (float) Math.atan2(-e.vy, hs))) - e.pitch) * k;
         if (state == PLAYING && e.mode == 2) touch(e, true);
+    }
+
+    /** La cosa più alta attorno a (x, z), per chi vola: caselle, fianchi della cresta, oggetti, isole sospese. */
+    float over(float x, float z) {
+        float best = -9f;
+        for (int k = 0; k < 5; k++) {
+            float qx = x + (k == 1 ? 1.2f : k == 2 ? -1.2f : 0f), qz = z + (k == 3 ? 1.2f : k == 4 ? -1.2f : 0f);
+            if (Math.abs(qx) > HALF) best = Math.max(best, flank.y(qx, qz));
+            else { int h = cell(xi(qx), zi(qz)); if (h != PIT && h < 90) best = Math.max(best, h); }
+        }
+        for (Solid s : props.near(z)) { float t = s.top(x, z, 1.3f); if (t == t) best = Math.max(best, t); }
+        for (float[] d : sights) if (d[0] == SkyDecor.ISLE && Math.abs(d[3] - z) < 1.2f * d[4] + 1.3f && Math.abs(d[1] - x) < 1.2f * d[4] + 1.3f) best = Math.max(best, d[2] + 0.75f * d[4] + 0.4f);
+        return best;
+    }
+
+    /** Per i controlli: il punto è dentro la montagna o dentro un blocco? */
+    public boolean inRock(float x, float y, float z) {
+        if (Math.abs(x) > HALF) return y < flank.y(x, z) - 0.05f;
+        int h = cell(xi(x), zi(z));
+        return h != PIT && h < 90 && y < h - 0.05f;
     }
 
     /** Durata della picchiata dell'aquila: a metà passa dove ha mirato. */

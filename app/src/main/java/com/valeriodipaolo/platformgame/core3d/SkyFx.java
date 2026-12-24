@@ -107,7 +107,8 @@ final class SkyFx {
     private void twister(World3D w, Gfx3D g, Enemy3 e, int q) {
         if (ribbons == null) buildRibbons();
         float t = w.time, far = Math.abs(e.z - w.pz), S = e.reach > 0f ? e.reach : 1f, lod = (far < 22f ? 1f : far < 40f ? 0.6f : 0.35f) * (0.4f + 0.6f * S);
-        float F = Math.max(0.22f, Math.min(1f, 1f + (e.z - w.pz - 0.5f) / 4.5f));       // tra la camera e il robot si fa trasparente: non lo nasconde
+        float F = w.twist == e ? 1f : World3D.behind(e.z - w.pz);       // superato, si dissolve: tra la camera e il robot non resta niente
+        if (F < 0.03f) return;
         for (int k = 1; k >= 0; k--) {                                         // due imbuti concentrici che girano a velocità diverse
             float sc = k == 0 ? 1f : 0.72f;
             Mat4.setIdentity(m);
