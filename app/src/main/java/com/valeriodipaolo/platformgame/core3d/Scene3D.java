@@ -1459,6 +1459,7 @@ public final class Scene3D {
                         }
                     }
                 }
+                if (w.eden && h > 0) { MeshBuilder q = mb(K_STONE, z); q.colorf(0.86f, 0.86f, 0.90f); q.box(fx + 0.5f, -0.35f, z + 0.5f, 0.985f, 0.8f, 0.985f); }      // il marmo entra nella nuvola: niente fessura scura
                 MeshBuilder d = mb(w.eden ? K_FOREST : K_DIRT, z);
                 if (h == 0 && lip > 0) continue;                       // il prato ha già la sua parete frastagliata
                 if (vis(w, x, z - 1) == World3D.PIT) wallZ(d, fx, z, 1);
@@ -3622,7 +3623,7 @@ public final class Scene3D {
             }
             if (e.type == Enemy3.STAR && e.mode == 1 && heaven) continue;          // si è schiantata: resta il cratere
             if (e.type == Enemy3.EAGLE) eagle.draw(g, m, e);
-            else if (e.type == Enemy3.ANGEL) cherub.angel(g, m, e);
+            else if (e.type == Enemy3.ANGEL) { float k = Math.min(1f, (40f - (e.z - w.pz)) / 6f); if (k > 0.05f) { Mat4.scale(m, k, k, k); cherub.angel(g, m, e); } }      // da lontano è un puntino: compare crescendo
             else if (e.type == Enemy3.BELL) cherub.bell(g, w, e, bumpAt(0, e.z));
             else if (e.type != Enemy3.WHIRL || !w.open) foes.draw(g, m, e);
         }

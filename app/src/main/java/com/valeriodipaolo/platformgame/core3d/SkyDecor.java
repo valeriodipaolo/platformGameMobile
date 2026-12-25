@@ -233,7 +233,7 @@ final class SkyDecor {
             if (z < w.pz - 25f || z > w.pz + 170f) continue;
             if (d[0] == ISLE || d[0] == LIFT || trip) {
                 if (rock == null) { rock = new Mesh[12]; cap = new Mesh[12]; for (int i = 0; i < (w.eden ? 12 : 3); i++) if (w.eden) { float size = i % 6 < 3 ? 1.65f : 5.5f; rock[i] = Eden.isleBody(31 + i % 3 * 17, size, i >= 6); cap[i] = Eden.isleTop(31 + i % 3 * 17, size); rock[i].peek = cap[i].peek = true; } else { rock[i] = SkyfallScene.buildRock(31 + i * 17); cap[i] = SkyfallScene.buildCap(31 + i * 17); rock[i].peek = cap[i].peek = true; } }      // se copre il robot si apre attorno a lui
-                int v = q % 3 + (w.eden ? (k > 3f ? 3 : 0) + (z - w.pz > (k > 3f ? 55f : 26f) ? 6 : 0) : 0);
+                int v = q % 3 + (w.eden ? (k > 3f ? 3 : 0) + (z - w.pz > (k > 3f ? 40f : 18f) ? 6 : 0) : 0);
                 boolean step = true;                                         // ci si può salire: sta ferma
                 float yy = d[0] == LIFT ? y + SkyProps.lift(d[5], z, t) : step ? y : y + 0.35f * (float) Math.sin(t * 0.45f + q);
                 Mat4.setIdentity(m);

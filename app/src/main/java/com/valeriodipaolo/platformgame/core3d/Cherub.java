@@ -128,13 +128,13 @@ final class Cherub {
             }
         };
         MeshBuilder m = new MeshBuilder();
-        sculpt(m, face, skin, -0.20f, -0.23f, -0.20f, 0.20f, 0.20f, 0.20f, 0.0072f);
+        sculpt(m, face, skin, -0.20f, -0.23f, -0.20f, 0.20f, 0.20f, 0.20f, 0.0098f);
         head = fin(m, 0.10f, 16f);
 
         // riccioli: spirali appoggiate al cranio, una accanto all'altra
         m = new MeshBuilder();
         Random r = new Random(12);
-        final int n = 250;
+        final int n = 200;
         for (int i = 0; i < n; i++) {
             float dy = 1f - 2f * (i + 0.5f) / n, an = i * 2.39996f, q = (float) Math.sqrt(1 - dy * dy), dx = q * (float) Math.cos(an), dz = q * (float) Math.sin(an);
             float px = 0.156f * dx, py = 0.012f + 0.164f * dy, pz = -0.008f + 0.164f * dz;
@@ -143,11 +143,11 @@ final class Cherub {
             // base del piano tangente
             float ux = -dz, uz = dx, ul = (float) Math.sqrt(ux * ux + uz * uz) + 1e-5f; ux /= ul; uz /= ul;
             float wx = dy * uz, wy = dz * ux - dx * uz, wz = -dy * ux;
-            float[][] p = new float[17][]; float[] w = new float[17];
-            for (int k = 0; k < 17; k++) {
-                float u = k / 16f, an2 = a0 + sg * u * 10.2f, rr = R * (1f - 0.80f * u), h = 0.002f + 0.030f * u, ca = rr * (float) Math.cos(an2), sa = rr * (float) Math.sin(an2);
+            float[][] p = new float[13][]; float[] w = new float[13];
+            for (int k = 0; k < 13; k++) {
+                float u = k / 12f, an2 = a0 + sg * u * 10.2f, rr = R * (1f - 0.80f * u), h = 0.002f + 0.030f * u, ca = rr * (float) Math.cos(an2), sa = rr * (float) Math.sin(an2);
                 p[k] = new float[] {px + dx * h + ux * ca + wx * sa, py + dy * h + wy * sa, pz + dz * h + uz * ca + wz * sa};
-                w[k] = 0.0095f * (0.70f + 0.42f * (float) Math.sin(3.1416f * Math.min(1f, u * 1.15f + 0.1f)));
+                w[k] = 0.0108f * (0.70f + 0.42f * (float) Math.sin(3.1416f * Math.min(1f, u * 1.15f + 0.1f)));
             }
             final float tn = 0.80f + 0.30f * tone;
             FoeModels.tube(m, p, w, 5, new FoeModels.Paint() { @Override void col(float q2, float an3, float x, float y, float z, float[] o) { FoeModels.mix(HAIR, HAIR_HI, 0.15f + 0.75f * (0.5f + 0.5f * (float) Math.sin(an3 * 2f + q2 * 5f)), o); float k = tn * (0.55f + 0.55f * q2); o[0] *= k; o[1] *= k; o[2] *= k; } });
@@ -187,7 +187,7 @@ final class Cherub {
                 q = melt(q, limb(Math.abs(x), y, z, 0.03f, 0.285f, -0.01f, 0.115f, 0.265f, -0.005f, 0.055f, 0.055f), 0.05f);
                 return melt(q, limb(x, y, z, 0, 0.26f, -0.01f, 0, 0.38f, -0.01f, 0.062f, 0.056f), 0.04f);
             }
-        }, body, -0.20f, 0.0f, -0.14f, 0.20f, 0.42f, 0.14f, 0.013f);
+        }, body, -0.20f, 0.0f, -0.14f, 0.20f, 0.42f, 0.14f, 0.018f);
         torso = fin(m, 0.10f, 16f);
 
         // la tunichetta: una stoffa celeste a pieghe, allacciata su una spalla, stretta in vita da un cordone d'oro
@@ -204,7 +204,7 @@ final class Cherub {
 
         // arti: ossa lunghe 1 lungo +z (si scalano), carne in metri attorno
         m = new MeshBuilder();
-        sculpt(m, new Clay() { @Override float d(float x, float y, float z) { return melt(limb(x, y, z, 0, 0, 0, 0, 0, 0.13f, 0.050f, 0.038f), ball(x, y, z, 0, 0.006f, 0.055f, 0.045f), 0.03f); } }, body, -0.07f, -0.07f, -0.07f, 0.07f, 0.07f, 0.19f, 0.0125f);
+        sculpt(m, new Clay() { @Override float d(float x, float y, float z) { return melt(limb(x, y, z, 0, 0, 0, 0, 0, 0.13f, 0.050f, 0.038f), ball(x, y, z, 0, 0.006f, 0.055f, 0.045f), 0.03f); } }, body, -0.07f, -0.07f, -0.07f, 0.07f, 0.07f, 0.19f, 0.016f);
         upper = fin(m, 0.10f, 16f);
         m = new MeshBuilder();
         sculpt(m, new Clay() {
@@ -214,10 +214,10 @@ final class Cherub {
                 for (int k = 0; k < 4; k++) q = melt(q, limb(x, y, z, 0.012f, 0.021f - 0.014f * k, 0.170f, 0.026f, 0.019f - 0.013f * k, 0.150f, 0.0085f, 0.0080f), 0.004f);
                 return melt(q, limb(x, y, z, -0.012f, 0.022f, 0.145f, 0.010f, 0.036f, 0.166f, 0.010f, 0.0085f), 0.006f);
             }
-        }, body, -0.06f, -0.06f, -0.055f, 0.06f, 0.06f, 0.20f, 0.0085f);
+        }, body, -0.06f, -0.06f, -0.055f, 0.06f, 0.06f, 0.20f, 0.0105f);
         fore = fin(m, 0.10f, 16f);
         m = new MeshBuilder();
-        sculpt(m, new Clay() { @Override float d(float x, float y, float z) { return melt(limb(x, y, z, 0, 0, 0, 0, 0, 0.15f, 0.068f, 0.048f), ball(x, y, z, 0, 0.008f, 0.06f, 0.066f), 0.03f); } }, body, -0.10f, -0.10f, -0.10f, 0.10f, 0.10f, 0.23f, 0.0145f);
+        sculpt(m, new Clay() { @Override float d(float x, float y, float z) { return melt(limb(x, y, z, 0, 0, 0, 0, 0, 0.15f, 0.068f, 0.048f), ball(x, y, z, 0, 0.008f, 0.06f, 0.066f), 0.03f); } }, body, -0.10f, -0.10f, -0.10f, 0.10f, 0.10f, 0.23f, 0.019f);
         thigh = fin(m, 0.10f, 16f);
         m = new MeshBuilder();
         sculpt(m, new Clay() {
@@ -227,7 +227,7 @@ final class Cherub {
                 for (int k = 0; k < 5; k++) q = melt(q, ball(x, y, z, -0.020f + 0.010f * k, 0.092f - 0.0028f * k * k * 0.35f, 0.172f, k == 0 ? 0.0110f : 0.0082f), 0.005f);
                 return q;
             }
-        }, body, -0.075f, -0.075f, -0.065f, 0.075f, 0.12f, 0.225f, 0.0095f);
+        }, body, -0.075f, -0.075f, -0.065f, 0.075f, 0.12f, 0.225f, 0.0125f);
         shin = fin(m, 0.10f, 16f);
 
         // un'ala, tesa lungo +x e aperta verso l'alto: tre ordini di penne bianche, le lunghe appena dorate in punta
@@ -326,7 +326,7 @@ float[][] k = {{0, 0, 0.017f}, {0.05f, 0.004f, 0.016f}, {0.11f, 0.022f, 0.0155f}
             float R = 1f - 0.24f * ring, hi = 0.80f + 0.10f * ring, curl = ring == 0 ? 0.42f : ring == 1 ? 0.24f : 0.08f;
             for (int i = 0; i < n; i++) {
                 float a0 = 6.2832f * i / n + ring * 0.7f, half = 3.1416f / n * 1.45f;
-                final int U = 8, V = 8;
+                final int U = 6, V = 6;
                 for (int j = 0; j < U; j++) for (int k = 0; k < V; k++) for (int h : new int[] {0, 1, 2, 0, 2, 3}) {
                     float u = (j + (h == 1 || h == 2 ? 1 : 0)) * 2f / U - 1f, v = (k + (h == 2 || h == 3 ? 1 : 0)) / (float) V;
                     float an = a0 + u * half * (0.55f + 0.45f * sm(v * 2.2f)), rr = R * (float) Math.sin(0.35f + 1.35f * v) * (1f - 0.05f * u * u) + curl * R * sm((v - 0.62f) / 0.38f) * (1f - 0.3f * u * u) + 0.05f * u, z = -0.72f + (hi + 0.78f) * v * (1f - 0.16f * u * u * v) - curl * 0.35f * sm((v - 0.8f) / 0.2f);

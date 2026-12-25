@@ -375,7 +375,7 @@ final class FoeModels4 {
         if (eden) {
             if (edenSun == null) edenSun = Eden.sun();
             System.arraycopy(m, 0, a, 0, 16); Mat4.translate(a, 0, 0.35f, 0); Mat4.rotateY(a, e.anim * 1.3f);
-            g.draw(edenSun, a, 1f, 1f, 1f, 1, 0.9f);
+            g.draw(edenSun, a, 1f, 0.95f, 0.9f, 1, 1f);
             return;
         }
         if (orbCore == null) buildOrb();

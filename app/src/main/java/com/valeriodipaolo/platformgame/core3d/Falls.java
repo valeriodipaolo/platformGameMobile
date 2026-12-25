@@ -78,7 +78,8 @@ final class Falls {
             }
         }, w, -sg, 0f, r);
         if (!w.eden) wet(f, w, p, sg, wide, pool);
-        if (pool) {
+        if (pool && w.eden) { float[] e = p.get(p.size() - 1); f.hits.add(new float[] {e[0], e[1], z, 1.2f}); }      // in paradiso l'acqua sparisce nella nuvola: solo spruzzi
+        else if (pool) {
             float[] e = p.get(p.size() - 1);
             Decal d = new Decal(16, Img.R3H_POOL);
             float cx = e[0], size = wide * 1.7f + 1.0f;
@@ -121,9 +122,9 @@ final class Falls {
         for (int i = 0; i < 4; i++) stone(x - sg * (0.10f + 0.08f * r.nextFloat()), y - 0.16f, z + a * (i - 1.5f) * 0.55f, 0.36f, 0.20f, a * 0.30f, 0.55f, r);      // il ciglio consumato
         for (int i = 0; i < 9; i++) {                                                                                // muschio che pende dall'architrave e dal ciglio
             float zz = z + (i / 8f - 0.5f) * 2f * (a + 0.35f), up = i % 2 == 0 ? y + 1.05f + 0.1f * wide : y - 0.02f;
-            if (i % 2 == 0 || Math.abs(zz - z) > a * 0.8f) s.fringeAt(x - sg * 0.52f, zz - 0.28f, x - sg * 0.52f, zz + 0.28f, -sg, 0, up, 0.9f);
+            if (!w.eden && (i % 2 == 0 || Math.abs(zz - z) > a * 0.8f)) s.fringeAt(x - sg * 0.52f, zz - 0.28f, x - sg * 0.52f, zz + 0.28f, -sg, 0, up, 0.9f);
         }
-        for (int i = 0; i < 6; i++) { float zz = z + (r.nextFloat() - 0.5f) * 2.6f * a; s.tuft(Scene3D.K_TUFT, x + sg * 0.1f * r.nextFloat(), y + 1.62f + 0.1f * wide, zz, 0.3f + 0.3f * r.nextFloat(), 3, 0.3f, r); }
+        if (!w.eden) for (int i = 0; i < 6; i++) { float zz = z + (r.nextFloat() - 0.5f) * 2.6f * a; s.tuft(Scene3D.K_TUFT, x + sg * 0.1f * r.nextFloat(), y + 1.62f + 0.1f * wide, zz, 0.3f + 0.3f * r.nextFloat(), 3, 0.3f, r); }
     }
 
     // ------------------------------------------------------------------ dalle isole

@@ -50,6 +50,14 @@ final class SkyKit {
         return out.toArray(new String[0]);
     }
 
+    /** I tratti di un livello uno dopo l'altro; at[i] = riga da cui comincia il tratto i. */
+    static String[] join(String[] parts, int[] at) {
+        java.util.List<String> all = new java.util.ArrayList<String>();
+        for (int i = 0; i < parts.length; i++) { at[i] = all.size(); all.addAll(java.util.Arrays.asList(rows(parts[i]))); }
+        at[parts.length] = all.size();
+        return all.toArray(new String[0]);
+    }
+
     static void sight(World3D w, float type, float x, float y, float z, float size, float turn) { w.sights.add(new float[] {type, x, y, z, size, turn}); }
 
     /** Giostra: n massi che girano in tondo attorno a (x, z), con la cima alla quota top. */

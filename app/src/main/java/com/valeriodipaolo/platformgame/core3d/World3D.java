@@ -278,7 +278,7 @@ public final class World3D {
         for (Enemy3 e : enemies) if (e.type == Enemy3.BELL) {                       // il perno sta sopra il punto più alto che la bocca sorvola
             float g = 0f;
             for (float q = -2f; q <= 2f; q += 1f) for (float d = -0.7f; d <= 0.7f; d += 0.7f) g = Math.max(g, topAt(q, e.z + d) + (q == 0 ? 0f : -BELL_L * (1f - (float) Math.sqrt(1f - q * q / (BELL_L * BELL_L)))));
-            e.x0 = 0; e.y0 = g + BELL_L + 0.32f; e.y = e.baseY = g + 0.32f;
+            e.x0 = 0; e.y0 = g + BELL_L + 0.32f; e.y = e.baseY = g + 0.32f; e.ez = Float.NaN;
         } else if (e.type == Enemy3.ANGEL) { e.y = e.y0 = Math.max(0f, topAt(0, e.z)) + ANGEL_UP; e.yaw = (float) Math.PI; e.t = 1f; }
         if (theme == 12) {                               // il terreno attorno al sentiero, com'è disegnato
             flank = new Flank(this);
@@ -2267,10 +2267,12 @@ public final class World3D {
     static float bellPhase(Enemy3 e, float dt) { return (e.t + dt) * 6.28319f / BELL_T + e.hopT; }
 
     /** Angolo della campana tra dt secondi (positivo = verso destra). */
-    public static float bellAngle(Enemy3 e, float dt) { return BELL_A * (float) Math.sin(bellPhase(e, dt)); }
+    public static float bellAngle(Enemy3 e, float dt) { return Float.isNaN(e.ez) ? BELL_A * (float) Math.sin(bellPhase(e, dt)) : e.ez; }
 
     private void stepBell(Enemy3 e, float dt) {
         e.t += dt;
+        // di corsa non si può aspettare: la campana va a tempo col robot, e quando lui arriva è sempre dalla stessa parte (hopT 0 = destra)
+        e.ez = inCart() ? (e.hopT < 1f ? 1f : -1f) * 0.22f + 0.62f * (float) Math.sin(Math.min(24f, e.z - pz) * 0.20f) * (e.hopT < 1f ? 1f : -1f) : Float.NaN;
         float an = bellAngle(e, 0f), sa = (float) Math.sin(an), ca = (float) Math.cos(an);
         e.x = e.x0 + BELL_L * sa; e.y = e.y0 - BELL_L * ca;
         if (state != PLAYING || Math.abs(pz - e.z) > BELL_R * 0.80f + 0.20f) return;
@@ -2291,7 +2293,7 @@ public final class World3D {
         float ahead = e.z - pz;
         boolean passed = ahead < -0.8f;
         // dove vuole stare: qualche metro davanti, ondeggiando
-        float tz = passed ? e.z : Math.max(e.lo, Math.min(e.hi, pz + 7.8f)), sp = 7.6f * dt, dz = Math.max(-sp, Math.min(sp, (tz - e.z) * Math.min(1f, 4f * dt))), tx = 1.35f * (float) Math.sin(e.anim * 0.8f + e.z0);
+        float tz = passed ? e.z : Math.max(e.lo, Math.min(e.hi, pz + (inCart() ? 10f : 7.8f))), sp = (inCart() ? 4f + cartSpeed(pz) : 7.6f) * dt, dz = Math.max(-sp, Math.min(sp, (tz - e.z) * Math.min(1f, 4f * dt))), tx = 1.35f * (float) Math.sin(e.anim * 0.8f + e.z0);
         e.z += dz;
         float ox = e.x;
         e.x += (tx - e.x) * Math.min(1f, 2f * dt);
@@ -2309,11 +2311,18 @@ public final class World3D {
         else if (e.mode == 1 && !sees) { e.mode = 0; e.t = 1f; }
         else if (e.mode == 1 && e.t >= AIM) {
             e.mode = 0; e.t = 0f;
-            float sx = e.x, sy = e.y + 0.78f, sz = e.z - 0.45f, dx = px - sx, dy = py + 0.62f - sy, d = pz - sz, l = (float) Math.sqrt(dx * dx + dy * dy + d * d);
+            float sx = e.x, sy = e.y + 0.78f, sz = e.z - 0.45f, v = inCart() ? cartSpeed(pz) : 0f, tm = (sz - pz) / (ROSE_V + v), dx = (v > 0f ? wrongSide(e, pz + v * tm) : px) - sx, dy = py + 0.62f - sy, d = pz + v * tm - sz, l = (float) Math.sqrt(dx * dx + dy * dy + d * d);
             shots.add(new float[] {sx, sy, sz, dx / l * ROSE_V, dy / l * ROSE_V, d / l * ROSE_V, ROSE, enemies.indexOf(e), 0});
         }
         if (state == PLAYING) touchSoft(e);
         if (e.flatTime > 0 || e.flung) petals.add(new float[] {e.x, e.y + 0.6f, e.z, 0});
+    }
+
+    /** Di corsa l'angioletto tira dalla parte opposta alle gemme (attorno alla riga z): chi le segue non viene mai preso. */
+    private float wrongSide(Enemy3 e, float z) {
+        float best = 9f, x = 0f;
+        for (float[] g : gemsList) if (Math.abs(g[2] - z) < best) { best = Math.abs(g[2] - z); x = g[0]; }
+        return x > 0.3f ? -0.75f : x < -0.3f ? 0.75f : e.x > 0 ? 1.9f : -1.9f;
     }
 
     /** Un bocciolo in volo: dritto, senza peso. La giravolta lo rimanda a chi l'ha tirato. false = finito. */
@@ -2337,7 +2346,7 @@ public final class World3D {
         if (spinActive && dx * dx + dz * dz < 1.5f * 1.5f && Math.abs(dy) < 1.1f) { s[8] = 0.01f; fx(s[0], s[1], s[2], FX_SPIN, py); return true; }
         boolean hit = state == PLAYING && Math.abs(dx) < 0.50f && Math.abs(dz) < 0.50f && Math.abs(dy) < 0.78f;
         if (hit) { if (invuln <= 0 && from.mode == 0 && !from.dead) { from.mode = 2; from.t = 0; } hurtFrom(s[0], s[1], s[2]); }
-        if (hit || s[1] < topAt(s[0], s[2]) + 0.05f || Math.abs(s[2] - pz) > 22f || s[1] < -4f) { petals.add(new float[] {s[0], s[1], s[2], 0}); return false; }
+        if (hit || s[1] < topAt(s[0], s[2]) + 0.05f || Math.abs(s[2] - pz) > 22f || s[2] < pz - 3.5f || s[1] < -4f) { petals.add(new float[] {s[0], s[1], s[2], 0}); return false; }
         return true;
     }
 

@@ -3,11 +3,11 @@ import com.valeriodipaolo.platformgame.core3d.*;
 import java.util.*;
 
 /**
- * Livello 55, la corsa al tramonto: un robot segue le gemme dall'inizio alla fine, con i pericoli sfasati ogni volta in modo diverso, e deve
+ * Le corse nel cielo (55, la corsa al tramonto, e 43, dietro all'angioletto): un robot segue le gemme dall'inizio alla fine, con i pericoli sfasati ogni volta in modo diverso, e deve
  * prenderle tutte in una corsa sola senza cadere. A parte, il gettone: un segreto a cui si arriva solo con un doppio salto in volo.
  */
 public class CheckRun {
-    static int fails;
+    static int fails, ID = 55;
     static void ok(boolean c, String m) { System.out.println((c ? "OK   " : "FALLITO ") + m); if (!c) fails++; }
     static final boolean DBG = Boolean.getBoolean("dbg");
 
@@ -16,9 +16,9 @@ public class CheckRun {
 
     /** Una corsa. In lost le gemme mancate {x, y, z}; risultato {gettone, colpi, cadute, secondi, gemme in tutto}. */
     static float[] go(float shift, boolean coin, List<float[]> lost) {
-        World3D w = new World3D(new MemorySave(), 55);
+        World3D w = new World3D(new MemorySave(), ID);
         w.time = shift;
-        for (Enemy3 e : w.enemies) { e.t += e.type == Enemy3.STAR ? 0 : shift * 1.37f + e.z * 0.11f * shift; e.hopT += shift * 0.7f; if (e.type == Enemy3.STAR && e.mode == 0) { float u = (shift * 0.61f + e.z * 0.37f) % 1f; e.x = e.x0 + (e.x - e.x0) * u; e.y = e.y0 + (e.y - e.y0) * u; } }
+        for (Enemy3 e : w.enemies) { e.t += e.type == Enemy3.STAR ? 0 : shift * 1.37f + e.z * 0.11f * shift; if (e.type != Enemy3.BELL) e.hopT += shift * 0.7f; if (e.type == Enemy3.STAR && e.mode == 0) { float u = (shift * 0.61f + e.z * 0.37f) % 1f; e.x = e.x0 + (e.x - e.x0) * u; e.y = e.y0 + (e.y - e.y0) * u; } }
         int hits = 0, falls = 0, lastHp = w.hp, lives = w.lives; float t = 0, hold = 0; boolean second = false, got = false; float side = shift % 1f - 0.5f;
         float[] c = w.coin.clone(); int leap = 0;
         for (; t < 150 && w.state != World3D.WON; t += 1f / 60f) {
@@ -56,10 +56,16 @@ public class CheckRun {
     static final class LevelRunAt { static float pad2; }
 
     public static void main(String[] a) {
-        World3D w = new World3D(new MemorySave(), 55);
-        ok(w.inCart() && Levels3W.isRun(55) && w.open, "il livello 55 è una corsa, aperta ai lati");
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {55, 43}) { ID = id; test(); }
+        System.out.println(fails == 0 ? "TUTTO OK" : fails + " FALLITI");
+        System.exit(fails == 0 ? 0 : 1);
+    }
+
+    private static void test() {
+        World3D w = new World3D(new MemorySave(), ID);
+        ok(w.inCart() && Levels3W.isRun(ID) && w.open, "il livello " + ID + " è una corsa, aperta ai lati");
         List<Float> pads = new ArrayList<Float>(); for (float[] s : w.springs) if (!pads.contains(s[1])) pads.add(s[1]); LevelRunAt.pad2 = pads.get(1);
-        int n = DBG ? 3 : 16, hits = 0, falls = 0, full = 0, won = 0; float[] r = null; Map<String, Integer> miss = new TreeMap<String, Integer>();
+        int n = DBG ? 6 : 16, hits = 0, falls = 0, full = 0, won = 0; float[] r = null; Map<String, Integer> miss = new TreeMap<String, Integer>();
         for (int i = 0; i < n; i++) { List<float[]> lost = new ArrayList<float[]>(); r = go(i * 0.53f, false, lost); hits += r[1]; falls += r[2]; won += r[5]; if (lost.isEmpty() && r[2] == 0) full++; for (float[] g : lost) { String k = String.format("%5.1f (%.1f, %.1f)", g[2], g[0], g[1]); miss.put(k, miss.containsKey(k) ? miss.get(k) + 1 : 1); } }
         for (String k : miss.keySet()) System.out.println("     gemma mancata a z " + k + ": " + miss.get(k) + " volte");
         ok(won == n, "si arriva al portone: " + won + " su " + n);
@@ -68,7 +74,5 @@ public class CheckRun {
         ok(r[4] >= 100, "gemme " + (int) r[4] + ", durata " + (int) r[3] + " s");
         List<float[]> lost = new ArrayList<float[]>(); float[] q = go(0f, true, lost);
         ok(q[0] == 1 && q[2] == 0 && q[5] == 1, "il gettone si prende con un doppio salto in volo, e poi si continua la corsa (preso " + q[0] + ", cadute " + q[2] + ", gemme perse " + lost.size() + ")");
-        System.out.println(fails == 0 ? "TUTTO OK" : fails + " FALLITI");
-        System.exit(fails == 0 ? 0 : 1);
     }
 }

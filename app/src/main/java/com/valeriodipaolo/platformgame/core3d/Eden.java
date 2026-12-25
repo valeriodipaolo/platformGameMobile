@@ -84,6 +84,7 @@ final class Eden {
         MeshBuilder b = new MeshBuilder();
         b.colorf(1f, 1f, 1f);
         b.ellipsoid(0, 0, 0, 0.42f, 0.42f, 0.42f, 24, 16);
+        for (int i = 0; i < b.n; i += Mesh.STRIDE) { b.d[i + 6] = 0.5f + 1.1f * b.d[i]; b.d[i + 7] = 0.5f + 1.1f * b.d[i + 1]; }      // la trama proiettata di fronte: si vede sempre da lì
         Mesh m = b.build(Img.R3E_SUN, false, true);
         m.castShadow = false;
         return m;
@@ -144,12 +145,13 @@ final class Eden {
     static final float WALL_H = 17f, WALL_W = 46f, WALL_Y = -30f;
 
     static void wall(MeshBuilder b, float gy) {
+        final float top = WALL_H + gy;                                                 // la muraglia sale col portone: da vicino non si vede mai oltre
         Random r = new Random(77);
         float y = WALL_Y;
-        for (int row = 0; y < WALL_H; row++) {
-            float h = y < -4f ? 1.72f : y < 6f ? 0.86f : 1.5f, x = -WALL_W - (row % 2) * 0.8f;
+        for (int row = 0; y < top; row++) {
+            float h = y < gy - 4f ? 1.72f : y < gy + 6f ? 0.86f : 1.5f, x = -WALL_W - (row % 2) * 0.8f;
             while (x < WALL_W) {
-                float wd = y > -4f && y < 6f && Math.abs(x) < 14f ? 1.6f : 3.2f, xa = Math.max(-WALL_W, x), xb = Math.min(WALL_W, x + wd);
+                float wd = y > gy - 4f && y < gy + 6f && Math.abs(x) < 14f ? 1.6f : 3.2f, xa = Math.max(-WALL_W, x), xb = Math.min(WALL_W, x + wd);
                 boolean door = y < gy + 3.7f && y + h > gy + 0.05f;
                 float[][] parts = !door || xa >= 1.3f || xb <= -1.3f ? new float[][] {{xa, xb}} : new float[][] {{xa, -1.3f}, {1.3f, xb}};
                 for (float[] p : parts) {
@@ -157,7 +159,7 @@ final class Eden {
                     if (q < 0.06f) continue;
                     float t = 0.94f + 0.07f * r.nextFloat();
                     b.colorf(t, t * 0.995f, t * 0.985f);
-                    if (Math.abs(x) < 14f && y < 9f && y > -4f) b.roundBox((p[0] + p[1]) / 2, y + h / 2, 0.5f, q * 0.992f, h * 0.988f, 0.9f, 0.035f, 32, 1);
+                    if (Math.abs(x) < 14f && y < gy + 9f && y > gy - 4f) b.roundBox((p[0] + p[1]) / 2, y + h / 2, 0.5f, q * 0.992f, h * 0.988f, 0.9f, 0.035f, 32, 1);
                     else b.box((p[0] + p[1]) / 2, y + h / 2, 0.5f, q * 0.994f, h * 0.99f, 0.9f);
                 }
                 x += wd;
@@ -165,20 +167,20 @@ final class Eden {
             y += h;
         }
         b.colorf(0.62f, 0.62f, 0.66f);                                              // dietro ai conci un muro pieno: nessuna fessura
-        b.box(-WALL_W / 2 - 0.65f, (WALL_H + WALL_Y) / 2, 0.75f, WALL_W - 1.3f, WALL_H - WALL_Y, 0.5f);
-        b.box(WALL_W / 2 + 0.65f, (WALL_H + WALL_Y) / 2, 0.75f, WALL_W - 1.3f, WALL_H - WALL_Y, 0.5f);
-        for (int sd = -1; sd <= 1; sd += 2) for (int k = 0; k < 9; k++) {                    // da lontano la muraglia continua a perdita d'occhio: pannelli larghi tra una lesena e l'altra
+        b.box(-WALL_W / 2 - 0.65f, (top + WALL_Y) / 2, 0.75f, WALL_W - 1.3f, top - WALL_Y, 0.5f);
+        b.box(WALL_W / 2 + 0.65f, (top + WALL_Y) / 2, 0.75f, WALL_W - 1.3f, top - WALL_Y, 0.5f);
+        for (int sd = -1; sd <= 1; sd += 2) for (int k = 0; k < 24; k++) {                    // da lontano la muraglia continua a perdita d'occhio: pannelli larghi tra una lesena e l'altra
             float x = sd * (WALL_W + 9f + 18f * k), t = 0.93f + 0.05f * r.nextFloat();
-            b.colorf(t, t, t); b.box(x, (WALL_H + WALL_Y) / 2, 0.5f, 18f, WALL_H - WALL_Y, 0.9f);
-            b.colorf(1f, 0.995f, 0.985f); b.box(x + sd * 9f, (WALL_H + WALL_Y) / 2, 0f, 2.2f, WALL_H - WALL_Y, 0.8f);
+            b.colorf(t, t, t); b.box(x, (top + WALL_Y) / 2, 0.5f, 18f, top - WALL_Y, 0.9f);
+            b.colorf(1f, 0.995f, 0.985f); b.box(x + sd * 9f, (top + WALL_Y) / 2, 0f, 2.2f, top - WALL_Y, 0.8f);
         }
-        b.box(0, (gy + 3.6f + WALL_H) / 2, 0.75f, 2.7f, WALL_H - gy - 3.6f, 0.5f);
+        b.box(0, (gy + 3.6f + top) / 2, 0.75f, 2.7f, top - gy - 3.6f, 0.5f);
         b.box(0, (gy - 9f) / 2, 0.75f, 2.7f, gy + 9f, 0.5f);
         b.colorf(0.5f, 0.49f, 0.47f);                                               // il corridoio dietro i battenti
         b.box(-1.45f, gy + 1.9f, 3.2f, 0.3f, 3.8f, 6.4f); b.box(1.45f, gy + 1.9f, 3.2f, 0.3f, 3.8f, 6.4f);
         b.box(0, gy + 3.75f, 3.2f, 2.9f, 0.3f, 6.4f); b.box(0, gy - 0.05f, 3.2f, 2.9f, 0.1f, 6.4f);
         for (int sd = -1; sd <= 1; sd += 2) {                                       // lesene, e le due grandi colonne del portale
-            for (int k = 0; k < 6; k++) { float x = sd * (5.4f + 6.2f * k); b.colorf(1f, 0.995f, 0.985f); b.box(x, (WALL_H + WALL_Y) / 2, -0.05f, 1.5f, WALL_H - WALL_Y, 0.5f); }
+            for (int k = 0; k < 6; k++) { float x = sd * (5.4f + 6.2f * k); b.colorf(1f, 0.995f, 0.985f); b.box(x, (top + WALL_Y) / 2, -0.05f, 1.5f, top - WALL_Y, 0.5f); }
             column(b, sd * 2.45f, gy - 0.05f, -1.35f, 0.42f, 5.2f);
         }
         b.colorf(1f, 0.995f, 0.985f);
@@ -189,8 +191,9 @@ final class Eden {
 
     /** L'oro della muraglia: cornici, capitelli, stipite, raggiera sul timpano, sfere in cima alle colonne. */
     static void gold(MeshBuilder b, float gy) {
+        final float top = WALL_H + gy;
         b.colorf(1f, 1f, 1f);
-        for (float y : new float[] {gy + 9.2f, gy + 9.9f, WALL_H}) b.box(0, y, -0.12f, y > 12f ? 420f : 2f * WALL_W, y > 12f ? 0.5f : 0.24f, 0.72f);
+        for (float y : new float[] {gy + 9.2f, gy + 9.9f, top}) b.box(0, y, -0.12f, y > gy + 12f ? 900f : 2f * WALL_W, y > gy + 12f ? 0.5f : 0.24f, 0.72f);
         for (int sd = -1; sd <= 1; sd += 2) {
             capital(b, sd * 2.45f, gy + 5.1f, -1.35f, 0.42f);
             b.box(sd * 1.42f, gy + 1.85f, -0.02f, 0.22f, 3.9f, 0.5f);
