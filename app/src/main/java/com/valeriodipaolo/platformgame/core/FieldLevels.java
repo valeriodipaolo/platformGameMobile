@@ -257,52 +257,59 @@ public final class FieldLevels {
 
     // ------------------------------------------------------------------ 5 · Le due strade: il tramonto, i rami in alto e il fiume in basso
 
+    /** Un masso posato sul terreno: c = colonna, w x h caselle (2x1, 2x2, 3x2, 3x3). Ci si sale. */
+    private void boulder(int c, int w, int h) { int t = top(c) - h; for (int a = 0; a < w; a++) for (int y = 0; y < h; y++) lv.set(c + a, t + y, Level.UNDER); lv.boulders.add(new int[] {c, t, w, h}); }
+    private void post(float px, float y0) { lv.posts.add(new float[] {px, y0, Math.min(lv.h, surf((int) px) + 0.15f)}); }
+    /** Tronco su due pali piantati a terra. */
+    private void trunk(int c, int row, int n) { deck(c, row, n, Classic2D.LOG); post(c + 0.6f, row + 0.4f); post(c + n - 0.6f, row + 0.4f); }
+    /** Passerella d'assi, coi pali ogni cinque caselle o poco più. */
+    private void boards(int c, int row, int n) { deck(c, row, n, Classic2D.PLANK); int k = Math.max(1, Math.round(n / 5.5f)); for (int a = 0; a <= k; a++) post(c + 0.4f + (n - 0.8f) * a / k, row + 0.25f); }
+    /** Corda appesa a un telaio alto; sotto, un vuoto di nove caselle fra le due passerelle alla riga row. */
+    private void swing(int gap, int row, float ph) { rope(gap + 4.5f, row - 9.2f, 6.2f, 0.60f, 2.9f, ph); deck(gap - 1, row - 10, 11, Classic2D.LOG); for (float q : new float[] {gap - 0.4f, gap + 9.4f}) lv.posts.add(new float[] {q, row - 9.6f, row + 0.3f}); }
+    /** Tronco che dondola appeso al suo telaio (lo stesso nemico del 3D): si passa quando è dall'altra parte. */
+    private void pendulum(int c, float ph) { float g = surf(c); lv.enemies.add(new float[] {c + 0.5f, g - 4.75f, Enemy.BELL, g, ph}); deck(c - 4, (int) g - 5, 9, Classic2D.LOG); }
+    private void eagle(float c, float y) { lv.enemies.add(new float[] {c, y, Enemy.EAGLE, 0, 0}); }
+    private void lift(float c, float y0, float y1, float hook, float per) { lv.movers.add(new float[] {Sky2D.LINE, c, y0, 3f, 0f, c, y1, per, Classic2D.LIFT, hook}); }
+
+    /**
+     * Le due strade: una bassa, fra prati, ruscelli, istrici e tronchi che dondolano, e una alta di tronchi e passerelle, dove si salta e ci si appende
+     * di più ma chi cade ritrova il prato e non un burrone. Si dividono e si ritrovano tre volte. Grafica originale dei livelli 2D.
+     */
     private static Level roads() {
-        FieldLevels b = new FieldLevels(29, 470, 50, 2, 32);
-        // 1. il bivio: la quercia coi rami porta alla strada alta, il sentiero prosegue in basso; le gemme dicono quale prendere
-        b.flat(12).up(1).flat(12); int r1 = b.r; b.lay(7, 4, 2); b.beetle(16); b.oak(23, 1.55f);
-        b.deck(15, r1 - 4, 7, Field2D.BOUGH); b.deck(25, r1 - 8, 6, Field2D.BOUGH_R); b.deck(16, r1 - 12, 6, Field2D.BOUGH); b.row(17, r1 - 4, 3, 1); b.row(26, r1 - 8, 3, 1); b.row(17, r1 - 12, 3, 1);
-        // 2. la passerella tra le chiome (gemme), e sotto il sentiero dei ricci col fiume: chi cade continua di sotto, e una foglia a molla lo riporta su
-        int hi = r1 - 15, c2 = b.x; b.flat(8).water(5, 1.6f).flat(12).water(6, 1.6f).flat(14).water(5, 1.6f).flat(14);
-        b.hung(25, hi, 9); b.hung(37, hi, 8); b.hung(48, hi - 2, 7); b.hung(64, hi - 1, 8); b.hung(75, hi + 2, 8);
-        b.row(27, hi, 4, 2); b.arc(34, 37, hi - 1.4f, 1.4f, 2); b.row(39, hi, 3, 2); b.row(49, hi - 2, 3, 2); b.arc(60, 64, hi - 3f, 1.4f, 2); b.row(66, hi - 1, 3, 2); b.row(77, hi + 2, 3, 2);
-        b.bee(41, hi - 3.2f, 37, 46); b.rope(59f, hi - 9.4f, 6.4f, 0.60f, 2.9f, 0f); b.deck(55, hi - 10, 9, Field2D.BOUGH); b.cone(68, hi - 6f); b.cone(80, hi - 3f); b.bee(70, hi - 4.2f, 64, 73);
-        b.oak(42, 1.6f); b.oak(49, 1.75f); b.oak(68, 1.75f); b.oak(80, 1.6f);
-        b.hog(c2 + 19, c2 + 14, c2 + 23); b.hog(c2 + 38, c2 + 33, c2 + 42); b.fish(c2 + 9.8f, r1 + 2.6f, 5f, 3f); b.fish(c2 + 48.3f, r1 + 2.6f, 5f, 3.4f);
-        for (int c : new int[] {c2 + 22, c2 + 41}) { b.spring(c); b.deck(c + 2, r1 - 7, 6, Field2D.BOUGH_R); b.deck(c - 4, r1 - 11, 5, Field2D.BOUGH); }
-        // 3. dalle chiome giù al lago: le zattere, coi calabroni; in alto restano solo rami lontani, per chi vuole
-        int c3 = b.x, r3 = b.r; for (int i = 0; i < 4; i++) b.gem(84.5f + 1.3f * i, hi + 3.5f + 3f * i);
-        b.water(13, 1.6f).flat(6).water(20, 1.6f).flat(9);
-        b.raft(c3 + 0.4f, c3 + 9f, r3 + 0.9f, 3.6f, 0f, 7f); b.raft(c3 + 19.6f, c3 + 27f, r3 + 0.9f, 3.6f, 0.5f, 6.4f); b.raft(c3 + 27.6f, c3 + 35f, r3 + 0.9f, 3.6f, 0f, 6.4f);
-        for (int i = 0; i < 4; i++) b.gem(c3 + 2.5f + 2.8f * i, r3 - 0.9f); b.lay(c3 + 14, 3, 2); for (int i = 0; i < 6; i++) b.gem(c3 + 21f + 2.9f * i, r3 - 0.9f); b.hornet(c3 + 16, r3 - 10f); b.fish(c3 + 6.3f, r3 + 2.6f, 5.4f, 3.6f); b.fish(c3 + 30.4f, r3 + 2.6f, 5.4f, 3.2f);
-        for (int i = 0; i < 4; i++) b.hung(c3 - 2 + 11 * i, hi + 3 + (i % 2) * 2, 5);
-        // 4. sotto la collina, al buio; sopra la collina passa la strada alta
-        int c4 = b.x, r4 = b.r; b.step(8).flat(5).up(1).flat(20).down(1).flat(4); int e4 = b.x; b.step(-8).flat(10); b.dive(c4, r4).tunnel(e4 - c4, 4, 0); b.entry(c4, r4 - 4, r4, true); b.entry(e4 - 1, r4 - 4, r4, false);
-        b.foeAt(c4 + 9, r4, Enemy.MOLE, 0, 0); b.foeAt(c4 + 19, r4, Enemy.SNAIL, c4 + 15, c4 + 23); b.foeAt(c4 + 27, r4, Enemy.MOLE, 0, 0); b.row(c4 + 4, r4, 3, 1); b.row(c4 + 12, r4, 4, 2); b.row(c4 + 23, r4, 2, 1); b.row(c4 + 30, r4, 2, 1); b.hopper(c4 + 16); b.roots(c4 + 15, r4 - 4, 1.6f);
-        // 5. il mulino: si sale sulle pale e si scende sull'altopiano
-        int c5 = b.x, r5 = b.r; b.flat(26); float mx = c5 + 13.5f, my = r5 + 0.1f - 1.9f * 5.8f * 900f / 560f * 0.80f; float len = 6.6f;
-        b.lv.decor.add(new float[] {Field2D.MILL, mx, r5, 1.9f, 7.4f, 0.55f}); for (int i = 0; i < 4; i++) b.lv.movers.add(new float[] {Sky2D.ORBIT, mx, my + 1.6f, 2.7f, 1.5708f * i, len, 0.55f, 0, Field2D.CRADLE, 0});
-        b.pier(c5 + 3, r5 - 4, 5, r5); b.pier(c5 + 9, r5 - 7, 5, r5); b.row(c5 + 4, r5 - 4, 3, 1); b.row(c5 + 10, r5 - 7, 2, 1); for (int i = 0; i < 5; i++) b.gem(mx - 0.5f + len * (float) Math.cos(3.6f + i * 0.62f), my + 0.2f + len * (float) Math.sin(3.6f + i * 0.62f)); b.beetle(c5 + 20);
-        // 6. l'altopiano, poi il canalone: soffioni che salgono con l'aria calda, liane, alveari; sotto corre ancora la strada bassa
-        int up = 17, c6 = b.x; b.step(r5 - up).flat(12); b.lay(c6 + 3, 4, 2); b.hog(c6 + 8, c6 + 4, c6 + 11);
-        int c7 = b.x, low = 36; b.r = low; b.flat(76); int e7 = b.x;
-        b.draft(c7 + 3, c7 + 7, 9f, low - 1f); for (int i = 0; i < 4; i++) b.gem(c7 + 4.6f + 0.6f * (float) Math.sin(i * 1.6f), 10f + 2.2f * i); b.deck(c7 + 10, 13, 8, Field2D.BOUGH); b.row(c7 + 11, 13, 3, 2); b.oak2(c7 + 19, low, 2.3f);
-        b.rope(c7 + 23.5f, 4.4f, 6.4f, 0.62f, 2.9f, 0f); b.deck(c7 + 20, 4, 8, Field2D.BOUGH_R); b.arc(c7 + 24, c7 + 29, 10f, 1.2f, 2); b.hung(c7 + 29, 13, 6); b.row(c7 + 30, 13, 3, 2); b.swarm(c7 + 32.5f, 6.0f, 3.4f, 1.6f); b.deck(c7 + 30, 5, 6, Field2D.BOUGH);
-        b.draft(c7 + 38, c7 + 42, 8f, low - 1f); for (int i = 0; i < 4; i++) b.gem(c7 + 39.6f + 0.6f * (float) Math.sin(i * 1.6f + 1f), 9f + 2.2f * i); b.hung(c7 + 45, 12, 7); b.row(c7 + 46, 12, 3, 2); b.bee(c7 + 48, 8.8f, c7 + 45, c7 + 53); b.oak2(c7 + 48, low, 2.2f);
-        b.rope(c7 + 56.5f, 3.4f, 6.4f, 0.64f, 3.0f, 0.2f); b.deck(c7 + 53, 3, 8, Field2D.BOUGH_R); b.arc(c7 + 57, c7 + 62, 9f, 1.2f, 2); b.hung(c7 + 63, 13, 6); b.row(c7 + 64, 13, 3, 2); b.oak2(c7 + 66, low, 2.2f); b.cone(c7 + 66, 8f);
-        // di sotto: chi è caduto trova l'aria calda che riporta su; e verso sinistra, sotto l'altopiano, una tana che non indica nessuno
-        b.hog(c7 + 14, c7 + 10, c7 + 18); b.hopper(c7 + 26); b.hog(c7 + 34, c7 + 30, c7 + 36); b.mole(c7 + 52, true); b.snail(c7 + 60, c7 + 56, c7 + 64);
-        b.dive(c7 - 14, low).tunnel(14, 4, 0); b.entry(c7 - 1, low - 4, low, false); b.lv.coin = new float[] {c7 - 13f, low - 1.3f}; b.foeAt(c7 - 6, low, Enemy.SNAIL, c7 - 9, c7 - 3);
-        // 7. la grande discesa
-        b.r = 14; int c8 = b.x; b.flat(6).slide(6).flat(5).slide(6).flat(5).slide(6).flat(8); b.draft(e7 - 5, e7 - 1, 11f, low - 1f);
-        b.lay(c8 + 2, 2, 2); b.lay(c8 + 6, 6, 1); b.lay(c8 + 17, 6, 1); b.lay(c8 + 28, 6, 1); b.beetle(c8 + 15); b.hopper(c8 + 25);
-        // 8. le strade si uniscono: muretti, talpe che tirano zolle, un calabrone
-        int c9 = b.x; b.step(2).flat(10).step(3).flat(12).water(6, 1.8f).step(-1).flat(12).step(3).flat(10).step(-2).flat(6); int r9 = b.surfRow(c9 + 2);
-        b.stones(c9 + 7, r9 - 2, 1, 2); b.mole(c9 + 5, false); b.lay(c9 + 2, 2, 1); b.crates(c9 + 13, "??"); b.mole(c9 + 18, true); b.lay(c9 + 15, 2, 1); b.arc(c9 + 22, c9 + 28, b.surf(c9 + 21) - 1.4f, 1.6f, 3); b.hornet(c9 + 33, r9 - 13f); b.lay(c9 + 30, 4, 2); b.hog(c9 + 45, c9 + 42, c9 + 48); b.lay(c9 + 42, 3, 2);
-        int c10 = b.x; b.climb(3).flat(4).up(2).flat(8).down(1).flat(40); b.lay(c10 + 1, 2, 1); b.beetle(c10 + 14); b.lay(c10 + 12, 3, 2); b.crates(c10 + 23, "R"); b.lay(c10 + 26, 3, 2);
-        b.dress(1, c10 + 34, Img.F2_FERN, Img.F2_FERN, FL + 2, FL + 2, FL, BUSH, BUSH + 1, Img.F2_ROCK, Img.F2_SHROOMS, Img.F2_ROCK + 1);
-        b.oak(c4 + 14, 1.0f); b.oak(c6 + 5, 1.0f); b.oak(c9 + 16, 1.1f); b.oak(c10 + 12, 1.2f);
-        return b.done(c10 + 38);
+        FieldLevels b = new FieldLevels(29, 372, 26, 0, 24);
+        b.lv.classic = true;
+        // 1. il prato: una collina e un cervo volante
+        b.flat(16).climb(2).flat(7).slide(2).flat(9); b.lay(8, 4, 2); b.lay(19, 3, 2); b.beetle(31); b.lay(29, 3, 2);
+        // 2. il bivio: masso, tronco, tronco e si è sulla strada alta; il sentiero passa sotto
+        int c2 = b.x; b.flat(34); b.boulder(c2 + 2, 3, 2); b.trunk(c2 + 7, 19, 4); b.trunk(c2 + 13, 16, 5); b.boards(c2 + 20, 14, 13);
+        b.gem(c2 + 3, 20.9f); b.row(c2 + 8, 19, 2, 1); b.row(c2 + 14, 16, 3, 1); b.row(c2 + 22, 14, 5, 2);
+        b.lay(c2 + 9, 4, 2); b.snail(c2 + 24, c2 + 19, c2 + 31); b.lay(c2 + 21, 4, 2);
+        // 3. in alto tronchi e vespe; in basso i ruscelli. A metà si può risalire
+        int c3 = b.x; b.flat(6).water(5, 1.0f).flat(22).water(5, 1.0f).flat(12);
+        b.trunk(c3 + 3, 14, 8); b.trunk(c3 + 15, 13, 7); b.boards(c3 + 26, 12, 12); b.trunk(c3 + 42, 14, 5);
+        b.arc(c3 - 1, c3 + 3, 12.6f, 0.8f, 2); b.row(c3 + 5, 14, 3, 2); b.arc(c3 + 11, c3 + 15, 12f, 0.9f, 2); b.row(c3 + 17, 13, 3, 2); b.row(c3 + 28, 12, 5, 2); b.row(c3 + 43, 14, 3, 1);
+        b.bee(c3 + 18, 11f, c3 + 15, c3 + 21); b.bee(c3 + 32, 10f, c3 + 27, c3 + 36);
+        b.arc(c3 + 6, c3 + 11, 23f, 1.6f, 3); b.hog(c3 + 15, c3 + 12, c3 + 18); b.lay(c3 + 13, 2, 3); b.boulder(c3 + 20, 3, 3); b.trunk(c3 + 24, 18, 4); b.trunk(c3 + 19, 16, 3); b.gem(c3 + 25, 16.9f); b.gem(c3 + 20, 14.9f); b.gem(c3 + 21, 19.9f);
+        b.arc(c3 + 33, c3 + 38, 23f, 1.6f, 3); b.hopper(c3 + 43); b.lay(c3 + 40, 3, 2);
+        // 4. la collina dove le strade si ritrovano
+        int c4 = b.x; b.climb(5).flat(16).slide(5).flat(12); b.lay(c4 + 1, 4, 1); b.crates(c4 + 9, "??"); b.snail(c4 + 14, c4 + 12, c4 + 19); b.lay(c4 + 13, 3, 2); b.lay(c4 + 21, 5, 1); b.beetle(c4 + 31);
+        // 5. il montacarichi di tronchi porta alle corde; sotto, i tronchi che dondolano
+        int c5 = b.x; b.flat(14).water(5, 1.0f).flat(26).water(5, 1.0f).flat(12);
+        b.lift(c5 + 5, 23f, 14f, 10f, 7f); b.trunk(c5 + 3, 10, 7); for (int i = 0; i < 4; i++) b.gem(c5 + 6f, 21f - 2f * i);
+        b.boards(c5 + 10, 14, 9); b.swing(c5 + 19, 14, 0f); b.trunk(c5 + 28, 14, 6); b.swing(c5 + 34, 14, 0.5f); b.boards(c5 + 43, 14, 9);
+        b.row(c5 + 12, 14, 3, 2); b.arc(c5 + 20, c5 + 28, 11.2f, -0.6f, 3); b.row(c5 + 30, 14, 2, 2); b.arc(c5 + 35, c5 + 43, 11.2f, -0.6f, 3); b.row(c5 + 45, 14, 3, 2);
+        b.deck(c5 + 30, 5, 3, Classic2D.LOG); b.lv.posts.add(new float[] {c5 + 31.5f, 5.4f, 14.2f}); b.lv.coin = new float[] {c5 + 31f, 3.7f};
+        b.arc(c5 + 14, c5 + 19, 23f, 1.6f, 3); b.pendulum(c5 + 25, 0f); b.pendulum(c5 + 36, 1f); b.lay(c5 + 21, 2, 1); b.lay(c5 + 30, 3, 1); b.lay(c5 + 40, 2, 1); b.arc(c5 + 45, c5 + 50, 23f, 1.6f, 3); b.hog(c5 + 56, c5 + 52, c5 + 60);
+        // 6. il lago: sotto le zattere, sopra la passerella lunga, con l'aquila che gira
+        int c6 = b.x; b.flat(8).water(13, 1.0f).flat(7).water(21, 1.0f).flat(12);
+        b.trunk(c5 + 56, 13, 5); b.row(c5 + 57, 13, 3, 1); b.boards(c6 + 3, 14, 20); b.boards(c6 + 26, 13, 24); b.row(c6 + 5, 14, 6, 3); b.row(c6 + 28, 13, 7, 3); b.eagle(c6 + 26, 8f);
+        b.raft(c6 + 8.4f, c6 + 17f, 24.75f, 3.6f, 0f, 7f); b.raft(c6 + 28.6f, c6 + 36f, 24.75f, 3.6f, 0.5f, 6.4f); b.raft(c6 + 36.8f, c6 + 44.8f, 24.75f, 3.6f, 0f, 6.4f);
+        for (int i = 0; i < 4; i++) b.gem(c6 + 10f + 2.8f * i, 22.9f); b.lay(c6 + 24, 2, 2); for (int i = 0; i < 6; i++) b.gem(c6 + 30f + 2.9f * i, 22.9f); b.hopper(c6 + 53); b.boulder(c6 + 22, 2, 1);
+        // 7. i gradoni di roccia: le strade finiscono insieme, in cima; poi la lunga discesa
+        int c7 = b.x; b.boulder(c7 - 6, 2, 2); b.step(4).flat(10).step(4).flat(16).slide(4).flat(9).slide(4).flat(34);
+        b.trunk(c6 + 53, 15, 6); b.row(c6 + 54, 15, 3, 2); b.lay(c7 + 2, 3, 2); b.boulder(c7 + 7, 2, 2); b.snail(c7 + 18, c7 + 13, c7 + 24); b.lay(c7 + 13, 5, 2); b.bee(c7 + 18, 13f, c7 + 12, c7 + 25);
+        b.lay(c7 + 26, 4, 1); b.hog(c7 + 35, c7 + 31, c7 + 38); b.lay(c7 + 32, 3, 2); b.lay(c7 + 39, 4, 1); b.pendulum(c7 + 53, 0f); b.lay(c7 + 47, 2, 1); b.lay(c7 + 58, 4, 2);
+        return b.done(c7 + 71);
     }
 
     private void draft(float x0, float x1, float top, float bottom) { lv.drafts.add(new float[] {x0, x1, top, bottom}); }

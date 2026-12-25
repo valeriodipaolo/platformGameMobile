@@ -42,8 +42,9 @@ public final class Renderer {
     }
 
     public void draw(Game g, Painter p, float sw, float sh) {
-        boolean field = g.level.field;
-        if (g.level.tall && !field) p = new Trial(p);
+        // classic: percorso nuovo (colline, passerelle, zattere, camera che sale) con la grafica originale dei livelli 2D
+        boolean classic = g.level.classic, field = g.level.field && !classic, tall = g.level.tall && !classic;
+        if (tall && !field) p = new Trial(p);
         float s = sh / 12f;                        // pixel per casella: sempre 12 caselle in altezza
         g.viewW = sw / s;
         float cam = g.camX;
@@ -52,11 +53,12 @@ public final class Renderer {
         // ---- sfondi in parallasse
         int th = lv.theme;                          // 0 estate, 1 autunno, 2 aurora boreale, 3 incendio, 4 primavera, 5 cielo
         boolean au = th >= 1;
-        if (field) Field2D.backdrop(g, p, s, sw, sh); else if (lv.tall) Sky2D.backdrop(g, p, s, sw, sh); else {
+        float down = classic ? 0.10f * (lv.h - 12f - g.camY) * s : 0f;      // salendo, monti e bosco scendono un poco
+        if (field) Field2D.backdrop(g, p, s, sw, sh); else if (tall) Sky2D.backdrop(g, p, s, sw, sh); else {
         layer(p, th == 5 ? Img.HV_SKY : th == 4 ? Img.SP_SKY : th == 3 ? Img.FR_SKY : th == 2 ? Img.AR_SKY : th == 1 ? Img.AU_SKY : Img.SKY, cam * s * 0.03f, 0, sh, sw);
         if (th == 5) p.image(Img.HV_SUN, sw * 0.17f - 3.4f * s, 0.2f * s, 6.8f * s, 6.8f * s, false, 1f);       // il sole sta fermo nel cielo
-        layer(p, th == 5 ? Img.HV_MOUNTAINS : th == 4 ? Img.SP_MOUNTAINS : th == 3 ? Img.FR_MOUNTAINS : th == 2 ? Img.AR_MOUNTAINS : th == 1 ? Img.AU_MOUNTAINS : Img.MOUNTAINS, cam * s * 0.12f, 3.9f * s, 6.6f * s, sw);
-        layer(p, th == 5 ? Img.HV_HILLS : th == 4 ? Img.SP_HILLS : th == 3 ? Img.FR_HILLS : th == 2 ? Img.AR_HILLS : th == 1 ? Img.AU_HILLS : Img.HILLS, cam * s * 0.35f, 6.2f * s, 5.8f * s, sw);
+        layer(p, th == 5 ? Img.HV_MOUNTAINS : th == 4 ? Img.SP_MOUNTAINS : th == 3 ? Img.FR_MOUNTAINS : th == 2 ? Img.AR_MOUNTAINS : th == 1 ? Img.AU_MOUNTAINS : Img.MOUNTAINS, cam * s * 0.12f, 3.9f * s + down * 0.6f, 6.6f * s, sw);
+        layer(p, th == 5 ? Img.HV_HILLS : th == 4 ? Img.SP_HILLS : th == 3 ? Img.FR_HILLS : th == 2 ? Img.AR_HILLS : th == 1 ? Img.AU_HILLS : Img.HILLS, cam * s * 0.35f, 6.2f * s + down, 5.8f * s, sw);
         }
 
         // ---- da qui in poi il mondo: spostato in su quando la camera scende nelle grotte
@@ -99,7 +101,7 @@ public final class Renderer {
             float gx0 = (d[0] - cam) * s, gx1 = (d[2] + 1 - cam) * s, gy0 = d[1] * s, gh = (d[3] - d[1] + 1) * s, tw = Math.max(gh, 6f * s) * 2f;
             for (float x = gx0; x < gx1; x += tw) p.image(Img.caveBg(th), x, gy0, Math.min(tw, gx1 - x) + 1, gh, false, 1);
         }
-        if (field) Field2D.world(g, p, s, sw, sh); else if (lv.tall) Sky2D.behind(g, p, s);
+        if (classic) Classic2D.behind(g, p, s, sh); else if (field) Field2D.world(g, p, s, sw, sh); else if (tall) Sky2D.behind(g, p, s);
         // ---- caselle
         int tx0 = (int) Math.floor(cam), tx1 = (int) Math.floor(cam + g.viewW) + 1;
         int ry0 = lv.tall ? Math.max(0, (int) g.camY - 1) : 0, ry1 = lv.tall ? Math.min(lv.h, (int) g.camY + 14) : lv.h;
@@ -110,6 +112,7 @@ public final class Renderer {
                 char c = lv.get(tx, ty);
                 if (c == Level.EMPTY && ty >= lv.surfaceH && !lv.underground(tx)) c = Level.ROCK;   // fuori dalla grotta, sotto terra: roccia (solo disegnata)
                 if (c == Level.EMPTY || c == Level.UNDER || c == Level.DOOR || c == Level.FAKE || c == Level.FAKE_GROUND || c == Level.WATER) continue;      // la finta parete e l'acqua si disegnano dopo il robot
+                if (classic && (c == Level.CLOUD || c == Level.STONE)) continue;        // tronchi, assi e roccia: Classic2D
                 if (c == Level.CLOUD) {                                                   // nuvola: un batuffolo, più largo della casella
                     float x0 = (tx - cam - 0.12f) * s, y0 = (ty - 0.15f) * s;
                     p.image(Img.HV_GRASS, x0, y0, 1.24f * s, 0.75f * s, (tx & 1) == 1, 1);
@@ -148,7 +151,7 @@ public final class Renderer {
                     case Level.USED: img = Img.CRATE2_USED; break;
                     default: img = th == 5 ? Img.HV_STONE : th == 4 ? Img.SP_STONE : th == 3 ? Img.FR_STONE : th == 2 ? Img.AR_STONE : au ? Img.AU_STONE : Img.STONE; break;
                 }
-                if (lv.tall && c == Level.GROUND) { Sky2D.ground(lv, p, tx, ty, Math.round((tx - cam) * s), Math.round(ty * s), Math.round((tx + 1 - cam) * s), Math.round((ty + 1) * s), s); continue; }
+                if (tall && c == Level.GROUND) { Sky2D.ground(lv, p, tx, ty, Math.round((tx - cam) * s), Math.round(ty * s), Math.round((tx + 1 - cam) * s), Math.round((ty + 1) * s), s); continue; }
                 float off = 0;
                 if (tx == g.bumpTx && ty == g.bumpTy) {
                     off = -(float) Math.sin(Math.PI * g.bumpAge / Game.BUMP_TIME) * 0.3f * s;
@@ -185,12 +188,12 @@ public final class Renderer {
                 char c = lv.get(tx, ty);
                 if (c != Level.SLOPE_UP && c != Level.SLOPE_DN) continue;
                 float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s), y1 = Math.round((ty + 1) * s);
-                p.image(lv.tall ? Img.SK_SLOPE : Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - SLOPE_TOP * s, x1 - x0, (SLOPE_TOP + SLOPE_BOT) * s, c == Level.SLOPE_DN, 1);
+                p.image(tall ? Img.SK_SLOPE : Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - SLOPE_TOP * s, x1 - x0, (SLOPE_TOP + SLOPE_BOT) * s, c == Level.SLOPE_DN, 1);
             }
         }
 
-        if (lv.tall && !field) Sky2D.front(g, p, s);
-        if (lv.tall && !field) Sky2D.veil(g, p, g.camY * s, sw, sh, 0.74f);
+        if (tall && !field) Sky2D.front(g, p, s);
+        if (tall && !field) Sky2D.veil(g, p, g.camY * s, sw, sh, 0.74f);
         // ---- braci che salgono nel livello dell'incendio
         if (th == 3) {
             for (int i = 0; i < 46; i++) {
@@ -210,7 +213,7 @@ public final class Renderer {
         }
 
         // ---- petali (primavera) o scintille dorate (cielo) che cadono
-        if (th == 4 || th == 5 && !lv.tall) {
+        if (th == 4 || th == 5 && !tall) {
             for (int i = 0; i < 38; i++) {
                 float ph = (g.time * (0.05f + 0.03f * (i % 5)) + i * 0.173f) % 1f;
                 float ex = ((i * 89 % 197) / 197f * (g.viewW + 8f) - cam * 0.5f % (g.viewW + 8f) + (g.viewW + 8f)) % (g.viewW + 8f) - 1f + 1.6f * ph;
@@ -248,7 +251,7 @@ public final class Renderer {
         int sk = Img.S2 + Math.max(0, Math.min(5, th)) * 10;
         for (Enemy e : g.enemies) {
             if (e.dead) continue;
-            if (field ? Field2D.foe(g, p, s, e) : lv.tall && Sky2D.foe(g, p, s, e)) continue;
+            if (field ? Field2D.foe(g, p, s, e) : tall && Sky2D.foe(g, p, s, e)) continue;
             float x = (e.x + e.w / 2 - cam) * s;
             if (x < -2 * s || x > sw + 2 * s) continue;
             int fr = (int) (e.anim * (e.type == Enemy.CROW ? 9f : e.type == Enemy.WHIRL ? 12f : 7f)) % 2;
@@ -265,13 +268,27 @@ public final class Renderer {
                 case Enemy.SNAIL: img = Img.S2_SN + (th == 0 ? 0 : 3) + e.mode; w = (e.mode == 1 ? 0.78f : 1.2f) * s; h = (e.mode == 1 ? 0.65f : 0.9f) * s; break;
                 case Enemy.CHESTNUT: img = Img.FX_CHESTNUT; w = 1.05f * s; h = 1.05f * s; if (e.mode == 1) x += 0.06f * s * (float) Math.sin(g.time * 45f); break;
                 case Enemy.OWL: img = Img.FX_OWL_0 + (e.mode == 1 ? 0 : fr); w = 1.5f * s; h = 1.3f * s; break;
-                case Enemy.PENGUIN: img = Img.FX_PENGUIN; w = 1.25f * s; h = 1.0f * s; break;
+                case Enemy.PENGUIN: if (e.mode == 1) { img = Img.FX_PENGUIN; w = 1.25f * s; h = 1.0f * s; } else img = Img.S2 + 20 + (e.mode == 2 ? 0 : fr); break;      // zampetta; sulla pancia quando scivola
+                case Enemy.EAGLE: img = Img.S2 + 55 + (e.mode == 2 ? 1 : (int) (e.anim * (e.mode == 1 ? 14f : 7f)) % 2); w = 1.9f * s; h = 1.52f * s; break;
+                case Enemy.ANGEL: img = Img.FX_ANGEL + (e.mode == 1 ? 2 : (int) (e.anim * 8f) % 2); w = 1.36f * s; h = 1.28f * s; break;
+                case Enemy.BELL: {                            // appeso a una corda, gira attorno al suo perno
+                    float ax = (e.x0 - cam) * s, ay = e.y0 * s, deg = -(float) Math.toDegrees(Foes2D.logAngle(e)), len = Foes2D.LOG_L * s, top = len - Foes2D.LOG_H * s;
+                    rope(p, Img.FX_ROPE, ax, ay, ax + (float) Math.sin(Foes2D.logAngle(e)) * top, ay + (float) Math.cos(Foes2D.logAngle(e)) * top, 0.16f * s);
+                    p.sprite(th == 5 ? Img.FX_BELL : Img.FX_LOG, ax, ay, 1.32f * s, 1.56f * s, 0.5f, -(top - 0.2f * s) / (1.56f * s), deg, false, 1f);
+                    continue;
+                }
                 case Enemy.SNOWMAN: img = Img.FX_SNOWMAN; w = 1.05f * s; h = 1.5f * s; break;
                 case Enemy.LAPILLO: img = Img.FX_LAPILLO; w = 0.9f * s; h = 1.2f * s; break;
                 case Enemy.SALAMANDER: img = e.mode > 0 ? Img.FX_SALA_B : Img.FX_SALA; w = 1.6f * s; h = 0.93f * s; break;
                 case Enemy.FROG: img = e.onGround ? Img.FX_FROG : Img.FX_FROG_J; w = 1.1f * s; h = (e.onGround ? 0.8f : 1.1f) * s; break;
                 case Enemy.PLANT:
-                    img = e.mode == 2 && e.flatTime <= 0 ? Img.FX_PLANT_O : Img.FX_PLANT; w = 1.0f * s; h = (img == Img.FX_PLANT_O ? 1.92f : 1.0f) * s;
+                    img = Img.FX_PLANT; w = 1.0f * s; h = 1.0f * s;
+                    if (e.mode == 2 && e.flatTime <= 0 && !e.flung) {          // la testa si allunga a mordere verso il robot
+                        float bx = x, by = (e.y + 0.55f) * s, sx = (float) Math.sin(e.aim), cy = (float) Math.cos(e.aim), r = (e.reach + 0.35f) * s, hx = bx + sx * r, hy = by - cy * r;
+                        rope(p, Img.FX_STEM, bx, (e.y + e.h) * s, bx, by, 0.26f * s); rope(p, Img.FX_STEM, bx, by, hx, hy, 0.26f * s);
+                        p.sprite(Img.FX_TRAP, hx, hy, 0.95f * s, 1.02f * s, 0.5f, 0.62f, (float) Math.toDegrees(e.aim), false, 1f);
+                        continue;
+                    }
                     if (e.mode == 1) x += 0.05f * s * (float) Math.sin(g.time * 50f);
                     break;
                 case Enemy.STAR: img = Img.FX_STAR; w = 1.5f * s; h = 1.5f * s; break;
@@ -283,6 +300,10 @@ public final class Renderer {
                 default: img = e.flatTime > 0 ? sk + 2 : sk + fr; break;
             }
             if ((e.type == Enemy.CROW || e.type == Enemy.STORM || e.type >= Enemy.MOLE) && e.flatTime > 0) h *= 0.35f;      // schiacciato
+            if (e.type == Enemy.STAR && e.mode == 1) {                                               // schiantata: lampo e polvere, poi più niente
+                if (e.t < 0.35f) p.image(Img.FX_BURST, x - 1.4f * s, (e.y + e.h) * s - 1.5f * s * (0.6f + e.t), 2.8f * s, 1.5f * s * (0.6f + e.t), false, 1f - e.t / 0.35f);
+                continue;
+            }
             if (e.type == Enemy.LAPILLO && e.mode == 0) continue;                                    // dentro la lava non si vede
             if (e.type == Enemy.SALAMANDER && e.mode == 2 && e.flatTime <= 0) {                      // la fiammata davanti al muso
                 float fx0 = e.dir > 0 ? e.x + e.w : e.x - 2.2f;
@@ -315,7 +336,11 @@ public final class Renderer {
             }
         }
 
-        for (float[] q : g.shots) if (field) Field2D.clod(p, q[0] - cam, q[1], s, g.time); else p.image(Img.FX_SNOWBALL, (q[0] - cam - 0.25f) * s, (q[1] - 0.25f) * s, 0.5f * s, 0.5f * s, false, 1);
+        for (float[] q : g.shots) if (field) Field2D.clod(p, q[0] - cam, q[1], s, g.time); else if (q[4] == 1f) p.sprite(Img.FX_ROSE, (q[0] - cam) * s, q[1] * s, 0.7f * s, 0.52f * s, 0.4f, 0.5f, 180f + (float) Math.toDegrees(Math.atan2(q[3], q[2])), false, 1f); else p.image(Img.FX_SNOWBALL, (q[0] - cam - 0.25f) * s, (q[1] - 0.25f) * s, 0.5f * s, 0.5f * s, false, 1);
+        for (float[] b : g.booms) {                         // il riccio che scoppia
+            float k = Math.min(1f, b[2] / 0.22f), bw = 2f * (0.6f + (Foes2D.BURR_R - 0.6f) * k) * s;
+            p.image(Img.FX_BURST, (b[0] - cam) * s - bw / 2, b[1] * s - bw * 0.55f, bw, bw * 0.57f, false, Math.min(1f, (0.7f - b[2]) / 0.35f));
+        }
 
         // ---- getti di fiamma a tempo e muro di fuoco
         for (float[] j : lv.jets) {
@@ -383,7 +408,7 @@ public final class Renderer {
         p.image(Img.skin(img, Skin.hero), cx - hw / 2, by - hh, hw, hh, flip, al);
         drawFake(g, p, s, cam, th, au, pl);
         if (!g.swimming) drawWater(g, p, s, cam, th);
-        if (field) Field2D.front(g, p, s);
+        if (classic) Classic2D.front(g, p, s); else if (field) Field2D.front(g, p, s);
         if (g.spinning()) {                         // dieci anelli tenui, stessa estensione di prima
             float k = 1.9f * s * (1f + 0.1f * (float) Math.sin(g.time * 45f));
             p.image(Img.SPIN_FX, cx - k / 2, by - 0.55f * s - k / 2, k, k, false, 0.8f);
@@ -416,7 +441,7 @@ public final class Renderer {
         drawHits(g, p, s, cam);
 
         p = screen;                                // l'interfaccia resta ferma sullo schermo
-        if (field) Field2D.atmosphere(g, p, s, sw, sh); else if (lv.tall) Sky2D.atmosphere(g, p, s, sw, sh);
+        if (field) Field2D.atmosphere(g, p, s, sw, sh); else if (tall) Sky2D.atmosphere(g, p, s, sw, sh);
         // ---- punteggio e collezionabili
         float m = 0.06f * sw, ts = 0.5f * s, base = 0.95f * s;
         p.image(Img.GEM + 3, m, 0.34f * s, 0.78f * s, 0.78f * s, false, 1);
@@ -479,6 +504,13 @@ public final class Renderer {
     }
 
     /** Gettone d'oro che ruota su se stesso: centro (cx, cy), diametro d in pixel. */
+    /** Una corda (o un gambo) tesa da (x0, y0) a (x1, y1), larga w: pezzi uguali messi in fila. */
+    static void rope(Painter p, int img, float x0, float y0, float x1, float y1, float w) {
+        float dx = x1 - x0, dy = y1 - y0, l = (float) Math.sqrt(dx * dx + dy * dy), deg = (float) Math.toDegrees(Math.atan2(-dx, dy));
+        int n = Math.max(1, Math.round(l / (w * 4f)));
+        for (int k = 0; k < n; k++) p.sprite(img, x0 + dx * k / n, y0 + dy * k / n, w, l / n + 0.5f, 0.5f, 0f, deg, false, 1f);
+    }
+
     public static void coin(Painter p, float cx, float cy, float d, float t, float a) {
         float k = (float) Math.cos(t * 2.6f), w = d * Math.max(0.12f, Math.abs(k));
         p.image(Img.COIN, cx - w / 2, cy - d / 2, w, d, k < 0, a);

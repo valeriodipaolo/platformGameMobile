@@ -129,6 +129,19 @@ public final class Game {
     /** Nel menu è scelta la versione vecchia del livello (stessa chiave del 3D); rj.old la sceglie negli strumenti di prova. */
     private boolean oldVersion() { return save.has("old_l" + levelNo) || Boolean.getBoolean("rj.old"); }
 
+    /** In ogni stagione solo le specie che ci sono anche nel 3D: in primavera niente lumache, in cielo aquile e angioletti (niente temporali né gabbiani), d'estate niente talpe,
+     *  pesci, sciami e pigne. false = da togliere. */
+    private static boolean sameAs3D(Level lv, float[] e) {
+        int t = (int) e[2];
+        if (lv.theme == 4 && t == Enemy.SNAIL) e[2] = Enemy.BEETLE;
+        if (lv.theme == 0 && (t == Enemy.LAPILLO || t == Enemy.SUNNY || t == Enemy.CHESTNUT)) return false;
+        if (lv.theme == 0 && t == Enemy.MOLE) { e[2] = Enemy.BEETLE; e[3] = e[4] = 0; }
+        if (lv.theme != 5) return true;
+        if (t == Enemy.CROW) { e[2] = Enemy.EAGLE; e[1] -= 1.5f; }
+        else if (t == Enemy.STORM || t == Enemy.BEETLE) { float r = 9f; e[2] = Enemy.ANGEL; if (e[4] <= e[3]) { e[3] = e[0] - r; e[4] = e[0] + r; } }
+        return true;
+    }
+
     private void loadLevel() {
         level = FieldLevels.has(levelNo) && !oldVersion() ? FieldLevels.build(levelNo) : Levels.trial(levelNo) ? SkyLevels.build(levelNo) : levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
         if (!level.field) Coins2D.place(level, levelNo);
@@ -136,9 +149,14 @@ public final class Game {
         if (!level.tall && !Boolean.getBoolean("noSections")) Sections2D.apply(level, levelNo);      // crepacci, laghi, stagni, nuvole (noSections: solo per gli strumenti da PC)
         if (!level.tall) level.addRelief(levelNo * 7919L + 3);                // salite e discese nei tratti sgombri (dopo il gettone: certi nascondigli cercano le piramidi)
         level.sealEnd();
+        if (!level.tall) for (int y = 1; y < level.h; y++) for (int x = 1; x < level.w - 1; x++) {      // un pendio che finisce contro un gradino lascia una buca a punta: si riempie
+            char c = level.get(x, y);
+            if ((c == Level.SLOPE_DN && level.get(x + 1, y) == Level.GROUND || c == Level.SLOPE_UP && level.get(x - 1, y) == Level.GROUND) && !level.solid(x, y - 1)) level.set(x, y, Level.GROUND);
+        }
         gateOpen = 0;
         entering = false;
         enemies.clear();
+        if (!Levels.trial(levelNo)) for (int i = level.enemies.size() - 1; i >= 0; i--) { float[] e = level.enemies.get(i); if (e.length > 2 && !sameAs3D(level, e)) level.enemies.remove(i); }
         for (float[] e : level.enemies) {
             enemies.add(e.length > 2 ? new Enemy(e[0], e[1], (int) e[2], e[3], e[4]) : new Enemy(e[0], e[1]));
             Enemy last = enemies.get(enemies.size() - 1);
@@ -146,14 +164,6 @@ public final class Game {
                 last.spotX = e[0]; last.spotY = e[1];
                 last.y0 = last.y = e[1] - 15f; last.x0 = last.x = e[0] - last.w / 2 - last.lo * (15f - last.h) / last.hi;
                 last.t = (e[0] * 0.41f) % 2.2f; last.mode = 1; if (last.t < 0.5f) last.t = 0.5f;
-            }
-            if (last.type == Enemy.CROW && !level.field) {                      // il corvo vola basso: a poco più di un'altezza d'uomo sopra il terreno sotto di lui
-                int gy = level.h;                                // il punto più alto del terreno lungo il suo percorso (i burroni non contano)
-                for (int cx = (int) Math.floor(last.lo); cx <= (int) Math.floor(last.hi); cx++)
-                    for (int y = Math.max(8, (int) Math.floor(last.baseY)); y < level.h - 1; y++) if (level.ground(cx, y)) { gy = Math.min(gy, y); break; }
-                if (gy >= level.h) gy = 10;
-                last.baseY = Math.max(last.baseY, gy - 2.6f);
-                last.y = last.baseY;
             }
         }
         shards.clear();
@@ -180,7 +190,7 @@ public final class Game {
         fireX = level.fireStart;
         crumbling.clear();
         collapsed.clear();
-        shots.clear();
+        shots.clear(); booms.clear();
         springBoost = 0;
         springAge = 9f;
         place(level.startX, level.startY);
@@ -615,7 +625,7 @@ public final class Game {
 
     /** Colpo subito da un nemico: toglie un punto vita; a zero si perde una vita. */
     /** Colpo subito da qualcosa che sta in (x, y): la botta compare dalla sua parte. */
-    private void hurtFrom(float x, float y) {
+    void hurtFrom(float x, float y) {
         hsx = x; hsy = y; hsOn = true;
         hurt();
         hsOn = false;
@@ -736,48 +746,12 @@ public final class Game {
             if (!e.active) {
                 if (e.x < camX + viewW + 1.5f) e.active = true; else continue;
             }
-            if (e.type >= Enemy.MOLE) {
-                stepNew(e, dt);
-                if (e.dead) continue;
-            } else if (e.type == Enemy.STORM) {                         // la nuvola temporalesca vaga lenta, poi si ferma, si carica e scaglia un fulmine in verticale
-                e.hop += dt;
-                if (stormPhase(e.hop) == 0) {
-                    e.x += steer(e, dt) * 1.3f * dt;
-                    if (e.x > e.hi) { e.x = e.hi; e.dir = -1; } else if (e.x < e.lo) { e.x = e.lo; e.dir = 1; }
-                }
-                e.y = e.baseY + (float) Math.sin(e.anim * 1.8f) * 0.25f;
-                e.anim += dt;
-            } else if (e.type == Enemy.CROW) {                          // il corvo vola a onde sopra il percorso, senza urtare nulla
-                e.x += steer(e, dt) * 4.6f * dt;
-                if (e.x > e.hi) { e.x = e.hi; e.dir = -1; } else if (e.x < e.lo) { e.x = e.lo; e.dir = 1; }
-                e.y = e.baseY + (float) Math.sin(e.anim * 3.6f) * 0.8f;
-                e.anim += dt;
-            } else if (level.field && e.type != Enemy.ACORN) {           // campagna: scarabei e ricci non si buttano mai giù da un ciglio
-                walk(e, e.type == Enemy.HOG ? ENEMY_SPEED * 0.75f : ENEMY_SPEED, dt, true);
-                e.anim += dt;
-                if (e.dead) continue;
-            } else {
-                if (level.field && e.onGround && e.hop <= dt && !landing(e)) { e.dir = -e.dir; e.hop = 0.35f; }
-                float speed = e.type == Enemy.HOG ? ENEMY_SPEED * 0.75f : e.type == Enemy.WHIRL ? ENEMY_SPEED * 1.7f : ENEMY_SPEED;
-                e.vx = steer(e, dt) * speed;                       // rallenta, si gira e riparte
-                if (e.type == Enemy.ACORN) {                       // la ghianda sta ferma, poi spicca un balzo in avanti
-                    e.hop -= dt;
-                    if (e.onGround && e.hop <= 0) { e.vy = -15.5f; e.hop = 0.4f; }      // balzi ravvicinati e rapidi
-                    e.vx = e.onGround ? 0 : e.dir * 3.4f;
-                }
-                e.vy = Math.min(MAX_FALL, e.vy + GRAVITY * dt);
-                e.move(level, dt);
-                if (e.hitWall) { if (e.dir * e.vx >= 0) e.dir = -e.dir; e.sdir = 0; }
-                if (e.type == Enemy.WHIRL) {                       // il mulinello resta sul suo tratto: torna indietro ai bordi e ai limiti
-                    if (e.onGround && !groundAhead(e)) { e.dir = -e.dir; e.sdir = 0; }
-                    if (e.x > e.hi) e.dir = -1; else if (e.x < e.lo) e.dir = 1;
-                }
-                e.anim += dt;
-                if (e.y > level.h + 2) { e.dead = true; continue; }
-            }
+            if (!Foes2D.step(this, e, dt)) stepNew(e, dt);          // movimenti uguali a quelli del 3D
+            if (e.dead || e.flung) continue;
 
             if (state != PLAYING) continue;
-            if (harmless(e)) continue;
+            if (e.type == Enemy.BELL || e.type == Enemy.CHESTNUT || e.type == Enemy.STORM) continue;      // colpiscono da sé (Foes2D)
+            if (e.type == Enemy.LAPILLO && e.mode == 0 || e.type == Enemy.STAR && e.mode == 1 || e.type == Enemy.EAGLE && e.mode != 2) continue;
             boolean snail = e.type == Enemy.SNAIL;
             if (e.grace > 0) e.grace -= dt;
             if (e.dudT > 0) e.dudT -= dt;
@@ -792,7 +766,7 @@ public final class Game {
                 }
                 continue;
             }
-            boolean spinHit = spinActive && spinnable(e) && !(snail && e.mode == 0) && (touches(player, e, SPIN_REACH) || plantBiteTouch(e));
+            boolean spinHit = spinActive && Foes2D.spinnable(e) && !(snail && e.mode == 0) && touches(player, e, SPIN_REACH);
             if (spinHit) {                             // saltata in testa e poi travolta nel guscio: muore con due colpi                      // la trottola travolge i nemici
                 if (e.grace <= 0) {
                     e.flung = true;
@@ -801,26 +775,19 @@ public final class Game {
                     e.vx = facing * 5f;
                     score += 100;
                 }
-            } else if (e.type == Enemy.STAR && e.mode == 1 && !Float.isNaN(e.spotX)) {
-                if (Math.abs(player.x + player.w / 2 - e.spotX) < 1.25f && player.y + player.h > e.spotY - 1.6f && player.y < e.spotY) hurtFrom(e.spotX, e.spotY);
             } else if (player.overlaps(e)) {
-                if (stompable(e) && player.vy > 0 && player.y + player.h - e.y < 0.75f) {
+                if (Foes2D.stompable(e) && player.vy > 0 && player.y + player.h - e.y < 0.75f) {
                     if (snail && e.mode < 2) { e.mode = 1; e.t = 4f; } else e.flatTime = 0.45f;     // la lumaca si chiude nel guscio
                     fx(e.x + e.w / 2, e.y, FX_STOMP);
                     player.vy = -JUMP_V; bounceBoost = Fx.bounce2D();   // rimbalzo alto quanto un salto vero, anche senza tenere premuto
                     airJumps = 1;                       // rimbalzando su un nemico si può rifare il doppio salto
                     score += snail && e.mode == 1 ? 0 : 100;
-                } else if (!(snail && (e.mode == 1 || e.grace > 0))) {
+                } else if (!(snail && (e.mode == 1 || e.grace > 0)) && !Foes2D.soft(e)) {
                     hurtFrom(e.x + e.w / 2, e.y + e.h / 2);
                 }
-            } else if (e.type == Enemy.STORM && stormPhase(e.hop) == 2) {
-                float bx = e.x + e.w / 2;
-                if (player.x + player.w > bx - 0.4f && player.x < bx + 0.4f && player.y + player.h > e.y + e.h && player.y < boltBottom(e)) hurtFrom(player.x + player.w / 2, player.y - 2f);
             } else if (e.type == Enemy.SALAMANDER && e.mode == 2) {              // la fiammata: due caselle davanti al muso
                 float fx0 = e.dir > 0 ? e.x + e.w : e.x - 2.2f;
                 if (player.x + player.w > fx0 && player.x < fx0 + 2.2f && player.y + player.h > e.y - 0.3f && player.y < e.y + e.h) hurtFrom(e.x + e.w / 2, player.y + player.h / 2);
-            } else if (e.type == Enemy.PLANT && e.mode == 2) {                   // il morso: una casella sopra la pianta
-                if (player.x + player.w > e.x - 0.1f && player.x < e.x + e.w + 0.1f && player.y + player.h > e.y - 0.9f && player.y < e.y + e.h) hurtFrom(e.x + e.w / 2, e.y);
             }
         }
         if (coinFoe != null && (coinFoe.flung || coinFoe.flatTime > 0)) {      // il nemico che aveva addosso il gettone: eliminato, il gettone schizza fuori
@@ -828,62 +795,26 @@ public final class Game {
             coinFoe = null;
             gotCoin();
         } else if (coinFoe != null && coinFoe.dead) coinFoe = null;
-        for (int i = shots.size() - 1; i >= 0; i--) {              // palle di neve
-            float[] q = shots.get(i);
-            q[3] += 30f * dt;
-            q[0] += q[2] * dt;
-            q[1] += q[3] * dt;
-            if (level.solid((int) Math.floor(q[0]), (int) Math.floor(q[1])) || q[1] > level.h + 2) { shots.remove(i); continue; }
-            if (state == PLAYING && q[0] > player.x - 0.25f && q[0] < player.x + player.w + 0.25f && q[1] > player.y - 0.25f && q[1] < player.y + player.h + 0.25f) {
-                shots.remove(i);
-                hurtFrom(q[0], q[1]);
-            }
-        }
+        for (int i = shots.size() - 1; i >= 0; i--) if (!Foes2D.shot(this, shots.get(i), dt)) shots.remove(i);
+        for (int i = booms.size() - 1; i >= 0; i--) if (!Foes2D.boom(this, booms.get(i), dt)) booms.remove(i);
     }
 
-    /** Proiettili in volo: {x, y, vx, vy}. */
+    /** Lo fa volare via (giravolta, bocciolo rimandato). */
+    void fling(Enemy e) { e.flung = true; e.vy = -11f; e.vx = facing * 5f; score += 100; fx(e.x + e.w / 2, e.y + e.h * 0.4f, FX_SPIN); }
+    void ping(float x, float y) { fx(x, y, FX_SPIN); }
+
+    /** Scoppi dei ricci di castagna {x, riga del terreno, secondi}. */
+    public final List<float[]> booms = new ArrayList<float[]>();
+
+    /** Proiettili in volo: {x, y, vx, vy, tipo (0 palla di neve, 1 bocciolo), chi l'ha tirato, da quanto è stato rimandato}. */
     public final List<float[]> shots = new ArrayList<float[]>();
-
-    /** Non fa male in questo momento: lapillo dentro la lava. */
-    private static boolean harmless(Enemy e) {
-        if (e.type == Enemy.MOLE) return e.mode < 2;
-        if (e.type == Enemy.STAR && !Float.isNaN(e.spotX)) return e.mode == 1 && e.t > 0.35f;
-        return e.type == Enemy.LAPILLO && e.mode == 0;
-    }
-
-    private static boolean stompable(Enemy e) {
-        switch (e.type) {
-            case Enemy.HOG: case Enemy.WHIRL: case Enemy.CHESTNUT: case Enemy.LAPILLO: case Enemy.STAR: case Enemy.SUNNY: case Enemy.TWISTER: return false;
-            case Enemy.PLANT: return e.mode != 2;
-            default: return true;
-        }
-    }
-
-    private static boolean spinnable(Enemy e) {
-        switch (e.type) {
-            case Enemy.LAPILLO: case Enemy.STAR: case Enemy.TWISTER: return false;
-            case Enemy.CHESTNUT: return e.mode == 3;
-            default: return true;                                   // anche la pianta alzata a mordere: la giravolta la stende
-        }
-    }
-
-    /** Dove la cavalletta andrebbe a ricadere c'è terreno, più o meno alla sua altezza, e niente in mezzo? */
-    private boolean landing(Enemy e) {
-        int fy = (int) Math.floor(e.y + e.h + 0.1f);
-        for (float d = 0.8f; d < 2.7f; d += 0.6f) {
-            int cx = (int) Math.floor(e.x + e.w / 2 + e.dir * d); boolean g = false;
-            for (int y = fy - 1; y <= fy + 1; y++) if (level.ground(cx, y)) g = true;
-            if (!g || level.solid(cx, fy - 2)) return false;
-        }
-        return true;
-    }
 
     private boolean edgeAhead(Enemy e) {
         return e.onGround && !groundAhead(e);
     }
 
     /** Tempo che un nemico impiega a girarsi (da tutta velocità in un verso a tutta velocità nell'altro). */
-    private static final float TURN_TIME = 0.45f;
+    private static final float TURN_TIME = 0.5f;
 
     /** Aggiorna la direzione morbida del nemico verso quella voluta e la restituisce. */
     static float steer(Enemy e, float dt) {
@@ -893,7 +824,7 @@ public final class Game {
         return e.sdir;
     }
 
-    private void walk(Enemy e, float speed, float dt, boolean keepOnLedge) {
+    void walk(Enemy e, float speed, float dt, boolean keepOnLedge) {
         e.vx = steer(e, dt) * speed;
         e.vy = Math.min(MAX_FALL, e.vy + GRAVITY * dt);
         e.move(level, dt);
@@ -914,104 +845,11 @@ public final class Game {
                     e.t -= 2 * dt;
                     if (e.t <= 0) { e.mode = 0; e.t = 0; }
                     walk(e, 0, dt, false);
-                } else walk(e, e.mode == 2 ? 1.5f : 0.9f, dt, true);      // senza guscio è più svelta e vulnerabile
+                } else walk(e, Foes2D.SPEED * (e.mode == 2 ? 0.65f : 0.4f), dt, true);      // senza guscio è più svelta e vulnerabile
                 break;
-            case Enemy.MOLE: {                               // la talpa: sotto, il mucchio trema (avviso), fuori; con hi > 0 lancia zolle
-                float c = e.t % 4.4f; int was = e.mode;
-                e.mode = c < 1.7f ? 0 : c < 2.4f ? 1 : c < 4.1f ? 2 : 3;
-                if (e.mode == 3) e.mode = 1;
-                if (was != 2) e.dir = dx >= 0 ? 1 : -1;
-                if (e.hi > 0 && e.mode == 2 && c > 2.95f && e.hop <= 0f && Math.abs(dx) < 11f && Math.abs(dx) > 1.6f) {
-                    float T = 1.0f; e.hop = 1f;
-                    shots.add(new float[] {ecx + e.dir * 0.5f, e.y + 0.1f, Math.max(-8f, Math.min(8f, dx / T)), (player.y + 0.5f - e.y) / T - 15f * T});
-                }
-                if (c < 1f) e.hop = 0f;
-                break;
-            }
-            case Enemy.CHESTNUT:
-                if (e.mode == 0) { if (dx > -2.4f && dx < 1.4f && player.y > e.y) { e.mode = 1; e.t = 0; } }
-                else if (e.mode == 1) { if (e.t > 0.35f) e.mode = 2; }            // dondola un attimo, poi si stacca
-                else if (e.mode == 2) {
-                    walk(e, 0, dt, false);
-                    if (e.onGround) { e.mode = 3; e.dir = dx >= 0 ? 1 : -1; }
-                } else walk(e, 3.0f, dt, false);                                 // a terra rotola verso il robot
-                break;
-            case Enemy.OWL:
-                if (e.mode == 0) {                           // sorvola il suo tratto; se il robot passa sotto, picchia
-                    // dopo una picchiata può trovarsi fuori dal suo tratto: ci torna volando (prima veniva riportato di colpo al bordo,
-                    // e sembrava sparire e ricomparire altrove)
-                    boolean out = e.x > e.hi || e.x < e.lo;
-                    if (e.x > e.hi) e.dir = -1; else if (e.x < e.lo) e.dir = 1;
-                    e.x += steer(e, dt) * (out ? 2.6f : 1.5f) * dt;
-                    e.y = e.baseY + 0.2f * (float) Math.sin(e.anim * 2f);
-                    if (Math.abs(dx) < 5f && player.y > e.baseY + 1f) { e.mode = 1; e.t = 0; e.dir = dx >= 0 ? 1 : -1; e.hop = Math.max(1f, player.y - e.baseY + 0.3f); }
-                } else if (e.mode == 1) {
-                    float u = e.t / 1.5f;
-                    e.x += e.dir * 3.4f * dt;
-                    e.y = e.baseY + e.hop * (float) Math.sin(Math.PI * Math.min(1f, u));
-                    if (u >= 1f) { e.mode = 2; e.t = 0; }
-                } else {                                     // risale e riprende fiato
-                    e.y = e.baseY;
-                    if (e.t > 1.3f) e.mode = 0;
-                }
-                break;
-            case Enemy.PENGUIN:
-                walk(e, 5.2f, dt, true);
-                break;
-            case Enemy.SNOWMAN:
-                walk(e, 0, dt, false);
-                e.dir = dx >= 0 ? 1 : -1;
-                if (e.t > 2.3f && Math.abs(dx) < 11f) {      // lancia una palla di neve a parabola dove si trova il robot
-                    e.t = 0;
-                    float T = 1.1f;
-                    shots.add(new float[] {ecx, e.y + 0.2f, Math.max(-9f, Math.min(9f, dx / T)), (player.y + 0.5f - e.y) / T - 15f * T});
-                }
-                break;
-            case Enemy.LAPILLO: {                            // salta fuori dal burrone a intervalli regolari
-                float per = e.lo > 0 ? e.lo : 2.6f, c = e.t % per, u = c / 1.5f;
-                e.mode = u < 1f ? 1 : 0;
-                e.y = e.baseY - (u < 1f ? e.hi * 4f * u * (1f - u) : 0f);
-                break;
-            }
-            case Enemy.SALAMANDER: {
-                float c = e.t % 3.0f;
-                e.mode = c < 2.0f ? 0 : c < 2.4f ? 1 : 2;    // cammina, si gonfia (avviso), sputa fuoco
-                walk(e, e.mode == 0 ? ENEMY_SPEED : 0, dt, true);
-                break;
-            }
-            case Enemy.FROG:
-                e.hop -= dt;
-                if (e.onGround && e.hop <= 0 && Math.abs(dx) < 7f) { e.dir = dx >= 0 ? 1 : -1; e.vy = -13f; e.hop = 1.4f; e.onGround = false; }
-                e.vx = e.onGround ? 0 : e.dir * 4.2f;
-                e.vy = Math.min(MAX_FALL, e.vy + GRAVITY * dt);
-                e.move(level, dt);
-                if (e.y > level.h + 2) e.dead = true;
-                break;
-            case Enemy.PLANT: {
-                float c = e.t % 3.0f;
-                e.mode = c < 1.4f ? 0 : c < 1.8f ? 1 : 2;    // chiusa, trema (avviso), scatta in alto e morde
-                break;
-            }
             case Enemy.EAGLE: eagle(e, dt); break;
             case Enemy.TWISTER:
                 walk(e, 2.3f + 1.1f * (float) Math.sin(e.anim * 1.3f), dt, true);
-                break;
-            case Enemy.STAR:
-                if (!Float.isNaN(e.spotX)) {                 // mondi alti: cade nel suo cratere, scoppia, e dopo un po' ne arriva un'altra
-                    if (e.mode == 0) {
-                        e.x += e.lo * dt; e.y += e.hi * dt;
-                        if (e.y + e.h >= e.spotY) { e.mode = 1; e.t = 0f; e.y = e.spotY - e.h; }
-                    } else if (e.t > 2.3f) { e.mode = 0; e.x = e.x0; e.y = e.y0; }
-                    break;
-                }
-                // la vecchia stella cade in diagonale lungo sempre la stessa scia, poi ricompare in alto
-                e.x += e.lo * dt;
-                e.y += e.hi * dt;
-                if (e.y > level.h + 1) { e.x = e.x0; e.y = e.y0; }
-                break;
-            case Enemy.SUNNY:                                // gira in cerchio attorno al suo punto
-                e.x = e.x0 + e.hi * (float) Math.cos(e.anim * e.lo);
-                e.y = e.y0 + e.hi * (float) Math.sin(e.anim * e.lo);
                 break;
             default: break;
         }
@@ -1041,7 +879,7 @@ public final class Game {
     /** Ciclo della nuvola temporalesca: 0 vaga, 1 si carica (avviso), 2 fulmine. */
     public static int stormPhase(float t) {
         float c = t % 3.6f;
-        return c < 2.4f ? 0 : c < 3.1f ? 1 : 2;
+        return c < 2.2f ? 0 : c < 3.0f ? 1 : 2;
     }
 
     /** Davanti ai piedi del nemico c'è ancora terreno (piano o in pendio, anche appena più in basso: una discesa si percorre)? */
@@ -1050,7 +888,7 @@ public final class Game {
         // a metà di un pendio in discesa la casella piana che segue sta una riga più giù: non è un bordo (prima la lumaca
         // restava ferma lì, girandosi di continuo tra il bordo finto e il limite del suo tratto)
         boolean onSlope = level.slope((int) Math.floor(e.x + e.w / 2), (int) Math.floor(e.y + e.h - 0.02f));
-        return level.ground(fx, fy) || level.slope(fx, fy - 1) || level.slope(fx, fy + 1) || onSlope && level.ground(fx, fy + 1);
+        return level.ground(fx, fy) || level.get(fx, fy) == Level.CLOUD || level.slope(fx, fy - 1) || level.slope(fx, fy + 1) || onSlope && level.ground(fx, fy + 1);
     }
 
     /** Riga (in caselle) fin dove arriva il fulmine di una nuvola: la prima casella solida sotto di lei. */
@@ -1059,14 +897,6 @@ public final class Game {
         int ty = Math.max(0, (int) Math.floor(e.y + e.h));
         while (ty < level.h && !level.ground(tx, ty)) ty++;
         return ty;
-    }
-
-    /** La giravolta raggiunge la testa della pianta carnivora quando è alzata a mordere (una casella sopra il vaso). */
-    private boolean plantBiteTouch(Enemy e) {
-        if (e.type != Enemy.PLANT || e.mode != 2) return false;
-        Body p = player;
-        float m = SPIN_REACH;
-        return p.x - m < e.x + e.w + 0.1f && p.x + p.w + m > e.x - 0.1f && p.y - m < e.y + e.h && p.y + p.h + m > e.y - 0.9f;
     }
 
     private static boolean touches(Body a, Body b, float m) {

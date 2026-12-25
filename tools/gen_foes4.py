@@ -135,7 +135,6 @@ def gull(c, f):
     c.eye(30, 33, 5, -1, 1)
 
 
-WALKERS = [stag, mouse, ermine, cardinal, ladybug, gull]
 
 
 # ------------------------------------------------------------------ spinosi (128x88)
@@ -316,6 +315,39 @@ def ember(c, f):
 def bunny(c, f): hare(c, f, col(156, 120, 90), col(220, 170, 160), False)
 
 
+def frog(c, f):
+    """La rana della primavera, come nel 3D: accucciata a terra, distesa in volo."""
+    g, l, d = col(104, 196, 84), col(216, 240, 176), col(66, 150, 60)
+    if f:
+        c.line([(66, 74), (84, 84), (74, 100)], INK, 15); c.line([(66, 74), (84, 84), (74, 100)], d, 9)
+        c.line([(36, 76), (24, 92)], INK, 13); c.line([(36, 76), (24, 92)], d, 7)
+        c.e(50, 66, 28, 20, g)
+    else:
+        c.e(72, 88, 17, 12, d)
+        c.e(48, 80, 32, 21, g)
+        c.e(28, 97, 12, 5, d)
+    y = 0 if f else 14
+    c.e(42, 72 + y, 20, 10, l, 0)
+    c.e(24, 46 + y, 11, 11, g); c.e(48, 44 + y, 11, 11, g)
+    c.eye(23, 45 + y, 7, -1, 1); c.eye(47, 43 + y, 7, -1, -1)
+    c.line([(18, 64 + y), (32, 68 + y), (48, 64 + y)], INK, 3)
+
+
+def waddler(c, f):
+    """Il pinguino che zampetta (inverno): dondola da un piede all'altro."""
+    k = 3 if f else -3
+    for x, up in ((44, f), (64, 1 - f)):
+        c.e(x - 4, 79 - (5 if up else 0), 10, 4, col(250, 170, 50))
+    c.poly([(76, 60), (92, 70), (74, 74)], col(40, 48, 72))
+    c.e(56 + k, 50, 24, 28, col(40, 48, 72))
+    c.e(48 + k, 56, 15, 20, col(248, 250, 255), 0)
+    c.poly([(66 + k, 44), (84 + k, 58 - k), (70 + k, 66)], col(58, 68, 98))
+    c.e(48 + k * 1.5, 24, 18, 17, col(40, 48, 72))
+    c.e(42 + k * 1.5, 28, 11, 10, col(248, 250, 255), 0)
+    c.poly([(32 + k * 1.5, 26), (18 + k * 1.5, 32), (34 + k * 1.5, 35)], col(250, 170, 50), 2)
+    c.eye(41 + k * 1.5, 22, 6, -1, 1)
+
+
 def puff(c, f):
     air = f == 1
     cy = 74 if not air else 62
@@ -324,7 +356,9 @@ def puff(c, f):
     c.eye(38, cy - 2, 6, -1, 1); c.eye(56, cy - 2, 6, -1, 0)
 
 
-HOPPERS = [grasshopper, squirrel, hare, ember, bunny, puff]
+HOPPERS = [grasshopper, squirrel, hare, ember, frog, puff]
+# le stesse specie del 3D: d'inverno il pinguino che zampetta, nell'incendio e in primavera lo stesso cervo volante dell'estate
+WALKERS = [stag, mouse, waddler, stag, stag, gull]
 
 
 # ------------------------------------------------------------------ tartaruga e lumaca

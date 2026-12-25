@@ -11,7 +11,7 @@ public class CheckGate {
         g.enemies.clear();
         g.fireX = Float.NaN;
         Level lv = g.level;
-        ok(lv.get(lv.flagX, lv.flagBaseY - 1) == Level.DOOR && lv.get(lv.flagX, 1) == (lv.tall ? Level.UNDER : Level.STONE), "livello " + id + ": portone chiuso e muro altissimo");
+        ok(lv.get(lv.flagX, lv.flagBaseY - 1) == Level.DOOR && lv.get(lv.flagX, 1) == (lv.tall && !lv.classic ? Level.UNDER : Level.STONE), "livello " + id + ": portone chiuso e muro altissimo");
         // da lontano il portone è chiuso; avvicinandosi si apre da solo (non servono chiavi)
         g.player.x = lv.flagX - 12; g.player.y = lv.flagBaseY - g.player.h; g.player.vy = 0;
         for (int i = 0; i < 10; i++) { g.setInput(false, false, false); g.update(1f / 60f); }

@@ -693,7 +693,7 @@ public final class Levels3N {
         // 1. le salamandre: una da scansare, il primo salto col lapillo, poi due affiancate
         sala(w, 1, 27, 23, 31); gemLine(w, 1, 23, 30);
         pit(w, 42, 44, 0, 4); lap(w, 1, 43, 2.4f, 3.2f); Levels3W.jumpGems(w, 42, 1f);
-        sala(w, 1, 70, 66, 74); sala(w, 2, 72, 67, 75); gemLine(w, 1, 66, 74);
+        sala(w, 1, 70, 66, 74); sala(w, 2, 69, 66, 72); gemLine(w, 1, 66, 74);
         // 2. il ponte stretto tra i lapilli: una corsia sola, si va dritti
         pit(w, 86, 106, 0, 1); pit(w, 86, 106, 3, 4); lap(w, 1, 90, 2.6f, 3.4f); lap(w, 3, 95, 2.2f, 3.4f); lap(w, 1, 100, 2.8f, 3.4f); lap(w, 3, 104, 2.4f, 3.4f);
         for (int z = 86; z <= 106; z += 2) gem(w, 0, 0.7f, z + 0.5f);
@@ -715,7 +715,7 @@ public final class Levels3N {
         // 6. tre salamandre a lati alterni
         sala(w, 1, 302, 299, 305); gemLine(w, 1, 299, 304);
         sala(w, 3, 314, 311, 317); gemLine(w, -1, 311, 316);
-        sala(w, 2, 326, 323, 329); gemLine(w, 1, 323, 328);
+        sala(w, 2, 324, 322, 326); gemLine(w, 1, 323, 328);
         // 7. il primo fiume largo: serve il doppio salto, tra due lapilli
         fiume(w, 342); lap(w, 0, 345, 2.2f, 3.6f); lap(w, 4, 350, 2.2f, 3.6f);
         // 8. la gola: pareti alte ai fianchi e un getto a turno su ogni corsia
@@ -730,8 +730,8 @@ public final class Levels3N {
         lap(w, 3, 471, 2.2f, 3.4f); lap(w, 3, 475, 2.2f, 3.4f); lap(w, 1, 484, 2.2f, 3.4f);
         pit(w, 500, 502, 0, 4); lap(w, 3, 501, 2.2f, 3.2f); Levels3W.jumpGems(w, 500, -1f);
         // 11. getti e salamandre insieme: resta sempre una corsia
-        jet(w, 1, 534, 2.4f, 0f); sala(w, 2, 535, 532, 537); gemLine(w, 1, 531, 537);
-        jet(w, 3, 547, 2.4f, 0f); sala(w, 2, 548, 545, 550); gemLine(w, -1, 544, 550);
+        jet(w, 1, 534, 2.4f, 0f); sala(w, 2, 533, 531, 535); gemLine(w, 1, 531, 537);
+        jet(w, 3, 547, 2.4f, 0f); sala(w, 2, 546, 544, 548); gemLine(w, -1, 544, 550);
         // 12. il secondo fiume largo, poi il ponte dei lapilli fino al portone
         fiume(w, 566); lap(w, 0, 569, 2.0f, 3.6f); lap(w, 4, 575, 2.0f, 3.6f);
         pit(w, 588, 610, 0, 1); pit(w, 588, 610, 3, 4); lap(w, 1, 591, 2.2f, 3.4f); lap(w, 3, 595, 2.0f, 3.4f); lap(w, 1, 599, 2.0f, 3.4f); lap(w, 3, 603, 2.0f, 3.4f); lap(w, 1, 607, 2.2f, 3.4f);

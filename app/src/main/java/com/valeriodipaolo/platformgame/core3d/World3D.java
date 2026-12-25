@@ -2265,6 +2265,11 @@ public final class World3D {
                 if (state == PLAYING) touch(e, false);
                 return true;
             }
+            case Enemy3.SALAMANDER: {                          // cammina, si gonfia (avviso), sputa fuoco davanti a sé: lo stesso ciclo del 2D
+                float c = e.t % 3.0f;
+                e.mode = c < 2.0f ? 0 : c < 2.4f ? 1 : 2;
+                return false;
+            }
             case Enemy3.SNAIL: {                               // nel guscio resta fermo e innocuo
                 if (e.mode == 1) { e.t -= 2 * dt; if (e.t <= 0) e.mode = 0; }
                 return false;

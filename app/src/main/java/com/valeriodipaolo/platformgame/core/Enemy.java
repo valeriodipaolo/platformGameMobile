@@ -4,13 +4,17 @@ public final class Enemy extends Body {
     /** Scarabeo, riccio (non si schiaccia: si travolge con la giravolta), corvo (vola a onde), ghianda (salta). */
     public static final int BEETLE = 0, HOG = 1, CROW = 2, ACORN = 3, STORM = 4, WHIRL = 5;
     /**
-     * Nemici della seconda serie di livelli (due per livello): lumaca (estate, con la talpa), riccio di castagna e gufo (autunno), pinguino e
+     * Nemici della seconda serie di livelli (due per livello): lumaca (estate), riccio di castagna e gufo (autunno), pinguino e
      * pupazzo di neve (inverno), lapillo e salamandra (incendio), rana e pianta carnivora (primavera), stella cadente e solleone (cielo).
      */
-    public static final int MOLE = 6, SNAIL = 7, CHESTNUT = 8, OWL = 9, PENGUIN = 10, SNOWMAN = 11, LAPILLO = 12, SALAMANDER = 13,
+    public static final int MOLE = 6 /* tolta dal gioco: non usare */, SNAIL = 7, CHESTNUT = 8, OWL = 9, PENGUIN = 10, SNOWMAN = 11, LAPILLO = 12, SALAMANDER = 13,
             FROG = 14, PLANT = 15, STAR = 16, SUNNY = 17,
             /** Cielo: aquila che gira in quota e piomba, tornado che attira e non si batte. */
-            EAGLE = 18, TWISTER = 19;
+            EAGLE = 18, TWISTER = 19,
+            /** Come nel 3D: tronco (o campana) che dondola appeso, angioletto dispettoso che tira boccioli. */
+            BELL = 20, ANGEL = 21;
+    /** Quota del terreno inseguita da chi vola; pianta carnivora: quanto è allungata la testa e verso dove (0 = in su). */
+    public float floor = Float.NaN, reach, aim;
     /** Stato e cronometro del comportamento, e punto di partenza. */
     public int mode;
     /** Lumaca appena uscita dal guscio: per un attimo non subisce né fa danno (evita che la stessa giravolta la uccida subito). */
@@ -52,7 +56,6 @@ public final class Enemy extends Body {
             case STORM: w = 1.1f; h = 0.8f; break;
             case WHIRL: w = 0.9f; h = 1.1f; break;
             case SNAIL: w = 0.9f; h = 0.65f; break;
-            case MOLE: w = 0.8f; h = 0.95f; break;
             case CHESTNUT: w = 0.8f; h = 0.8f; break;
             case OWL: w = 0.9f; h = 0.8f; break;
             case PENGUIN: w = 0.8f; h = 0.9f; break;
@@ -65,6 +68,8 @@ public final class Enemy extends Body {
             case EAGLE: w = 1.5f; h = 0.8f; break;
             case TWISTER: w = 1.0f; h = 3.0f; break;
             case SUNNY: w = 0.9f; h = 0.9f; break;
+            case BELL: w = 1.3f; h = 1.2f; break;
+            case ANGEL: w = 0.8f; h = 1.0f; break;
             default: w = 0.8f; h = 0.66f; break;
         }
         x = tx + (1 - w) / 2;
@@ -74,7 +79,7 @@ public final class Enemy extends Body {
             y = baseY;
             x = tx;
         }
-        if (type == CHESTNUT || type == OWL || type == LAPILLO || type == STAR || type == SUNNY || type == EAGLE) {     // sospesi: la quota è quella indicata
+        if (type == CHESTNUT || type == OWL || type == LAPILLO || type == STAR || type == SUNNY || type == EAGLE || type == BELL || type == ANGEL) {     // sospesi: la quota è quella indicata
             baseY = ty;
             y = ty;
             x = tx;

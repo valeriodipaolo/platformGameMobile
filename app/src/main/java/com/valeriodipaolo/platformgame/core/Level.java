@@ -89,6 +89,11 @@ public final class Level {
 
     /** Campagna d'estate (FieldLevels, Field2D): mondo alto anche lui, ma con terreno vero, liane, fiumi e disegni suoi. */
     public boolean field;
+    /** Percorso da campagna disegnato con la grafica originale dei 2D (Classic2D): stesso cielo, stessi monti, stessa terra. */
+    public boolean classic;
+    /** Massi {colonna, riga in cima, larghezza, altezza}; pali e telai di legno {x, riga in alto, riga in basso}. */
+    public final java.util.List<int[]> boulders = new java.util.ArrayList<int[]>();
+    public final java.util.List<float[]> posts = new java.util.ArrayList<float[]>();
     /** Fiumi e stagni in cui si cade {x0, x1, pelo dell'acqua}; liane {x, y del ramo, lunghezza, ampiezza in radianti, periodo, fase}. */
     public final List<float[]> rivers = new ArrayList<float[]>(), ropes = new ArrayList<float[]>();
     /** Passerelle {x, riga, caselle, disegno}: chi ci arriva da sotto ci passa. */
@@ -151,7 +156,7 @@ public final class Level {
      */
     public void sealEnd() {
         if (tall) {                                             // in cielo il muro oltre il portone c'è ma non si vede: niente torri di pietra
-            for (int y = 0; y < flagBaseY; y++) for (int x = flagX - 1; x < w; x++) if (y < flagBaseY - 3 || x > flagX + 1) set(x, y, UNDER);
+            for (int y = 0; y < flagBaseY; y++) for (int x = flagX - 1; x < w; x++) if (y < flagBaseY - 3 || x > flagX + 1) set(x, y, classic ? STONE : UNDER);
             for (int y = flagBaseY - 3; y < flagBaseY; y++) set(flagX, y, DOOR);
             return;
         }
