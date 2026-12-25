@@ -92,6 +92,8 @@ public final class Level {
     /** Percorso da campagna disegnato con la grafica originale dei 2D (Classic2D): stesso cielo, stessi monti, stessa terra. */
     public boolean classic;
     /** Massi {colonna, riga in cima, larghezza, altezza}; pali e telai di legno {x, riga in alto, riga in basso}. */
+    /** La cassa che nasconde il gettone {colonna, riga}, o null. */
+    public int[] coinCrate;
     /** Salti con le gemme sulla traiettoria {colonna del bordo, riga}: li prova CheckField. */
     public final java.util.List<float[]> leaps = new java.util.ArrayList<float[]>();
     public final java.util.List<int[]> boulders = new java.util.ArrayList<int[]>();

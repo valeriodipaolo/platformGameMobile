@@ -65,6 +65,12 @@ public class CheckField {
         ok(miss == 0, "livello " + id + ": ogni gemma si raggiunge" + (miss == 0 ? "" : ", mancano" + sb));
         StringBuilder off = new StringBuilder(); for (int k = 0; k < on.length; k++) if (!on[k]) off.append(" " + lv.decks.get(k)[0] + "," + lv.decks.get(k)[1]);
         System.out.println("     rami e passerelle su cui non si sale:" + (off.length() == 0 ? " nessuno" : off));
+        Game e0 = new Game(new MemorySave(), id);
+        if (e0.coinFoe != null) {                       // ce l'ha un nemico: lo si aspetta e, quando arriva, giravolta
+            Game h = e0; Enemy foe = h.coinFoe; h.enemies.clear(); h.enemies.add(foe); foe.active = true; h.player.x = foe.x0 - 2f; h.player.y = 20f;
+            for (int i = 0; i < 1500 && !h.coinOwned; i++) { h.hp = 3; boolean near = Math.abs(foe.x - h.player.x) < 2.2f && foe.y + 1.6f > h.player.y; h.setInput(false, false, false, near); h.update(1 / 60f); }
+            gotCoin = h.coinOwned;
+        }
         ok(gotCoin, "livello " + id + ": il gettone si raggiunge");
     }
 
@@ -116,7 +122,7 @@ public class CheckField {
     }
 
     public static void main(String[] a) throws Exception {
-        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1}) { rules(id); natural(id); explore(id); }
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {60, 61, 62, 63}) { rules(id); natural(id); explore(id); }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
         System.exit(bad == 0 ? 0 : 1);
     }

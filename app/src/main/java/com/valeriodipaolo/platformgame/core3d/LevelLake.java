@@ -4,7 +4,7 @@ import static com.valeriodipaolo.platformgame.core3d.Levels3B.*;
 import static com.valeriodipaolo.platformgame.core3d.SkyKit.*;
 
 /**
- * Livello 7 del menu (57), "Il lago": la mattina d'estate in cui tutto comincia. È il primo livello in 3D, quindi insegna: una cosa alla
+ * Seconda estate (57), "Il lago": la mattina d'estate in cui tutto comincia. È il primo livello in 3D, quindi insegna: una cosa alla
  * volta, sempre in un posto dove sbagliare non costa niente, e poi subito un posto dove usarla. Si cammina tra il bosco e il lago; chi vuole esce
  * dal sentiero e trova altre gemme su massi, ceppi e faraglioni.
  */

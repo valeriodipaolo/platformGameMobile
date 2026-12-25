@@ -343,6 +343,10 @@ public final class Renderer {
             }
         }
 
+        if (g.coinCrate != null) {                          // la cassa del gettone luccica ogni tanto, come i nemici che ne hanno uno addosso
+            float gl = g.time % 3.2f;
+            if (gl < 0.35f) { float k = (float) Math.sin(Math.PI * gl / 0.35f), gs = 0.7f * s * k; p.image(Img.HV_SPARK, (g.coinCrate[0] + 0.68f - cam) * s - gs / 2, (g.coinCrate[1] + 0.3f) * s - gs / 2, gs, gs, false, 0.9f * k); }
+        }
         for (float[] w : g.wrecks) {                        // la cassa in pezzi: le assi schizzano via girando e cadono
             float t = w[2], a = Math.min(1f, (Game.WRECK_LIFE - t) / 0.25f); int seed = (int) (w[0] * 31f + w[1] * 7f);
             if (w[0] < cam - 3 || w[0] > cam + g.viewW + 3) continue;

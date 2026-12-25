@@ -4,7 +4,7 @@ import static com.valeriodipaolo.platformgame.core3d.Levels3B.*;
 import static com.valeriodipaolo.platformgame.core3d.SkyKit.*;
 
 /**
- * Livello 9 del menu (59), "La ferrovia": la vecchia ferrovia dei boscaioli gira attorno al lago, sale sulle colline e
+ * Seconda estate (59), "La ferrovia": la vecchia ferrovia dei boscaioli gira attorno al lago, sale sulle colline e
  * lo attraversa su ponti di travi. Il carrello corre da solo, da 10 a 13 metri al secondo; si cambia binario e si salta. Le gemme segnano sempre
  * il binario buono, e si prendono tutte in una corsa sola; il gettone va scoperto.
  */

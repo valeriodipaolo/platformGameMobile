@@ -17,7 +17,7 @@ public class CheckFoes {
     static void set(Enemy e, String n, float v) { try { Field f = Enemy.class.getDeclaredField(n); f.setAccessible(true); f.setFloat(e, v); } catch (Exception x) { throw new RuntimeException(x); } }
 
     static Game arena(Enemy[] out, int type, float x) {
-        Game g = new Game(new MemorySave(), 1); g.enemies.clear(); g.shards.clear();
+        Game g = new Game(new MemorySave(), 60); g.enemies.clear(); g.shards.clear();
         float gy = 26f; Enemy e = new Enemy(x, gy - 1f, type, x - 3f, x + 3f);
         if (type == Enemy.BELL) e = new Enemy(x, gy - 4.75f, type, gy, 0f);
         else if (type == Enemy.LAPILLO || type == Enemy.SUNNY || type == Enemy.STAR) e = new Enemy(x, gy - 1f, type, 1f, 1f);

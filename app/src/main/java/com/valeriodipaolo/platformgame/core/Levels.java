@@ -22,7 +22,9 @@ public final class Levels {
             // le prove del 24 dicembre 2026 sul cielo: belle o brutte, non c'entrano con la storia; stanno in coda, in rosso (id 49-56)
             "Isole del mattino", "La cresta (3D)", "Isole di notte", "Rovine di notte (3D)", "Scalata nella neve", "La vetta innevata (3D)", "Corsa al tramonto (3D)", "Tra i temporali (3D)",
             // la seconda estate: i livelli 3D rifatti, uno di seguito all'altro dopo quelli di prima (id 57-59)
-            "Il lago (3D)", "Radure sull'acqua (3D)", "La ferrovia (3D)"};
+            "Il lago (3D)", "Radure sull'acqua (3D)", "La ferrovia (3D)",
+            // e i loro compagni 2D rifatti (id 60-62), più il primo in versione piena di casse e nemici (63)
+            "Le colline", "Lungo il fiume", "Fra le querce", "Colline e casse"};
 
     /** "LIVELLO 7 · Querceto": numero nell'ordine di gioco e nome. */
     public static String title(int id) { return "LIVELLO " + (slot(id) + 1) + "  \u00B7  " + NAMES[id].replace(" (3D)", ""); }
@@ -31,7 +33,7 @@ public final class Levels {
      * Ordine di gioco, per tema: estate, autunno, inverno, primavera, incendio, cielo (in ogni tema 2D e 3D si alternano); in coda
      * i mondi senza stagione (isola tropicale, dune, fabbrica, miniera), che nel menu sono verdi, e le prove, rosse.
      */
-    public static final int[] ORDER = {1, 2, 13, 14, 29, 41, 57, 58, 59,
+    public static final int[] ORDER = {1, 2, 13, 14, 29, 41, 60, 57, 61, 58, 62, 59, 63,
             3, 4, 15, 16, 31, 26,
             5, 6, 17, 18, 27, 28, 42, 44,
             9, 10, 25, 22, 21, 30, 46,
@@ -49,7 +51,7 @@ public final class Levels {
     /** Ha uno dei temi delle stagioni (estate, autunno, inverno, primavera, incendio, cielo); gli altri stanno in coda. */
     public static boolean seasonal(int id) { return (id < 35 || id > 40) && !trial(id); }
 
-    public static boolean is3D(int id) { return id % 2 == 0 || id >= 35 && id != 49 && id != 51 && id != 53; }      // l'isola tropicale è tutta in 3D
+    public static boolean is3D(int id) { return id < 60 && (id % 2 == 0 || id >= 35 && id != 49 && id != 51 && id != 53); }      // l'isola tropicale è tutta in 3D
 
     /** Posizione (0..) di un livello nell'ordine di gioco. */
     public static int slot(int id) {

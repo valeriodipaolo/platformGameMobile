@@ -1716,7 +1716,10 @@ public final class World3D {
                 e.t = gnd > e.t ? Math.min(gnd, e.t + 6f * dt) : Math.max(gnd, e.t - 3f * dt);
                 // sale e scende in picchiata fino all'altezza del robot (e poco sopra la sua testa), poi risale
                 float mid = Math.max(1.0f, Math.min(e.baseY, 1.7f) * 0.65f), amp = mid - 0.55f;   // nel punto più basso il corpo resta sopra il terreno
-                e.y = e.t + mid + amp * (float) Math.sin(e.anim * 2.7f);
+                // la quota dipende da dove si trova nel suo giro, come nel 2D: alto agli estremi, dove si volta, e in picchiata nel mezzo
+                float at = e.alongZ ? e.z : e.x, span = e.hi - e.lo;
+                if (span < 1.5f) e.y = e.t + mid + amp * (float) Math.sin(e.anim * 2.7f);
+                else e.y = e.t + mid + amp * (float) Math.cos(6.28319f * Math.max(1, Math.round(span / 5.6f)) * Math.max(0f, Math.min(1f, (at - e.lo) / span)));
             } else if (e.type == Enemy3.STORM) {                // la nuvola vaga lenta, poi si ferma, si carica e scaglia un fulmine verso il basso
                 e.hopT += dt;
                 e.y = e.baseY + 0.2f * (float) Math.sin(e.anim * 1.8f);

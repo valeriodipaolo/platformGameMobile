@@ -29,9 +29,9 @@ final class MenuView extends View {
         painter = new AndroidPainter(ctx);
     }
 
-    private static final int LEVELS = Levels.ORDER.length, PER_ROW = 15;
+    private static final int LEVELS = Levels.ORDER.length, PER_ROW = 16;
 
-    private float btnW() { return getWidth() * 0.0595f; }
+    private float btnW() { return getWidth() * 0.0555f; }
     private float btnH() { return getHeight() * 0.15f; }
     private float btnY(int i) { return getHeight() * (0.15f + 0.165f * (i / PER_ROW)); }
     private float btnX(int i) { return getWidth() * 0.5f + (i % PER_ROW - PER_ROW / 2f) * (btnW() + getWidth() * 0.0055f) + getWidth() * 0.003f; }
@@ -81,7 +81,7 @@ final class MenuView extends View {
             int id = Levels.ORDER[i];
             boolean two = com.valeriodipaolo.platformgame.core3d.Levels3N.choice(id);
             painter.text("LIVELLO " + (i + 1), x + btnW() / 2, y + btnH() * (two ? 0.5f : 0.58f), 0.22f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
-            painter.text(subById[id], x + btnW() / 2, y + btnH() * (two ? 0.68f : 0.8f), 0.15f * s, Painter.ALIGN_CENTER, red ? 0xFFFF8A80 : green ? 0xFFC8E6C9 : 0xFFB3E5FC);
+            painter.text(subById[id], x + btnW() / 2, y + btnH() * (two ? 0.68f : 0.8f), 0.14f * s, Painter.ALIGN_CENTER, red ? 0xFFFF8A80 : green ? 0xFFC8E6C9 : 0xFFB3E5FC);
             if (two) {                                                  // selettore della versione: tocco sulla targhetta = cambia, non avvia
                 boolean old = isOld(id);
                 float by = y + btnH() * badgeTop(), bh = btnH() * (0.97f - badgeTop());

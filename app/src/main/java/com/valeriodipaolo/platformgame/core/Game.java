@@ -126,9 +126,6 @@ public final class Game {
         loadLevel();
     }
 
-    /** Nel menu è scelta la versione vecchia del livello (stessa chiave del 3D); rj.old la sceglie negli strumenti di prova. */
-    private boolean oldVersion() { return save.has("old_l" + levelNo) || Boolean.getBoolean("rj.old"); }
-
     /**
      * Chi vola deve incrociare la strada: il suo giro è il tratto di terreno più lungo, senza burroni né salti di quota, attorno a dove l'ha messo il
      * livello (prima diversi volavano sopra i burroni o oltre i muri, dove nessuno li incontra).
@@ -159,7 +156,7 @@ public final class Game {
     }
 
     private void loadLevel() {
-        level = FieldLevels.has(levelNo) && !oldVersion() ? FieldLevels.build(levelNo) : Levels.trial(levelNo) ? SkyLevels.build(levelNo) : levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
+        level = FieldLevels.has(levelNo) ? FieldLevels.build(levelNo) : Levels.trial(levelNo) ? SkyLevels.build(levelNo) : levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
         if (!level.field) Coins2D.place(level, levelNo);
         if (!level.field) Caves2D.apply(level, levelNo);                         // sezioni in grotta (sotto la superficie; il gettone di una sfida va dopo)
         if (!level.tall && !Boolean.getBoolean("noSections")) Sections2D.apply(level, levelNo);      // crepacci, laghi, stagni, nuvole (noSections: solo per gli strumenti da PC)
@@ -194,6 +191,8 @@ public final class Game {
         moveRocks();
         coin = level.coin == null ? null : new float[] {level.coin[0], level.coin[1]};
         coinFoe = level.coinFoe >= 0 && level.coinFoe < enemies.size() ? enemies.get(level.coinFoe) : null;
+        coinCrate = level.coinCrate == null ? null : level.coinCrate.clone();
+        if (coinCrate != null) gemTotal--;               // come nel 3D: quella cassa dà il gettone, non la gemma
         coinOwned = gemOwned = false;      // ricominciando il livello si riparte da zero
         pops.clear();
         hits.clear();
@@ -698,6 +697,7 @@ public final class Game {
     public float[] debugCoinPos() {
         if (coinOwned) return null;
         if (coin != null) return new float[] {coin[0] + 0.5f, coin[1] + 0.5f};
+        if (coinCrate != null) return new float[] {coinCrate[0] + 0.5f, coinCrate[1] + 0.5f};
         if (coinFoe != null) return coinFoe.dead ? null : new float[] {coinFoe.x + coinFoe.w / 2, coinFoe.y + coinFoe.h / 2};
         for (int y = 0; y < level.h; y++) for (int x = 0; x < level.w; x++) if (level.get(x, y) == Level.SECRET) return new float[] {x + 0.5f, y + 0.5f};
         return null;
@@ -721,6 +721,7 @@ public final class Game {
         int y = ty;
         for (char a = level.get(tx, y - 1); a == Level.BONUS || a == Level.STEEL; a = level.get(tx, y - 1)) {
             level.set(tx, y, a); y--;
+            if (coinCrate != null && coinCrate[0] == tx && coinCrate[1] == y) coinCrate[1] = y + 1;
             falling.add(new float[] {tx, y + 1, 1f});
         }
         level.set(tx, y, Level.EMPTY);
@@ -730,6 +731,9 @@ public final class Game {
         for (int i = wrecks.size() - 1; i >= 0; i--) if ((wrecks.get(i)[2] += dt) > WRECK_LIFE) wrecks.remove(i);
         for (int i = falling.size() - 1; i >= 0; i--) if ((falling.get(i)[2] -= 9f * dt) <= 0f) falling.remove(i);
     }
+
+    /** La cassa col gettone: scende anche lei quando si rompono quelle sotto. Ogni tanto manda un luccichio. */
+    public int[] coinCrate;
 
     /** Quanto è ancora più in alto del suo posto la cassa in (tx, ty). */
     float fallOf(int tx, int ty) { float m = 0f; for (float[] f : falling) if (f[0] == tx && f[1] == ty) m = Math.max(m, f[2]); return m; }
@@ -746,11 +750,14 @@ public final class Game {
             bumpAge = 0;
         }
         if (c == Level.BONUS || c == Level.STEEL) {
+            boolean gold = coinCrate != null && coinCrate[0] == tx && coinCrate[1] == ty;
+            if (gold) coinCrate = null;
             smash(tx, ty, c == Level.STEEL);
+            if (gold) { pops.add(new float[] {tx, ty - 1, -14f, 0, 1}); gotCoin(); } else {
             gems++;
             score += 200;
             pops.add(new float[] {tx, ty - 0.35f, -11f, 0, 0});
-            checkGem();
+            checkGem(); }
         } else if (c == Level.SECRET) {
             level.set(tx, ty, Level.USED);
             pops.add(new float[] {tx, ty - 1, -14f, 0, 1});

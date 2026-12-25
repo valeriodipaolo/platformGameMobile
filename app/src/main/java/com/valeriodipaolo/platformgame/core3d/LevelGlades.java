@@ -4,7 +4,7 @@ import static com.valeriodipaolo.platformgame.core3d.Levels3B.*;
 import static com.valeriodipaolo.platformgame.core3d.SkyKit.*;
 
 /**
- * Livello 8 del menu (58), "Radure sull'acqua": una giornata intera d'estate, da una radura all'altra attorno al lago. Ogni radura ha la sua
+ * Seconda estate (58), "Radure sull'acqua": una giornata intera d'estate, da una radura all'altra attorno al lago. Ogni radura ha la sua
  * macchina di legno o il suo gioco: i ceppi, la collina dei tronchi, le zattere, il mulino, le terrazze della cascata, il ponte che cede, il
  * montacarichi, i pali che affondano. Quello che si è imparato nel livello 2 qui si usa in alto e sull'acqua.
  */
