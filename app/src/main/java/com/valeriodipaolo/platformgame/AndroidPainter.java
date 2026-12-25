@@ -92,6 +92,33 @@ final class AndroidPainter implements Painter {
     }
 
     @Override
+    public void quad(int img, float u0, float v0, float u1, float v1, float x0, float y0, float x1, float y1, float h, float alpha) {
+        Bitmap b = get(img);
+        int bw = b.getWidth(), bh = b.getHeight();
+        imagePaint.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 255f))));
+        src.set(Math.round(u0 * bw), Math.round(v0 * bh), Math.round(u1 * bw), Math.round(v1 * bh));
+        if (y0 == y1) { dst.set(x0, y0, x1, y0 + h); canvas.drawBitmap(b, src, dst, imagePaint); return; }
+        canvas.save();
+        canvas.translate(x0, y0);
+        canvas.skew(0f, (y1 - y0) / (x1 - x0));
+        dst.set(0, 0, x1 - x0, h);
+        canvas.drawBitmap(b, src, dst, imagePaint);
+        canvas.restore();
+    }
+
+    @Override
+    public void sprite(int img, float x, float y, float w, float h, float px, float py, float deg, boolean flipX, float alpha) {
+        imagePaint.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 255f))));
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.rotate(deg);
+        if (flipX) canvas.scale(-1f, 1f);
+        dst.set(-px * w, -py * h, (1f - px) * w, (1f - py) * h);
+        canvas.drawBitmap(get(img), null, dst, imagePaint);
+        canvas.restore();
+    }
+
+    @Override
     public void rect(float x, float y, float w, float h, int argb) {
         fillPaint.setColor(argb);
         canvas.drawRect(x, y, x + w, y + h, fillPaint);

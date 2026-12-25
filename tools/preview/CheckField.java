@@ -1,0 +1,98 @@
+import com.valeriodipaolo.platformgame.core.*;
+import java.lang.reflect.*;
+import java.util.*;
+
+/**
+ * La campagna d'estate 2D (FieldLevels): un esploratore prova tutte le mosse possibili (vai, salta, doppio salto, plana, stai fermo) da ogni posto in cui
+ * riesce ad arrivare, con le regole vere del gioco e senza nemici, e dice se il portone, ogni gemma e il gettone si raggiungono; poi le regole del
+ * livello: abbastanza gemme, niente mattoncini, casse mai sospese, nemici che non cominciano addosso a niente, un punto sicuro sempre vicino.
+ */
+public class CheckField {
+    static int bad;
+    static void ok(boolean c, String m) { System.out.println((c ? "OK   " : "FALLITO ") + m); if (!c) bad++; }
+
+    static final List<Field> F = new ArrayList<Field>(), B = new ArrayList<Field>();
+    static {
+        for (Field f : Game.class.getDeclaredFields()) if (!Modifier.isStatic(f.getModifiers()) && f.getType().isPrimitive() && !Modifier.isFinal(f.getModifiers())) { f.setAccessible(true); F.add(f); }
+        for (Field f : Body.class.getDeclaredFields()) if (!Modifier.isStatic(f.getModifiers())) { f.setAccessible(true); B.add(f); }
+    }
+    static Object[] save(Game g) throws Exception { Object[] o = new Object[F.size() + B.size()]; int i = 0; for (Field f : F) o[i++] = f.get(g); for (Field f : B) o[i++] = f.get(g.player); return o; }
+    static void load(Game g, Object[] o) throws Exception { int i = 0; for (Field f : F) f.set(g, o[i++]); for (Field f : B) f.set(g.player, o[i++]); }
+
+    static long key(Game g, boolean timed) {
+        Body p = g.player;
+        long a = (long) Math.floor(p.x * 1.6f), b = (long) Math.floor(p.y * 1.6f) + 64, v = p.onGround ? 0 : p.vy < -6 ? 1 : p.vy < 4 ? 2 : 3, h = Math.abs(p.vx) < 2 ? 0 : p.vx > 0 ? 1 : 2, t = timed ? (long) (g.time * 1.6f) % 12 : 0;
+        return a << 32 | b << 16 | v << 12 | h << 8 | t;
+    }
+
+    static void explore(int id) throws Exception {
+        Game g = new Game(new MemorySave(), id);
+        Level lv = g.level;
+        g.enemies.clear(); g.shards.clear();
+        for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) { char c = lv.get(x, y); if (c == Level.CRUMBLE) lv.set(x, y, Level.CLOUD); if (c == Level.BONUS) lv.set(x, y, Level.USED); }   // le casse restano, da aprire o da scavalcare
+        float[] coin = g.coin; g.coin = null;
+        for (int i = 0; i < 20; i++) g.update(1 / 60f);
+        ArrayDeque<Object[]> q = new ArrayDeque<Object[]>(); Set<Long> seen = new HashSet<Long>();
+        q.add(save(g)); seen.add(key(g, false));
+        boolean[] got = new boolean[lv.shards.size()]; boolean gotCoin = false, gate = false; int n = 0; float far = 0;
+        boolean[] on = new boolean[lv.decks.size()];
+        // mosse: {direzione, premi salto ora, lascialo premuto, giravolta}
+        int[][] mv = {{1, 0, 0, 0}, {-1, 0, 0, 0}, {0, 0, 0, 0}, {1, 1, 1, 0}, {-1, 1, 1, 0}, {0, 1, 1, 0}, {1, 1, 0, 0}, {-1, 1, 0, 0}, {1, 0, 1, 0}, {-1, 0, 1, 0}, {0, 0, 1, 0}, {1, 0, 0, 1}, {-1, 0, 0, 1}};
+        while (!q.isEmpty() && n < 900000) {
+            Object[] s = q.poll(); n++;
+            for (int[] m : mv) {
+                load(g, s);
+                if (m[1] == 1 && !g.player.onGround && g.hang < 0 && g.player.vy < -9f) continue;
+                for (int i = 0; i < 11 && g.state == Game.PLAYING; i++) {
+                    g.setInput(m[0] < 0, m[0] > 0, m[1] == 1 ? i != 0 && (m[2] == 1 || i < 3) : m[2] == 1, m[3] == 1);
+                    g.update(1 / 60f);
+                    Body p = g.player;
+                    for (int k = 0; k < got.length; k++) if (!got[k]) { float[] c = lv.shards.get(k); if (p.x < c[0] + 0.8f && p.x + p.w > c[0] + 0.2f && p.y < c[1] + 0.8f && p.y + p.h > c[1] + 0.2f) got[k] = true; }
+                    if (coin != null && p.x < coin[0] + 0.85f && p.x + p.w > coin[0] + 0.15f && p.y < coin[1] + 0.85f && p.y + p.h > coin[1] + 0.15f) gotCoin = true;
+                    if (p.x > lv.flagX - 1.2f && p.onGround) gate = true;
+                    if (p.x > far) far = p.x;
+                    if (p.onGround) for (int k = 0; k < on.length; k++) { int[] d = lv.decks.get(k); if (Math.abs(p.y + p.h - d[1]) < 0.01f && p.x + p.w > d[0] && p.x < d[0] + d[2]) on[k] = true; }
+                }
+                if (g.state != Game.PLAYING || g.entering || g.player.x > lv.flagX - 1) continue;
+                boolean timed = g.hang >= 0 || g.ride >= 0;
+                for (int i = 0; i < lv.movers.size() && !timed; i++) if (Math.abs(g.moverPos[i * 2] - g.player.x) < 7f && Math.abs(g.moverPos[i * 2 + 1] - g.player.y) < 7f) timed = true;
+                for (float[] r : lv.ropes) if (Math.abs(r[0] - g.player.x) < r[2] + 2f && Math.abs(r[1] + r[2] - g.player.y) < 5f) timed = true;
+                if (seen.add(key(g, timed))) q.add(save(g));
+            }
+        }
+        int miss = 0; StringBuilder sb = new StringBuilder(); for (int k = 0; k < got.length; k++) if (!got[k]) { miss++; sb.append(String.format(" (%.1f, %.1f)", lv.shards.get(k)[0], lv.shards.get(k)[1])); }
+        ok(gate, "livello " + id + ": il portone si raggiunge (posti visitati " + n + ", colonna più lontana " + (int) far + " su " + lv.flagX + ")");
+        ok(miss == 0, "livello " + id + ": ogni gemma si raggiunge" + (miss == 0 ? "" : ", mancano" + sb));
+        StringBuilder off = new StringBuilder(); for (int k = 0; k < on.length; k++) if (!on[k]) off.append(" " + lv.decks.get(k)[0] + "," + lv.decks.get(k)[1]);
+        System.out.println("     rami e passerelle su cui non si sale:" + (off.length() == 0 ? " nessuno" : off));
+        ok(gotCoin, "livello " + id + ": il gettone si raggiunge");
+    }
+
+    static void rules(int id) {
+        Game g = new Game(new MemorySave(), id); Level lv = g.level;
+        int hung = 0, brick = 0;
+        for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) {
+            char c = lv.get(x, y);
+            if (c == Level.BRICK || c == Level.SECRET) brick++;
+            if ((c == Level.BONUS || c == Level.STEEL) && !lv.solid(x, y + 1) && lv.get(x, y + 1) != Level.CLOUD) { hung++; System.out.println("     cassa sospesa in " + x + ", " + y); }
+        }
+        ok(brick == 0 && hung == 0, "livello " + id + ": niente mattoncini e niente casse a mezz'aria (" + brick + ", " + hung + ")");
+        ok(g.gemTotal >= 100, "livello " + id + ": gemme " + g.gemTotal);
+        int in = 0;
+        for (float[] c : lv.shards) { int x = (int) Math.floor(c[0] + 0.5f), y = (int) Math.floor(c[1] + 0.5f); if (lv.solid(x, y)) { in++; System.out.println("     gemma dentro qualcosa in " + c[0] + ", " + c[1]); } }
+        ok(in == 0, "livello " + id + ": nessuna gemma dentro una cassa o nel terreno");
+        for (Enemy e : g.enemies) { boolean s = false; for (int x = (int) e.x; x <= (int) (e.x + e.w - 0.01f); x++) for (int y = (int) e.y; y <= (int) (e.y + e.h - 0.3f); y++) if (lv.solid(x, y)) s = true; if (s) { ok(false, "livello " + id + ": nemico " + e.type + " dentro qualcosa in " + e.x + ", " + e.y); } if (e.x < 14) ok(false, "nemico troppo vicino alla partenza"); }
+        // per quaranta secondi i nemici fanno la loro ronda: nessuno resta incastrato né cade
+        int n = g.enemies.size(); g.invuln = 1e9f; for (Enemy e : g.enemies) e.active = true;
+        float[] lo = new float[n], hi = new float[n]; Arrays.fill(lo, 1e9f); Arrays.fill(hi, -1e9f);
+        for (int i = 0; i < 2400; i++) { g.player.x = 4; g.player.y = -6; g.player.vy = 0; g.update(1 / 60f); for (int k = 0; k < n; k++) { Enemy e = g.enemies.get(k); e.active = true; lo[k] = Math.min(lo[k], e.x); hi[k] = Math.max(hi[k], e.x); } }
+        for (int k = 0; k < n; k++) { Enemy e = g.enemies.get(k); if (e.dead) ok(false, "livello " + id + ": il nemico " + e.type + " di colonna " + (int) e.x0 + " cade fuori"); else if ((e.type == Enemy.BEETLE || e.type == Enemy.HOG || e.type == Enemy.SNAIL) && hi[k] - lo[k] < 1.5f) ok(false, "livello " + id + ": il nemico " + e.type + " di colonna " + (int) e.x0 + " è incastrato"); }
+        ok(true, "livello " + id + ": " + n + " nemici in ronda");
+    }
+
+    public static void main(String[] a) throws Exception {
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1, 13, 29}) { rules(id); explore(id); }
+        System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
+        System.exit(bad == 0 ? 0 : 1);
+    }
+}

@@ -20,7 +20,7 @@ public class Body {
     private boolean slopeGoverns(Level lv, int tx, int ty) {
         int cx = (int) Math.floor(x + w / 2);
         char c = lv.get(cx, ty);                           // solo la casella in cima al pendio, non un muro dalla parte bassa
-        return c == Level.SLOPE_UP ? tx == cx + 1 : c == Level.SLOPE_DN && tx == cx - 1;
+        return c == Level.SLOPE_UP || c == Level.SLOPE_U2 ? tx == cx + 1 : (c == Level.SLOPE_DN || c == Level.SLOPE_D1) && tx == cx - 1;
     }
 
     /** Pendii: i piedi (al centro) poggiano sulla superficie inclinata; scendendo a terra la si segue senza saltellare. */

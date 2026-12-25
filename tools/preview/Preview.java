@@ -30,6 +30,21 @@ public class Preview {
             else g.drawImage(b, x0, y0, x1, y1, 0, 0, b.getWidth(), b.getHeight(), null);
             g.setComposite(old);
         }
+        public void quad(int i, float u0, float v0, float u1, float v1, float x0, float y0, float x1, float y1, float h, float alpha) {
+            BufferedImage b = imgs[i]; int bw = b.getWidth(), bh = b.getHeight();
+            Composite old = g.getComposite(); if (alpha < 1) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0, alpha)));
+            java.awt.geom.AffineTransform t = g.getTransform();
+            g.translate(x0, y0); g.shear(0, (y1 - y0) / (x1 - x0));
+            g.drawImage(b, 0, 0, Math.round(x1 - x0), Math.round(h), Math.round(u0 * bw), Math.round(v0 * bh), Math.round(u1 * bw), Math.round(v1 * bh), null);
+            g.setTransform(t); g.setComposite(old);
+        }
+        public void sprite(int i, float x, float y, float w, float h, float px, float py, float deg, boolean flip, float alpha) {
+            BufferedImage b = imgs[i];
+            Composite old = g.getComposite(); if (alpha < 1) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0, alpha)));
+            java.awt.geom.AffineTransform t = g.getTransform();
+            g.translate(x, y); g.rotate(Math.toRadians(deg)); if (flip) g.scale(-1, 1); g.translate(-px * w, -py * h); g.scale(w / b.getWidth(), h / b.getHeight());
+            g.drawImage(b, 0, 0, null); g.setTransform(t); g.setComposite(old);
+        }
         public void rect(float x, float y, float w, float h, int argb) {
             g.setColor(new Color(argb, true));
             g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));

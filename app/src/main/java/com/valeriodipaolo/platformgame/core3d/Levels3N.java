@@ -42,7 +42,7 @@ public final class Levels3N {
     }
 
     /** Nel menu c'è il selettore NUOVO/VECCHIO: i livelli non ancora decisi e l'estate rifatta. */
-    public static boolean choice(int id) { return has(id) && !decided(id); }
+    public static boolean choice(int id) { return has(id) && !decided(id) || com.valeriodipaolo.platformgame.core.FieldLevels.has(id); }
 
     /** Livelli del cielo in cui si esce dal sentiero (World3D.open). */
     static boolean openSides(int id) { return id >= 50 || id == 12 || id == 24 || id == 34 || id == 43; }

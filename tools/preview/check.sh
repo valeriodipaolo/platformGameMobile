@@ -5,17 +5,17 @@ cd "$(dirname "$0")/../.."
 OUT=build/preview
 mkdir -p "$OUT/classes"
 javac -nowarn -d "$OUT/classes" app/src/main/java/com/valeriodipaolo/platformgame/core/*.java \
-    app/src/main/java/com/valeriodipaolo/platformgame/core3d/*.java tools/preview/Check.java tools/preview/Check3.java tools/preview/CheckFire.java tools/preview/CheckSpring.java tools/preview/CheckB.java tools/preview/Check3B.java tools/preview/CheckGate.java tools/preview/CheckIsland.java tools/preview/CheckBranch.java tools/preview/Check2Sections.java tools/preview/CheckRelief.java tools/preview/CheckDesign.java tools/preview/CheckTap.java tools/preview/CheckDrawn.java tools/preview/CheckBuried.java tools/preview/CheckRogo.java tools/preview/CheckSky.java tools/preview/CheckBody.java tools/preview/CheckFrame.java tools/preview/Check2DSky.java tools/preview/CheckRun.java
-java -cp "$OUT/classes" Check
+    app/src/main/java/com/valeriodipaolo/platformgame/core3d/*.java tools/preview/Check.java tools/preview/Check3.java tools/preview/CheckFire.java tools/preview/CheckSpring.java tools/preview/CheckB.java tools/preview/Check3B.java tools/preview/CheckGate.java tools/preview/CheckIsland.java tools/preview/CheckBranch.java tools/preview/Check2Sections.java tools/preview/CheckRelief.java tools/preview/CheckDesign.java tools/preview/CheckTap.java tools/preview/CheckDrawn.java tools/preview/CheckBuried.java tools/preview/CheckRogo.java tools/preview/CheckSky.java tools/preview/CheckBody.java tools/preview/CheckFrame.java tools/preview/Check2DSky.java tools/preview/CheckRun.java tools/preview/CheckField.java
+java -Drj.old=true -cp "$OUT/classes" Check       # i livelli 2D di prima; l'estate rifatta la prova CheckField
 java -cp "$OUT/classes" Check3
 java -cp "$OUT/classes" CheckFire
 java -cp "$OUT/classes" CheckSpring
-java -cp "$OUT/classes" CheckB
+java -Drj.old=true -cp "$OUT/classes" CheckB
 java -cp "$OUT/classes" Check3B
 java -cp "$OUT/classes" CheckGate
 java -cp "$OUT/classes" CheckIsland
 java -cp "$OUT/classes" CheckBranch
-java -cp "$OUT/classes" Check2Sections
+java -Drj.old=true -cp "$OUT/classes" Check2Sections
 java -cp "$OUT/classes" CheckRelief
 java -cp "$OUT/classes" CheckDesign
 java -cp "$OUT/classes" CheckTap
@@ -27,6 +27,7 @@ java -cp "$OUT/classes" CheckBody
 java -Xmx2g -cp "$OUT/classes" CheckFrame
 java -cp "$OUT/classes" CheckRun
 java -cp "$OUT/classes" Check2DSky
+java -cp "$OUT/classes" CheckField
 # le versioni vecchie dei livelli 3D riprogettati (Levels3N) devono continuare a funzionare
 echo "--- versioni vecchie dei livelli 3D riprogettati ---"
 for c in Check3 CheckFire CheckSpring Check3B CheckGate CheckIsland CheckBranch CheckRelief; do java -Drj.old=true -cp "$OUT/classes" $c; done

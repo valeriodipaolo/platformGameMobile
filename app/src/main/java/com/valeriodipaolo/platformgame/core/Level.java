@@ -24,6 +24,8 @@ public final class Level {
     public static final char STEEL = 'R';
     /** Pendii a 45 gradi: il terreno sale verso destra (SLOPE_UP) o scende (SLOPE_DN) dentro la casella; sotto c'è sempre terreno. */
     public static final char SLOPE_UP = '/', SLOPE_DN = '\\';
+    /** Pendii dolci, mezza casella di salita per colonna: salita bassa e alta, discesa alta e bassa (campagna d'estate). */
+    public static final char SLOPE_U1 = 'a', SLOPE_U2 = 'b', SLOPE_D1 = 'c', SLOPE_D2 = 'd';
     /** Roccia viva delle grotte. */
     public static final char ROCK = 'K';
     /** Solido ma non disegnato: la roccia che pende sotto le isole del cielo (la si vede nel disegno dell'isola). */
@@ -84,6 +86,13 @@ public final class Level {
     public final List<float[]> movers = new ArrayList<float[]>(), drafts = new ArrayList<float[]>(), decor = new ArrayList<float[]>(), under = new ArrayList<float[]>();
     /** Le superfici su cui si sta, nell'ordine in cui il livello le propone {prima colonna, ultima, riga a sinistra, riga a destra}: per gli strumenti di prova. */
     public final List<int[]> isles = new ArrayList<int[]>();
+
+    /** Campagna d'estate (FieldLevels, Field2D): mondo alto anche lui, ma con terreno vero, liane, fiumi e disegni suoi. */
+    public boolean field;
+    /** Fiumi e stagni in cui si cade {x0, x1, pelo dell'acqua}; liane {x, y del ramo, lunghezza, ampiezza in radianti, periodo, fase}. */
+    public final List<float[]> rivers = new ArrayList<float[]>(), ropes = new ArrayList<float[]>();
+    /** Passerelle {x, riga, caselle, disegno}: chi ci arriva da sotto ci passa. */
+    public final List<int[]> decks = new ArrayList<int[]>();
 
     public boolean water(int x, int y) { return get(x, y) == WATER; }
 
@@ -155,12 +164,12 @@ public final class Level {
 
     public boolean solid(int x, int y) {
         char c = get(x, y);
-        return c != EMPTY && c != FAKE && c != FAKE_GROUND && c != SLOPE_UP && c != SLOPE_DN && c != WATER && c != CLOUD;
+        return c != EMPTY && c != FAKE && c != FAKE_GROUND && c != SLOPE_UP && c != SLOPE_DN && c != WATER && c != CLOUD && (c < SLOPE_U1 || c > SLOPE_D2);
     }
 
     public boolean slope(int x, int y) {
         char c = get(x, y);
-        return c == SLOPE_UP || c == SLOPE_DN;
+        return c == SLOPE_UP || c == SLOPE_DN || c >= SLOPE_U1 && c <= SLOPE_D2;
     }
 
     /** Ci si può stare sopra: casella solida o pendio (per chi cerca il terreno: nemici, nuvole, corvi). */
@@ -228,6 +237,10 @@ public final class Level {
         float f = Math.max(0f, Math.min(1f, x - tx));
         if (c == SLOPE_UP) return ty + 1f - f;
         if (c == SLOPE_DN) return ty + f;
+        if (c == SLOPE_U1) return ty + 1f - 0.5f * f;
+        if (c == SLOPE_U2) return ty + 0.5f - 0.5f * f;
+        if (c == SLOPE_D1) return ty + 0.5f * f;
+        if (c == SLOPE_D2) return ty + 0.5f + 0.5f * f;
         return Float.NaN;
     }
 
