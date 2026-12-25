@@ -20,7 +20,9 @@ public final class Levels {
             "Fuga dalla valanga (3D)", "Fuga dalla lava (3D)", "Fuga dallo sciame (3D)",
             null, "Caduta dal cielo (3D)",              // il 47 era il calcetto, ora un gioco a parte
             // le prove del 24 dicembre 2026 sul cielo: belle o brutte, non c'entrano con la storia; stanno in coda, in rosso (id 49-56)
-            "Isole del mattino", "La cresta (3D)", "Isole di notte", "Rovine di notte (3D)", "Scalata nella neve", "La vetta innevata (3D)", "Corsa al tramonto (3D)", "Tra i temporali (3D)"};
+            "Isole del mattino", "La cresta (3D)", "Isole di notte", "Rovine di notte (3D)", "Scalata nella neve", "La vetta innevata (3D)", "Corsa al tramonto (3D)", "Tra i temporali (3D)",
+            // la seconda estate: i livelli 3D rifatti, uno di seguito all'altro dopo quelli di prima (id 57-59)
+            "Il lago (3D)", "Radure sull'acqua (3D)", "La ferrovia (3D)"};
 
     /** "LIVELLO 7 · Querceto": numero nell'ordine di gioco e nome. */
     public static String title(int id) { return "LIVELLO " + (slot(id) + 1) + "  \u00B7  " + NAMES[id].replace(" (3D)", ""); }
@@ -29,7 +31,7 @@ public final class Levels {
      * Ordine di gioco, per tema: estate, autunno, inverno, primavera, incendio, cielo (in ogni tema 2D e 3D si alternano); in coda
      * i mondi senza stagione (isola tropicale, dune, fabbrica, miniera), che nel menu sono verdi, e le prove, rosse.
      */
-    public static final int[] ORDER = {1, 2, 13, 14, 29, 41,
+    public static final int[] ORDER = {1, 2, 13, 14, 29, 41, 57, 58, 59,
             3, 4, 15, 16, 31, 26,
             5, 6, 17, 18, 27, 28, 42, 44,
             9, 10, 25, 22, 21, 30, 46,
@@ -39,10 +41,10 @@ public final class Levels {
             49, 50, 51, 52, 53, 54, 55, 56};
 
     /** Prove fuori dalla storia, in coda al menu e in rosso. */
-    public static boolean trial(int id) { return id >= 49; }
+    public static boolean trial(int id) { return id >= 49 && id <= 56; }
 
-    /** Il livello del cielo da cui viene la prova: ne tiene i semi casuali. */
-    public static int origin(int id) { return trial(id) ? new int[] {11, 12, 23, 24, 33, 34, 43, 48}[id - 49] : id; }
+    /** Il livello da cui viene la prova o la versione rifatta: ne tiene i semi casuali. */
+    public static int origin(int id) { return id == 57 ? 2 : id == 58 ? 14 : id == 59 ? 41 : trial(id) ? new int[] {11, 12, 23, 24, 33, 34, 43, 48}[id - 49] : id; }
 
     /** Ha uno dei temi delle stagioni (estate, autunno, inverno, primavera, incendio, cielo); gli altri stanno in coda. */
     public static boolean seasonal(int id) { return (id < 35 || id > 40) && !trial(id); }

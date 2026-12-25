@@ -193,7 +193,7 @@ public class CheckSpring {
                 if (rr < prev) { sorted = false; System.out.println("  fuori ordine: livello " + id + " tema " + tth); }
                 prev = rr;
             }
-            ok(Levels.ORDER.length == 55 && seen.size() == 55 && !seen.contains(47) && sorted && Levels.next(56) == 0 && Levels.ORDER[0] == 1,
+            ok(Levels.ORDER.length == 58 && seen.size() == 58 && !seen.contains(47) && sorted && Levels.next(56) == 0 && Levels.ORDER[0] == 1,
                     "ordine dei livelli: estate, autunno, inverno, primavera, incendio, cielo, poi isola, dune, fabbrica, miniera e in fondo le prove (niente calcetto)");
         }
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " FALLITI");

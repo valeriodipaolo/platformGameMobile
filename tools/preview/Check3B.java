@@ -79,7 +79,6 @@ public class Check3B {
     }
 
     static void run(int id) {
-        if (new World3D(new MemorySave(), id).wood) return;      // le estati rifatte le prova CheckSky
         rel = id > 24;            // la terza serie ha piani rialzati: gli ostacoli si misurano rispetto al piano su cui si corre
         World3D b = new World3D(new MemorySave(), id);
         W = b.W; HALF = b.HALF;

@@ -334,7 +334,7 @@ final class Crag {
                 if (age < r[3]) { float t = age - 0.55f; if (t > 1.3f) continue; y -= 11f * t * t + 1.2f * t; }
                 else y -= 2.5f * sink;                                             // un'altra risale dalle nuvole
             }
-            if (w.wood) { s.wood.post(g, x + 0.03f * shake * (float) Math.sin(w.time * 47f), age >= 0f && sink > 0f && age >= r[3] ? -2.5f * sink : y + 0.36f - 0.05f * (float) Math.sin(w.time * 1.4f + z * 2.1f + x), z, sink > 0f && age < r[3] ? 0.10f * (age - 0.55f) : 0f, r[0] * 1.9f + r[1] * 0.7f); continue; }
+            if (w.wood) { s.wood.post(g, x + 0.03f * shake * (float) Math.sin(w.time * 47f), age >= 0f && sink > 0f && age >= r[3] ? -2.5f * sink : y + 0.36f - 0.05f * (float) Math.sin(w.time * 1.4f + z * 2.1f + x), z, 0f, r[0] * 1.9f + r[1] * 0.7f); continue; }
             int v = ((int) (r[0] * 3 + r[1])) % 3;
             Mat4.setIdentity(m);
             Mat4.translate(m, x + 0.03f * shake * (float) Math.sin(w.time * 47f), y, z);

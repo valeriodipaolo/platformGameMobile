@@ -4,7 +4,7 @@ import static com.valeriodipaolo.platformgame.core3d.Levels3B.*;
 import static com.valeriodipaolo.platformgame.core3d.SkyKit.*;
 
 /**
- * Livello 4 del menu (14), "Radure", versione rifatta: una giornata intera d'estate, da una radura all'altra attorno al lago. Ogni radura ha la sua
+ * Livello 8 del menu (58), "Radure sull'acqua": una giornata intera d'estate, da una radura all'altra attorno al lago. Ogni radura ha la sua
  * macchina di legno o il suo gioco: i ceppi, la collina dei tronchi, le zattere, il mulino, le terrazze della cascata, il ponte che cede, il
  * montacarichi, i pali che affondano. Quello che si è imparato nel livello 2 qui si usa in alto e sull'acqua.
  */
@@ -12,20 +12,20 @@ public final class LevelGlades {
     private LevelGlades() {}
 
     private static final String[] PARTS = {
-        /* 0 i sassi della partenza */ "5:..... ..g.. ..... .1... 1A1.. .1... ..... ...1. ..1A1 ...1. ..... ..g.. 2:.....",
+        /* 0 i sassi della partenza */ "5:..... ..g.. ..... .11.. .1A.. .11.. ..... ..11. ..A1. ..11. ..... ..g.. 2:.....",
         /* 1 la radura dei ceppi: isolotti sfalsati nell'acqua bassa */ "2:..... _..._ _.g._ _..._ 2:_____ _..__ _.g__ _..__ 2:_____ __.._ __g._ __.._ 2:_____ _r_r_ _R_R_ _r_r_ _____ 2:..... ..g.. 2:.....",
         /* 2 la collina dei tronchi: si sale a gradoni, su due gradoni dondola un tronco */ "2:..... 11111 11A11 2:11111 22222 22B22 7:22222 33333 3C3C3 2:33333 44444 44D44 7:44444 55555 5E5E5 5:55555",
         /* 3 giù dall'altra parte, a grandi salti */ "2:44444 3D333 33333 2:22222 2B222 111A1 11111 2:..... ..g.. 2:.....",
         /* 4 le zattere */ "..... _..._ 11:_____ _..._ _.g._ _..._ 11:_____ _..._ ..... ..g.. 2:.....",
-        /* 5 la radura degli istrici, coi tronchi caduti */ "..... .g.g. ..... 1.... 11... ..g.. ..... ...11 ....1 ..g.. ..... .g.g. ..... 1...1 11g11 1...1 ..... c.g.c ..... ..... ..g.. 2:.....",
+        /* 5 la radura degli istrici, coi tronchi caduti */ "..... .g.g. ..... .11.. .11.. ..g.. ..... ..11. ..11. ..g.. ..... .g.g. ..... 11111 11A11 11111 ..... c.g.c ..... ..... ..g.. 2:.....",
         /* 6 il mulino: la ruota porta in cima */ "..... 9:_____ 6:55555 55E55 2:55555 5E5E5 2:55555",
         /* 7 le terrazze della cascata: mezza strada per volta, sempre più giù */ "555.. 5E5.. 555.. ..444 ..4D4 ..444 333.. 3C3.. 333.. ..222 ..2B2 ..222 111.. 1A1.. 111.. 2:..... ..g.. 2:.....",
         /* 8 il ponte che cede */ "2:_===_ _=h=_ _===_ _h==_ _=h=_ 4:_===_ _h==_ 3:_===_ _=h=_ 2:_===_ 2:..... ..g.. 2:.....",
-        /* 9 le siepi di sasso, con le cavallette in mezzo */ "..... 22.22 2:..... ..g.. 2:..... 2.222 .g... 2:..... ..g.. ..... 222.2 ...g. 2:..... 1.2.1 1.B.1 1.2.1 3:.....",
+        /* 9 le siepi di sasso, con le cavallette in mezzo */ "..... 22.22 2:..... ..g.. 2:..... 2.222 .g... 2:..... ..g.. ..... 222.2 ...g. 2:..... ..2.. ..B.. ..2.. 3:.....",
         /* 10 il montacarichi: dal pontile basso alla cengia */ "_..._ _.g._ _..._ 5:_____ 2:77777 7G777 77777 7:77777 777G7 77777 66666 55555 44D44 33333 22222 11111 2:.....",
         /* 11 i pali che affondano */ "..g.. ..... _rr__ _Rr__ __rr_ __rR_ __rr_ _rr__ _Rr__ _rr__ _____ __.._ __g._ __.._ _____ __rr_ __rR_ _rr__ _Rr__ _r___ _rr__ _rr__ 2:..... ..g.. 2:.....",
         /* 12 le due altalene */ "11111 1A1A1 11111 6:..... ..g.. 5:..... ..g.. 5:..... ..g.. 2:.....",
-        /* 13 l'ultima salita, e il portone in cima */ "11111 1A111 22222 222B2 33333 3C333 2:33333 3C3C3 3:33333 34343 2:33333 33C33 33333 3C3C3 33333 33C33 9:33333",
+        /* 13 l'ultima salita, e il portone in cima */ "11111 1A111 22222 222B2 33333 3C333 2:33333 3C3C3 6:33333 33C33 33333 3C3C3 33333 33C33 9:33333",
     };
     private static final int[] AT = new int[PARTS.length + 1];
     private static final String[] MAP = join(PARTS, AT);

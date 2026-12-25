@@ -4,7 +4,7 @@ import static com.valeriodipaolo.platformgame.core3d.Levels3B.*;
 import static com.valeriodipaolo.platformgame.core3d.SkyKit.*;
 
 /**
- * Livello 6 del menu (41), "Carrello nel bosco", versione rifatta: la vecchia ferrovia dei boscaioli gira attorno al lago, sale sulle colline e
+ * Livello 9 del menu (59), "La ferrovia": la vecchia ferrovia dei boscaioli gira attorno al lago, sale sulle colline e
  * lo attraversa su ponti di travi. Il carrello corre da solo, da 10 a 13 metri al secondo; si cambia binario e si salta. Le gemme segnano sempre
  * il binario buono, e si prendono tutte in una corsa sola; il gettone va scoperto.
  */
@@ -19,7 +19,7 @@ public final class LevelRail {
         /* 4 le cataste: barili di dinamite sui binari */ "5:..... ...g. ..... ...g. ...g. ...g. ..... ...g. 4:..... .g... ..... .g... .g... .g... ..... .g... 3:..... ..g.. ..... ..g.. ..g.. ..g.. ..... ..g.. 3:..... ...g. ..... ...g. ...g. ...g. ..... ...g. 4:..... .g... ..... .g... .g... .g... ..... .g... 7:.....",
         /* 5 il ponte crollato: un salto dopo l'altro */ "2:..... 5:_===_ 3:_____ 3:_===_ _=h=_ _=h=_ 3:_===_ 4:_____ 3:_===_ _==h_ _==h_ 4:_===_ 4:_____ 3:_===_ _h==_ _h==_ 4:_===_ 5:_____ 6:_===_ 4:..... ..g.. ..... ..g.. 4:.....",
         /* 6 la gola delle cascate: calabroni di traverso, un binario per volta */ "8:..... ...g. ..... ...g. 5:..... .__g. .__g. .__g. 8:..... .g... ..... .g... 5:..... .g__. .g__. .g__. 8:..... ..g.. ..... ..g.. 8:.....",
-        /* 7 i trampolini dei boscaioli */ "6:..... ooooo 6:_____ 5:_..._ _ooo_ 6:_____ 5:_..._ _ooo_ 6:_____ 5:..... ..g.. ..... ..g.. 10:.....",
+        /* 7 i trampolini dei boscaioli */ "6:..... ooooo 7:_____ 12:_..._ _.g._ _ooo_ 7:_____ 12:_..._ _.g._ _ooo_ 7:_____ 9:_..._ 6:..... ..g.. ..... ..g.. 10:.....",
         /* 8 la collina: gradini di traversine */ "7:11111 11A11 11111 11A11 11111 7:22222 22B22 22222 22B22 22222 7:33333 33C33 33333 33C33 33333 8:33333 ",
         /* 9 e giù, un salto alla volta */ "7:22222 2B222 22222 2B222 7:11111 111A1 11111 111A1 9:..... ..g.. ..... ..g.. 6:.....",
         /* 10 i vagoni morti: istrici sui binari, buche, barili */ "5:..... .__g. .__g. .__g. 6:..... ...g. ..... ...g. ...g. ...g. ..... ...g. 7:..... ._g_. ._g_. ._g_. 6:..... .g... ..... .g... .g... .g... ..... .g... 7:..... .g__. .g__. .g__. 9:.....",
@@ -45,7 +45,7 @@ public final class LevelRail {
         z = AT[4]; keg(w, -1, z + 8); keg(w, 0, z + 9); keg(w, 1, z + 19); keg(w, 0, z + 20); keg(w, -1, z + 29); keg(w, 1, z + 29); keg(w, -1, z + 39); keg(w, 0, z + 40); keg(w, 1, z + 50); keg(w, 0, z + 51);
         z = AT[5]; eagle(w, 9f, z + 30f, 8f);
         z = AT[6]; wasp(w, -1.1f, z + 9.5f); wasp(w, 1.1f, z + 25.5f); wasp(w, -1.4f, z + 41.5f);
-        z = AT[7] + 6; leap(w, z); leap(w, z + 12); leap(w, z + 24); eagle(w, -9f, z + 18f, 9f);
+        z = AT[7] + 6; for (int i = 0; i < 3; i++) leap(w, z + PITCH * i);
         z = AT[10]; keg(w, -1, z + 17); keg(w, 0, z + 18); keg(w, 1, z + 40); keg(w, 0, z + 41);
         z = AT[11]; eagle(w, 10f, z + 34f, 9f);
 
@@ -59,7 +59,7 @@ public final class LevelRail {
 
         sight(w, SkyDecor.FALL, 4.8f, 8.0f, AT[6] + 14f, 2.4f, 10f); sight(w, SkyDecor.FALL, -4.8f, 7.6f, AT[6] + 28f, 2.6f, 10f); sight(w, SkyDecor.FALL, 4.8f, 8.4f, AT[6] + 42f, 2.2f, 10f);
         for (int i = 0; i < 26; i++) { float zz = 60f + i * (MAP.length - 110f) / 26f; sight(w, SkyDecor.ISLE, (i % 2 == 0 ? 17f : -17f) + 1.5f * (float) Math.sin(i * 2.1f), -1.0f - Wood.LAKE + Wood.lake(w, zz) + 1.2f * (i % 3), zz, 4.6f + (i * 7 % 3) * 0.6f, i * 0.9f); }
-        // il segreto: un faraglione che sembra di sfondo, di fianco al secondo volo
+        // il segreto: un faraglione che sembra di sfondo, di fianco all'ultimo volo: ci si posa sopra dopo aver preso le gemme, e con un salto si torna sui binari
         sight(w, SkyDecor.ISLE, SECRET[0], SECRET[1], SECRET[2], SECRET[3], 0.6f);
     }
 
@@ -68,11 +68,14 @@ public final class LevelRail {
     /** Un calabrone che resta sul binario sbagliato, ondeggiando di poco. */
     private static void wasp(World3D w, float x, float z) { crow(w, x, z, false, x - 0.35f, x + 0.35f, 0.9f); }
 
-    /** Le gemme lungo un lancio, di corsa: più teso che da fermi. */
-    private static void leap(World3D w, int z) { for (float[] q : new float[][] {{2.7f, 3.9f}, {5.3f, 5.5f}, {7.9f, 5.3f}, {10.2f, 3.3f}}) gem(w, 0, q[1], z + 0.5f + q[0]); }
+    /** Da un trampolino all'altro: sette metri d'acqua e un isolotto lungo, dove si atterra comodi anche col doppio salto. */
+    private static final int PITCH = 21;
+
+    /** Le gemme di un lancio stanno tutte nella salita, dove si passa comunque: dal culmine in poi si è liberi di sterzare e di risaltare. */
+    private static void leap(World3D w, int z) { for (float[] q : new float[][] {{1.5f, 2.3f}, {3.1f, 4.2f}, {4.8f, 5.3f}}) gem(w, 0, q[1], z + 0.5f + q[0]); }
 
     /** {x, y, z, grandezza}. */
-    private static final float[] SECRET = {3.8f, 4.5f, AT[7] + 31.2f, 2.3f};
+    private static final float[] SECRET = {4.3f, -0.9f, AT[7] + 6 + 2 * PITCH + 12.2f, 2.3f};
 
     static void finish(World3D w) {
         for (int p : new int[] {2, 5, 11}) for (int z = AT[p]; z < AT[p + 1]; z++) if (w.cell(2, z) == World3D.PIT && w.cell(2, z - 1) != World3D.PIT) {      // un arco di gemme su ogni vuoto

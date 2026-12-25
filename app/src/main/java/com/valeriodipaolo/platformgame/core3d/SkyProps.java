@@ -67,7 +67,7 @@ final class SkyProps {
 
     /** La roccia di una zolla sospesa come la disegna Crag.rafts: serve solo per i fianchi, sopra si sta sulla casella. */
     static Solid raft(World3D w, float[] r) {
-        if (w.wood) return new Solid(Solid.CYL, r[0] - w.HALF + 0.5f, r[1] + 0.5f, -20f, -0.05f, 0.58f, 0, 0);
+        if (w.wood) return new Solid(Solid.CYL, r[0] - w.HALF + 0.5f, r[1] + 0.5f, -20f, -0.05f, Wood.POST, 0, 0);
         Solid s = new Solid(Solid.ISLE, r[0] - w.HALF + 0.5f, r[1] + 0.5f, -1f, -0.36f, Crag.RAFT, 0, r[0] * 1.9f + r[1] * 0.7f);
         s.tall = 1.15f; s.seed = 61 + ((int) (r[0] * 3 + r[1])) % 3 * 13;
         return s;

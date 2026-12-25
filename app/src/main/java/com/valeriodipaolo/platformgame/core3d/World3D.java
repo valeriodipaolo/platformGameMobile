@@ -239,7 +239,7 @@ public final class World3D {
     public World3D(Save save, int levelNo) {
         this.save = save;
         this.levelNo = levelNo;
-        this.baseTheme = this.theme = levelNo > 37 ? Levels3W.theme(levelNo) : levelNo > 34 ? Levels3J.theme(levelNo) : levelNo > 24 ? Levels3C.theme(levelNo) : levelNo > 12 ? levelNo - 12 : levelNo;
+        this.baseTheme = this.theme = Wood.has(levelNo) ? 2 : levelNo > 37 ? Levels3W.theme(levelNo) : levelNo > 34 ? Levels3J.theme(levelNo) : levelNo > 24 ? Levels3C.theme(levelNo) : levelNo > 12 ? levelNo - 12 : levelNo;
         this.id = "l" + levelNo;
         newGame();
     }
@@ -247,8 +247,7 @@ public final class World3D {
     /** Chiave salvata "l<id>_old": per quel livello si gioca la versione vecchia (vedi Levels3N). */
     public static final String OLD_KEY_PREFIX = "old_l";
 
-    /** La chiave per quel livello: l'estate rifatta ne ha una sua, così le scelte fatte nel menu mesi fa non contano. */
-    public static String oldKey(int id) { return (Wood.has(id) ? "old_e" : OLD_KEY_PREFIX) + id; }
+    public static String oldKey(int id) { return OLD_KEY_PREFIX + id; }
 
     private boolean oldVersion() { return save.has(oldKey(levelNo)) || Boolean.getBoolean("rj.old"); }
 
@@ -270,7 +269,7 @@ public final class World3D {
         sealed = false;
         crateKind = null; crateT = null; booms.clear(); petals.clear(); shots.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; raftSides = null; camBackUntil = -1f;
         firm = false;
-        wood = Wood.has(levelNo) && !oldVersion();
+        wood = Wood.has(levelNo);
         theme = wood ? 12 : baseTheme;
         eden = !wood && theme == 12 && !com.valeriodipaolo.platformgame.core.Levels.trial(levelNo);
         open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = eden ? SkyHour.EDEN : wood ? SkyHour.SUMMER : SkyHour.DAY; snow = null;
@@ -1242,11 +1241,14 @@ public final class World3D {
         jumpBuffer = press ? 0.2f : jumpBuffer - dt;
         coyote = onGround ? 0.14f : coyote - dt;
         if (onGround) airJumps = 1;
+        // un trampolino davanti: il carrello fa un saltello più corto e ci arriva sopra, non lo scavalca mai finendo in acqua
+        float pad = wood && cart && springBoost <= 0 ? padAhead(9.5f) : 99f;
         if (jumpBuffer > 0 && coyote > 0) {
             vy = inQuick ? JUMP_V * 0.72f : JUMP_V;
+            if (pad < 99f) vy = Math.min(vy, 0.46f * GRAVITY_HOLD * Math.max(0f, pad - 0.2f) / cartSpeed(pz));
             jumpBuffer = coyote = 0;
             onGround = false;
-        } else if (press && !onGround && airJumps > 0 && !(vy < 0 && py - footAt(px, pz, py) < 0.45f)) {
+        } else if (press && !onGround && airJumps > 0 && pad > 90f && !(springBoost > 0 && vy > AIR_JUMP_V) && !(vy < 0 && py - footAt(px, pz, py) < 0.45f)) {
             // doppio salto: sempre, salendo o cadendo, anche dopo essere caduti da un bordo. Solo a un palmo da terra il tocco aspetta
             // l'atterraggio e diventa un salto pieno (jumpBuffer), invece di sprecare il doppio
             vy = AIR_JUMP_V;
@@ -2488,10 +2490,18 @@ public final class World3D {
         return false;
     }
 
+    /** C'è un trampolino davanti, sulla corsia, entro d metri? Quanto manca, o 99. */
+    private float padAhead(float d) {
+        for (float[] s : springs) if (s[1] > pz - 0.3f && s[1] < pz + d && Math.abs(s[0] - px) < 0.62f) return s[1] - pz;
+        return 99f;
+    }
+
     private void pickups() {
+        // in carrello, lanciati da un trampolino, le gemme si prendono anche passando un po' di lato o un po' più in alto
+        float ease = wood && !onGround && time - springAt < 2.2f && inCart() ? 1f : 0f, side = 0.65f + 0.75f * ease, ahead = 0.65f + 0.35f * ease;
         for (int i = gemsList.size() - 1; i >= 0; i--) {
             float[] g = gemsList.get(i);
-            if (Math.abs(g[0] - px) < 0.65f && Math.abs(g[2] - pz) < 0.65f && g[1] > py - 0.4f && g[1] < py + PLAYER_H + 0.3f) {
+            if (Math.abs(g[0] - px) < side && Math.abs(g[2] - pz) < ahead && g[1] > py - 0.4f - 1.1f * ease && g[1] < py + PLAYER_H + 0.3f + 0.7f * ease) {
                 gemsList.remove(i);
                 fx(g[0], g[1] + 0.35f, g[2], FX_GEM, g[1]);
                 gems++;

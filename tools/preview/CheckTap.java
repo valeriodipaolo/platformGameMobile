@@ -4,7 +4,7 @@ import com.valeriodipaolo.platformgame.core3d.World3D;
 /** Un tocco leggero di lato e poi via il dito: il robot non deve tornare indietro né voltarsi dalla parte opposta. */
 public class CheckTap {
     /** La versione vecchia del livello 2: un prato piano e largo, dove si misura solo il comando. */
-    static World3D old() { MemorySave m = new MemorySave(); m.set(World3D.oldKey(2)); return new World3D(m, 2); }
+    static World3D old() { return new World3D(new MemorySave(), 2); }
 
     public static void main(String[] a) {
         int bad = 0;

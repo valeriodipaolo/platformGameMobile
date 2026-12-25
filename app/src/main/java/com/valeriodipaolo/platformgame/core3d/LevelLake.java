@@ -4,7 +4,7 @@ import static com.valeriodipaolo.platformgame.core3d.Levels3B.*;
 import static com.valeriodipaolo.platformgame.core3d.SkyKit.*;
 
 /**
- * Livello 2 del menu, "Bosco", versione rifatta: la mattina d'estate in cui tutto comincia. È il primo livello in 3D, quindi insegna: una cosa alla
+ * Livello 7 del menu (57), "Il lago": la mattina d'estate in cui tutto comincia. È il primo livello in 3D, quindi insegna: una cosa alla
  * volta, sempre in un posto dove sbagliare non costa niente, e poi subito un posto dove usarla. Si cammina tra il bosco e il lago; chi vuole esce
  * dal sentiero e trova altre gemme su massi, ceppi e faraglioni.
  */
@@ -12,12 +12,12 @@ public final class LevelLake {
     private LevelLake() {}
 
     private static final String[] PARTS = {
-        /* 0 la radura: camminare */ "6:..... ..g.. ..... ..g.. ..... 1g..1 ..... .g... ..... ...g. ..... ...g. 2:.....",
+        /* 0 la radura: camminare */ "3:..... ..g.. ..... ..g.. ..... .g... ..... .g... ..... ...g. ..... ...g. 2:.....",
         /* 1 la prima collina: saltare i gradini */ "2:..... 2:11111 11A11 11111 22222 22B22 2:22222 33333 33C33 3:33333 22222 2B2B2 11111 1A1A1 3:.....",
         /* 2 il ruscello: saltare un vuoto, poi uno più largo */ "..g.. 2:..... 2:_____ 3:..... ..g.. 2:..... 3:_____ 3:..... ..g.. 3:.....",
         /* 3 le casse */ "..c.. 3:..... .c.c. 3:..... ..g.. ..... ccccc 4:..... ..g.. 2:.....",
         /* 4 il pontile */ "2:..... 2:_..._ _===_ _=h=_ _===_ _=h=_ _===_ _=h=_ _===_ _=h=_ 2:_===_ 2:_..._ _.g._ 2:.....",
-        /* 5 il prato degli scarabei */ "..g.. ..... ..... .g.g. ..... ..... ..g.. ..... ..... 11..1 1A..1 11.g1 ..... ..... .g.g. ..... ..... ..g.. 3:.....",
+        /* 5 il prato degli scarabei */ "..g.. ..... ..... .g.g. ..... ..... ..g.. ..... ..... .11.. .1A.. .11g. ..... ..... .g.g. ..... ..... ..g.. 3:.....",
         /* 6 i pali */ "2:..... _rrr_ _rRr_ _rrr_ 2:..... _rr__ _Rr__ _rr__ __rr_ __rR_ __rr_ 3:..... ..g.. 2:.....",
         /* 7 il trampolino e il poggio */ "2:..... ..g.. 4:..... ooooo ..... 4:44444 44D44 3:44444 4D4D4 4:44444 33333 3C3C3 22222 2B2B2 11111 1A1A1 2:.....",
         /* 8 la riva: si passa a sinistra, poi a destra */ "..g.. ..... 2:...__ .g.__ ...__ .g.__ 2:...__ 2:..... 2:__... __.g. __... __.g. 2:__... ..... ..g.. 2:.....",
@@ -25,7 +25,7 @@ public final class LevelLake {
         /* 10 la parete della cascata: su e giù lungo la roccia */ "..... 11... 1A... 22... 2B2.. .22.. .33.. .3C3. ..33. ..333 ..3C3 2:33333 2D222 22222 11111 1A1A1 2:..... ..g.. 2:.....",
         /* 11 il secondo pontile, con i ceppi */ "_..._ _===_ _=h=_ _===_ _=h=_ _===_ _=h=_ 2:_===_ _.._. _.g__ _..__ 2:__... __.g. 2:__... 2:.....",
         /* 12 il ripasso */ "..g.. ..... .c.c. ..... 11111 1A1A1 22222 2B2B2 2:22222 11111 2:..... 3:_____ 2:..... ..g.. ..... .g.g. 2:.....",
-        /* 13 il viale */ "..g.. ..... 1g.g1 ..... ..g.. 2:..... 1.1.1 1...1 2:..... .g.g. ..... ..g.. ..... c.g.c ..... .g.g. 9:.....",
+        /* 13 il viale */ "..g.. ..... .g.g. ..... ..g.. 2:..... ..c.. 3:..... .g.g. ..... ..g.. ..... c.g.c ..... .g.g. 9:.....",
     };
     private static final int[] AT = new int[PARTS.length + 1];
     private static final String[] MAP = join(PARTS, AT);

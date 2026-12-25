@@ -1415,7 +1415,7 @@ public final class Scene3D {
                         }
                     } else
                     for (int k : order) ground(gs, gc[k][0], gc[k][1], gc[k][0] * 0.5f, gc[k][1] * 0.5f, 0.42f, 0.42f, 0.42f);
-                    if (heaven && !w.eden) { crag.cell(w, x, z, h); if (w.wood) trailCell(w, x, z, h); continue; }               // balze di roccia vera, non blocchi
+                    if (heaven && !w.eden) { crag.cell(w, x, z, h); if (w.wood && Wood.broad(w, x, z)) trailCell(w, x, z, h); continue; }               // balze di roccia vera, non blocchi
                     MeshBuilder s = mb(K_STONE, z);
                     boolean cw = caveWall(x, z);
                     if (cw) h = 0;                                        // il costone del bivio: massi (buildCaves), niente blocchi

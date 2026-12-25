@@ -42,7 +42,7 @@ public final class Levels3N {
     }
 
     /** Nel menu c'è il selettore NUOVO/VECCHIO: i livelli non ancora decisi e l'estate rifatta. */
-    public static boolean choice(int id) { return Wood.has(id) || has(id) && !decided(id); }
+    public static boolean choice(int id) { return has(id) && !decided(id); }
 
     /** Livelli del cielo in cui si esce dal sentiero (World3D.open). */
     static boolean openSides(int id) { return id >= 50 || id == 12 || id == 24 || id == 34 || id == 43; }
@@ -50,7 +50,8 @@ public final class Levels3N {
     /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */
     public static int[][] challengeZones(int id) {
         switch (id) {
-            case 14: if (Boolean.getBoolean("rj.old")) return new int[][] {{70, 103}, {128, 146}}; return new int[][] {{93, 121}, {148, 160}, {235, 246}};      // zattere, mulino, montacarichi (le prova CheckSky)
+            case 14: return new int[][] {{70, 103}, {128, 146}};
+            case 58: return new int[][] {{93, 121}, {148, 160}, {235, 246}};      // zattere, mulino, montacarichi (le prova CheckSky)
             case 2: return new int[][] {{91, 130}};              // il bivio: terrazze e grotta
             case 4: return new int[][] {{118, 152}};             // la cresta alta del gettone
             case 12: return new int[][] {{66, 93}, {107, 141}, {171, 180}, {273, 303}, {331, 361}};      // la torre, l'arcipelago, il volo, i pilastri, le nuvolette

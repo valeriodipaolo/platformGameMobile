@@ -124,6 +124,7 @@ public class CheckRelief {
     public static void main(String[] a) throws Exception {
         for (int id = 1; id <= 33; id += 2) { zigzag(id); walkers(id); }
         for (int lv = 1; lv <= 46; lv++) crests(lv);
+        for (int lv = 57; lv <= 59; lv++) crests(lv);
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " controlli falliti");
         System.exit(fails == 0 ? 0 : 1);
     }

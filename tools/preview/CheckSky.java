@@ -282,7 +282,7 @@ public class CheckSky {
             for (int i = 0; i < q.n; i++) if (q.fall[i] > v.time) bad2++;
             for (float[] g : v.gemsList) if (Math.abs(g[0]) < 1.6f && g[2] > q.za && g[2] < q.zb) for (int i = 0; i < q.n; i++) if (q.weak[i] && Math.abs(q.z[i] - g[2]) < 0.75f) { near++; break; }
         }
-        ok(bad2 == 0 || id == 2, "livello " + id + ", ponte: una volta crollato non torna, da nessuna delle due parti");
+        ok(bad2 == 0 || id == 57, "livello " + id + ", ponte: una volta crollato non torna, da nessuna delle due parti");
         ok(near == 0, "livello " + id + ", ponte: nessuna gemma sopra le assi che cedono (" + near + ")");
         for (Span q : v.spans) {
             float[] goal = {0, 0.9f, q.zb + 1.2f};
@@ -321,7 +321,7 @@ public class CheckSky {
             }
         }
         ok(in <= seen / 400, "livello " + id + ", aquila: non attraversa le pareti (" + in + " istanti su " + seen + ")");
-        ok(id == 2 || fell && s.fall[s.n / 2] == Span.INF, "livello " + id + ", ponte: fermandosi si cade, e ripartendo è di nuovo intero");
+        ok(id == 57 || fell && s.fall[s.n / 2] == Span.INF, "livello " + id + ", ponte: fermandosi si cade, e ripartendo è di nuovo intero");
     }
 
     /** A piedi da una riga all'altra, senza cadere: i tratti tra un passaggio e l'altro coi massi che si muovono. */
@@ -672,23 +672,23 @@ public class CheckSky {
     /** Quello che vale per ogni livello del cielo a piedi. */
     /** Livello 2 del menu, il bosco sul lago: a piedi dall'inizio alla fine, i trampolini, il gettone e ritorno. */
     static void lake() {
-        ID = 2; int[] A = new int[14]; for (int i = 0; i < 14; i++) A[i] = LevelLake.at(i);
-        for (int[] l : new int[][] {{1, A[7] - 1}, {A[7] + 9, A[13] + 20}}) ok(leg(2, l[0], l[1]), "livello 2: a piedi dalla riga " + l[0] + " alla " + l[1]);
-        go("trampolini", dive(2, A[7] + 1.5f, A[7] + 12.5f, 40));
-        chain(2, "il gettone si raggiunge dalla riva prima del pontile, passando per l'isola grande", 99f, new float[][] {{-6.2f, A[4] - 0.6f}, {-11f, A[4] + 3f}, {-15.5f, A[4] + 5f}, {-20.6f, A[4] + 7.5f}});
-        chain(2, "e si torna a riva", 99f, new float[][] {{-20.6f, A[4] + 7.5f}, {-15.5f, A[4] + 5f}, {-10.5f, A[4] + 2.5f}, {-6.0f, A[4] - 0.6f}});
-        firmBridges(2);
+        ID = 57; int[] A = new int[14]; for (int i = 0; i < 14; i++) A[i] = LevelLake.at(i);
+        for (int[] l : new int[][] {{1, A[7] - 1}, {A[7] + 9, A[13] + 20}}) ok(leg(57, l[0], l[1]), "livello 57: a piedi dalla riga " + l[0] + " alla " + l[1]);
+        go("trampolini", dive(57, A[7] + 1.5f, A[7] + 12.5f, 40));
+        chain(57, "il gettone si raggiunge dalla riva prima del pontile, passando per l'isola grande", 99f, new float[][] {{-6.2f, A[4] - 0.6f}, {-11f, A[4] + 3f}, {-15.5f, A[4] + 5f}, {-20.6f, A[4] + 7.5f}});
+        chain(57, "e si torna a riva", 99f, new float[][] {{-20.6f, A[4] + 7.5f}, {-15.5f, A[4] + 5f}, {-10.5f, A[4] + 2.5f}, {-6.0f, A[4] - 0.6f}});
+        firmBridges(57);
     }
 
     /** Livello 4 del menu, le radure. */
     static void glades() {
-        ID = 14; int[] A = new int[14]; for (int i = 0; i < 14; i++) A[i] = LevelGlades.at(i);
-        for (int[] l : new int[][] {{1, A[4]}, {A[4] + 27, A[6] - 1}, {A[6] + 12, A[10] + 1}, {A[10] + 10, A[13] + 20}}) ok(leg(14, l[0], l[1]), "livello 4: a piedi dalla riga " + l[0] + " alla " + l[1]);
-        go("prima zattera", cross(14, 0f, A[4] + 1.4f, new int[][] {{0}}, 0f, A[4] + 14f, 40)); go("seconda zattera", cross(14, 0f, A[4] + 15.4f, new int[][] {{1}}, 0f, A[4] + 28f, 40));
-        go("mulino", cross(14, 0f, A[6] + 0.4f, new int[][] {{2, 3, 4, 5}}, 0f, A[6] + 11.5f, 40));
-        go("montacarichi", elevator(14, 0f, A[10] + 2.4f, 0f, A[10] + 9.4f, 40));
-        chain(14, "il gettone si raggiunge dalla riva delle zattere, passando per l'isola grande", 99f, new float[][] {{-7f, A[4] - 1.2f}, {-10.8f, A[4] + 2.2f}, {-15.5f, A[4] + 4.8f}, {-21.4f, A[4] + 8.6f}});
-        chain(14, "e si torna a riva", 99f, new float[][] {{-21.4f, A[4] + 8.6f}, {-15.5f, A[4] + 4.8f}, {-10.8f, A[4] + 2.2f}, {-6.6f, A[4] - 1.2f}});
+        ID = 58; int[] A = new int[14]; for (int i = 0; i < 14; i++) A[i] = LevelGlades.at(i);
+        for (int[] l : new int[][] {{1, A[4]}, {A[4] + 27, A[6] - 1}, {A[6] + 12, A[10] + 1}, {A[10] + 10, A[13] + 20}}) ok(leg(58, l[0], l[1]), "livello 58: a piedi dalla riga " + l[0] + " alla " + l[1]);
+        go("prima zattera", cross(58, 0f, A[4] + 1.4f, new int[][] {{0}}, 0f, A[4] + 14f, 40)); go("seconda zattera", cross(58, 0f, A[4] + 15.4f, new int[][] {{1}}, 0f, A[4] + 28f, 40));
+        go("mulino", cross(58, 0f, A[6] + 0.4f, new int[][] {{2, 3, 4, 5}}, 0f, A[6] + 11.5f, 40));
+        go("montacarichi", elevator(58, 0f, A[10] + 2.4f, 0f, A[10] + 9.4f, 40));
+        chain(58, "il gettone si raggiunge dalla riva delle zattere, passando per l'isola grande", 99f, new float[][] {{-7f, A[4] - 1.2f}, {-10.8f, A[4] + 2.2f}, {-15.5f, A[4] + 4.8f}, {-21.4f, A[4] + 8.6f}});
+        chain(58, "e si torna a riva", 99f, new float[][] {{-21.4f, A[4] + 8.6f}, {-15.5f, A[4] + 4.8f}, {-10.8f, A[4] + 2.2f}, {-6.6f, A[4] - 1.2f}});
     }
 
     static void firmBridges(int id) {
@@ -726,13 +726,13 @@ public class CheckSky {
     }
 
     public static void main(String[] a) {
-        String only = System.getProperty("only", "2,14,12,24,34,50,52,54");
+        String only = System.getProperty("only", "57,58,12,24,34,50,52,54");
         if (only.contains("12")) {
             ok(run(12, -1, 0, "percorso"), "livello 12: il robot arriva al portone senza cadere");
             eden(); cherubs(12); common(12);
         }
-        if ((" " + only.replace(',', ' ') + " ").contains(" 2 ")) { lake(); common(2); }
-        if (only.contains("14")) { glades(); common(14); }
+        if ((" " + only.replace(',', ' ') + " ").contains(" 57 ")) { lake(); common(57); }
+        if (only.contains("58")) { glades(); common(58); }
         if (only.contains("24")) { fair(); cherubs(24); common(24); }
         if (only.contains("34")) { summit(); cherubs(34); common(34); }
         if (only.contains("50")) {

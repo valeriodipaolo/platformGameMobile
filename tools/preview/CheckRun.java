@@ -34,6 +34,9 @@ public class CheckRun {
                 if (hole(w, w.px, w.pz + v * 0.05f + 0.3f)) { int run = 0; while (run < 40 && hole(w, w.px, w.pz + 0.3f + v * 0.05f + run * 0.5f)) run++; want = true; second = run > 13; }
                 else if (b > here + 0.4f && b < here + 1.6f) { want = true; second = false; }
             }
+            if (coin && ID == 59) {                                  // la ferrovia: prese le gemme dell'ultimo lancio si sterza sul faraglione, poi un salto riporta sui binari
+                if (w.pz > c[2] - 7f && w.pz < c[2] + 9f) { want = w.onGround && w.pz > c[2] && w.px > 2f; tx = got ? 0f : c[0]; second = false; }
+            } else
             if (coin && w.pz > LevelRunAt.pad2 - 1f && w.pz < c[2] + 14f) {      // il segreto: doppio salto in volo, verso l'isola
                 want = w.onGround && w.pz > c[2] - 3f; tx = w.pz < c[2] + 0.3f ? c[0] : 0f;
                 if (w.onGround) second = false;
@@ -56,7 +59,7 @@ public class CheckRun {
     static final class LevelRunAt { static float pad2; }
 
     public static void main(String[] a) {
-        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {55, 43, 41}) { ID = id; test(); }
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {55, 43, 59}) { ID = id; test(); }
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " FALLITI");
         System.exit(fails == 0 ? 0 : 1);
     }
@@ -73,6 +76,7 @@ public class CheckRun {
         ok(hits == 0, "sulla strada delle gemme non si viene mai colpiti: " + hits);
         ok(r[4] >= 100, "gemme " + (int) r[4] + ", durata " + (int) r[3] + " s");
         List<float[]> lost = new ArrayList<float[]>(); float[] q = go(0f, true, lost);
-        ok(q[0] == 1 && q[2] == 0 && q[5] == 1, "il gettone si prende con un doppio salto in volo, e poi si continua la corsa (preso " + q[0] + ", cadute " + q[2] + ", gemme perse " + lost.size() + ")");
+        if (ID == 59) ok(lost.isEmpty(), "e prendendo il gettone non si perde nemmeno una gemma: " + lost.size());
+        ok(q[0] == 1 && q[2] == 0 && q[5] == 1, "il gettone si prende fuori strada, e poi si continua la corsa (preso " + q[0] + ", cadute " + q[2] + ", gemme perse " + lost.size() + ")");
     }
 }

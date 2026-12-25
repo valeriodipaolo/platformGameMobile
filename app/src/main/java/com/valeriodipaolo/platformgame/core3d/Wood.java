@@ -30,7 +30,7 @@ final class Wood {
     static final float[][] TINT = {{0.46f, 0.66f, 0.26f}, {0.54f, 0.74f, 0.28f}, {0.40f, 0.60f, 0.28f}, {0.62f, 0.76f, 0.32f}};
 
     /** I livelli rifatti: nel menu hanno la targhetta NUOVO/VECCHIO finché Valerio non sceglie. */
-    public static boolean has(int id) { return id == 2 || id == 14 || id == 41; }
+    public static boolean has(int id) { return id >= 57 && id <= 59; }
 
     private final Scene3D s;
     private Mesh lake, hills, woods, bark, rings, deck, deckLogs, ram, rope, wheel;
@@ -42,9 +42,18 @@ final class Wood {
 
     // ------------------------------------------------------------------ il terreno
 
+    private static int cellH(World3D w, int xi, int z) { int h = Scene3D.vis(w, xi, z); return h == World3D.PIT || h >= 90 ? 0 : Math.max(0, h); }
+
+    /**
+     * Quota del bordo del sentiero che il prato di fianco segue. Una sporgenza più corta di tre righe non solleva il prato (la maglia si strapperebbe
+     * in schegge): resta un sasso col suo fianco di roccia, posato sull'erba.
+     */
+    static boolean broad(World3D w, int xi, int z) { return edge(w, xi, z + 0.5f) >= cellH(w, xi, z); }
+
     private static float edge(World3D w, int xi, float z) {
-        int h = Scene3D.vis(w, xi, (int) Math.floor(z));
-        return h == World3D.PIT || h >= 90 ? 0f : Math.max(0, h);
+        int i = (int) Math.floor(z), best = 0;
+        for (int k = -2; k <= 0; k++) best = Math.max(best, Math.min(cellH(w, xi, i + k), Math.min(cellH(w, xi, i + k + 1), cellH(w, xi, i + k + 2))));
+        return best;
     }
 
     /**
@@ -455,11 +464,14 @@ final class Wood {
 
     private static Mesh timber(MeshBuilder b) { Mesh q = b.build(Img.R3M_TIMBER, false, true); q.spec = 0.06f; q.shine = 14f; return q; }
 
+    /** Raggio dei pali che affondano: due vicini (a un metro) si sfiorano e non si compenetrano mai, nemmeno mentre uno va giù. */
+    static final float POST = 0.475f;
+
     private void meshes() {
         MeshBuilder b = new MeshBuilder();
-        barkSide(b, 0, -13f, -0.01f, 0, 0.60f, 0f, 1.15f, 1.08f, 1.0f, 5);
+        barkSide(b, 0, -13f, -0.01f, 0, POST, 0f, 1.15f, 1.08f, 1.0f, 5);
         bark = b.build(Img.R3_BARK, false, true); bark.spec = 0.03f; bark.shine = 8f;
-        b = new MeshBuilder(); cut(b, 0, 0, 0, 0.615f, 0.95f, 3);
+        b = new MeshBuilder(); cut(b, 0, 0, 0, POST + 0.012f, 0.95f, 3);
         rings = b.build(-1, false, true);
         // pedana rotonda di tavole, raggio 1, cima a quota zero
         b = new MeshBuilder();
@@ -520,7 +532,7 @@ final class Wood {
     void post(Gfx3D g, float x, float y, float z, float tilt, float turn) {
         if (bark == null) meshes();
         Mat4.setIdentity(m); Mat4.translate(m, x, y, z); Mat4.rotateZ(m, tilt); Mat4.rotateY(m, turn);
-        g.draw(bark, m, 1, 1, 1, 1, 0); g.draw(rings, m, 1, 1, 1, 1, 0);
+        g.draw(bark, m, 1, 1, 1, 1, 0); g.draw(rings, m, 0.80f, 0.76f, 0.70f, 1, 0);
     }
 
     private void ropeTo(Gfx3D g, float x0, float y0, float z0, float x1, float y1, float z1) {

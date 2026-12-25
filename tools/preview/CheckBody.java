@@ -12,7 +12,7 @@ public class CheckBody {
     static boolean in(World3D w, float x, float y, float z) { return w.inSolid(x, y, z) || w.inRock(x, y, z); }
 
     public static void main(String[] a) {
-        for (int id : new int[] {2, 14, 12, 24, 34, 50, 52, 54}) {
+        for (int id : new int[] {57, 58, 12, 24, 34, 50, 52, 54}) {
             World3D w = new World3D(new MemorySave(), id);
             w.enemies.clear();
             w.update(1 / 60f);

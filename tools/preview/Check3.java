@@ -6,8 +6,7 @@ public class Check3 {
     static int fails = 0;
     static void ok(boolean c, String m) { System.out.println((c ? "OK   " : "FALLITO ") + m); if (!c) fails++; }
     static World3D fresh() {
-        MemorySave m = new MemorySave(); m.set(World3D.oldKey(2)); m.set(World3D.oldKey(14));      // le estati rifatte le prova CheckSky: qui si misura la meccanica sui prati vecchi
-        World3D w = new World3D(m, Integer.getInteger("lv", 2));
+        World3D w = new World3D(new MemorySave(), Integer.getInteger("lv", 2));
         if (w.levelNo == 8 && System.getProperty("haz") == null) {      // il bot non sa schivare fuoco, getti e tronchi: controlla solo la geometria
             w.jets.clear(); w.logs.clear(); w.fireStart = Float.NaN; w.fireZ = Float.NaN;
         }
