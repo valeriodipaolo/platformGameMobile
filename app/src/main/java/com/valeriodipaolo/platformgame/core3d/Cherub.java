@@ -500,24 +500,26 @@ float[][] k = {{0, 0, 0.017f}, {0.05f, 0.004f, 0.016f}, {0.11f, 0.022f, 0.0155f}
         cloud = Eden.puff(48);
     }
 
+    /** Quanto la nuvoletta sta sopra il perno. */
+    private static final float CLOUD_UP = 3.8f;
+
     /** La nuvoletta, la catena e la campana che dondola. dx, dy = scarto della curva del mondo. */
     void bell(Gfx3D g, World3D w, Enemy3 e, float bump) {
         if (bell == null) buildBell();
-        float an = World3D.bellAngle(e, 0f), L = World3D.BELL_L, k = sm((e.z - w.pz + 2.6f) / 1.4f), kc = sm((e.z - w.pz + 1.0f) / 1.6f);       // superata, svanisce: non resta davanti alla telecamera
-        if (k <= 0.02f) return;
+        // resta sempre intera, anche superata: la nuvoletta sta più in alto della telecamera, così passandoci sotto non copre mai il robot
+        float an = World3D.bellAngle(e, 0f), L = World3D.BELL_L, ch = L - World3D.BELL_H - 0.12f, cx = ch * (float) Math.sin(an), cy = -ch * (float) Math.cos(an), up = CLOUD_UP - cy, len = (float) Math.sqrt(cx * cx + up * up);
         Mat4.setIdentity(a);
         Mat4.translate(a, e.x0, e.y0 + bump, e.z0);
-        if (kc > 0.02f) {
-            System.arraycopy(a, 0, b, 0, 16);
-            Mat4.translate(b, 0, 0.22f + 0.05f * (float) Math.sin(w.time * 1.1f + e.z0), 0); Mat4.scale(b, 1.15f * kc, 1.05f * kc, kc);
-            g.draw(cloud, b, 1, 1, 1, 1, 0);
-        }
-        Mat4.scale(a, k, k, k);
-        Mat4.rotateZ(a, an);
         System.arraycopy(a, 0, b, 0, 16);
-        float ch = L - World3D.BELL_H - 0.12f;
-        Mat4.translate(b, 0, -ch, 0); 
-        for (float y = 0; y < ch + 0.1f; y += 1f) { g.draw(chain, b, 1, 1, 1, 1, 0.10f); Mat4.translate(b, 0, 1f, 0); }
+        Mat4.translate(b, 0, CLOUD_UP + 0.22f + 0.05f * (float) Math.sin(w.time * 1.1f + e.z0), 0); Mat4.scale(b, 1.15f, 1.05f, 1f);
+        g.draw(cloud, b, 1, 1, 1, 1, 0);
+        int n = Math.max(1, Math.round(len));
+        System.arraycopy(a, 0, b, 0, 16);
+        Mat4.translate(b, cx, cy, 0);
+        Mat4.rotateZ(b, (float) Math.atan2(cx, up));
+        Mat4.scale(b, 1f, len / n, 1f);
+        for (int i = 0; i < n; i++) { g.draw(chain, b, 1, 1, 1, 1, 0.10f); Mat4.translate(b, 0, 1f, 0); }
+        Mat4.rotateZ(a, an);
         System.arraycopy(a, 0, b, 0, 16);
         Mat4.translate(b, 0, -L, 0);
         g.draw(bell, b, 1, 1, 1, 1, 0.10f);
