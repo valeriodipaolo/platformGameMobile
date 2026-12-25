@@ -67,8 +67,9 @@ public class CheckField {
         System.out.println("     rami e passerelle su cui non si sale:" + (off.length() == 0 ? " nessuno" : off));
         Game e0 = new Game(new MemorySave(), id);
         if (e0.coinFoe != null) {                       // ce l'ha un nemico: lo si aspetta e, quando arriva, giravolta
-            Game h = e0; Enemy foe = h.coinFoe; h.enemies.clear(); h.enemies.add(foe); foe.active = true; h.player.x = foe.x0 - 2f; h.player.y = 20f;
-            for (int i = 0; i < 1500 && !h.coinOwned; i++) { h.hp = 3; boolean near = Math.abs(foe.x - h.player.x) < 2.2f && foe.y + 1.6f > h.player.y; h.setInput(false, false, false, near); h.update(1 / 60f); }
+            Game h = e0; Enemy foe = h.coinFoe; h.enemies.clear(); h.enemies.add(foe); foe.active = true; h.player.x = foe.x0 - 2f; h.player.y = Math.max(0, ground(h.level, (int) h.player.x) - 2f);
+            boolean fly = foe.type == Enemy.CROW; if (fly) { int best = 0, by = 99; for (int c = (int) foe.lo; c <= (int) foe.hi; c++) { int y = 0; while (y < h.level.h && !h.level.solid(c, y)) y++; if (y < by) { by = y; best = c; } } h.player.x = best + 0.2f; h.player.y = by - 1.3f; }
+            for (int i = 0; i < 1500 && !h.coinOwned; i++) { h.hp = 3; boolean near = Math.abs(foe.x - h.player.x) < 2.2f && foe.y + 1.6f > h.player.y; h.setInput(false, false, fly && near && i % 40 < 20, near); h.update(1 / 60f); }
             gotCoin = h.coinOwned;
         }
         if (e0.coinCrate != null) {                     // è in una cassa sotto altre: ci si rimbalza sopra finché non sono finite
@@ -105,6 +106,9 @@ public class CheckField {
             if (e.type == Enemy.CROW) ok(low[j] < 0.6f, "     vespa di colonna " + (int) e.x0 + ": scende fino a " + low[j] + " dal suolo (il robot è alto 1,2)"); }
     }
 
+    /** Riga del prato nella colonna x, -1 se è vuoto o acqua. */
+    static int ground(Level l, int x) { for (int y = 0; y < Math.min(l.h, l.surfaceH); y++) if (l.get(x, y) == Level.GROUND) return y; return -1; }
+
     static int crates(Level l) { int n = 0; for (int x = 0; x < l.w; x++) for (int y = 0; y < l.h; y++) if (Level.crate(l.get(x, y))) n++; return n; }
 
     /**
@@ -120,18 +124,18 @@ public class CheckField {
         }
         for (float[] q : l0.routes) {
             int m = (q.length - 1) / 2, ok = 0, n = 0; boolean hold = q[0] == 1; String why = "";
-            int g0 = (int) q[1]; while (l0.get(g0, 26) != Level.GROUND) g0--;                       // l'ultima colonna dell'isolotto di partenza
-            int g1 = (int) q[2 * m - 1] + 1; while (l0.get(g1, 26) != Level.GROUND) g1++;
+            int g0 = (int) q[1]; while (ground(l0, g0) < 0) g0--; int R = ground(l0, g0);                       // l'ultima colonna dell'isolotto di partenza
+            int g1 = (int) q[2 * m - 1] + 1; while (l0.get(g1, R) != Level.GROUND) g1++;
             for (float aim : new float[] {-0.45f, 0f, 0.45f}) for (float off : new float[] {0.1f, 0.5f, 0.9f}) {
-                Game g = new Game(new MemorySave(), id); g.enemies.clear(); Body p = g.player; p.x = g0 - 3f; p.y = 26 - p.h; int k = 0, press = 0; boolean won = false, was = false, second = false; float from = 26f; StringBuilder w = new StringBuilder();
+                Game g = new Game(new MemorySave(), id); g.enemies.clear(); Body p = g.player; p.x = g0 - 1.6f; p.y = R - p.h; int k = 0, press = 0; boolean won = false, was = false, second = false; float from = R; StringBuilder w = new StringBuilder();
                 for (int i = 0; i < 2400; i++) {
-                    float cx = p.x + p.w / 2, tx = k < m ? q[1 + 2 * k] + 1 + aim : g1 + 1.2f, need = tx - cx, v0 = p.vy; boolean R = need > 0.15f, L = need < -0.35f;
-                    if (p.onGround) { boolean start = cx < g0 + 1; if (start && cx > g0 + 1 - off || !start && press == 0) { press = !start && !hold ? 8 : 34; if (was) { press++; was = false; } second = false; from = p.y + p.h; } if (start) { R = true; L = false; } }
+                    float cx = p.x + p.w / 2, tx = k < m ? q[1 + 2 * k] + 1 + aim : g1 + 1.2f, need = tx - cx, v0 = p.vy; boolean right = need > 0.15f, L = need < -0.35f;
+                    if (p.onGround) { boolean start = cx < g0 + 1; if (start && cx > g0 + 1 - off || !start && press == 0) { press = !start && !hold ? 8 : 34; if (was) { press++; was = false; } second = false; from = p.y + p.h; } if (start) { right = true; L = false; } }
                     if (press > 0) press--;
                     boolean J = press > 0 || hold && !p.onGround && k > 0 || !p.onGround && p.vy > 0 && k > 0 && Math.abs(need) > 3.4f && press == 0 && i % 2 == 0;      // in ritardo: doppio salto
                     if (was && p.onGround) J = false;                                                    // atterrato col tasto ancora giù: si lascia e si ripreme
                     if (k < m && !p.onGround && !second && from - q[2 + 2 * k] > 4.6f && p.vy > -6f && p.vy < 6f) { if (was) J = false; else { J = true; second = true; } }      // più in alto di un salto: doppio salto
-                    was = J; g.setInput(L, R, J, false); g.update(1 / 60f);
+                    was = J; g.setInput(L, right, J, false); g.update(1 / 60f);
                     cx = p.x + p.w / 2;
                     if (g.state != Game.PLAYING) { w.append(" acqua " + Math.round(cx * 10) / 10f); break; }
                     boolean touch = p.vy < -12f && v0 > 0f || p.onGround;
@@ -172,7 +176,7 @@ public class CheckField {
         for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) {
             char c = lv.get(x, y);
             if (c == Level.BRICK || c == Level.SECRET) brick++;
-            if (!lv.crateRooms && (c == Level.BONUS || c == Level.STEEL) && !lv.solid(x, y + 1) && lv.get(x, y + 1) != Level.CLOUD) { hung++; System.out.println("     cassa sospesa in " + x + ", " + y); }
+            if (!lv.crateRooms && !lv.crated && (c == Level.BONUS || c == Level.STEEL) && !lv.solid(x, y + 1) && lv.get(x, y + 1) != Level.CLOUD) { hung++; System.out.println("     cassa sospesa in " + x + ", " + y); }
         }
         ok(brick == 0 && hung == 0, "livello " + id + ": niente mattoncini e niente casse a mezz'aria (" + brick + ", " + hung + ")");
         ok(g.gemTotal >= 100, "livello " + id + ": gemme " + g.gemTotal);
@@ -189,7 +193,7 @@ public class CheckField {
     }
 
     public static void main(String[] a) throws Exception {
-        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {60, 61, 62, 63}) { rules(id); camera(id); natural(id); rooms(id); explore(id); }
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1, 13, 29, 60, 61, 62, 63}) { rules(id); camera(id); natural(id); rooms(id); explore(id); }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
         System.exit(bad == 0 ? 0 : 1);
     }

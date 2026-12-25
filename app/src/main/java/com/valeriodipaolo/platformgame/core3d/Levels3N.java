@@ -42,17 +42,18 @@ public final class Levels3N {
     }
 
     /** Nel menu c'è il selettore NUOVO/VECCHIO: i livelli non ancora decisi e l'estate rifatta. */
-    public static boolean choice(int id) { return has(id) && !decided(id); }
+    public static boolean choice(int id) { return has(id) && !decided(id) || com.valeriodipaolo.platformgame.core.Levels.crated(id); }
 
     /** Livelli del cielo in cui si esce dal sentiero (World3D.open). */
     static boolean openSides(int id) { return id >= 50 || id == 12 || id == 24 || id == 34 || id == 43; }
 
     /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */
     public static int[][] challengeZones(int id) {
+        boolean crates = com.valeriodipaolo.platformgame.core.Levels.crates(id, null);
         switch (id) {
-            case 14: return new int[][] {{70, 103}, {128, 146}};
+            case 14: return crates ? new int[][] {{86, 119}, {144, 162}} : new int[][] {{70, 103}, {128, 146}};
             case 58: return new int[][] {{93, 121}, {148, 160}, {235, 246}};      // zattere, mulino, montacarichi (le prova CheckSky)
-            case 2: return new int[][] {{91, 130}};              // il bivio: terrazze e grotta
+            case 2: return new int[][] {{crates ? 91 + Crates3D.S2 : 91, crates ? 130 + Crates3D.S2 : 130}};              // il bivio: terrazze e grotta
             case 4: return new int[][] {{118, 152}};             // la cresta alta del gettone
             case 12: return new int[][] {{66, 93}, {107, 141}, {171, 180}, {273, 303}, {331, 361}};      // la torre, l'arcipelago, il volo, i pilastri, le nuvolette
             case 50: return new int[][] {{67, 95}, {116, 152}, {300, 324}, {354, 377}};   // la cengia, la guglia, l'arcipelago e la corsa sulle zolle che cedono
@@ -80,7 +81,7 @@ public final class Levels3N {
     static void build(World3D w, int id) {
         if (w.wood) { LevelWood.build(w, id); return; }
         switch (id) {
-            case 2: LevelTwoN.build(w); break;
+            case 2: LevelTwoN.build(w); if (w.crated()) Crates3D.wood1(w); break;
             case 4: base(w, 302); burroni(w); break;
             case 6: base(w, 326); lagoGelato(w); break;
             case 8: base(w, 390); boscoInFiamme(w); break;
@@ -88,7 +89,7 @@ public final class Levels3N {
             case 10: LevelTen.build(w); LevelFix.apply(w); break;
             case 12: base(w, LevelEden.rows()); LevelEden.build(w); break;
             case 50: base(w, LevelSky.rows()); LevelSky.build(w); break;
-            case 14: base(w, 254); radure(w); break;
+            case 14: base(w, 254); radure(w); if (w.crated()) Crates3D.glades1(w); break;
             // il 10: il tracciato vecchio è migliore del nuovo (parere di Valerio); cambia solo il gettone, nascosto
             case 16: Levels3B.build(w, 16); LevelFix.apply(w); break;
             case 18: base(w, 318); ghiaccio(w); break;
@@ -118,7 +119,8 @@ public final class Levels3N {
         switch (id) {
             case 2:
                 steel(w, 4, 33);
-                Branches3D.fork(w, 91, -1, "F4 FORD F2 U U U3 G2 F4 B6 U U0 TOP", "F2 U U U7 G2 N6 F4 G3 F4 V V V4");
+                Branches3D.fork(w, w.crated() ? 91 + Crates3D.S2 : 91, -1, "F4 FORD F2 U U U3 G2 F4 B6 U U0 TOP", "F2 U U U7 G2 N6 F4 G3 F4 V V V4");
+                if (w.crated()) Crates3D.wood2(w);
                 break;
             case 4:
                 steel(w, 4, 136);
@@ -146,9 +148,11 @@ public final class Levels3N {
                 LevelSky.finish(w);
                 break;
             case 14:
-                steel(w, 4, 57);
-                Passages3D.place(w, 70, Passages3D.terraces());
-                w.coin = new float[] {-1f, 6.9f, 144.0f};        // sul quarto pilastro della sfida dopo la collina
+                int s14 = w.crated() ? Crates3D.S14 : 0;
+                steel(w, 4, 57 + s14);
+                Passages3D.place(w, 70 + s14, Passages3D.terraces());
+                if (s14 > 0) Crates3D.glades2(w);
+                w.coin = new float[] {-1f, 6.9f, 144.0f + s14};        // sul quarto pilastro della sfida dopo la collina
                 break;
             case 18:
                 w.coinFoeIdx = coinFoe18;                        // il gettone del vecchio (pupazzo cecchino sul zig-zag); prima della galleria, che ricalcola l'indice

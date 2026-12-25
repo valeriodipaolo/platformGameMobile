@@ -22,6 +22,8 @@ public final class Level {
     public static final char CLOUD = 'L';
     /** Cassa rinforzata: come la cassa bonus, ma una capocciata non basta; si rompe solo con la giravolta. */
     public static boolean crate(char c) { return c == BONUS || c == STEEL; }
+    /** Estate con le casse (Crates2D): cadendo, le casse prese dopo l'ultimo punto sicuro tornano. */
+    public boolean crated;
     /** Livello di casse: chi cade ritrova la stanza com'era quando è arrivato sull'isolotto. */
     public boolean crateRooms;
     /** Percorsi delle stanze, provati da CheckField: {colonna, riga della cima, come: 0 rimbalzo lasciato andare, 1 tenendo premuto}. */
@@ -36,7 +38,7 @@ public final class Level {
     /** Solido ma non disegnato: la roccia che pende sotto le isole del cielo (la si vede nel disegno dell'isola). */
     public static final char UNDER = 'X';
 
-    public final int w;
+    public int w;
     public int h;
     private char[] t;
     /** Altezza della parte all'aperto (le prime righe): sotto c'è il sottosuolo, che esiste solo tra underX0 e underX1. */
@@ -133,6 +135,25 @@ public final class Level {
         t = new char[w * h];
         java.util.Arrays.fill(t, EMPTY);
         surfaceH = h;
+    }
+
+    /** Apre n colonne di prato (dalla riga row in giù) alla colonna c: tutto quello che sta a destra slitta. */
+    void insert(int c, int n, int row) {
+        char[] q = new char[(w + n) * h];
+        for (int y = 0; y < h; y++) {
+            System.arraycopy(t, y * w, q, y * (w + n), c); System.arraycopy(t, y * w + c, q, y * (w + n) + c + n, w - c);
+            for (int x = c; x < c + n; x++) q[y * (w + n) + x] = y >= row && y < surfaceH ? GROUND : EMPTY;
+        }
+        t = q; w += n;
+        if (flagX >= c) flagX += n;
+        if (coin != null && coin[0] >= c) coin[0] += n;
+        for (float[] s : shards) if (s[0] >= c - 0.5f) s[0] += n;
+        for (float[] e : enemies) if (e[0] >= c) { e[0] += n; if (e.length > 4 && e[4] > e[3]) { e[3] += n; e[4] += n; } }
+        for (float[] s : thorns) if (s[0] >= c) s[0] += n;
+        for (int[] s : darkRects) if (s[0] >= c) { s[0] += n; s[2] += n; }
+        for (int[] s : sections) if (s[0] >= c) { s[0] += n; s[1] += n; }
+        if (underX0 >= c) { underX0 += n; underX1 += n; }
+        for (float[] r : routes) for (int i = 1; i < r.length; i += 2) if (r[i] >= c) r[i] += n;
     }
 
     /** Aggiunge righe sotto (vuote): il sottosuolo delle sezioni in grotta. */

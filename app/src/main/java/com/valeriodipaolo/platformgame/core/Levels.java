@@ -42,6 +42,17 @@ public final class Levels {
             35, 36, 37, 38, 39, 40,
             49, 50, 51, 52, 53, 54, 55, 56};
 
+    /** Livelli d'estate con la versione nuova, piena di casse da attraversare saltando (vedi Crates2D e Crates3D); nel menu si sceglie fra nuovo e vecchio. */
+    public static boolean crated(int id) { return id == 1 || id == 2 || id == 13 || id == 14 || id == 29 || id == 57 || id == 58 || id >= 60 && id <= 62; }
+
+    /** Per gli strumenti da PC: rj.old = tutte le versioni vecchie, rj.nocrates = solo l'estate senza casse. */
+    static final boolean PLAIN = Boolean.getBoolean("rj.old") || Boolean.getBoolean("rj.nocrates");
+    /** Di quel livello si gioca la versione con le casse? */
+    public static boolean crates(int id, Save save) { return crated(id) && !PLAIN && (save == null || !save.has(oldKey(id))); }
+
+    /** Chiave salvata quando di un livello d'estate si sceglie la versione vecchia. */
+    public static String oldKey(int id) { return "old2_l" + id; }
+
     /** Prove fuori dalla storia, in coda al menu e in rosso. */
     public static boolean trial(int id) { return id >= 49 && id <= 56; }
 

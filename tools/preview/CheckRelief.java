@@ -75,6 +75,7 @@ public class CheckRelief {
             for (float[] c : w.carts) if (z >= c[0] - 4 && z <= c[1] + 4) cart = true;
             boolean pit = false; int lane = 0;
             for (int x = -1; x <= 1; x++) if (w.topAt(x, z + 0.5f) < -500f) { pit = true; lane = x; }
+            for (int k = Math.max(0, z - 5) * w.W; pit && k < (z + 1) * w.W; k++) if (w.crate != null && w.crate[k] && w.height[k] == World3D.PIT) pit = false;      // il vuoto fra due casse sospese
             if (pit && !prev) {
                 int e = z; while (e < w.length && e < z + 6 && w.topAt(lane, e + 0.5f) < -500f) e++;
                 float far = 0;

@@ -6,8 +6,8 @@ final class LevelWood {
 
     static void build(World3D w, int id) {
         switch (id) {
-            case 57: Levels3N.base(w, LevelLake.rows()); LevelLake.build(w); break;
-            case 58: Levels3N.base(w, LevelGlades.rows()); LevelGlades.build(w); break;
+            case 57: LevelLake.use(w.crated()); Levels3N.base(w, LevelLake.rows()); LevelLake.build(w); if (w.crated()) Crates3D.lake(w); break;
+            case 58: LevelGlades.use(w.crated()); Levels3N.base(w, LevelGlades.rows()); LevelGlades.build(w); if (w.crated()) Crates3D.glades(w); break;
             case 59: Levels3N.base(w, LevelRail.rows()); LevelRail.build(w); break;
             default: throw new IllegalArgumentException("livello " + id);
         }
@@ -15,8 +15,8 @@ final class LevelWood {
 
     static void finish(World3D w, int id) {
         switch (id) {
-            case 57: LevelLake.finish(w); break;
-            case 58: LevelGlades.finish(w); break;
+            case 57: LevelLake.finish(w); if (w.crated()) Crates3D.finish(w); break;
+            case 58: LevelGlades.finish(w); if (w.crated()) Crates3D.finish(w); break;
             case 59: LevelRail.finish(w); break;
             default: break;
         }

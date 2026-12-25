@@ -208,6 +208,8 @@ public class CheckSky {
         int moved = 0;
         for (int z = 3; z < w.flagZ - 4; z += 3) for (int x = 0; x < 5; x++) {
             int h = st(w, x, z);
+            boolean box = false; for (int k = (z - 1) * 5; k < (z + 2) * 5; k++) box |= w.crate[k];      // sulle casse si rimbalza
+            if (box) continue;
             if (h < 0 || pad(w, x, z) || raft(w, x, z) || st(w, x, z - 1) != h || st(w, x, z + 1) != h || w.look[z * 5 + x] != 0) continue;
             w.px = x - 2f + 0.27f; w.py = h + 0.02f; w.pz = z + 0.5f; w.vx = w.vz = 0;
             for (int i = 0; i < 90; i++) { w.setInput(0, 0, false, false); w.hp = 99; w.update(1f / 60f); }
@@ -672,8 +674,8 @@ public class CheckSky {
     /** Quello che vale per ogni livello del cielo a piedi. */
     /** Livello 2 del menu, il bosco sul lago: a piedi dall'inizio alla fine, i trampolini, il gettone e ritorno. */
     static void lake() {
-        ID = 57; int[] A = new int[14]; for (int i = 0; i < 14; i++) A[i] = LevelLake.at(i);
-        for (int[] l : new int[][] {{1, A[7] - 1}, {A[7] + 9, A[13] + 20}}) ok(leg(57, l[0], l[1]), "livello 57: a piedi dalla riga " + l[0] + " alla " + l[1]);
+        ID = 57; boolean cr = Levels.crates(57, null); new World3D(new MemorySave(), 57); int[] A = new int[14]; for (int i = 0; i < 14; i++) A[i] = LevelLake.at(i);
+        for (int[] l : cr ? new int[][] {{1, A[4] - 24}, {A[4] - 4, A[7] - 1}, {A[7] + 9, A[8] - 19}, {A[8] - 3, A[13] - 28}, {A[13] - 4, A[13] + 20}} : new int[][] {{1, A[7] - 1}, {A[7] + 9, A[13] + 20}}) ok(leg(57, l[0], l[1]), "livello 57: a piedi dalla riga " + l[0] + " alla " + l[1]);
         go("trampolini", dive(57, A[7] + 1.5f, A[7] + 12.5f, 40));
         chain(57, "il gettone si raggiunge dalla riva prima del pontile, passando per l'isola grande", 99f, new float[][] {{-6.2f, A[4] - 0.6f}, {-11f, A[4] + 3f}, {-15.5f, A[4] + 5f}, {-20.6f, A[4] + 7.5f}});
         chain(57, "e si torna a riva", 99f, new float[][] {{-20.6f, A[4] + 7.5f}, {-15.5f, A[4] + 5f}, {-10.5f, A[4] + 2.5f}, {-6.0f, A[4] - 0.6f}});
@@ -682,8 +684,8 @@ public class CheckSky {
 
     /** Livello 4 del menu, le radure. */
     static void glades() {
-        ID = 58; int[] A = new int[14]; for (int i = 0; i < 14; i++) A[i] = LevelGlades.at(i);
-        for (int[] l : new int[][] {{1, A[4]}, {A[4] + 27, A[6] - 1}, {A[6] + 12, A[10] + 1}, {A[10] + 10, A[13] + 20}}) ok(leg(58, l[0], l[1]), "livello 58: a piedi dalla riga " + l[0] + " alla " + l[1]);
+        ID = 58; boolean cr = Levels.crates(58, null); new World3D(new MemorySave(), 58); int[] A = new int[14]; for (int i = 0; i < 14; i++) A[i] = LevelGlades.at(i);
+        for (int[] l : cr ? new int[][] {{1, A[2] - 24}, {A[2] - 4, A[4]}, {A[4] + 27, A[6] - 25}, {A[6] - 4, A[6] - 1}, {A[6] + 12, A[10] + 1}, {A[10] + 10, A[12] - 32}, {A[12] - 4, A[13] - 20}, {A[13] - 4, A[13] + 20}} : new int[][] {{1, A[4]}, {A[4] + 27, A[6] - 1}, {A[6] + 12, A[10] + 1}, {A[10] + 10, A[13] + 20}}) ok(leg(58, l[0], l[1]), "livello 58: a piedi dalla riga " + l[0] + " alla " + l[1]);
         go("prima zattera", cross(58, 0f, A[4] + 1.4f, new int[][] {{0}}, 0f, A[4] + 14f, 40)); go("seconda zattera", cross(58, 0f, A[4] + 15.4f, new int[][] {{1}}, 0f, A[4] + 28f, 40));
         go("mulino", cross(58, 0f, A[6] + 0.4f, new int[][] {{2, 3, 4, 5}}, 0f, A[6] + 11.5f, 40));
         go("montacarichi", elevator(58, 0f, A[10] + 2.4f, 0f, A[10] + 9.4f, 40));

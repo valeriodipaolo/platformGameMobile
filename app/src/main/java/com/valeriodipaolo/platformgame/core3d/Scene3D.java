@@ -3533,6 +3533,11 @@ public final class Scene3D {
         for (int z = Math.max(0, (int) near); z < Math.min(w.length, (int) far); z++) {
             for (int x = 0; x < W; x++) {
                 if (!w.crate[z * W + x]) continue;
+                if (w.crateN != null) {                                  // pila, da terra o sospesa: scende di un posto quando se ne rompe una
+                    int k = z * W + x; float b = w.height[k] == World3D.PIT ? w.crateBase(k) : w.crateBase(k) + (w.crateBase(k) == 0 ? bumpAt(x - HALF + 0.5f, z + 0.5f) : 0f) - 0.03f;
+                    for (int i = 0; i < w.crateCount(k); i++) { Mat4.setIdentity(m); Mat4.translate(m, x - HALF + 0.5f, b + i + w.crateDrop[k], z + 0.5f); drawIslandCrate(w, g, k); }
+                    continue;
+                }
                 Mat4.setIdentity(m);
                 Mat4.translate(m, x - HALF + 0.5f, bumpAt(x - HALF + 0.5f, z + 0.5f) - 0.03f, z + 0.5f);
                 if (w.crateKind != null) { drawIslandCrate(w, g, z * W + x); continue; }
@@ -4936,7 +4941,7 @@ public final class Scene3D {
             final boolean[] set = new boolean[nChunks];
             for (int c = 0; c < nChunks; c++) set[c] = freed[c] && zBase + (c + 1) * CH > ref - RESTORE_UPTO;
             final int level = w.levelNo, len = w.length;
-            final boolean oldVersion = !w.redesigned;                  // la copia deve essere la stessa versione (nuova o vecchia) del livello in gioco
+            final boolean oldVersion = com.valeriodipaolo.platformgame.core.Levels.crated(level) ? !w.crated() : !w.redesigned;                  // la copia deve essere la stessa versione (nuova o vecchia) del livello in gioco
             restoreFor = len;
             restoreFailed = false;
             Thread t = new Thread(new Runnable() {

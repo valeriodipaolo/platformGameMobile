@@ -22,7 +22,14 @@ public final class FieldLevels {
     /** È uno dei livelli disegnati qui. */
     public static boolean has(int id) { return id >= 60 && id <= 63; }
 
-    public static Level build(int id) { return id == 61 ? river() : id == 62 ? woods() : id == 63 ? boxes() : meadow(); }
+    /** crates = la versione con le stanze di casse (Crates2D) in mezzo al percorso; altrimenti il livello com'era. */
+    public static Level build(int id, boolean crates) { Level l = id == 61 ? river(crates) : id == 62 ? woods(crates) : id == 63 ? boxes() : meadow(crates); l.crated = crates; return l; }
+
+    /** Versione con le casse: solo legno, tranne dove una stanza ha bisogno di un posto dove fermarsi. */
+    private boolean more;
+    /** Una stanza sull'acqua larga n, poi m colonne di prato; restituisce la prima colonna d'acqua. */
+    private int room(int n, int m) { int g = x; water(n, 1.0f).flat(m); return g; }
+    private Crates2D on(int row) { return new Crates2D(lv, row); }
 
     // ------------------------------------------------------------------ terreno
 
@@ -48,7 +55,7 @@ public final class FieldLevels {
     // ------------------------------------------------------------------ cose su cui si va
 
     private void deck(int c, int row, int n, int kind) { for (int i = 0; i < n; i++) lv.set(c + i, row, Level.CLOUD); lv.decks.add(new int[] {c, row, n, kind}); }
-    private void crates(int c, String s) { int y = (int) surf(c) - 1; for (int i = 0; i < s.length(); i++) if (s.charAt(i) != ' ') lv.set(c + i, y, s.charAt(i)); }
+    private void crates(int c, String s) { if (more) s = s.replace('R', '?'); int y = (int) surf(c) - 1; for (int i = 0; i < s.length(); i++) if (s.charAt(i) != ' ') lv.set(c + i, y, s.charAt(i)); }
 
     // ------------------------------------------------------------------ gemme e nemici
 
@@ -102,35 +109,41 @@ public final class FieldLevels {
      * chioma, infine la grande salita a balze e la discesa di corsa. Ogni nemico si incontra da solo prima che insieme ad altro. Il gettone si vede da
      * sotto, in cima alla quercia più alta, durante la discesa: per arrivarci bisogna tornare e planare dalla cima.
      */
-    private static Level meadow() {
-        FieldLevels b = new FieldLevels(60, 372, 28, 0, 26);
+    private static Level meadow(boolean crates) {
+        FieldLevels b = new FieldLevels(60, crates ? 372 + 91 : 372, 28, 0, 26); b.more = crates;
         b.lv.classic = true;
         // 1. l'ondulazione: si cammina, le gemme fanno strada; il cervo volante ha tutto il prato per sé
         b.flat(16).climb(2).flat(6).climb(1).flat(6).slide(3).flat(17);
         b.lay(8, 3, 2); b.lay(16, 2, 1); b.lay(19, 3, 1); b.lay(26, 3, 1); b.lay(31, 3, 1); b.beetle(41);
         // 2. la prima cassa: saltandoci sopra va in pezzi e il rimbalzo porta alle gemme
-        int c2 = b.x; b.flat(9); b.crates(c2 + 1, "?"); b.gem(c2 + 1, 22.4f); b.gem(c2 + 1, 20.9f);
+        int c2 = b.x; b.flat(9); if (crates) { b.on(26).stack(c2 + 1, 26, 2); b.crates(c2 + 4, "???"); b.on(26).box(c2 + 5, 24, "?"); } else { b.crates(c2 + 1, "?"); b.gem(c2 + 1, 22.4f); b.gem(c2 + 1, 20.9f); }
         // 3. i rialzi: due gradini, la tartaruga in cima, una quercia per chi vuole salire ancora
         int c3 = b.x; b.step(2).flat(9).step(2).flat(16).slide(4).flat(9);
         b.lay(c3 + 1, 3, 2); b.snail(c3 + 15, c3 + 11, c3 + 23); b.tree(c3 + 15, 18, 4); b.row(c3 + 15.5f, 18, 3, 1); b.lay(c3 + 12, 2, 2); b.lay(c3 + 25, 4, 1);
         // 4. i ruscelli: uno stretto, uno più largo; fra i due la cavalletta
         int c4 = b.x; b.water(4, 1.0f).flat(15).water(5, 1.0f).flat(11);
         b.leap(c4, 26); b.hopper(c4 + 12); b.lay(c4 + 7, 2, 1); b.leap(c4 + 19, 26);
+        // il primo ponte di casse: come i ruscelli, ma da attraversare senza mai toccare terra
+        if (crates) { int g = b.room(Crates2D.BRIDGE, 9); b.on(26).bridge(g); b.beetle(g + 19); }
         // 5. la valle: sotto l'istrice e le casse, sopra si passa di chioma in chioma
         int c5 = b.x; b.climb(4).flat(8).slide(4).flat(19).step(2).flat(4).step(2).flat(12);
         b.lay(c5 + 1, 3, 1); b.lay(c5 + 6, 2, 2); b.tree(c5 + 17, 22, 4); b.tree(c5 + 25, 21, 4); b.row(c5 + 17.5f, 22, 3, 1); b.row(c5 + 25.5f, 21, 3, 1); b.hop(c5 + 12, 22); b.hop(c5 + 21, 22); b.hop(c5 + 29, 21);
-        b.hog(c5 + 20, c5 + 17, c5 + 25); b.crates(c5 + 28, "??"); b.lay(c5 + 18, 3, 2); b.crates(c5 + 43, "R"); b.beetle(c5 + 46);
+        b.hog(c5 + 20, c5 + 17, c5 + 25); if (crates) { b.pile(c5 + 28, "??", "??"); b.pile(c5 + 9, "??", " ?"); b.snail(c5 + 33, c5 + 31, c5 + 35); } else b.crates(c5 + 28, "??"); b.lay(c5 + 18, 3, 2); b.crates(c5 + 43, "R"); b.beetle(c5 + 46);
         // 6. il ponte sul lago: la vespa plana lungo le assi, si passa sotto quando risale
         int c6 = b.x; b.slide(4).flat(9).water(25, 1.0f).flat(9); int l = c6 + 13;
         b.lay(c6, 4, 1); b.pierAt(l, 26, 10); b.pierAt(l + 14, 26, 11); b.leap(l + 10, 26); b.bee(l + 18, 23f, l + 15, l + 24); b.row(l + 2, 26, 3, 2); b.row(l + 17, 26, 3, 2);
+        // una collina di casse in mezzo al lago: si sale tenendo premuto e si scende dall'altra parte
+        if (crates) { int g = b.room(Crates2D.ARCH, 10); b.on(26).arch(g); b.hog(g + 32, g + 28, g + 35); }
         // 7. la grande salita: tre balze, ciascuna con qualcosa già visto, e in cima il panorama
         int c7 = b.x; b.step(3).flat(11).step(3).flat(12).step(3).flat(13); int top = b.x;
-        b.lay(c7 + 2, 3, 2); b.hog(c7 + 7, c7 + 4, c7 + 10); b.hopper(c7 + 17); b.lay(c7 + 13, 3, 2); b.crates(c7 + 20, "?R"); b.lay(c7 + 25, 3, 2); b.bee(c7 + 30, 14f, c7 + 25, c7 + 34);
+        b.lay(c7 + 2, 3, 2); b.hog(c7 + 7, c7 + 4, c7 + 10); b.hopper(c7 + 17); b.lay(c7 + 13, 3, 2); if (crates) { b.pile(c7 + 21, "??", "??"); b.pile(c7 + 9, "??", " ?"); b.beetle(c7 + 27); } else b.crates(c7 + 20, "?R"); b.lay(c7 + 25, 3, 2); b.bee(c7 + 30, 14f, c7 + 25, c7 + 34);
         // 8. la discesa di corsa; davanti, altissima, la quercia del gettone
         b.slide(9).flat(20); b.lay(top + 1, 8, 1); b.tree(top + 15, 14, 4); b.lv.coin = new float[] {top + 16.5f, 12.6f}; b.snail(top + 21, top + 17, top + 26);
+        // le tre colonne: come le balze di prima, ma si consumano sotto i piedi
+        if (crates) { int g = b.room(Crates2D.COLUMNS, 10); b.on(26).columns(g); b.beetle(g + 24); b.snail(g + 27, g + 22, g + 28); }
         // 9. tutto insieme: ruscello, rialzo, valletta, l'ultima collina col portone
         int c9 = b.x; b.water(5, 1.0f).flat(10).step(3).flat(15).slide(3).flat(10).climb(3).flat(36);
-        b.leap(c9, 26); b.beetle(c9 + 11); b.lay(c9 + 8, 2, 2); b.crates(c9 + 18, "?"); b.crates(c9 + 25, "??"); b.lv.set(c9 + 25, 21, Level.STEEL); b.hog(c9 + 21, c9 + 19, c9 + 23); b.lay(c9 + 30, 3, 1); b.bee(c9 + 38, 23f, c9 + 33, c9 + 42); b.lay(c9 + 35, 3, 2); b.lay(c9 + 43, 3, 1); b.hopper(c9 + 51, c9 + 46, c9 + 56); b.lay(c9 + 48, 3, 2);
+        b.leap(c9, 26); b.beetle(c9 + 11); b.lay(c9 + 8, 2, 2); b.crates(c9 + 18, "?"); b.crates(c9 + 25, "??"); b.lv.set(c9 + 25, 21, crates ? Level.BONUS : Level.STEEL); b.hog(c9 + 21, c9 + 19, c9 + 23); b.lay(c9 + 30, 3, 1); b.bee(c9 + 38, 23f, c9 + 33, c9 + 42); b.lay(c9 + 35, 3, 2); b.lay(c9 + 43, 3, 1); b.hopper(c9 + 51, c9 + 46, c9 + 56); b.lay(c9 + 48, 3, 2);
         b.bloom(3, c9 + 58);
         b.lv.leaps.addAll(b.leaps);
         return b.done(c9 + 62);
@@ -140,7 +153,7 @@ public final class FieldLevels {
     /** Fila di casse, dal basso in alto: '?' di legno, 'R' rinforzata, ' ' niente. */
     private void pile(int c, String... rows) {
         int y = (int) surf(c) - 1;
-        for (int k = 0; k < rows.length; k++) for (int i = 0; i < rows[k].length(); i++) { char q = rows[k].charAt(i); if (q != ' ' && lv.get(c + i, y - k) == Level.EMPTY) lv.set(c + i, y - k, q); }
+        for (int k = 0; k < rows.length; k++) for (int i = 0; i < rows[k].length(); i++) { char q = rows[k].charAt(i); if (more && q == 'R') q = '?'; if (q != ' ' && lv.get(c + i, y - k) == Level.EMPTY) lv.set(c + i, y - k, q); }
     }
 
     /**
@@ -212,36 +225,44 @@ public final class FieldLevels {
      * Lungo il fiume: l'acqua, sempre più larga. Prima un ruscello, poi i massi da saltare, il ponte rotto, la zattera, due zattere che si danno il cambio.
      * Il segreto: l'ultima zattera non si ferma alla riva, entra in una grotta. Chi salta giù come sempre non la vede.
      */
-    private static Level river() {
-        FieldLevels b = new FieldLevels(61, 357, 36, 0, 16);
+    private static Level river(boolean crates) {
+        FieldLevels b = new FieldLevels(61, crates ? 357 + 124 : 357, 36, 0, 16); b.more = crates;
         b.lv.classic = true;
         // 1. la sorgente: due ruscelli da un passo
         b.flat(17); int a = b.x; b.water(3, 1.0f).flat(12).water(4, 1.0f).flat(12); b.lay(8, 3, 2); b.leap(a, 16); b.beetle(a + 10); b.lay(a + 7, 2, 2); b.leap(a + 15, 16); b.lay(a + 24, 2, 2);
+        // il carico che qualcuno ha perso nel fiume: casse in fila, a filo dell'acqua
+        if (crates) { int g = b.room(Crates2D.BRIDGE, 10); b.on(16).bridge(g); b.snail(g + 20, g + 17, g + 23); }
         // 2. giù per il pendio, seguendo l'acqua; una quercia sulla riva
         int c2 = b.x; b.slide(4).flat(14); b.lay(c2, 4, 1); b.snail(c2 + 10, c2 + 6, c2 + 14); b.tree(c2 + 8, 16, 4); b.row(c2 + 8.5f, 16, 3, 1); b.lay(c2 + 6, 2, 2);
         // 3. i massi nel guado: a filo della riva, un salto alla volta
         int c3 = b.x; b.water(18, 1.0f).flat(11); b.rock(c3 + 3, 20, 2, 2); b.rock(c3 + 8, 19, 3, 3); b.rock(c3 + 14, 20, 2, 2);
         b.gem(c3 + 3.5f, 18.9f); b.row(c3 + 8.5f, 19, 2, 1); b.gem(c3 + 14.5f, 18.9f); b.hop(c3, 20); b.hop(c3 + 5, 20); b.hop(c3 + 11, 19); b.hopper(c3 + 24, c3 + 19, c3 + 27); b.lay(c3 + 20, 3, 2);
+        // la chiatta: due strati di casse. Più se ne prendono, meno ne resta sotto i piedi
+        if (crates) { int g = b.room(Crates2D.FLOOR, 12); b.on(20).floor(g); b.beetle(g + 24); b.hog(g + 27, g + 22, g + 28); }
         // 4. ancora giù; il ponte che qualcuno non ha finito, con la vespa di guardia
         int c4 = b.x; b.slide(4).flat(9); int l = b.x; b.water(27, 1.0f).flat(9); b.lay(c4, 4, 1); b.crates(c4 + 6, "??");
         b.pierAt(l, 24, 7); b.pierAt(l + 11, 24, 7); b.pierAt(l + 22, 24, 5); b.leap(l + 7, 24); b.leap(l + 18, 24); b.row(l + 2, 24, 2, 2); b.row(l + 12, 24, 3, 2); b.bee(l + 14, 21f, l + 11.3f, l + 17); b.row(l + 23, 24, 2, 2);
         // 5. il rialzo dell'istrice; di là la prima zattera
         int c5 = b.x; b.step(2).flat(12).slide(2).flat(9); int z = b.x; b.water(15, 1.0f).flat(10);
         b.hog(c5 + 7, c5 + 3, c5 + 10); b.lay(c5 + 2, 4, 2); b.crates(c5 + 11, "R"); b.lay(c5 + 12, 2, 1); b.raft(z + 0.4f, z + 11f, 24.75f, 0f, 7f); for (int i = 0; i < 4; i++) b.gem(z + 3f + 2.8f * i, 22.6f); b.beetle(z + 20);
+        // la catasta che pende sull'acqua: ci si ferma sulla rinforzata e la si demolisce a testate
+        if (crates) { int g = b.room(Crates2D.HANG, 10); b.on(24).hang(g); b.beetle(g + 24); }
         // 6. l'ultima discesa e il fiume largo: due zattere che si danno il cambio, in mezzo il masso; dall'alto, chi vuole passa sulle querce dell'isola
         int c6 = b.x; b.slide(4).flat(10); int w = b.x; b.water(13, 1.0f).flat(13).water(12, 1.0f); int f = 28;
         b.lay(c6, 4, 1); b.snail(c6 + 9, c6 + 6, c6 + 12); b.lay(c6 + 6, 3, 2); b.raft(w + 0.4f, w + 9f, f + 0.75f, 0f, 6.6f); for (int i = 0; i < 3; i++) b.gem(w + 3.2f + 2.9f * i, f - 1.4f);
         b.hog(w + 18, w + 15, w + 21); b.crates(w + 21, "??"); b.tree(w + 16, 24, 4); b.row(w + 16.5f, 24, 3, 1); b.lay(w + 16, 2, 2);
         // il guado coi massi alti, la vespa in mezzo
         b.rock(w + 29, f, 2, 2); b.rock(w + 34, f - 1, 2, 2); b.gem(w + 29.5f, f - 1.1f); b.gem(w + 34.5f, f - 2.1f); b.hop(w + 26, f); b.hop(w + 31, f); b.flat(13); b.lay(w + 40, 3, 2); b.bee(w + 44, f - 3f, w + 39, w + 49);
+        // il fiume si divide in due: sotto si va di passo corto, sopra di passo lungo; in mezzo si può cambiare idea
+        if (crates) { int g = b.room(Crates2D.FORK, 12); b.on(f).fork(g); b.hopper(g + 37, g + 33, g + 41); b.beetle(g + 40); }
         // 7. il lago sotto la rupe: la zattera porta alla parete, si salta su. (Restando a bordo si entra nella grotta)
         int g = b.x; b.water(20, 1.0f).step(3).flat(26);
         for (int c = g + 20; c < g + 31; c++) for (int y = f - 1; y < b.lv.h; y++) b.lv.set(c, y, Level.EMPTY);
         b.lv.darkRects.add(new int[] {g + 20, f - 1, g + 30, b.lv.h - 1}); b.lv.rivers.add(new float[] {g + 21f, g + 31.6f, f + 1f});
         b.raft(g + 0.5f, g + 26.5f, f + 0.75f, 0f, 13f); b.lv.coin = new float[] {g + 28.6f, f - 0.65f}; for (int i = 0; i < 4; i++) b.gem(g + 4f + 3.4f * i, f - 1.4f);
         // 8. sulla rupe: l'ultimo tratto all'asciutto, e il portone
-        int e = g + 20; b.lay(e + 3, 3, 2); b.hopper(e + 12, e + 7, e + 15); b.crates(e + 16, "?R?"); b.beetle(e + 22); b.lay(e + 20, 3, 2);
-        int c8 = b.x; b.slide(3).flat(12).climb(4).flat(40); b.lay(c8, 3, 1); b.hog(c8 + 8, c8 + 5, c8 + 12); b.lay(c8 + 5, 3, 2); b.lay(c8 + 15, 4, 1); b.snail(c8 + 24, c8 + 20, c8 + 27); b.lay(c8 + 21, 3, 2);
+        int e = g + 20; b.lay(e + 3, 3, 2); b.hopper(e + 12, e + 7, e + 15); if (crates) b.pile(e + 16, "???", " ? "); else b.crates(e + 16, "?R?"); b.beetle(e + 22); b.lay(e + 20, 3, 2);
+        int c8 = b.x; b.slide(3).flat(12).climb(4).flat(40); b.lay(c8, 3, 1); b.hog(c8 + 8, c8 + 5, c8 + 12); b.lay(c8 + 5, 3, 2); b.lay(c8 + 15, 4, 1); b.snail(c8 + 24, c8 + 20, c8 + 27); b.lay(c8 + 21, 3, 2); if (crates) b.on(24).stack(c8 + 29, (int) b.surf(c8 + 29), 3);
         b.bloom(3, c8 + 30); b.lv.leaps.addAll(b.leaps);
         return b.done(c8 + 34);
     }
@@ -250,16 +271,23 @@ public final class FieldLevels {
      * Fra le querce: due strade una sopra l'altra. In alto si va di chioma in chioma, e chi cade ritrova il prato; in basso ci sono casse e nemici. Le due si
      * dividono tre volte, ogni volta in un modo nuovo, e si ritrovano. Il gettone ce l'ha addosso l'aquila della radura: la si prende quando scende in picchiata.
      */
-    private static Level woods() {
-        FieldLevels b = new FieldLevels(62, 344, 30, 0, 26);
+    private static Level woods(boolean crates) {
+        FieldLevels b = new FieldLevels(62, crates ? 344 + 114 : 344, 30, 0, 26); b.more = crates;
         b.lv.classic = true;
         // 1. la prima quercia, bassa: ci si sale con un salto e si capisce che si può
         b.flat(28); b.lay(8, 3, 2); b.tree(17, 22, 4); b.row(17.5f, 22, 3, 1); b.beetle(23); b.lay(23, 3, 1);
+        // la torre: tre piani sfalsati, alta come le querce. Si sale rompendo il piano da cui si parte
+        if (crates) { int g = b.x; b.flat(24); b.on(26).tower(g + 2, true); b.beetle(g + 13); b.lay(g + 9, 3, 2); b.snail(g + 20, g + 17, g + 23); }
         // 2. la prima strada alta: quattro chiome che salgono e scendono. Sotto, l'istrice e la tartaruga fra le casse
         int c2 = b.x; b.flat(46);
-        b.tree(c2 + 2, 21, 4); b.tree(c2 + 11, 20, 4); b.tree(c2 + 20, 21, 4); b.tree(c2 + 29, 20, 4); b.tree(c2 + 38, 22, 4);
-        int[] q = {c2 + 2, 21, c2 + 11, 20, c2 + 20, 21, c2 + 29, 20, c2 + 38, 22}; b.canopy(q);
-        b.lay(c2 + 5, 3, 2); b.hog(c2 + 13, c2 + 9, c2 + 17); b.crates(c2 + 19, "?R?"); b.snail(c2 + 28, c2 + 24, c2 + 32); b.lay(c2 + 25, 3, 2); b.crates(c2 + 35, "??"); b.beetle(c2 + 41);
+        b.tree(c2 + 2, 21, 4); b.tree(c2 + 11, 20, 4); if (!crates) b.tree(c2 + 20, 21, 4); b.tree(c2 + 29, 20, 4); b.tree(c2 + 38, 22, 4);
+        int[] q = {c2 + 2, 21, c2 + 11, 20, c2 + 20, 21, c2 + 29, 20, c2 + 38, 22}; if (crates) {      // la strada alta è interrotta: fra due chiome si passa rimbalzando su due casse
+            b.canopy(new int[] {c2 + 2, 21, c2 + 11, 20}); b.canopy(new int[] {c2 + 29, 20, c2 + 38, 22});
+            b.box(c2 + 18, 20, "??"); b.box(c2 + 23, 20, "??"); b.gem(c2 + 16.6f, 16.2f); b.gem(c2 + 21f, 16.6f); b.gem(c2 + 26.4f, 16.2f); b.pile(c2 + 34, "???", " ? ");
+        } else b.canopy(q);
+        b.lay(c2 + 5, 3, 2); b.hog(c2 + 13, c2 + 9, c2 + 17); b.crates(c2 + 19, "?R?"); b.snail(c2 + 28, c2 + 24, c2 + 32); b.lay(c2 + 25, 3, 2); if (!crates) b.crates(c2 + 35, "??"); b.beetle(c2 + 41);
+        // lo stagno: le tre colonne
+        if (crates) { int g = b.room(Crates2D.COLUMNS, 10); b.on(26).columns(g); b.hog(g + 25, g + 22, g + 28); }
         // 3. il rialzo: le strade si ritrovano davanti alla vespa
         int c3 = b.x; b.step(3).flat(18).slide(3).flat(8); b.lay(c3 + 3, 3, 2); b.bee(c3 + 9, 20f, c3 + 4, c3 + 15); b.crates(c3 + 1, "?"); b.lay(c3 + 12, 2, 2); b.lay(c3 + 18, 3, 1);
         // 4. la conca: chi scende trova casse, cavallette e l'istrice, chi resta in quota parte dal ciglio e non perde un metro
@@ -269,9 +297,11 @@ public final class FieldLevels {
         b.pile(c4 + 24, "??", "?"); b.lay(c4 + 28, 2, 2); b.hopper(c4 + 37, c4 + 32, c4 + 43); b.pile(c4 + 46, "?R"); b.lay(c4 + 34, 3, 2); b.lay(c4 + 51, 2, 2); b.hog(c4 + 53, c4 + 50, c4 + 56); b.crates(c4 + 64, "R?"); b.beetle(c4 + 69);
         // 5. la radura dell'aquila: un prato largo e vuoto, si vede arrivare
         int c5 = b.x; b.slide(4).flat(30); b.lay(c5, 4, 1); b.lay(c5 + 8, 5, 4); b.lv.coinFoe = b.lv.enemies.size(); b.lv.enemies.add(new float[] {c5 + 18, 20.3f, Enemy.EAGLE, 0, 0});
+        // lo stagno grande: la fila alta. La scalinata, un respiro sulla rinforzata, e via senza più fermarsi
+        if (crates) { int g = b.room(Crates2D.HIGH, 14); b.on(26).high(g); b.beetle(g + 51); b.beetle(g + 55); }
         // 6. la grande quercia: qui la strada è una sola, su per i rami fino alla cima della rupe. In basso il giro delle casse
         int c6 = b.x; b.flat(22); b.tree(c6 + 2, 22, 4); b.tree(c6 + 10, 19, 4); b.tree(c6 + 3, 16, 4); b.tree(c6 + 12, 14, 4);
-        b.row(c6 + 2.5f, 22, 3, 1); b.row(c6 + 10.5f, 19, 3, 1); b.row(c6 + 3.5f, 16, 3, 1); b.row(c6 + 12.5f, 14, 3, 1); b.bee(c6 + 12, 17f, c6 + 9.5f, c6 + 14.5f); b.crates(c6 + 17, "???"); b.snail(c6 + 12, c6 + 7, c6 + 15); b.lay(c6 + 8, 3, 2);
+        b.row(c6 + 2.5f, 22, 3, 1); b.row(c6 + 10.5f, 19, 3, 1); b.row(c6 + 3.5f, 16, 3, 1); b.row(c6 + 12.5f, 14, 3, 1); b.bee(c6 + 12, 17f, c6 + 9.5f, c6 + 14.5f); if (crates) b.pile(c6 + 17, "???", " ? "); else b.crates(c6 + 17, "???"); b.snail(c6 + 12, c6 + 7, c6 + 15); b.lay(c6 + 8, 3, 2);
         int c7 = b.x; b.step(12).flat(14); b.lay(c7 + 3, 4, 2); b.hopper(c7 + 8, c7 + 4, c7 + 12);
         // 7. la discesa in due tempi, poi l'ultimo tratto con le due strade una vicina all'altra
         int c8 = b.x; b.slide(6).flat(12).slide(6).flat(32); b.lay(c8 + 1, 5, 1); b.hog(c8 + 11, c8 + 8, c8 + 15); b.lay(c8 + 9, 3, 2); b.lay(c8 + 19, 5, 1);

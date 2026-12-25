@@ -27,8 +27,18 @@ public final class LevelLake {
         /* 12 il ripasso */ "..g.. ..... .c.c. ..... 11111 1A1A1 22222 2B2B2 2:22222 11111 2:..... 3:_____ 2:..... ..g.. ..... .g.g. 2:.....",
         /* 13 il viale */ "..g.. ..... .g.g. ..... ..g.. 2:..... ..c.. 3:..... .g.g. ..... ..g.. ..... c.g.c ..... .g.g. 9:.....",
     };
+
+    /** Quello che si aggiunge in coda a ogni tratto nella versione con le casse (le stanze le riempie crates). */
+    private static final String[] MORE = {"", "", "", "18:_____ 5:.....", "", "8:.....", "", "3:..... 14:_____ 4:.....", "", "", "", "", "22:_____ 5:.....", ""};
     private static final int[] AT = new int[PARTS.length + 1];
-    private static final String[] MAP = join(PARTS, AT);
+    private static String[] MAP;
+    static { use(false); }
+
+    /** Il tracciato di prima o quello con le casse: gli stessi tratti, alcuni più lunghi. */
+    static void use(boolean crates) {
+        String[] p = PARTS.clone(); if (crates) for (int i = 0; i < p.length; i++) p[i] += " " + MORE[i];
+        MAP = join(p, AT); places();
+    }
 
     static int rows() { return MAP.length; }
 
@@ -61,7 +71,7 @@ public final class LevelLake {
         w.cliffs.add(new float[] {-20, AT[1] + 6, -1, 5.0f, 5.5f}); w.cliffs.add(new float[] {-20, AT[1] - 4, 1, 4.0f, 6.5f});
         w.cliffs.add(new float[] {AT[2] + 18, AT[4] - 5, 1, 4.5f, 4.2f}); w.cliffs.add(new float[] {AT[5] + 2, AT[6] - 6, -1, 5f, 4.0f});
         w.cliffs.add(new float[] {AT[9] - 2, AT[10] - 2, 1, 4.5f, 5.0f}); w.cliffs.add(new float[] {AT[10] - 1, AT[11] - 5, -1, 9f, 1.6f});
-        w.cliffs.add(new float[] {AT[12] + 20, MAP.length + 10, 1, 6f, 7.5f}); w.cliffs.add(new float[] {AT[12] + 26, MAP.length + 10, -1, 6f, 7.5f});
+        w.cliffs.add(new float[] {w.crated() ? AT[13] + 8 : AT[12] + 20, MAP.length + 10, 1, 6f, 7.5f}); w.cliffs.add(new float[] {w.crated() ? AT[13] + 10 : AT[12] + 26, MAP.length + 10, -1, 6f, 7.5f});
 
         sight(w, SkyDecor.FALL, -4.6f, 6.2f, AT[10] + 9f, 2.2f, 9f);
         for (float[] q : STEPS) sight(w, SkyDecor.ISLE, q[0], q[1], q[2], q[3], q[2]);
@@ -74,17 +84,23 @@ public final class LevelLake {
     private static void beetle(World3D w, float x, float z, boolean along, float lo, float hi) { add(w, Enemy3.BEETLE, x, z, along, lo, hi, 0); }
 
     /** Faraglioni fuori dal sentiero, su cui si salta: {x, y, z, grandezza}. */
-    private static final float[][] STEPS = {
-        {4.6f, -0.7f, AT[4] + 6f, 1.5f}, {5.4f, -0.4f, AT[4] + 10f, 1.4f}, {4.6f, -0.7f, AT[4] + 14f, 1.5f},
-        {-4.6f, -0.7f, AT[8] + 15f, 1.5f}, {-5.6f, -0.2f, AT[8] + 18.5f, 1.4f},
-        {4.8f, -0.6f, AT[11] + 4f, 1.5f}, {5.2f, 0.1f, AT[11] + 8f, 1.4f},
-    };
+    private static float[][] STEPS;
     /** Ceppi giganti: {x, quota del taglio, z, raggio}. */
-    private static final float[][] STUMPS = {
-        {-4.4f, 0.5f, AT[6] + 4f, 1.0f}, {-5.2f, 1.2f, AT[6] + 7.5f, 0.9f}, {4.4f, 0.6f, AT[8] + 5f, 1.0f}, {5.0f, 1.3f, AT[8] + 8f, 0.9f}, {-4.4f, 0.4f, AT[11] + 11f, 1.0f},
-    };
+    private static float[][] STUMPS;
     /** Il segreto: dietro il faraglione grande a sinistra del pontile. */
-    private static final float[] SECRET = {-20.6f, -1.2f, AT[4] + 7.5f, 1.7f};
+    private static float[] SECRET;
+
+    private static void places() {
+        STEPS = new float[][] {
+            {4.6f, -0.7f, AT[4] + 6f, 1.5f}, {5.4f, -0.4f, AT[4] + 10f, 1.4f}, {4.6f, -0.7f, AT[4] + 14f, 1.5f},
+            {-4.6f, -0.7f, AT[8] + 15f, 1.5f}, {-5.6f, -0.2f, AT[8] + 18.5f, 1.4f},
+            {4.8f, -0.6f, AT[11] + 4f, 1.5f}, {5.2f, 0.1f, AT[11] + 8f, 1.4f},
+        };
+        STUMPS = new float[][] {
+            {-4.4f, 0.5f, AT[6] + 4f, 1.0f}, {-5.2f, 1.2f, AT[6] + 7.5f, 0.9f}, {4.4f, 0.6f, AT[8] + 5f, 1.0f}, {5.0f, 1.3f, AT[8] + 8f, 0.9f}, {-4.4f, 0.4f, AT[11] + 11f, 1.0f},
+        };
+        SECRET = new float[] {-20.6f, -1.2f, AT[4] + 7.5f, 1.7f};
+    }
 
     static void finish(World3D w) {
         gemsOnIsles(w, STEPS);

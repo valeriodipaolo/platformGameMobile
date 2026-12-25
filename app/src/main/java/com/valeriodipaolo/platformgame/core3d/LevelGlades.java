@@ -27,8 +27,18 @@ public final class LevelGlades {
         /* 12 le due altalene */ "11111 1A1A1 11111 6:..... ..g.. 5:..... ..g.. 5:..... ..g.. 2:.....",
         /* 13 l'ultima salita, e il portone in cima */ "11111 1A111 22222 222B2 33333 3C333 2:33333 3C3C3 6:33333 33C33 33333 3C3C3 33333 33C33 9:33333",
     };
+
+    /** Quello che si aggiunge in coda a ogni tratto nella versione con le casse (le stanze le riempie crates). */
+    private static final String[] MORE = {"", "18:_____ 5:.....", "", "", "", "19:_____ 5:.....", "", "", "", "9:.....", "", "26:_____ 5:.....", "14:_____ 5:.....", ""};
     private static final int[] AT = new int[PARTS.length + 1];
-    private static final String[] MAP = join(PARTS, AT);
+    private static String[] MAP;
+    static { use(false); }
+
+    /** Il tracciato di prima o quello con le casse: gli stessi tratti, alcuni più lunghi. */
+    static void use(boolean crates) {
+        String[] p = PARTS.clone(); if (crates) for (int i = 0; i < p.length; i++) p[i] += " " + MORE[i];
+        MAP = join(p, AT); places();
+    }
 
     static int rows() { return MAP.length; }
 
@@ -59,7 +69,7 @@ public final class LevelGlades {
         w.cliffs.add(new float[] {AT[6] + 11, AT[7] + 18, 1, 11f, 1.7f});
         w.cliffs.add(new float[] {AT[9] + 2, AT[10] - 5, -1, 6f, 4.0f});
         w.cliffs.add(new float[] {AT[10] + 9, AT[10] + 24, -1, 12f, 2.0f});
-        w.cliffs.add(new float[] {AT[13] - 6, MAP.length + 10, 1, 9f, 7.0f}); w.cliffs.add(new float[] {AT[13] + 4, MAP.length + 10, -1, 9f, 7.0f});
+        w.cliffs.add(new float[] {AT[13] + (w.crated() ? 14 : -6), MAP.length + 10, 1, 9f, 7.0f}); w.cliffs.add(new float[] {AT[13] + (w.crated() ? 16 : 4), MAP.length + 10, -1, 9f, 7.0f});
 
         sight(w, SkyDecor.FALL, 4.6f, 8.5f, AT[7] + 5f, 2.4f, 9f); sight(w, SkyDecor.FALL, 4.6f, 6.4f, AT[7] + 12f, 1.8f, 8f); sight(w, SkyDecor.FALL, -4.8f, 9.0f, AT[2] + 20f, 2.0f, 9f);
         sight(w, SkyDecor.LIFT, 0f, -0.8f, AT[10] + 5.6f, 1.45f, 7.4f);
@@ -74,19 +84,25 @@ public final class LevelGlades {
     private static void hogAt(World3D w, float x, float z, boolean along, float lo, float hi, float y) { add(w, Enemy3.HOG, x, z, along, lo, hi, y); }
     private static void acornAt(World3D w, float x, float z, float y) { add(w, Enemy3.ACORN, x, z, false, -2f, 2f, y); }
 
-    private static final float[][] STEPS = {
-        {4.6f, -0.7f, AT[1] + 6f, 1.5f}, {5.2f, -0.2f, AT[1] + 10.5f, 1.4f}, {4.6f, 0.2f, AT[1] + 15f, 1.45f},
-        {5.4f, 0.0f, AT[4] + 6f, 1.6f}, {5.8f, 0.4f, AT[4] + 11f, 1.5f}, {-5.2f, -0.2f, AT[4] + 20f, 1.6f},
-        {-4.8f, 4.4f, AT[6] + 11f, 1.5f}, {-5.6f, 3.6f, AT[7] + 2f, 1.5f}, {-5.0f, 2.6f, AT[7] + 7f, 1.5f},
-        {4.7f, -0.6f, AT[8] + 5f, 1.45f}, {5.4f, 0.0f, AT[8] + 9f, 1.4f}, {4.7f, -0.5f, AT[8] + 13f, 1.45f},
-        {4.8f, 6.0f, AT[10] + 12f, 1.6f}, {5.6f, 6.6f, AT[10] + 16.5f, 1.4f},
-    };
-    private static final float[][] STUMPS = {
-        {-4.4f, 0.6f, AT[1] + 8f, 1.0f}, {-5.0f, 1.3f, AT[1] + 11.5f, 0.9f}, {-4.4f, 0.8f, AT[8] + 11f, 1.0f},
-        {4.4f, 0.4f, AT[11] + 5f, 1.0f}, {5.2f, 1.1f, AT[11] + 8.5f, 0.9f}, {4.6f, 0.6f, AT[11] + 12f, 1.0f}, {-4.4f, 0.6f, AT[11] + 15f, 1.0f},
-    };
+    private static float[][] STEPS;
+    private static float[][] STUMPS;
     /** Il segreto: dietro l'isola grande accanto alle zattere. */
-    private static final float[] SECRET = {-21.4f, -1.2f, AT[4] + 8.6f, 1.7f};
+    private static float[] SECRET;
+
+    private static void places() {
+        STEPS = new float[][] {
+            {4.6f, -0.7f, AT[1] + 6f, 1.5f}, {5.2f, -0.2f, AT[1] + 10.5f, 1.4f}, {4.6f, 0.2f, AT[1] + 15f, 1.45f},
+            {5.4f, 0.0f, AT[4] + 6f, 1.6f}, {5.8f, 0.4f, AT[4] + 11f, 1.5f}, {-5.2f, -0.2f, AT[4] + 20f, 1.6f},
+            {-4.8f, 4.4f, AT[6] + 11f, 1.5f}, {-5.6f, 3.6f, AT[7] + 2f, 1.5f}, {-5.0f, 2.6f, AT[7] + 7f, 1.5f},
+            {4.7f, -0.6f, AT[8] + 5f, 1.45f}, {5.4f, 0.0f, AT[8] + 9f, 1.4f}, {4.7f, -0.5f, AT[8] + 13f, 1.45f},
+            {4.8f, 6.0f, AT[10] + 12f, 1.6f}, {5.6f, 6.6f, AT[10] + 16.5f, 1.4f},
+        };
+        STUMPS = new float[][] {
+            {-4.4f, 0.6f, AT[1] + 8f, 1.0f}, {-5.0f, 1.3f, AT[1] + 11.5f, 0.9f}, {-4.4f, 0.8f, AT[8] + 11f, 1.0f},
+            {4.4f, 0.4f, AT[11] + 5f, 1.0f}, {5.2f, 1.1f, AT[11] + 8.5f, 0.9f}, {4.6f, 0.6f, AT[11] + 12f, 1.0f}, {-4.4f, 0.6f, AT[11] + 15f, 1.0f},
+        };
+        SECRET = new float[] {-21.4f, -1.2f, AT[4] + 8.6f, 1.7f};
+    }
 
     static void finish(World3D w) {
         gemsOnIsles(w, STEPS);
