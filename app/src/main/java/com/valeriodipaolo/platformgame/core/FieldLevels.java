@@ -118,7 +118,7 @@ public final class FieldLevels {
         b.leap(c4, 26); b.hopper(c4 + 12); b.lay(c4 + 7, 2, 1); b.leap(c4 + 19, 26);
         // 5. la valle: sotto l'istrice e le casse, sopra si passa di chioma in chioma
         int c5 = b.x; b.climb(4).flat(8).slide(4).flat(19).step(2).flat(4).step(2).flat(12);
-        b.lay(c5 + 1, 3, 1); b.lay(c5 + 6, 2, 2); b.tree(c5 + 17, 22, 4); b.tree(c5 + 25, 21, 4); b.row(c5 + 17.5f, 22, 3, 1); b.row(c5 + 25.5f, 21, 3, 1); b.hop(c5 + 12, 22); b.hop(c5 + 21, 22); b.hop(c5 + 29, 21);
+        b.lay(c5 + 1, 3, 1); b.lay(c5 + 6, 2, 2); b.tree(c5 + 17, 22, 4); b.tree(c5 + (id == 63 ? 24 : 25), 21, 4); b.row(c5 + 17.5f, 22, 3, 1); b.row(c5 + 25.5f, 21, 3, 1); b.hop(c5 + 12, 22); b.hop(c5 + 21, 22); b.hop(c5 + 29, 21);
         b.hog(c5 + 20, c5 + 17, c5 + 25); b.crates(c5 + 28, "??"); b.lay(c5 + 18, 3, 2); b.crates(c5 + 43, "R"); b.beetle(c5 + 46);
         // 6. il ponte sul lago: la vespa plana lungo le assi, si passa sotto quando risale
         int c6 = b.x; b.slide(4).flat(9).water(25, 1.0f).flat(9); int l = c6 + 13;
@@ -145,32 +145,54 @@ public final class FieldLevels {
     }
 
     /**
-     * Le colline piene: stesso terreno, ma casse dappertutto (piramidi, muri da sfondare, file su cui rimbalzare) e i nemici in gruppo. Il gettone è in una
-     * cassa qualunque di un grande mucchio: si trova rompendole tutte, o notando il luccichio.
+     * Le colline piene: stesso terreno, ma si può attraversare quasi tutto senza toccare terra. Il rimbalzo su una cassa sale di cinque caselle e, tenendo
+     * avanti, arriva fino a sette caselle più in là: ogni gruppo di casse sta dove si ricade dal precedente, con un poco di margine, le gemme in cima all'arco (alto se si tiene premuto il salto, basso e di cinque caselle se si lascia fare al rimbalzo), i nemici a terra nei
+     * vuoti (chi sbaglia li trova, chi rimbalza li scavalca). Sei movimenti, fra l'uno e l'altro si riprende fiato. Il gettone è nella cassa più in basso
+     * della torre della valle: bisogna demolirla tutta, un rimbalzo alla volta. CheckField fa la strada correndo avanti da una cassa all'altra.
      */
     private void crowd(int c2, int c3, int c4, int c5, int c6, int c7, int top, int c9) {
-        // l'ondulazione: una piramide subito, poi tre cervi volanti in fila su cui rimbalzare
-        pile(10, "??"); pile(18, " ?? ", " ?  "); pile(26, "?R?"); beetle(37); beetle(45); pile(c2 - 4, "??", "?"); pile(c2 + 2, "????", "???", " ? ");
-        // i rialzi: muri da sfondare
-        beetle(c3 + 4); pile(c3 + 7, "??", "R?"); pile(c3 + 10, "?", "?"); hog(c3 + 20, c3 + 14, c3 + 22); pile(c3 + 22, "??", "??"); pile(c3 + 30, "???", "RRR", " ? "); snail(c3 + 35, c3 + 34, c3 + 37);
-        // fra i ruscelli
-        pile(c4 + 5, "?", "?", "?"); beetle(c4 + 7); pile(c4 + 10, "???", "??"); pile(c4 + 25, "????", "?R?", " ? "); hopper(c4 + 32, c4 + 29, c4 + 34);
-        // la valle: in alto si passa in fretta, in basso c'è il mucchio
-        pile(c5 + 5, "??", "??"); bee(c5 + 8, 19f, c5 + 4, c5 + 11); beetle(c5 + 18); pile(c5 + 22, "R", "?"); pile(c5 + 28, "????", "????", "???"); lv.coinCrate = new int[] {c5 + 30, 24}; hog(c5 + 26, c5 + 23, c5 + 27);
-        pile(c5 + 41, "?RR?", " ?? "); hopper(c5 + 49, c5 + 46, c5 + 50);
-        // prima del ponte e sul ponte
-        pile(c6 + 6, "?R??", " ?? "); snail(c6 + 11, c6 + 10, c6 + 12); int l = c6 + 13; deckCrates(l + 4, 26, "??"); deckCrates(l + 22, 26, "?R"); bee(l + 4, 23f, l + 0.5f, l + 8);
-        // la salita: a ogni balza un mucchio e la sua guardia
-        beetle(c7 - 5); pile(c7 - 3, "??", "?"); pile(c7 + 3, "???", " ? "); beetle(c7 + 9); pile(c7 + 12, "??", "??", "?"); hopper(c7 + 15, c7 + 14, c7 + 19); pile(c7 + 21, "??", "R?"); pile(c7 + 27, "????", " RR ", " ? "); snail(c7 + 33, c7 + 31, c7 + 35);
-        // la discesa finisce in mezzo alle casse
-        pile(top + 11, "??", "??"); beetle(top + 14); pile(top + 16, "???", "?R?", "???"); hog(top + 24, top + 22, top + 27); hopper(top + 26, top + 22, top + 27);
-        // l'ultimo tratto: tutti insieme, e il muro davanti al portone
-        pile(c9 + 6, "??", "?"); beetle(c9 + 13); pile(c9 + 16, "?", "?"); beetle(c9 + 28); pile(c9 + 33, "??", "R"); hopper(c9 + 40, c9 + 37, c9 + 42);
-        hog(c9 + 48, c9 + 46, c9 + 51); pile(c9 + 52, "R??", "?R?", "??R"); beetle(c9 + 57);
-        for (int i = lv.enemies.size() - 1; i >= 0; i--) { float[] e = lv.enemies.get(i); for (int q = 0; q < 2; q++) if (lv.solid((int) Math.floor(e[0] + q * 0.9f), (int) Math.floor(e[1] + 0.5f))) { lv.enemies.remove(i); break; } }
-        // le gemme che ora stanno dentro una cassa si tolgono: ognuna ha già la sua
-        for (int i = lv.shards.size() - 1; i >= 0; i--) { float[] g = lv.shards.get(i); for (int q = 0; q < 4; q++) if (lv.solid((int) Math.floor(g[0] + 0.2f + 0.6f * (q & 1)), (int) Math.floor(g[1] + 0.2f + 0.6f * (q >> 1)))) { lv.shards.remove(i); break; } }
+        lv.shards.clear(); lv.enemies.clear(); leaps.clear(); lv.coin = null;
+        for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) if (lv.get(x, y) == Level.BONUS || lv.get(x, y) == Level.STEEL) lv.set(x, y, Level.EMPTY);
+        // 1. la colonna: si rimbalza sul posto, una cassa in meno a ogni colpo, con le gemme sopra. Poi tre rimbalzi lunghi su per la collina
+        lay(4, 2, 2); pile(8, "?", "?", "?"); gem(8, 20.4f); gem(8, 19.1f);
+        chain(new int[] {13, 19, 25}, true, "??", "??", "??"); lay(22, 2, 1); lay(31, 3, 1); between(Enemy.BEETLE, 21, 24); between(Enemy.BEETLE, 27, 30);
+        // 2. il passo corto: senza tenere premuto si va da una cassa all'altra; poi le torri crescono e si arriva di slancio sul rialzo
+        chain(new int[] {36, 41, 45, 49, 53, 57}, false, "??", "??", "??", "RR/??", "RR/??/??", "RR/??/??/??"); lay(63, 3, 2); between(Enemy.BEETLE, 61, 65); between(Enemy.BEETLE, 63, 68);
+        // 3. le casse sulla quercia, con la tartaruga sotto; poi giù dal ciglio e oltre il ruscello
+        deckCrates(c3 + 15, 18, "????"); row(c3 + 15.5f, 14, 3, 1); between(Enemy.SNAIL, 73, 80); lay(73, 4, 2);
+        chain(new int[] {82, 89, 96, 102}, true, "??", "RR/??/??", "??", "??/??"); between(Enemy.HOG, 91, 95); lay(92, 2, 2); lay(106, 4, 2); beetle(107); beetle(112); between(Enemy.ACORN, 105, 113);
+        // 4. la strada alta: dalla riva su per le torri, sulle chiome e oltre, senza mai toccare la valle. Sotto si passa a piedi, fra i nemici
+        chain(new int[] {115, 122, 127, 131, 137, 143}, true, "RR/??/??", "??/??", "RR/??/??", "RR/??/??/??", "??", "RR/??/??"); between(Enemy.HOG, 124, 126); between(Enemy.BEETLE, 139, 142); lay(140, 2, 2);
+        deckCrates(150, 22, "????"); deckCrates(157, 21, "????"); arcs(151, 21); arcs(158, 20); chains.add(new int[] {1, 143, 151, 157, 165, 170, 176, 181});
+        chain(new int[] {165}, true, "??/RR/??/??/??"); lv.coinCrate = new int[] {166, 25}; chain(new int[] {165, 170, 176, 181}, true, "", "??/??", "??", "??"); chains.remove(chains.size() - 1);
+        lay(145, 4, 1); between(Enemy.HOG, 150, 155); between(Enemy.SNAIL, 156, 163); beetle(160); beetle(150); lay(151, 6, 2); between(Enemy.BEETLE, 178, 180); lay(178, 2, 2); lay(184, 4, 1);
+        // 5. il ponte: due torri per prendere quota, poi si salta il pezzo che manca
+        chain(new int[] {188, 194, 200, 205, 211}, true, "RR/??/??", "??/??", "??", "??", "???"); between(Enemy.HOG, 190, 193); lay(191, 2, 1); row(202, 26, 3, 1); row(215, 26, 3, 2); bee(218, 23f, 214.5f, 221);
+        // 6. la grande salita: a ogni balza due gradini di casse, si sale rimbalzando fino in cima
+        chain(new int[] {225, 231, 237, 243, 249, 255, 261}, true, "??/??", "??", "??/??", "??", "??/??", "??", "??"); between(Enemy.BEETLE, 227, 230); lay(228, 2, 1); between(Enemy.HOG, 233, 236); lay(234, 2, 1); between(Enemy.ACORN, 245, 248); lay(246, 2, 1); between(Enemy.BEETLE, 251, 253); between(Enemy.SNAIL, 257, 260); lay(258, 2, 1); between(Enemy.HOG, 263, 266);
+        lay(top, 9, 1); deckCrates(top + 15, 14, "????"); row(top + 15.5f, 11, 3, 1);      // la quercia più alta: ci si arriva solo planando dalla cima
+        // 7. il finale: prima il passo corto, poi il lungo, dal prato oltre il ruscello, al rialzo, alla valletta, fin sotto il portone
+        chain(new int[] {281, 286, 290, 294}, false, "??", "??", "??", "RR/??"); chain(new int[] {294, 301, 306, 312, 318, 323, 330, 336, 342, 348}, true, "", "??", "??/??", "??", "??", "??/??", "??/??", "??/??", "??", "RR/??");
+        between(Enemy.BEETLE, 276, 279); between(Enemy.BEETLE, 303, 305); between(Enemy.HOG, 314, 317); lay(315, 2, 1); between(Enemy.BEETLE, 320, 322); lay(326, 3, 1); between(Enemy.SNAIL, 332, 335); lay(333, 2, 1); lay(339, 3, 1); between(Enemy.HOG, 344, 347); lay(345, 2, 1); between(Enemy.SNAIL, 350, 356); between(Enemy.BEETLE, 351, 357); lay(351, 3, 2);
+        for (int k = 0; k < chains.size(); k++) lv.chains.add(chains.get(k));
     }
+
+    private final java.util.List<int[]> chains = new java.util.ArrayList<int[]>();
+    /** Una fila di gruppi di casse su cui passare rimbalzando: at = prima colonna di ognuno; shape = righe dal basso separate da '/'. Fra l'uno e l'altro, le gemme sull'arco. */
+    private void chain(int[] at, boolean hold, String... shape) {
+        for (int k = 0; k < at.length; k++) {
+            if (shape[k].isEmpty()) continue;                       // gruppo già messo da un'altra fila
+            String[] rows = shape[k].split("/");
+            int row = (int) surf(at[k]); for (int y = row - 1; y > 1; y--) if (lv.get(at[k], y) == Level.CLOUD && at[k] > 196 && at[k] < 222) { row = y; break; }
+            for (int y = 0; y < rows.length; y++) deckCrates(at[k], row - y, rows[y]);
+            if (k + 1 < at.length) { if (hold) arcs(at[k] + 1, row - rows.length); else gem(at[k] + 2.4f, row - rows.length - 4.0f); }
+        }
+        if (at.length > 1) { int[] c = new int[at.length + 1]; c[0] = hold ? 1 : 0; System.arraycopy(at, 0, c, 1, at.length); chains.add(c); }
+    }
+    /** Due gemme sull'arco del rimbalzo lungo che parte dal centro c di un gruppo con la cima alla riga r. */
+    private void arcs(int c, int r) { gem(c + 1.9f, r - 5.3f); gem(c + 3.6f, r - 6.0f); }
+    /** Un nemico a terra fra due gruppi, che va e viene fra le colonne a e b. */
+    private void between(int type, int a, int b) { foe((a + b) / 2, type, a, b); }
     private void deckCrates(int c, int row, String s) { for (int i = 0; i < s.length(); i++) lv.set(c + i, row - 1, s.charAt(i)); }
 
     /** Masso che spunta dal prato o dall'acqua: cima alla riga row, w x h caselle (2x1, 2x2, 3x2, 3x3). */
