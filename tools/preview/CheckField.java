@@ -125,6 +125,26 @@ public class CheckField {
         }
     }
 
+    /** La telecamera non segue i salti: né saltando sul posto, né salendo su una chioma alta fino a sei caselle; altrove si muove piano. */
+    static void camera(int id) {
+        Level l0 = new Game(new MemorySave(), id).level; float worst = 0f, speed = 0f, jumpMax = 0f; String at = "";
+        for (int[] d : l0.decks) if (d[3] >= 2) {
+            Game g = new Game(new MemorySave(), id); g.enemies.clear(); Body p = g.player; float cx = d[0] + d[2] / 2f; int gy = d[1] + 1; while (gy < l0.h && !l0.ground((int) cx, gy)) gy++;
+            boolean near = gy - d[1] <= 6;
+            p.x = cx; p.y = gy - p.h; g.setInput(false, false, false, false); for (int i = 0; i < 200; i++) g.update(1 / 60f);
+            float c0 = g.camY; for (int i = 0; i < 60; i++) { g.setInput(false, false, i < 30, false); g.update(1 / 60f); jumpMax = Math.max(jumpMax, Math.abs(g.camY - c0)); }
+            int row = d[1]; while (l0.solid((int) cx, row - 1)) row--;
+            p.x = cx; p.y = row - p.h - 0.1f; p.vy = 0; float prev = g.camY, m = 0f;
+            for (int i = 0; i < 200; i++) { g.setInput(false, false, i > 60 && i < 90, false); g.update(1 / 60f); m = Math.max(m, Math.abs(g.camY - c0)); speed = Math.max(speed, Math.abs(g.camY - prev) * 60f); prev = g.camY; }
+            if (near && m > worst) { worst = m; at = " (chioma " + d[0] + "," + d[1] + ")"; }
+        }
+        ok(jumpMax < 0.05f, "livello " + id + ": saltando da terra la telecamera sta ferma (" + jumpMax + ")");
+        ok(worst < 0.35f, "livello " + id + ": salendo sulle chiome e saltandoci sopra la telecamera sta ferma (" + worst + at + ")");
+        ok(speed < 6f, "livello " + id + ": sulle chiome più alte sale piano (" + speed + " caselle al secondo)");
+        Game g = new Game(new MemorySave(), id); g.enemies.clear(); float lo = 99, hi = 0, v = 0; for (int x = 3; x < l0.flagX; x++) { Body p = g.player; int gy = 0; while (gy < l0.h && l0.get(x, gy) != Level.GROUND && !l0.slope(x, gy)) gy++; if (gy >= l0.h) continue; p.x = x + 0.2f; p.y = gy - p.h; p.vy = 0; for (int i = 0; i < 90; i++) { g.setInput(false, false, false, false); g.update(1 / 60f); } float q = p.y + p.h - g.camY; lo = Math.min(lo, q); hi = Math.max(hi, q); }
+        ok(lo > 3.8f && hi < 11.5f, "livello " + id + ": il robot a terra sta fra la riga " + lo + " e la " + hi + " su 12");
+    }
+
     static void rules(int id) {
         Game g = new Game(new MemorySave(), id); Level lv = g.level;
         int hung = 0, brick = 0;
@@ -148,7 +168,7 @@ public class CheckField {
     }
 
     public static void main(String[] a) throws Exception {
-        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {60, 61, 62, 63}) { rules(id); natural(id); chains(id); explore(id); }
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {60, 61, 62, 63}) { rules(id); camera(id); natural(id); chains(id); explore(id); }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
         System.exit(bad == 0 ? 0 : 1);
     }

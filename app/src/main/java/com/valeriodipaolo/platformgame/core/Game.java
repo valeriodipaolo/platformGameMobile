@@ -230,6 +230,7 @@ public final class Game {
         djTime = 0;
         camX = Math.max(0, Math.min(x - viewW * 0.4f, level.w - viewW));
         camY = level.tall ? Math.max(0f, Math.min(level.h - 12f, y + player.h - 8f)) : 0;
+        if (level.classic) { if (frame == null) frame = framePath(level); camV = 0f; camFeet = y + player.h; camY = camBase = frameAt(x + player.w / 2); }
         ride = -1; hang = -1; hangOff = 0f; splash = null;
         fallFrom = y;
     }
@@ -339,6 +340,7 @@ public final class Game {
         float ty = level.underground(player.x + player.w / 2) && player.y + player.h > level.surfaceH + 0.2f ? level.h - 12f : 0f;
         if (level.underground(player.x + player.w / 2) && level.sectionKind(player.x + player.w / 2) == Level.SEC_FOLLOW)
             ty = Math.max(0f, Math.min(level.h - 12f, player.y + player.h - 8.5f));    // a nuoto la camera segue piano il robot (sul pelo dell'acqua resta su)
+        if (level.classic) { stepFrame(dt); camX = Math.max(0, Math.min(camX, level.w - viewW)); return; }
         if (level.tall) {                                               // ferma finché può: si muove quando cambia l'appoggio o il robot sta per uscire dal quadro
             float feet = player.y + player.h;
             if (player.onGround || camAim < 0f) camAim = feet - 8f;
@@ -710,6 +712,56 @@ public final class Game {
         if (c == null) return 1;
         return c[0] < player.x - Debug.BEHIND ? 1 : 0;
     }
+
+    /**
+     * L'inquadratura in altezza dei livelli di campagna. È decisa colonna per colonna guardando il terreno e quello che c'è sopra (chiome, gemme): cambia solo,
+     * e piano, andando avanti nel livello. Saltare, salire su un albero o ricadere non la muove; si sposta, con calma, solo se il posto dove ci si ferma
+     * resterebbe troppo vicino al bordo dello schermo.
+     */
+    private float[] frame;
+    /** Riga dello schermo (su 12) dove sta il terreno: di solito e, dove c'è da vedere in alto, al massimo. Più in su di FEET_TOP non ci si ferma. */
+    private static final float GROUND_ROW = 10.2f, GROUND_LOW = 11.2f, FEET_TOP = 4.2f;
+
+    static float[] framePath(Level lv) {
+        int w = lv.w; float[] g = new float[w], top = new float[w], f = new float[w];
+        float last = lv.h - 2f;
+        for (int x = 0; x < w; x++) {
+            for (int y = 0; y < lv.h; y++) if (lv.get(x, y) == Level.GROUND || lv.slope(x, y)) { last = lv.slope(x, y) ? lv.slopeTop(x, y, x + 0.5f) : y; break; }      // sull'acqua vale la riva
+            g[x] = last; top[x] = 1000f;
+        }
+        for (float[] q : lv.shards) { int x = Math.max(0, Math.min(w - 1, (int) q[0])); top[x] = Math.min(top[x], q[1]); }
+        for (int x = 0; x < w; x++) {
+            float m = 0f, t = 1000f; int n = 0;
+            for (int k = x - 5; k <= x + 9; k++) { m += g[Math.max(0, Math.min(w - 1, k))]; n++; }
+            for (int k = Math.max(0, x - 9); k <= Math.min(w - 1, x + 13); k++) t = Math.min(t, top[k]);
+            m /= n; f[x] = Math.min(m - GROUND_ROW, Math.max(m - GROUND_LOW, t - 0.4f));
+        }
+        for (int pass = 0; pass < 3; pass++) {
+            float[] o = new float[w];
+            for (int x = 0; x < w; x++) { float m = 0f; for (int k = x - 4; k <= x + 4; k++) m += f[Math.max(0, Math.min(w - 1, k))]; o[x] = m / 9f; }
+            for (int x = 0; x < w; x++) f[x] = Math.max(0f, Math.min(lv.h - 12f, Math.max(g[x] - GROUND_LOW, Math.min(g[x] - 5.5f, o[x]))));      // il terreno resta sempre nel quadro
+        }
+        float[] o = new float[w];                                       // un'ultima lisciata: niente spigoli dove comincia un gradino
+        for (int pass = 0; pass < 2; pass++) { for (int x = 0; x < w; x++) { float m = 0f; for (int k = x - 3; k <= x + 3; k++) m += f[Math.max(0, Math.min(w - 1, k))]; o[x] = m / 7f; } System.arraycopy(o, 0, f, 0, w); }
+        for (int c = 1; c < w; c++) if (g[c - 1] - g[c] > 5f)            // ai piedi di una rupe si guarda ancora il prato: si sale solo quando ci si arriva in cima
+            for (int x = c - 1; x > c - 34 && x >= 0 && Math.abs(g[x] - g[c - 1]) < 0.6f; x--) f[x] = Math.max(f[x], Math.min(lv.h - 12f, g[c - 1] - GROUND_LOW));
+        return f;
+    }
+    private float frameAt(float x) { x = Math.max(0f, Math.min(level.w - 1.001f, x - 0.5f)); int i = (int) x; return frame[i] + (frame[Math.min(level.w - 1, i + 1)] - frame[i]) * (x - i); }
+
+    private void stepFrame(float dt) {
+        float base = frameAt(player.x + player.w / 2), feet = player.y + player.h, step = base - camBase, k = 3.4f;
+        camBase = base;
+        if (Math.abs(step) < 6f * dt) camY += step;                     // andando avanti segue il tracciato; un salto del tracciato (una rupe) lo raccorda la molla
+        if (player.onGround || ride >= 0 || hang >= 0) camFeet = feet;    // conta dove si è appoggiato, non dove sta saltando
+        else if (player.vy > 0f && feet - camY > GROUND_LOW + 0.25f) { camFeet = Math.max(camFeet, feet + 1f); k = 8f; }      // cade sotto il bordo: si scende con lui
+        float want = Math.min(Math.max(base, camFeet - GROUND_LOW), camFeet - FEET_TOP);
+        if (feet - camY < 0f) want = Math.min(want, feet);              // tutto fuori dall'alto: si sale quel che basta
+        camV += (k * k * (want - camY) - 2f * k * camV) * dt;            // molla smorzata: parte e si ferma senza strappi
+        if (k < 5f) camV = Math.max(-5f, Math.min(5f, camV));
+        camY = Math.max(0f, Math.min(level.h - 12f, Math.max(camY + camV * dt, feet - 11.8f)));
+    }
+    private float camBase, camFeet, camV;
 
     /** Casse rotte {x, y, secondi, rinforzata?}: le assi volano via. Casse che scendono di un posto {colonna, riga, quanto manca}. */
     public final List<float[]> wrecks = new ArrayList<float[]>(), falling = new ArrayList<float[]>();

@@ -248,8 +248,8 @@ public final class FieldLevels {
         b.flat(28); b.lay(8, 3, 2); b.tree(17, 22, 4); b.row(17.5f, 22, 3, 1); b.beetle(23); b.lay(23, 3, 1);
         // 2. la prima strada alta: quattro chiome che salgono e scendono. Sotto, l'istrice e la tartaruga fra le casse
         int c2 = b.x; b.flat(46);
-        b.tree(c2 + 2, 21, 4); b.tree(c2 + 11, 19, 4); b.tree(c2 + 20, 18, 4); b.tree(c2 + 29, 20, 4); b.tree(c2 + 38, 22, 4);
-        int[] q = {c2 + 2, 21, c2 + 11, 19, c2 + 20, 18, c2 + 29, 20, c2 + 38, 22}; b.canopy(q);
+        b.tree(c2 + 2, 21, 4); b.tree(c2 + 11, 20, 4); b.tree(c2 + 20, 21, 4); b.tree(c2 + 29, 20, 4); b.tree(c2 + 38, 22, 4);
+        int[] q = {c2 + 2, 21, c2 + 11, 20, c2 + 20, 21, c2 + 29, 20, c2 + 38, 22}; b.canopy(q);
         b.lay(c2 + 5, 3, 2); b.hog(c2 + 13, c2 + 9, c2 + 17); b.crates(c2 + 19, "?R?"); b.snail(c2 + 28, c2 + 24, c2 + 32); b.lay(c2 + 25, 3, 2); b.crates(c2 + 35, "??"); b.beetle(c2 + 41);
         // 3. il rialzo: le strade si ritrovano davanti alla vespa
         int c3 = b.x; b.step(3).flat(18).slide(3).flat(8); b.lay(c3 + 3, 3, 2); b.bee(c3 + 9, 20f, c3 + 4, c3 + 15); b.crates(c3 + 1, "?"); b.lay(c3 + 12, 2, 2); b.lay(c3 + 18, 3, 1);
