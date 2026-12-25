@@ -13,6 +13,8 @@ final class Flank {
     private final float[][] node = new float[2][];
     private final int rows;
 
+    boolean wood() { return w.wood; }
+
     Flank(World3D w) {
         this.w = w;
         rows = 2 * w.length + 3;

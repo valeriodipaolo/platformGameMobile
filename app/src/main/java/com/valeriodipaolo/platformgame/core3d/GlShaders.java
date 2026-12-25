@@ -296,6 +296,31 @@ public final class GlShaders {
             + "}\n"
             + "void main() {\n"
             + PEEK
+            + "  if (uSpec.x < -7.5) {\n"                                    // lago: increspature fini, cielo e bosco riflessi, fondo verde chiaro a riva; vCol.r = profondità
+            + "    HP vec2 p = vWP; HP float t = uClock; float d = length(vP), e = 0.10 + d * 0.006, near = 1.0 - smoothstep(12.0, 60.0, d);\n"
+            + "    HP vec2 q1 = p * vec2(0.42, 0.62) + vec2(t * 0.16, t * 0.11), q2 = vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) * 1.45 - vec2(t * 0.22, -t * 0.17), q3 = vec2(p.x * 0.34 + p.y * 0.94, p.y * 0.34 - p.x * 0.94) * 3.9 + vec2(t * 0.45, t * 0.38);\n"
+            + "    vec2 g = vec2(fnoise(q1 + vec2(0.35, 0.0)) - fnoise(q1 - vec2(0.35, 0.0)), fnoise(q1 + vec2(0.0, 0.35)) - fnoise(q1 - vec2(0.0, 0.35))) * mix(0.09, 0.24, near);\n"
+            + "    g += vec2(fnoise(q2 + vec2(0.3, 0.0)) - fnoise(q2 - vec2(0.3, 0.0)), fnoise(q2 + vec2(0.0, 0.3)) - fnoise(q2 - vec2(0.0, 0.3))) * 0.22 * (0.12 + 0.88 * near);\n"
+            + "    g += vec2(fnoise(q3 + vec2(0.3, 0.0)) - fnoise(q3 - vec2(0.3, 0.0)), fnoise(q3 + vec2(0.0, 0.3)) - fnoise(q3 - vec2(0.0, 0.3))) * 0.16 * near;\n"
+            + "    vec3 xv = vec3(1.0, 0.0, 0.0), zv = cross(xv, uUpV), n = normalize(uUpV - (xv * g.x + zv * g.y) * 0.9), v = -normalize(vP);\n"
+            + "    float nv = max(dot(n, v), 0.0), fr = 0.04 + 0.96 * pow(1.0 - nv, 3.6);\n"
+            + "    vec3 r = reflect(-v, n);\n"
+            + "    float up = dot(r, uUpV), tl = 0.17 + 0.16 * fnoise(vec2(r.x * 5.0 + p.y * 0.012, 3.0)) + 0.10 * abs(r.x);\n"
+            + "    vec3 sky = mix(vec3(0.86, 0.93, 0.98), vec3(0.34, 0.60, 0.90), smoothstep(0.1, 0.8, up));\n"
+            + "    vec3 refl = mix(vec3(0.17, 0.29, 0.16), sky, smoothstep(tl - 0.07, tl + 0.09, up));\n"
+            + "    float dp = vCol.r, w1 = fnoise(p * 0.21 + 5.0);\n"
+            + "    vec3 body = mix(vec3(0.36, 0.50, 0.30), vec3(0.12, 0.42, 0.40), smoothstep(0.0, 0.35, dp)); body = mix(body, vec3(0.05, 0.27, 0.32), smoothstep(0.25, 0.95, dp + (w1 - 0.5) * 0.2));\n"
+            + "    float ca = abs(fnoise(q2 * 1.3) - 0.5) + abs(fnoise(q3 * 0.8 + 7.0) - 0.5);\n"
+            + "    body += vec3(0.30, 0.34, 0.20) * smoothstep(0.16, 0.0, ca) * (1.0 - smoothstep(0.0, 0.40, dp)) * near;\n"      // la rete di luce sul fondale basso
+            + "    float sh = mix(0.62, 1.0, sunLight(0.8));\n"
+            + "    vec3 c = mix(body * sh, refl, fr);\n"
+            + "    float sp = max(dot(n, normalize(v + uLightV)), 0.0);\n"
+            + "    c += vec3(1.0, 0.95, 0.80) * (pow(sp, 260.0) * 1.3 + pow(sp, 30.0) * 0.10) * sh;\n"
+            + "    float fo = smoothstep(0.075, 0.0, dp + (fnoise(p * 1.9 + vec2(t * 0.25, 0.0)) - 0.5) * 0.09 + 0.02 * sin(t * 1.1 + p.y * 0.7));\n"
+            + "    c = mix(c, vec3(0.93, 0.97, 0.97), fo * 0.55 * near);\n"
+            + "    gl_FragColor = vec4(mix(c, uFogColor, vFog), 1.0);\n"
+            + "    return;\n"
+            + "  }\n"
             + "  if (uSpec.x < -6.5) {\n"                                    // tornado: nastri di polvere e vapore che si avvitano; vUV.x = altezza del nastro, vUV.y = lungo il giro
             + "    HP float y = vUV.y * 9.0 - uClock * 2.2;\n"
             + "    HP float x = vUV.x * 2.2 + vCol.g * 31.0;\n"
@@ -545,7 +570,7 @@ public final class GlShaders {
     public static String solid(String f) { return strip(f).replace(PEEK, ""); }
 
     private static String strip(String f) {
-        int a = f.indexOf("  if (uSpec.x < -6.5)"), b = f.indexOf("  vec4 t;\n  vec3 n");
+        int a = f.indexOf("  if (uSpec.x < -7.5)"), b = f.indexOf("  vec4 t;\n  vec3 n");
         f = f.substring(0, a) + f.substring(b);
         a = f.indexOf("  if (uOpaque < 0.5) {"); b = f.indexOf("  if (uCut > 0.5 && t.a");
         return f.substring(0, a) + f.substring(f.indexOf('\n', b) + 1);

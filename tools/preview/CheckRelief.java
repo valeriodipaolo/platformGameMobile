@@ -64,6 +64,37 @@ public class CheckRelief {
         ok(stuck == 0, "livello 2D " + id + ": nessun nemico incastrato" + where);
     }
 
+    /**
+     * Estate rifatta: i dossi ci sono, ma dall'occhio della camera ogni vuoto si deve vedere con anticipo (10 m a piedi, 18 col carrello):
+     * la linea dall'occhio fin dentro il vuoto non tocca il terreno che sta in mezzo.
+     */
+    static void seen(World3D w, Scene3D sc, int lv) {
+        StringBuilder where = new StringBuilder(); boolean prev = false;
+        for (int z = 6; z < w.flagZ; z++) {
+            boolean cart = false;
+            for (float[] c : w.carts) if (z >= c[0] - 4 && z <= c[1] + 4) cart = true;
+            boolean pit = false; int lane = 0;
+            for (int x = -1; x <= 1; x++) if (w.topAt(x, z + 0.5f) < -500f) { pit = true; lane = x; }
+            if (pit && !prev) {
+                int e = z; while (e < w.length && e < z + 6 && w.topAt(lane, e + 0.5f) < -500f) e++;
+                float far = 0;
+                for (float d = 3f; d <= 30f; d += 0.5f) {
+                    float p = z - d; if (p < 1f || w.topAt(lane, p) < -500f && w.topAt(0, p) < -500f && !cart) break;
+                    float base = Math.max(0f, w.topAt(lane, p)), ez = p - 3.6f, ey = base + 7.2f + sc.bendAt(ez), ty = sc.bendAt(e) - 0.5f; boolean free = true;
+                    for (float q = p; q < z && free; q += 0.5f) { float h = w.topAt(lane, q); if (h < -500f) continue; if (h + sc.bendAt(q) > ey + (ty - ey) * (q - ez) / (e - ez)) free = false; }
+                    if (!free) break;
+                    far = d;
+                }
+                float need = cart ? 18f : 10f, step = 0f;
+                // il ripiano più corto dell'anticipo richiesto conta intero: prima si era in volo o su un altro gradone
+                for (float d = 0.5f; d <= need; d += 0.5f) { if (z - d < 1f || w.topAt(lane, z - d) < -500f) break; step = d; }
+                if (far < Math.min(need, step) - 1f) where.append(String.format(" z%d (si vede da %.1f m)", z, far));
+            }
+            prev = pit;
+        }
+        ok(where.length() == 0, "livello 3D " + lv + ": ogni vuoto si vede con anticipo" + where);
+    }
+
     static void crests(int lv) throws Exception {
         World3D w;
         try { w = new World3D(new MemorySave(), lv); } catch (Exception ex) { return; }
@@ -71,6 +102,7 @@ public class CheckRelief {
         build.setAccessible(true);
         Scene3D sc = new Scene3D();
         build.invoke(sc, w);
+        if (w.wood) { seen(w, sc, lv); return; }
         StringBuilder where = new StringBuilder();
         boolean prev = false;
         for (int z = 1; z < w.length; z++) {

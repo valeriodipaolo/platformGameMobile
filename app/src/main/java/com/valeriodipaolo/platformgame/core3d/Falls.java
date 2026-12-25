@@ -69,7 +69,7 @@ final class Falls {
                 if (run > 0.45f || d < 0.5f && py < top - 1.5f) { pool = true; }
             }
             if ((px - lx) * (px - lx) + (py - ly) * (py - ly) > 0.05f || pool) { p.add(new float[] {px, py, z}); lx = px; ly = py; }
-            if (pool || py < Ridge.SEA + 0.8f || d < 0.15f) break;
+            if (pool || py < Ridge.sea(w, z) + 0.8f || d < 0.15f) break;
         }
         sheet(f, p, wide, pool, new Clear() {
             public void fix(World3D w, float[] v, float gap) {
@@ -142,7 +142,7 @@ final class Falls {
             if (!off && g != g) { off = true; vy = -0.4f; }
             if (!off) { y = g + 0.05f; t += 0.02f; } else { vy -= 9.8f * 0.008f; y += vy * 0.008f; t += v * 0.008f; }
             if ((t - lt) * (t - lt) + (y - ly) * (y - ly) > 0.06f) { p.add(new float[] {x, y, z}); lt = t; ly = y; }
-            if (y < o.y1 - 9f - 1.6f * k || y < Ridge.SEA + 0.8f) break;
+            if (y < o.y1 - 9f - 1.6f * k || y < Ridge.sea(w, z) + 0.8f) break;
         }
         if (p.size() < 4) return;
         sheet(f, p, f.wide, false, new Clear() {

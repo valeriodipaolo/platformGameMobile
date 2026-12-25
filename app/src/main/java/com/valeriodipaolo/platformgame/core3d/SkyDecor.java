@@ -11,7 +11,7 @@ final class SkyDecor {
     static final float FOUNT = 14;
     static final float AQUEDUCT = 1, MENHIR = 2, TREE = 3, FLAGS = 4, BRAZIER = 5, FALL = 6, ISLE = 7, WALL = 9, FALLEN = 10,
             LIFT = 11 /* roccia che sale e scende: giro = escursione */,
-            ORBIT = 12 /* masso in giostra: {.., centro x, y, centro z, grandezza, fase, raggio, giri al secondo x 2pi} */,
+            STUMP = 15 /* ceppo gigante che spunta dal lago: y = quota del taglio, size = raggio */, ORBIT = 12 /* masso in giostra: {.., centro x, y, centro z, grandezza, fase, raggio, giri al secondo x 2pi} */,
             FERRY = 13 /* masso traghetto: {.., x, y, z di partenza, grandezza, fase 0..1, x, y, z d'arrivo, periodo} */;
     private final Scene3D s;
     private final FireFx fx;
@@ -37,6 +37,9 @@ final class SkyDecor {
             if (t == AQUEDUCT) aqueduct(d[1], d[2], d[3], d[4], SkyProps.tops(w, i, d[4], d[2]), r);
             else if (t == MENHIR) menhir(d[1], d[3], d[4], r);
             else if (t == TREE) tree(d[1], d[3], d[4], d[5], r);
+            else if (t == ISLE && w.wood) { for (Solid o : w.props.solids) if (o.kind == Solid.ISLE && o.x == d[1] && o.z == d[3]) { s.wood.isle(w, o, r); if (d[4] > 3.2f) falls.isle(w, o, -1.5708f + (d[1] > 0 ? -1 : 1) * (0.25f + 0.55f * r.nextFloat()), r); break; } }
+            else if (t == LIFT && w.wood) s.wood.crane(w, d);
+            else if (t == ORBIT && w.wood) { if (d[5] == 0f && d.length > 8) s.wood.trestle(w, d); }
             else if (t == FLAGS) flags(d[1], d[3], d[4], r);
             else if (t == BRAZIER) brazier(d[1], d[3], r);
             else if (t == FOUNT) Eden.fountain(s, d[1], gy(d[1], d[3]), d[3], d[4]);
@@ -136,6 +139,7 @@ final class SkyDecor {
     private void tree(float x, float z, float h, float lean, Random r) {
         float y = gy(x, z);
         if (y < -4f) return;
+        if (s.lvl.wood) { s.wood.tree(x, y, z, h, r); return; }
         MeshBuilder tb = s.mb(Scene3D.K_TRUNK, z), cb = s.mb(Scene3D.K_CROWN, z);
         s.lightAt(x, z, 1f);
         boolean eden = s.lvl.eden;                                       // in paradiso sono in fiore: tronco chiaro, chioma rosa e bianca
@@ -231,7 +235,8 @@ final class SkyDecor {
             boolean trip = d[0] == ORBIT || d[0] == FERRY;
             if (trip) { SkyProps.travel(d, t, at); x = at[0]; y = at[1]; z = at[2]; }
             if (z < w.pz - 25f || z > w.pz + 170f) continue;
-            if (d[0] == ISLE || d[0] == LIFT || trip) {
+            if (w.wood) { if (d[0] == LIFT) s.wood.platform(g, w, d, x, y + SkyProps.lift(d[5], z, t), z, q); else if (trip) s.wood.platform(g, w, d, x, y, z, q); }
+            else if (d[0] == ISLE || d[0] == LIFT || trip) {
                 if (rock == null) { rock = new Mesh[12]; cap = new Mesh[12]; for (int i = 0; i < (w.eden ? 12 : 3); i++) if (w.eden) { float size = i % 6 < 3 ? 1.65f : 5.5f; rock[i] = Eden.isleBody(31 + i % 3 * 17, size, i >= 6); cap[i] = Eden.isleTop(31 + i % 3 * 17, size); rock[i].peek = cap[i].peek = true; } else { rock[i] = SkyfallScene.buildRock(31 + i * 17); cap[i] = SkyfallScene.buildCap(31 + i * 17); rock[i].peek = cap[i].peek = true; } }      // se copre il robot si apre attorno a lui
                 int v = q % 3 + (w.eden ? (k > 3f ? 3 : 0) + (z - w.pz > (k > 3f ? 40f : 18f) ? 6 : 0) : 0);
                 boolean step = true;                                         // ci si può salire: sta ferma
@@ -256,11 +261,11 @@ final class SkyDecor {
         if (w.eden) Eden.bows(w, g, bow, m);
         for (int q = 0; q < w.drafts.size(); q++) draft(g, w.drafts.get(q), w, t, q);
         falls.draw(w, g);
-        for (Solid s : w.props.trips) if (Math.abs(s.z - w.pz) < 40f) for (int i = 0; i < 5; i++) {        // brandelli di nuvola che il masso si trascina dietro
+        if (!w.wood) for (Solid s : w.props.trips) if (Math.abs(s.z - w.pz) < 40f) for (int i = 0; i < 5; i++) {        // brandelli di nuvola che il masso si trascina dietro
             float u = t / 1.7f + i / 5f + s.a, ag = u - (float) Math.floor(u), an = i * 2.4f + s.a * 9f;
             fx.add(FireFx.MIST, s.x + 0.7f * s.a * (float) Math.cos(an), s.y0 + s.dy - 0.9f * s.a - 0.7f * ag, s.z + 0.7f * s.a * (float) Math.sin(an), 1.1f + 1.1f * ag, 0.6f + 0.6f * ag, Scene3D.hash(i, 3, 271), 0.2f + 0.7f * ag, 0.34f * (float) Math.sin(3.1416f * ag));
         }
-        for (Solid s : w.props.lifts) if (Math.abs(s.z - w.pz) < 45f) for (int i = 0; i < 7; i++) {        // sotto le rocce-ascensore l'aria spinge
+        if (!w.wood) for (Solid s : w.props.lifts) if (Math.abs(s.z - w.pz) < 45f) for (int i = 0; i < 7; i++) {        // sotto le rocce-ascensore l'aria spinge
             float u = t * 1.3f + i / 7f, ag = u - (float) Math.floor(u), an = i * 2.4f + (float) Math.floor(u);
             fx.add(FireFx.MIST, s.x + 0.6f * (float) Math.cos(an), s.y0 + s.dy - 0.6f - 2.6f * (1f - ag), s.z + 0.6f * (float) Math.sin(an), 0.5f, 1.5f, i * 0.13f, 0.4f, 0.55f * ag * (1f - ag) * 4f);
         }

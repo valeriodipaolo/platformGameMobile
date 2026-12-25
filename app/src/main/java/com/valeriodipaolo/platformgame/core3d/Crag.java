@@ -52,7 +52,7 @@ final class Crag {
     void cell(World3D w, int x, int z, int h) {
         float fx = x - w.HALF;
         boolean l = nb(w, x - 1, z) < h, r = nb(w, x + 1, z) < h, n = nb(w, x, z - 1) < h, f = nb(w, x, z + 1) < h;
-        MeshBuilder top = s.mb(Scene3D.K_BANK, z);
+        MeshBuilder top = s.mb(w.wood ? Scene3D.K_GRASS : Scene3D.K_BANK, z);
         float[][][] g = new float[SUB + 1][SUB + 1][];
         for (int i = 0; i <= SUB; i++) for (int j = 0; j <= SUB; j++) g[i][j] = point(fx, z, i, j, h, 0f, h);
         for (int i = 0; i < SUB; i++) for (int j = 0; j < SUB; j++) {
@@ -63,7 +63,7 @@ final class Crag {
                 float t = (1.06f + 0.16f * (Scene3D.vnoise(p[0] * 0.8f, p[2] * 0.8f, 206) - 0.5f)) * foot(w, x, z, h, p[0] - fx, p[2] - z);
                 float e = 0.10f, nx = (up(p[0] - e, p[2]) - up(p[0] + e, p[2])), nz = (up(p[0], p[2] - e) - up(p[0], p[2] + e)), m = (float) Math.sqrt(nx * nx + nz * nz + 4 * e * e);
                 top.colorf(s.lt[0] * t, s.lt[1] * t, s.lt[2] * t);
-                top.vert(p[0], p[1], p[2], nx / m, 2 * e / m, nz / m, 0, 0);
+                top.vert(p[0], p[1], p[2], nx / m, 2 * e / m, nz / m, p[0] * 0.5f, p[2] * 0.5f);
             }
         }
         if (l) side(w, x, z, h, 0);
@@ -71,7 +71,7 @@ final class Crag {
         if (n) side(w, x, z, h, 2);
         if (f) side(w, x, z, h, 3);
         Random rr = new Random(x * 131 + z * 17);
-        for (int k = 0; k < 3; k++) s.tuft(Scene3D.K_TUFT, fx + 0.1f + 0.8f * rr.nextFloat(), h - 0.02f, z + 0.1f + 0.8f * rr.nextFloat(), 0.16f + 0.16f * rr.nextFloat(), 3, 0.3f, rr);
+        for (int k = 0; k < 3 && !(w.wood && z >= w.flagZ); k++) s.tuft(Scene3D.K_TUFT, fx + 0.1f + 0.8f * rr.nextFloat(), h - 0.02f, z + 0.1f + 0.8f * rr.nextFloat(), 0.16f + 0.16f * rr.nextFloat(), 3, 0.3f, rr);
         if (rr.nextFloat() < 0.16f) pebble(fx + 0.15f + 0.7f * rr.nextFloat(), h, z + 0.15f + 0.7f * rr.nextFloat(), 0.07f + 0.08f * rr.nextFloat(), rr);
     }
 
@@ -161,6 +161,7 @@ final class Crag {
                 s.lightAt(v[0], v[2], 1f);
                 float foot = base > -10f ? 0.38f + 0.42f * sm((v[1] - base) / 1.0f) : 0.85f, lip = q[0] <= 1 ? 1.25f : 0.90f;
                 float t = foot * lip * 0.98f;
+                if (w.wood) b.colorf(s.lt[0] * t * Wood.ROCK[0], s.lt[1] * t * Wood.ROCK[1], s.lt[2] * t * Wood.ROCK[2]); else
                 b.colorf(s.lt[0] * t, s.lt[1] * t, s.lt[2] * t);
                 b.vert(v[0], v[1], v[2], mx / m, my / m, mz / m, 0, 0);
             }
@@ -176,7 +177,7 @@ final class Crag {
 
     /** Un ponte sospeso per ogni gruppo di righe con caselle LOOK_BRIDGE: assi consumate, corde che pendono, pali alle estremità. */
     void bridges(World3D w) {
-        if (w.look == null) return;
+        if (w.look == null || w.wood && !w.carts.isEmpty()) return;
         for (int z = 1; z < w.length - 1; z++) {
             if (!bridge(w, z) || bridge(w, z - 1)) continue;
             int z1 = z;
@@ -225,7 +226,7 @@ final class Crag {
 
     /** Assi e corde dei ponti: ondeggiano sotto il peso, le assi si staccano e precipitano, alla fine le corde si strappano e pendono. */
     void spans(World3D w, Gfx3D g, float[] ident, float near, float far) {
-        if (w.spans.isEmpty()) return;
+        if (w.spans.isEmpty() || w.wood && !w.carts.isEmpty()) return;      // la ferrovia ha i suoi ponti: Wood.trestles
         int cnt = w.spans.size();
         if (plankMesh == null || plankMesh.length != cnt) { plankMesh = new Mesh[cnt]; ropeMesh = new Mesh[cnt]; }
         for (int q = 0; q < cnt; q++) {
@@ -333,6 +334,7 @@ final class Crag {
                 if (age < r[3]) { float t = age - 0.55f; if (t > 1.3f) continue; y -= 11f * t * t + 1.2f * t; }
                 else y -= 2.5f * sink;                                             // un'altra risale dalle nuvole
             }
+            if (w.wood) { s.wood.post(g, x + 0.03f * shake * (float) Math.sin(w.time * 47f), age >= 0f && sink > 0f && age >= r[3] ? -2.5f * sink : y + 0.36f - 0.05f * (float) Math.sin(w.time * 1.4f + z * 2.1f + x), z, sink > 0f && age < r[3] ? 0.10f * (age - 0.55f) : 0f, r[0] * 1.9f + r[1] * 0.7f); continue; }
             int v = ((int) (r[0] * 3 + r[1])) % 3;
             Mat4.setIdentity(m);
             Mat4.translate(m, x + 0.03f * shake * (float) Math.sin(w.time * 47f), y, z);

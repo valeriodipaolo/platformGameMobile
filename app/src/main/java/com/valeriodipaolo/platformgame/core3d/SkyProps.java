@@ -38,9 +38,10 @@ final class SkyProps {
             else if (t == SkyDecor.BRAZIER) { float y = f.y(x, z); Solid b = new Solid(Solid.CYL, x, z, y - 1f, y + 1.14f, 0.46f, 0, 0); b.hot = true; solids.add(b); }
             else if (t == SkyDecor.FOUNT) { float y = f.y(x, z); solids.add(new Solid(Solid.CYL, x, z, y - 1f, y + 0.62f, k, 0, 0)); solids.add(new Solid(Solid.CYL, x, z, y - 1f, y + 1.75f, 0.42f * k, 0, 0)); }
             else if (t == SkyDecor.AQUEDUCT) aqueduct(w, d, i);
-            else if (t == SkyDecor.ISLE) solids.add(isle(x, z, d[2], k, ang, i));
-            else if (t == SkyDecor.LIFT) { Solid s = isle(x, z, d[2], k, z, i); s.amp = ang; s.dy = lift(ang, z, w.time); solids.add(s); lifts.add(s); }
-            else if (t == SkyDecor.ORBIT || t == SkyDecor.FERRY) { Solid s = isle(x, z, d[2], k, ang, i); s.track = d; solids.add(s); trips.add(s); move(s, w.time); }
+            else if (t == SkyDecor.ISLE) { Solid s = isle(x, z, d[2], k, ang, i); s.sheer = w.wood; solids.add(s); }
+            else if (t == SkyDecor.STUMP) { pieces.add(new float[] {Wood.STUMP, x, Wood.lake(w, z) - 1.2f, z, k, d[2] - Wood.lake(w, z) + 1.2f}); solids.add(new Solid(Solid.CYL, x, z, -20f, d[2], k, 0, 0)); }
+            else if (t == SkyDecor.LIFT) { Solid s = w.wood ? deck(x, z, d[2], k) : isle(x, z, d[2], k, z, i); s.amp = ang; s.dy = lift(ang, z, w.time); solids.add(s); lifts.add(s); }
+            else if (t == SkyDecor.ORBIT || t == SkyDecor.FERRY) { Solid s = w.wood ? deck(x, z, d[2], k) : isle(x, z, d[2], k, ang, i); s.track = d; solids.add(s); trips.add(s); move(s, w.time); }
         }
         scatter(w, f);
         index(w.length + 40);
@@ -61,8 +62,12 @@ final class SkyProps {
 
     private static Solid isle(float x, float z, float y, float k, float ang, int i) { Solid s = new Solid(Solid.ISLE, x, z, y - 0.6f * k, y, k, 0, ang); s.seed = 31 + (i % 3) * 17; return s; }
 
+    /** Pedana rotonda di legno: la cima sta dove starebbe quella dell'isola. */
+    private static Solid deck(float x, float z, float y, float k) { return new Solid(Solid.CYL, x, z, y + SkyKit.TOP * k - 0.45f, y + SkyKit.TOP * k, k, 0, 0); }
+
     /** La roccia di una zolla sospesa come la disegna Crag.rafts: serve solo per i fianchi, sopra si sta sulla casella. */
     static Solid raft(World3D w, float[] r) {
+        if (w.wood) return new Solid(Solid.CYL, r[0] - w.HALF + 0.5f, r[1] + 0.5f, -20f, -0.05f, 0.58f, 0, 0);
         Solid s = new Solid(Solid.ISLE, r[0] - w.HALF + 0.5f, r[1] + 0.5f, -1f, -0.36f, Crag.RAFT, 0, r[0] * 1.9f + r[1] * 0.7f);
         s.tall = 1.15f; s.seed = 61 + ((int) (r[0] * 3 + r[1])) % 3 * 13;
         return s;
@@ -121,6 +126,7 @@ final class SkyProps {
     }
 
     private void drum(Flank f, float x, float z, float rad, float len, float ang, float tone) {
+        if (f.wood()) { float y = Math.abs(x) > 2.5f ? f.y(x, z) : 0f; if (y > -4f) Wood.trunk(this, x, y, z, rad, len, ang); return; }
         float y = Math.abs(x) > 2.5f ? f.y(x, z) : 0f;
         if (y < -4f) return;
         pieces.add(new float[] {DRUM, x, y, z, rad, len, ang, tone});
@@ -165,6 +171,7 @@ final class SkyProps {
     /** Massi che affiorano e resti di un colonnato sulle spalle della cresta. */
     private void scatter(World3D w, Flank f) {
         if (w.eden) { Eden.place(this, w, f); return; }
+        if (w.wood) { Wood.place(this, w, f); return; }
         Random r = new Random(17);
         final float H = w.HALF, z0 = -10, z1 = w.length + 12;
         for (int side = -1; side <= 1; side += 2) {
@@ -195,7 +202,7 @@ final class SkyProps {
     }
 
     /** C'è già qualcosa lì? Due oggetti non si compenetrano. */
-    private boolean taken(float x, float z, float r) {
+    boolean taken(float x, float z, float r) {
         for (Solid s : solids) if (s.kind != Solid.BOX || s.y0 > -10f) { if (s.top(x, z, r) == s.top(x, z, r)) return true; }
         return false;
     }

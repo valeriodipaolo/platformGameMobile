@@ -53,7 +53,7 @@ final class MenuView extends View {
     private float dbgX() { return getWidth() * 0.97f - dbgW(); }
 
     /** Versione vecchia scelta per il livello (solo per i livelli 3D riprogettati, vedi Levels3N). */
-    private boolean isOld(int id) { return prefs.getBoolean(com.valeriodipaolo.platformgame.core3d.World3D.OLD_KEY_PREFIX + id, false); }
+    private boolean isOld(int id) { return prefs.getBoolean(com.valeriodipaolo.platformgame.core3d.World3D.oldKey(id), false); }
 
     /** Inizio della targhetta NUOVO/VECCHIO, in frazione dell'altezza del pulsante. */
     private static float badgeTop() { return 0.76f; }
@@ -79,7 +79,7 @@ final class MenuView extends View {
             painter.image(Img.GEM_FULL, cx - ic - 0.04f * s, iy, ic, ic, false, prefs.getBoolean(key + "_gem", false) ? 1f : 0.18f);
             painter.image(Img.COIN, cx + 0.04f * s, iy, ic, ic, false, prefs.getBoolean(key + "_coin", false) ? 1f : 0.18f);
             int id = Levels.ORDER[i];
-            boolean two = com.valeriodipaolo.platformgame.core3d.Levels3N.has(id) && !com.valeriodipaolo.platformgame.core3d.Levels3N.decided(id);
+            boolean two = com.valeriodipaolo.platformgame.core3d.Levels3N.choice(id);
             painter.text("LIVELLO " + (i + 1), x + btnW() / 2, y + btnH() * (two ? 0.5f : 0.58f), 0.22f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
             painter.text(subById[id], x + btnW() / 2, y + btnH() * (two ? 0.68f : 0.8f), 0.15f * s, Painter.ALIGN_CENTER, red ? 0xFFFF8A80 : green ? 0xFFC8E6C9 : 0xFFB3E5FC);
             if (two) {                                                  // selettore della versione: tocco sulla targhetta = cambia, non avvia
@@ -119,8 +119,8 @@ final class MenuView extends View {
             for (int i = 0; i < LEVELS; i++) {
                 if (e.getX() >= btnX(i) && e.getX() <= btnX(i) + btnW() && e.getY() >= btnY(i) && e.getY() <= btnY(i) + btnH()) {
                     int id = Levels.ORDER[i];
-                    if (com.valeriodipaolo.platformgame.core3d.Levels3N.has(id) && !com.valeriodipaolo.platformgame.core3d.Levels3N.decided(id) && e.getY() >= btnY(i) + btnH() * (badgeTop() - 0.06f)) {
-                        prefs.edit().putBoolean(com.valeriodipaolo.platformgame.core3d.World3D.OLD_KEY_PREFIX + id, !isOld(id)).apply();
+                    if (com.valeriodipaolo.platformgame.core3d.Levels3N.choice(id) && e.getY() >= btnY(i) + btnH() * (badgeTop() - 0.06f)) {
+                        prefs.edit().putBoolean(com.valeriodipaolo.platformgame.core3d.World3D.oldKey(id), !isOld(id)).apply();
                         invalidate();
                         return true;
                     }

@@ -87,7 +87,7 @@ public final class Hud3D {
         // joystick: compare dove si appoggia il dito, altrimenti resta nella posizione di riposo
         float jr = joyRadius(sw, sh);
         float cx = joyHomeX(sw, sh), cy = joyHomeY(sw, sh);           // il joystick resta fermo nella sua posizione
-        boolean sky = w.theme == 12;                       // sulle nuvole i comandi bianchi non si vedrebbero: fondo scuro
+        boolean sky = w.theme == 12 && !w.wood;                       // sulle nuvole i comandi bianchi non si vedrebbero: fondo scuro
         if (sky && !w.inCart()) p.image(Img.HV_PAD, cx - jr * 1.05f, cy - jr * 1.05f, 2.1f * jr, 2.1f * jr, false, 1);
         boolean steer = w.inCart() && w.state == World3D.PLAYING;   // sul carrello o di corsa: si sterza soltanto, con destra e sinistra come nel 2D
         float bs0 = Controls.size(sw, sh), bty0 = Controls.btnY(sw, sh);

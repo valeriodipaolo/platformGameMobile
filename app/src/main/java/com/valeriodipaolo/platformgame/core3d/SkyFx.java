@@ -34,7 +34,7 @@ final class SkyFx {
 
     private float floor(World3D w, float x, float z) {
         float g = w.topAt(x, z);
-        return g < -500f ? Ridge.SEA + 0.5f : Math.max(g, 0f);
+        return g < -500f ? Ridge.sea(w, z) + 0.5f : Math.max(g, 0f);
     }
 
     void lights(World3D w) {
@@ -61,6 +61,7 @@ final class SkyFx {
     void draw(World3D w, Gfx3D g) {
         marks(w, g);
         roses(w);
+        if (w.wood && w.splash != null) plunge(w.splash[0], Wood.lake(w, w.splash[1]), w.splash[1], w.time - w.splash[2]);
         for (int q = 0; q < w.enemies.size(); q++) {
             Enemy3 e = w.enemies.get(q);
             if (e.dead || e.flung || e.z < w.pz - 9f || e.z > w.pz + 75f) continue;
@@ -416,6 +417,20 @@ final class SkyFx {
             if (yy < y || a > life) continue;
             float sz = 0.16f * (1f - 0.6f * a / life);
             fx.add(FireFx.SPARK, x + v * a * (float) Math.cos(an), yy, z + v * a * (float) Math.sin(an), sz, sz * 1.6f, Scene3D.hash(i, q, 189), a, str * (1f - a / life));
+        }
+    }
+
+    /** Il tonfo nel lago: una corona di spruzzi che si apre e ricade, e un po' di schiuma sul pelo dell'acqua. */
+    private void plunge(float x, float y, float z, float a) {
+        for (int i = 0; i < 46; i++) {
+            float an = 6.283f * Scene3D.hash(i, 7, 185), v = 0.5f + 1.7f * Scene3D.hash(i, 7, 186), up = 2.6f + 4.4f * Scene3D.hash(i, 7, 187);
+            float r = 0.25f + v * a, yy = y + up * a - 9.5f * a * a, sz = 0.10f + 0.13f * Scene3D.hash(i, 7, 188);
+            if (yy < y) continue;
+            fx.add(FireFx.MIST, x + r * (float) Math.cos(an), yy, z + r * (float) Math.sin(an), 0.8f * sz, 2.6f * sz, Scene3D.hash(i, 7, 189), 0.12f, 1f);
+        }
+        for (int i = 0; i < 14; i++) {
+            float an = i * 0.449f, k = 1f - (float) Math.exp(-a * 2.6f), r = 0.25f + 1.5f * k, sz = 0.35f + 0.45f * k;
+            fx.add(FireFx.MIST, x + r * (float) Math.cos(an), y + 0.06f, z + r * (float) Math.sin(an), sz, sz * 0.35f, Scene3D.hash(i, 7, 191), 0.3f, 0.75f * Math.max(0f, 1f - a / 1.2f));
         }
     }
 

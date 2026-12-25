@@ -116,7 +116,8 @@ public final class Img {
             SK_EAGLE = SK_NIGHT + 24, SK_BALL = SK_NIGHT + 30, SK_TWISTER = SK_NIGHT + 34, SK_ICE = SK_NIGHT + 38, SK_ROCK = SK_NIGHT + 39, SK_TURF = SK_NIGHT + 40, SK_EDGE = SK_NIGHT + 41, SK_FAR = SK_NIGHT + 42, SK_SLOPE = SK_NIGHT + 45, SK_HILLS_N = SK_NIGHT + 52, SK_MOUNTAINS_N = SK_NIGHT + 53, R3H_SUNSET = SK_NIGHT + 54, R3H_SUN = SK_NIGHT + 55, /** Disegni delle prove 2D in coda al menu (Level.tall), al posto di quelli del cielo della storia. */
             T2 = SK_NIGHT + 56,
             /** Il paradiso (tools/gen_paradiso.py). */
-            R3E_CLOUD = T2 + 12, R3E_MARBLE = R3E_CLOUD + 1, R3E_GOLD = R3E_CLOUD + 2, R3E_SKY = R3E_CLOUD + 3, R3E_RAINBOW = R3E_CLOUD + 4, R3E_SEA = R3E_CLOUD + 5, R3E_CUMULI = R3E_CLOUD + 6, R3E_IRIS = R3E_CLOUD + 7, R3E_BLOOM = R3E_CLOUD + 8, R3E_SUN = R3E_CLOUD + 9, COUNT = R3E_CLOUD + 10;
+            R3E_CLOUD = T2 + 12, R3E_MARBLE = R3E_CLOUD + 1, R3E_GOLD = R3E_CLOUD + 2, R3E_SKY = R3E_CLOUD + 3, R3E_RAINBOW = R3E_CLOUD + 4, R3E_SEA = R3E_CLOUD + 5, R3E_CUMULI = R3E_CLOUD + 6, R3E_IRIS = R3E_CLOUD + 7, R3E_BLOOM = R3E_CLOUD + 8, R3E_SUN = R3E_CLOUD + 9, /** L'estate nel bosco (tools/gen_estate.py), con i rilievi in coda. */
+            R3W_TURF = R3E_CLOUD + 10, R3W_SLOPE = R3W_TURF + 1, R3W_ROCK = R3W_TURF + 2, R3W_SKY = R3W_TURF + 3, R3W_WOODS = R3W_TURF + 4, R3W_LEAVES = R3W_TURF + 8, COUNT = R3W_TURF + 9;
 
     private static final int[] T2_OF = {HV_SKY, HV_MOUNTAINS, HV_HILLS, HV_FRINGE, HV_BRICK, HV_STONE, HV_SPRING, HV_CRUMBLE, HV_BOLT, HV_STORM, HV_STORM_C, HV_SEA};
 
@@ -145,6 +146,7 @@ public final class Img {
                 for (int j = 0; j < NORM_BASE; j++) if (NAMES[j].equals(base)) { t[j] = i; break; }
             }
             t[R3H_ROCK] = R3H_CUMULI + 1; t[R3H_TURF] = R3H_CUMULI + 2; t[R3H_SLOPE] = R3H_CUMULI + 3;
+            for (int i = 0; i < 3; i++) t[R3W_TURF + i] = R3W_TURF + 5 + i;
             normalOf = t;
         }
         return img < 0 || img >= COUNT ? -1 : normalOf[img];
@@ -227,6 +229,7 @@ public final class Img {
         "r3h_rock", "r3h_turf", "r3h_slope", "r3h_cumuli", "r3h_rock_n", "r3h_turf_n", "r3h_slope_n", "r3s_cumuli", "r3s_isles", "r3s_isle", "r3h_crater", "r3h_ember", "r3h_burn", "r3h_pool", "r3h_night", "r3h_moon", "r3h_dawn", "r3h_range",
         "sk_night", "sk_dawn", "sk_snow", "sk_snow_slope", "sk_fall", "sk_mist", "sk_glow", "sk_brazier", "sk_crater", "sk_flame_0", "sk_flame_1", "sk_flame_2", "sk_flame_3", "sk_column_0", "sk_column_1", "sk_isle_0", "sk_isle_1", "sk_isle_2", "sk_isle_s0", "sk_isle_s1", "sk_isle_s2", "sk_under_0", "sk_under_1", "sk_under_2", "sk_eagle_0", "sk_eagle_1", "sk_eagle_2", "sk_eagle_3", "sk_eagle_4", "sk_eagle_5", "sk_ball_0", "sk_ball_1", "sk_ball_2", "sk_ball_3", "sk_twister_0", "sk_twister_1", "sk_twister_2", "sk_twister_3", "sk_ice", "sk_rock", "sk_turf", "sk_edge", "sk_far_0", "sk_far_1", "sk_far_2", "sk_slope", "sk_far_3", "sk_far_4", "sk_far_5", "sk_far_6", "sk_far_7", "sk_far_8", "sk_hills_n", "sk_mountains_n", "r3h_sunset", "r3h_sun",
         "t2_sky", "t2_mountains", "t2_hills", "t2_fringe", "t2_brick", "t2_stone", "t2_spring", "t2_crumble", "t2_bolt", "t2_storm", "t2_storm_c", "t2_sea",
-        "r3e_cloud", "r3e_marble", "r3e_gold", "r3e_sky", "r3e_rainbow", "r3e_sea", "r3e_cumuli", "r3e_iris", "r3e_bloom", "r3e_sun"
+        "r3e_cloud", "r3e_marble", "r3e_gold", "r3e_sky", "r3e_rainbow", "r3e_sea", "r3e_cumuli", "r3e_iris", "r3e_bloom", "r3e_sun",
+        "r3w_turf", "r3w_slope", "r3w_rock", "r3w_sky", "r3w_woods", "r3w_turf_n", "r3w_slope_n", "r3w_rock_n", "r3w_leaves"
     };
 }

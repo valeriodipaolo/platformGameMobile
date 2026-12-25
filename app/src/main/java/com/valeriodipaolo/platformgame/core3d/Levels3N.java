@@ -41,17 +41,20 @@ public final class Levels3N {
         return id <= 34 && id % 2 == 0 || id >= 50;
     }
 
+    /** Nel menu c'è il selettore NUOVO/VECCHIO: i livelli non ancora decisi e l'estate rifatta. */
+    public static boolean choice(int id) { return Wood.has(id) || has(id) && !decided(id); }
+
     /** Livelli del cielo in cui si esce dal sentiero (World3D.open). */
     static boolean openSides(int id) { return id >= 50 || id == 12 || id == 24 || id == 34 || id == 43; }
 
     /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */
     public static int[][] challengeZones(int id) {
         switch (id) {
+            case 14: if (Boolean.getBoolean("rj.old")) return new int[][] {{70, 103}, {128, 146}}; return new int[][] {{93, 121}, {148, 160}, {235, 246}};      // zattere, mulino, montacarichi (le prova CheckSky)
             case 2: return new int[][] {{91, 130}};              // il bivio: terrazze e grotta
             case 4: return new int[][] {{118, 152}};             // la cresta alta del gettone
             case 12: return new int[][] {{66, 93}, {107, 141}, {171, 180}, {273, 303}, {331, 361}};      // la torre, l'arcipelago, il volo, i pilastri, le nuvolette
             case 50: return new int[][] {{67, 95}, {116, 152}, {300, 324}, {354, 377}};   // la cengia, la guglia, l'arcipelago e la corsa sulle zolle che cedono
-            case 14: return new int[][] {{70, 103}, {128, 146}}; // terrazze sospese e pilastri del gettone
             case 6: return new int[][] {{136, 146}};             // il lastrone del gettone
             case 8: return new int[][] {{84, 100}};              // la torre del gettone nella radura
             case 10: return new int[][] {{0, 999}};              // tracciato vecchio: regole vecchie
@@ -74,6 +77,7 @@ public final class Levels3N {
 
     /** Terreno, gemme, nemici. */
     static void build(World3D w, int id) {
+        if (w.wood) { LevelWood.build(w, id); return; }
         switch (id) {
             case 2: LevelTwoN.build(w); break;
             case 4: base(w, 302); burroni(w); break;
@@ -109,6 +113,7 @@ public final class Levels3N {
 
     /** Dopo le rifiniture comuni: casse rinforzate, gettone, tratti speciali. */
     static void finish(World3D w, int id) {
+        if (w.wood) { LevelWood.finish(w, id); tidyEnemies(w); return; }
         switch (id) {
             case 2:
                 steel(w, 4, 33);
@@ -222,7 +227,7 @@ public final class Levels3N {
     /** I solleoni girano di traverso alla strada: se la loro riga è un muro col varco, per mezzo giro sparivano dentro la pietra. Si mettono davanti al muro. */
     static void sunsOutOfWalls(World3D w) {
         for (Enemy3 e : w.enemies) {
-            if (e.type != Enemy3.SUNNY || openSides(w.levelNo)) continue;
+            if (e.type != Enemy3.SUNNY || w.open) continue;
             for (int k = 0; k < 4; k++) {
                 int z = (int) Math.floor(e.z);
                 boolean in = false;

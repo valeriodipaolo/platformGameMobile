@@ -120,7 +120,7 @@ public class CheckDesign {
                 World3D w = new World3D(new MemorySave(), id);
                 String t = Levels.title(id).replace("  ·  ", " ");
                 if (w.length < best - 20) fail(t + ": lungo " + w.length + ", più corto di " + bestT + " (" + best + ")");
-                if (w.length > best) { best = w.length; bestT = t; }
+                if (w.length > best && !w.wood) { best = w.length; bestT = t; }
             }
         }
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " problemi");

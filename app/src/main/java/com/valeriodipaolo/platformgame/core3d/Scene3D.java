@@ -51,7 +51,7 @@ public final class Scene3D {
             {0.80f, 1.0f, 0.60f}, {1.0f, 0.96f, 0.98f}, {0.72f, 1.0f, 0.55f}};
     /** Estate: cespugli di un verde naturale, più scuro e meno acido. */
     static final float[][] SUMMER_TINT = {{0.62f, 0.74f, 0.50f}, {0.56f, 0.70f, 0.52f}, {0.70f, 0.76f, 0.46f}, {0.52f, 0.66f, 0.48f}};
-    float[][] tints() { return jungle ? JUNGLE_TINT : spring ? SPRING_TINT : ktex == K_TEX_SUMMER ? SUMMER_TINT : AUTUMN_TINT; }
+    float[][] tints() { return jungle ? JUNGLE_TINT : spring ? SPRING_TINT : ktex == K_TEX_SUMMER ? SUMMER_TINT : ktex == Wood.K_TEX ? Wood.TINT : AUTUMN_TINT; }
 
     private static final class Tree {
         float x, y, z, h, rad, tint;
@@ -77,7 +77,9 @@ public final class Scene3D {
     int isle;
     /** Mondi senza bosco: 20 deserto, 22 fabbrica, 24 miniera (0 negli altri). */
     int dry;
-    private final Decor decor = new Decor(this);
+    final Decor decor = new Decor(this);
+    /** Il bosco sul lago dell'estate rifatta. */
+    final Wood wood = new Wood(this);
     private Mesh wing;
     private Mesh flake, curtain;
     int[] ktex = K_TEX_SUMMER;
@@ -106,6 +108,7 @@ public final class Scene3D {
     private boolean camEyeInit;
     private float backK, nearZ, farZ;
     private static final int[] PEEK_KINDS = {K_BANK, K_FOREST, K_TUFT};      // solo la montagna: colonne, menhir, muri e alberi restano interi
+    private static final int[] PEEK_WOOD = {K_BANK, K_FOREST, K_TUFT, K_CROWN, K_BLOB, K_FROND, K_TRUNK};      // nel bosco si aprono anche le chiome
     boolean back;
     private boolean camInit;
     final float[] lt = new float[3];
@@ -1121,7 +1124,7 @@ public final class Scene3D {
         }
         java.util.Arrays.fill(hill, 128, 256, 0f);
         if (heaven) buildTurns(w);
-        if (hillsOn) clearHazards(w);
+        if (hillsOn && !w.wood) clearHazards(w);                   // nel bosco sul lago la quota è quella scritta nel livello: da lì si calcola anche il pelo dell'acqua
     }
 
     /** Il sentiero nel cielo curva: la scena si sposta di lato di x(z), come i dossi la alzano di h(z). Il gioco resta diritto. */
@@ -1327,7 +1330,7 @@ public final class Scene3D {
         autumn = w.theme == 4 || spring || jungle;       // la primavera (e la giungla) usano gli alberi a chioma larga dell'autunno, con altri colori
         aurora = w.theme == 6;
         fire = w.theme == 8;
-        ktex = dry == 20 ? K_TEX_DESERT : dry == 22 ? K_TEX_FACTORY : dry == 24 ? K_TEX_MINE : jungle ? K_TEX_JUNGLE : heaven ? w.eden ? Eden.K_TEX : K_TEX_HEAVEN : spring ? K_TEX_SPRING : fire ? K_TEX_FIRE : aurora ? K_TEX_AURORA : autumn ? K_TEX_AUTUMN : K_TEX_SUMMER;
+        ktex = dry == 20 ? K_TEX_DESERT : dry == 22 ? K_TEX_FACTORY : dry == 24 ? K_TEX_MINE : jungle ? K_TEX_JUNGLE : heaven ? w.eden ? Eden.K_TEX : w.wood ? Wood.K_TEX : K_TEX_HEAVEN : spring ? K_TEX_SPRING : fire ? K_TEX_FIRE : aurora ? K_TEX_AURORA : autumn ? K_TEX_AUTUMN : K_TEX_SUMMER;
         if (!autumn && !heaven) { fogR = 0.56f; fogG = 0.62f; fogB = 0.38f; }      // estate: luce verde-oro tra i tronchi
         if (heaven) { hour = SkyHour.of(w.hour); fogR = hour.fog[0]; fogG = hour.fog[1]; fogB = hour.fog[2]; lip = 0.5f; }
         else if (spring) { fogR = 0.88f; fogG = 0.68f; fogB = 0.74f; lip = 0.5f; }
@@ -1400,7 +1403,7 @@ public final class Scene3D {
                             }
                         }
                     }
-                    if (!cave) trailCell(w, x, z);
+                    if (!cave) trailCell(w, x, z, 0);
                 } else {
                     // il terreno continua sotto ai massi (in ombra): dagli spigoli arrotondati non si deve vedere il vuoto
                     MeshBuilder gs = mb(K_GRASS, z);
@@ -1412,7 +1415,7 @@ public final class Scene3D {
                         }
                     } else
                     for (int k : order) ground(gs, gc[k][0], gc[k][1], gc[k][0] * 0.5f, gc[k][1] * 0.5f, 0.42f, 0.42f, 0.42f);
-                    if (heaven && !w.eden) { crag.cell(w, x, z, h); continue; }               // balze di roccia vera, non blocchi
+                    if (heaven && !w.eden) { crag.cell(w, x, z, h); if (w.wood) trailCell(w, x, z, h); continue; }               // balze di roccia vera, non blocchi
                     MeshBuilder s = mb(K_STONE, z);
                     boolean cw = caveWall(x, z);
                     if (cw) h = 0;                                        // il costone del bivio: massi (buildCaves), niente blocchi
@@ -1507,14 +1510,16 @@ public final class Scene3D {
                 for (int k = 0; k + 1 < D.length; k++) {
                     boolean grassy = D[k + 1] <= SEAM + 0.01f;
                     boolean cliffy = heaven && grassy && (D[k] > 0.7f && Ridge.cliffK(w, side * HALF, z + 0.5f) > 0.25f || Math.abs(Ridge.height(w, side * (HALF + D[k + 1]), z + 0.5f, D[k + 1]) - Ridge.height(w, side * (HALF + D[k]), z + 0.5f, D[k])) > 1.0f * (D[k + 1] - D[k]));
-                    MeshBuilder g = mb(grassy && !cliffy ? K_BANK : K_FOREST, z);             // dove è ripido, roccia pura
+                    if (w.wood) cliffy = w.flank.slope(side * (HALF + 0.5f * (D[k] + D[k + 1])), z + 0.5f, tint) > 1.0f;
+                    MeshBuilder g = mb((grassy || w.wood) && !cliffy ? K_BANK : K_FOREST, z);             // dove è ripido, roccia pura
                     if (pitNear && D[k] < 2.4f && grassy) {                 // il burrone entra un po' nel prato: niente parete dritta
                         final float sd = side;
+                        final boolean craggy = cliffy;
                         clipGrid(g, side * (HALF + D[k]), side * (HALF + D[k + 1]), z, z + 1,
                                 Math.max(2, Math.round((D[k + 1] - D[k]) * 8)), 8, z, new Shade() {
                             public void vert(MeshBuilder g, float x, float zz) {
                                 float d = Math.abs(x) - HALF, t = d / SEAM, bs = (0.98f - 0.13f * t) * (1f - 0.7f * lipDrop(x, zz) / lip * 0.45f);
-                                if (heaven) ground(g, x, zz, zz * 0.5f, (d * 0.7f - groundAt(x, zz)) * 0.5f, bs, bs, bs); else
+                                if (w.wood) ground(g, x, zz, x * 0.5f, zz * 0.5f, craggy ? Wood.ROCK[0] : 1.05f, craggy ? Wood.ROCK[1] : 1.05f, craggy ? Wood.ROCK[2] : 1.05f); else if (heaven) ground(g, x, zz, zz * 0.5f, (d * 0.7f - groundAt(x, zz)) * 0.5f, bs, bs, bs); else
                                 ground(g, x, zz, x * 0.5f, zz * 0.5f, bs * (1 + (seamG[0] - 1) * t), bs * (1 + (seamG[1] - 1) * t), bs * (1 + (seamG[2] - 1) * t));
                             }
                         });
@@ -1541,13 +1546,27 @@ public final class Scene3D {
                             : dry == 24 || heaven ? new float[][] {{D[k], z}, {D[k + 1], z}, {D[k + 1], z + 0.5f}, {D[k], z}, {D[k + 1], z + 0.5f}, {D[k], z + 0.5f},
                                     {D[k], z + 0.5f}, {D[k + 1], z + 0.5f}, {D[k + 1], z + 1}, {D[k], z + 0.5f}, {D[k + 1], z + 1}, {D[k], z + 1}}
                             : new float[][] {{D[k], z}, {D[k + 1], z}, {D[k + 1], z + 1}, {D[k], z}, {D[k + 1], z + 1}, {D[k], z + 1}};
+                    if (w.wood) {                                             // bosco: roccia o prato triangolo per triangolo, così il piede delle rupi non è a denti di sega
+                        for (int q = 0; q + 2 < c.length; q += 3) {
+                            float[] A = c[q], B = c[q + 1], C = c[q + 2];
+                            float ya = groundAt(side * (HALF + A[0]), A[1]), yb = groundAt(side * (HALF + B[0]), B[1]), yc = groundAt(side * (HALF + C[0]), C[1]);
+                            float ny = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]), nd = (yb - ya) * (C[1] - A[1]) - (B[1] - A[1]) * (yc - ya), nz = (B[0] - A[0]) * (yc - ya) - (yb - ya) * (C[0] - A[0]);
+                            boolean rk = nd * nd + nz * nz > 0.95f * ny * ny;
+                            MeshBuilder t = mb(rk ? K_FOREST : K_BANK, z);
+                            for (float[] v : new float[][] {A, B, C}) ground(t, side * (HALF + v[0]), v[1], side * (HALF + v[0]) * 0.5f, v[1] * 0.5f, rk ? Wood.ROCK[0] : 1.05f, rk ? Wood.ROCK[1] : 1.05f, rk ? Wood.ROCK[2] : 1.05f);
+                        }
+                        continue;
+                    }
                     for (int q = 0; q < c.length; q++) {
                         float d = c[q][0], x = side * (HALF + d), zz = c[q][1];
                         if (grassy) {
                             float t = d / SEAM, bs = 0.98f - 0.13f * t;
-                            if (heaven) ground(g, x, zz, zz * 0.5f, (d * 0.7f - groundAt(x, zz)) * 0.5f, bs, bs, bs);      // fianchi: la trama scende con la roccia, senza stirarsi
+                            if (w.wood) ground(g, x, zz, x * 0.5f, zz * 0.5f, cliffy ? Wood.ROCK[0] : 1.05f, cliffy ? Wood.ROCK[1] : 1.05f, cliffy ? Wood.ROCK[2] : 1.05f);
+                            else if (heaven) ground(g, x, zz, zz * 0.5f, (d * 0.7f - groundAt(x, zz)) * 0.5f, bs, bs, bs);      // fianchi: la trama scende con la roccia, senza stirarsi
                             else if (dry == 24) ground(g, x, zz, zz * 0.5f, groundAt(x, zz) * 0.5f + d * 0.25f, bs, bs, bs);   // parete: la trama corre in verticale
                             else ground(g, x, zz, x * 0.5f, zz * 0.5f, bs * (1 + (seamG[0] - 1) * t), bs * (1 + (seamG[1] - 1) * t), bs * (1 + (seamG[2] - 1) * t));
+                        } else if (w.wood) {
+                            ground(g, x, zz, x * 0.5f, zz * 0.5f, cliffy ? Wood.ROCK[0] : 1.05f, cliffy ? Wood.ROCK[1] : 1.05f, cliffy ? Wood.ROCK[2] : 1.05f);
                         } else if (heaven) {
                             ground(g, x, zz, zz * 0.4f, (d * 0.7f - groundAt(x, zz)) * 0.4f, 0.95f, 0.95f, 0.95f);
                         } else if (dry == 24) {
@@ -1663,10 +1682,10 @@ public final class Scene3D {
         for (int k = 0; k < K_N; k++) {
             for (int c = 0; c < nChunks; c++) {
                 if (mbs[k][c] == null) continue;
-                boolean steep = heaven && !w.eden && (k == K_BANK || k == K_FOREST);
+                boolean steep = heaven && !w.eden && (k == K_BANK && !w.wood || k == K_FOREST);
                 boolean vapor = w.eden && (k == K_GRASS || k == K_BANK || k == K_FOREST);
                 if (steep || vapor) mbs[k][c].worldUV();
-                Mesh mesh = mbs[k][c].build(k == K_TRAIL ? Img.R3_TRAIL : k == K_FROND ? Img.R3J_FROND : k < ktex.length ? ktex[k] : -1, k == K_RAY || k == K_TRAIL, true);
+                Mesh mesh = mbs[k][c].build(k == K_TRAIL ? Img.R3_TRAIL : k == K_FROND ? w.wood ? Img.R3_BRANCH : Img.R3J_FROND : k < ktex.length ? ktex[k] : -1, k == K_RAY || k == K_TRAIL, true);
                 mbs[k][c] = null;                       // il builder non serve più: la memoria si libera subito, non a fine costruzione
                 mesh.releasable = true;
                 if (w.snow != null) mesh.snow = nodes(w.snow, zBase + (c + 0.5f) * CH);
@@ -1680,6 +1699,7 @@ public final class Scene3D {
                     // il fogliame si vede da entrambi i lati: niente riflesso, che sul rovescio lo farebbe apparire grigio
                     default: break;
                 }
+                if (w.wood && k == K_GLOW) { mesh.spec = 0.06f; mesh.shine = 14f; mesh.castShadow = true; }
                 if (steep) { mesh.spec = 0.05f; mesh.shine = Ridge.TRIPLANAR; }
                 if (vapor) { mesh.spec = k == K_GRASS ? 0.5f : 1f; mesh.shine = Eden.VAPOR; }
                 if (w.eden) { if (k == K_STONE || k == K_ROCK) { mesh.spec = 0.30f; mesh.shine = 34f; } else if (k == K_DIRT) { mesh.spec = 0.95f; mesh.shine = 26f; } }
@@ -1770,8 +1790,8 @@ public final class Scene3D {
     }
 
     /** Tratto di sentiero battuto sopra una casella di prato: quattro strisce per lato, appoggiate al terreno. */
-    private void trailCell(World3D w, int x, int z) {
-        if (heaven || dry != 0) return;
+    private void trailCell(World3D w, int x, int z, int h) {
+        if (heaven && !lvl.wood || dry != 0) return;
         float fx = x - HALF;
         MeshBuilder t = mb(K_TRAIL, z);
         float[] tint = spring ? new float[] {1.0f, 0.97f, 0.9f} : fire ? new float[] {0.75f, 0.6f, 0.5f} : aurora ? new float[] {1.25f, 1.7f, 2.75f} : autumn ? new float[] {0.92f, 0.82f, 0.74f} : new float[] {1f, 0.96f, 0.9f};
@@ -1795,9 +1815,9 @@ public final class Scene3D {
                 for (int q : order) {
                     float px = c[q][0], pz = c[q][1];
                     lightAt(px, pz, 1f);
-                    float ao = aoAt(w, px, pz);
+                    float ao = h > 0 ? 1f : aoAt(w, px, pz);
                     t.colorf(lt[0] * tint[0] * ao, lt[1] * tint[1] * ao, lt[2] * tint[2] * ao);
-                    t.vert(px, groundAt(px, pz) + 0.03f, pz, 0, 1, 0, c[q][2], pz * 0.5f);
+                    t.vert(px, h == 0 ? groundAt(px, pz) + 0.03f : h + 0.05f, pz, 0, 1, 0, c[q][2], pz * 0.5f);
                 }
             }
         }
@@ -2195,8 +2215,8 @@ public final class Scene3D {
     /** Abete con rami veri: tronco in vista in basso, poi livelli di rami che pendono. detailed = ogni ramo piegato in due falde. */
     private static final float[] CHAR = {0.09f, 0.075f, 0.07f};
 
-    private void fir(float x, float y0, float z, float h, float rad, float tint, boolean detailed, Random r) {
-        MeshBuilder tb = mb(K_TRUNK, z), cb = mb(K_CROWN, z);
+    void fir(float x, float y0, float z, float h, float rad, float tint, boolean detailed, Random r) {
+        MeshBuilder tb = mb(K_TRUNK, z), cb = mb(lvl.wood ? K_FROND : K_CROWN, z);
         float k = (0.8f + 0.2f * tint) * (fire ? 0.5f : 1f);                      // nel rogo il tronco è carbonizzato
         tb.colorf(k, k * 0.96f, k * 0.92f);
         float base = y0 - 0.3f, topY = y0 + h * 0.97f, r0 = 0.09f + 0.012f * h;
@@ -2229,8 +2249,8 @@ public final class Scene3D {
         }
     }
 
-    private boolean lcN;
-    private float lcNx, lcNy, lcNz;
+    boolean lcN;
+    float lcNx, lcNy, lcNz;
 
     /** Un cartoncino di fogliame, centrato in (x,y,z), ruotato e inclinato; più scuro in basso. */
     void leafCard(MeshBuilder cb, float x, float y, float z, float size, float yaw, float tilt, float[] tc, float tone, float swayK) {
@@ -2299,7 +2319,7 @@ public final class Scene3D {
                     float shade = (0.6f + 0.55f * Math.max(0f, Math.min(1f, up))) * tone * (0.58f + 0.42f * Math.min(1f, q[8] * 1.5f));   // pieghe in ombra
                     bb.colorf(tc[0] * shade, tc[1] * shade, tc[2] * shade);
                     bb.sway(swayK * (0.4f + 0.6f * Math.max(0f, Math.min(1f, up))));
-                    float u = (axis == 0 ? q[2] : q[0]) / 2.6f + ph[3], v = (axis == 1 ? q[2] : q[1]) / 2.6f;
+                    float uk = lvl.wood ? 1.15f : 2.6f, u = (axis == 0 ? q[2] : q[0]) / uk + ph[3], v = (axis == 1 ? q[2] : q[1]) / uk;
                     bb.vert(q[0], q[1], q[2], q[3], q[4], q[5], u, v);
                 }
             }
@@ -2308,7 +2328,7 @@ public final class Scene3D {
     }
 
     /** Albero a foglie larghe d'autunno: tronco con rami, chioma fatta di lobi pieni e foglie sciolte sul contorno. */
-    private void broadleaf(float x, float y0, float z, float h, float rad, float tint, int lobes, Random r) {
+    void broadleaf(float x, float y0, float z, float h, float rad, float tint, int lobes, Random r) {
         MeshBuilder tb = mb(K_TRUNK, z), cb = mb(K_CROWN, z), bb = mb(K_BLOB, z);
         float[] tc = tints()[r.nextInt(tints().length)];
         float k = 0.8f + 0.2f * tint;
@@ -2349,7 +2369,7 @@ public final class Scene3D {
     }
 
     /** Albero lontano: tre cartoncini incrociati con l'immagine di un abete intero. */
-    private void impostor(float x, float y0, float z, float h, float tint, Random r) {
+    void impostor(float x, float y0, float z, float h, float tint, Random r) {
         MeshBuilder cb = mb(K_FIR, z);
         float top = y0 + h * 1.04f, bot = y0 - 0.15f, hw = h * 1.04f * 0.5f * (autumn ? 0.8f : 0.92f), rot = r.nextFloat() * 3.14f;
         float t = tint * 0.95f, sw = Math.min(1.6f, 0.4f + h * 0.11f) * 0.9f;
@@ -2418,7 +2438,7 @@ public final class Scene3D {
     // ---- sottobosco
 
     /** Felce: rosetta di fronde che si alzano dal centro e ricadono verso l'esterno. */
-    private void fern(float x, float y, float z, float size, Random r) {
+    void fern(float x, float y, float z, float size, Random r) {
         MeshBuilder b = mb(K_FERN, z);
         lightAt(x, z, 1f);
         float lr = lt[0], lg = lt[1], lb = lt[2];
@@ -2601,6 +2621,7 @@ public final class Scene3D {
     /** Vertice del sottobosco ai lati (oltre la cucitura con il prato): a distanza d dal bordo del sentiero. */
     private void forestVert(MeshBuilder g, int side, float d, float zz, float[] seamF) {
         float x = side * (HALF + d);
+        if (lvl.wood) { boolean rk = g == mb(K_FOREST, zz) || g == mb(K_FOREST, zz - 0.01f); ground(g, x, zz, x * 0.5f, zz * 0.5f, rk ? Wood.ROCK[0] : 1.05f, rk ? Wood.ROCK[1] : 1.05f, rk ? Wood.ROCK[2] : 1.05f); return; }
         if (heaven) { ground(g, x, zz, zz * 0.4f, (d * 0.7f - groundAt(x, zz)) * 0.4f, 0.95f, 0.95f, 0.95f); return; }
         float t = Math.min(1f, (d - SEAM) / 4f), bs = 0.85f - 0.15f * t;
         ground(g, x, zz, x * 0.34f, zz * 0.34f, bs * (seamF[0] + (1 - seamF[0]) * t), bs * (seamF[1] + (1 - seamF[1]) * t), bs * (seamF[2] + (1 - seamF[2]) * t));
@@ -2854,8 +2875,9 @@ public final class Scene3D {
         if (jungle || dry != 0) buildIsland();
         buildBoom();
         padDome = padTop = null;
-        if (!spring && !heaven) buildTrampoline();
-        if (spring || heaven) {                                        // casse gialle con la stella rosa; fiori a molla e rovi
+        if (lvl.wood) { Mesh[] q = Wood.pad(); padDome = q[0]; padTop = q[1]; }
+        else if (!spring && !heaven) buildTrampoline();
+        if (spring || heaven && !lvl.wood) {                                        // casse gialle con la stella rosa; fiori a molla e rovi
             b = new MeshBuilder();
             b.roundBox(0, 0.5f, 0, 0.96f, 0.96f, 0.96f, 0.16f, 63, 3);
             crate = b.build(heaven ? Img.HV_BONUS : Img.SP_BONUS, false, true);
@@ -2969,6 +2991,11 @@ public final class Scene3D {
             Eden.gold(q, gateY);
             gateGold = q.build(Img.R3E_GOLD, false, true); gateGold.castShadow = false; gateGold.spec = 0.95f; gateGold.shine = 26f; gateGold.fogK = 0.45f;
             Eden.wall(b, gateY);
+        } else if (lvl.wood) {
+            MeshBuilder q = new MeshBuilder();
+            wood.ivy(q, gateY);
+            gateGold = q.build(Img.R3A_FOLIAGE, false, true); gateGold.castShadow = false; gateGold.fogK = 0.45f;
+            Wood.wall(b, gateY);
         } else if (heaven) Ridge.temple(b, gateY);
         else {
             final float gy = gateY;
@@ -3044,7 +3071,7 @@ public final class Scene3D {
             b.box(0, gy + 3.75f, 3.2f, 2.9f, 0.3f, 6.4f);
             b.box(0, gy - 0.05f, 3.2f, 2.9f, 0.1f, 6.4f);
         }
-        gateStone = b.build(lvl.eden ? Img.R3E_MARBLE : heaven ? Img.R3H_MARBLE : Img.R3_ROCK, false, true);
+        gateStone = b.build(lvl.eden ? Img.R3E_MARBLE : heaven && !lvl.wood ? Img.R3H_MARBLE : Img.R3_ROCK, false, true);
         gateStone.castShadow = false; gateStone.snow = 0.85f * snowAt(lvl.flagZ);
         gateStone.fogK = 0.45f;                // da lontano resta una muraglia di pietra velata, non un rettangolo bianco
         b = new MeshBuilder().color(255, 248, 230);                          // la luce in fondo al corridoio
@@ -3477,7 +3504,7 @@ public final class Scene3D {
         for (int c = 0; c < nChunks; c++) {
             float cz0 = zBase + c * CH, cz1 = cz0 + CH;
             if (cz1 < vz0 || cz0 > vz1) continue;
-            if (w.open) for (int k : PEEK_KINDS) if (land[k][c] != null) land[k][c].peek = cz0 < w.pz + 0.5f && cz1 > w.pz - 13f;      // solo la roccia vicina paga l'apertura
+            if (w.open) for (int k : w.wood ? PEEK_WOOD : PEEK_KINDS) if (land[k][c] != null) land[k][c].peek = cz0 < w.pz + 0.5f && cz1 > w.pz - 13f;      // solo la roccia vicina paga l'apertura
             boolean farChunk = back ? cz1 < camZ - 68f : cz0 > camZ + 68f;          // in lontananza erba, fiori e piccoli oggetti non si distinguono: non si disegnano
             for (int k = 0; k < K_N; k++) {
                 if (farChunk && (k == K_TUFT || k == K_FERN || k == K_FLOWER || k == K_PROP || k == K_GLOW)) continue;
@@ -3489,7 +3516,7 @@ public final class Scene3D {
                         g.draw(land[k][c], ident, ft, ft * (k == 2 ? 0.88f : 0.92f), ft * (k == 2 ? 0.82f : 0.84f), 1, k == K_GLOW ? 0.7f : k == K_DIRT ? 0.3f : 0);
                         continue;
                     }
-                    g.draw(land[k][c], ident, tk, tk, tk * tb, 1, k == K_GLOW ? 0.6f : fire && k == K_DIRT ? 0.45f : 0);
+                    g.draw(land[k][c], ident, tk, tk, tk * tb, 1, k == K_GLOW ? w.wood ? 0f : 0.6f : fire && k == K_DIRT ? 0.45f : 0);
                 }
             }
         }
@@ -3519,7 +3546,7 @@ public final class Scene3D {
         Mat4.setIdentity(m);
         Mat4.translate(m, 0, 0, gz);
         g.draw(gateStone, m, 1, 1, 1, 1, 0);
-        if (gateGold != null) g.draw(gateGold, m, 1, 1, 1, 1, 0.08f);
+        if (gateGold != null) g.draw(gateGold, m, 1, 1, 1, 1, w.wood ? 0f : 0.08f);
         Mat4.translate(m, 0, gateY, 0);
         g.draw(gateLight, m, 1, 1, 1, 1, 1);
         Mat4.setIdentity(m);
@@ -3594,7 +3621,7 @@ public final class Scene3D {
         enemyDt = lastEnemyT < 0 || w.time < lastEnemyT ? 0f : Math.min(0.1f, w.time - lastEnemyT);
         lastEnemyT = w.time;
         foes.blaze = fire;
-        foes.s4().sky = heaven; foes.s4().ice = w.ice(); foes.s4().eden = w.eden;
+        foes.s4().sky = heaven && !w.wood; foes.s4().ice = w.ice(); foes.s4().eden = w.eden;
         for (Enemy3 e : w.enemies) {
             if (e.dead || e.z < near || e.z > far) continue;
             Mat4.setIdentity(m);
@@ -3624,6 +3651,7 @@ public final class Scene3D {
             if (e.type == Enemy3.STAR && e.mode == 1 && heaven) continue;          // si è schiantata: resta il cratere
             if (e.type == Enemy3.EAGLE) eagle.draw(g, m, e);
             else if (e.type == Enemy3.ANGEL) { float k = Math.min(1f, (40f - (e.z - w.pz)) / 6f); if (k > 0.05f) { Mat4.scale(m, k, k, k); cherub.angel(g, m, e); } }      // da lontano è un puntino: compare crescendo
+            else if (e.type == Enemy3.BELL && w.wood) wood.swing(g, w, e);
             else if (e.type == Enemy3.BELL) cherub.bell(g, w, e, bumpAt(0, e.z));
             else if (e.type != Enemy3.WHIRL || !w.open) foes.draw(g, m, e);
         }
@@ -3671,7 +3699,7 @@ public final class Scene3D {
             Enemy3 e = w.enemies.get(q);
             if (e.type == Enemy3.STAR && !e.dead && !e.flung && e.mode == 0 && e.z > w.pz - 6f && e.z < w.pz + 60f) meteorTrail(w, e, q);
         }
-        if (heaven) gongBreath(w);
+        if (heaven && !w.wood) gongBreath(w);
         atmos.curtains(g, ident);
         atmos.add(w);                                                 // nebbie, fumi, neve, scintille: stessa mesh del fuoco
         if (fx.any()) {
@@ -3998,12 +4026,15 @@ public final class Scene3D {
             Mat4.scale(m, 1f, sq * bob, 1f);
             if (w.eden) g.draw(padDome, m, 1.35f, 1.22f, 1.0f, 1, 0.12f); else g.draw(padDome, m, 1, 1, 1, 1, 0.12f);
             Mat4.setIdentity(m);
-            if (spring || heaven) {
+            if (spring || heaven && !w.wood) {
                 Mat4.translate(m, sp[0], gy + (heaven ? 0.20f * sq : 0.25f * sq * bob + 0.02f), sp[1]);
                 Mat4.rotateY(m, w.time * 0.5f + sp[1]);
                 float ps = (heaven ? 0.66f : 1f) * (1f + (heaven ? 0.03f : 0.08f) * (float) Math.sin(w.time * 4f + sp[1]));
                 Mat4.scale(m, ps, 1, ps);
                 if (w.eden) g.draw(padTop, m, 1.6f, 1.3f, 0.75f, 1, 0.35f); else g.draw(padTop, m, 1, 1, 1, 1, heaven ? 0.10f : 0.45f);
+            } else if (w.wood) {
+                Mat4.translate(m, sp[0], gy + 0.24f * sq * bob, sp[1]);
+                g.draw(padTop, m, 1, 1, 1, 1, 0.06f);
             } else {                                       // trampolino: le frecce lampeggiano in sequenza dal basso in avanti
                 Mat4.translate(m, sp[0], gy + 0.36f * sq * bob + 0.01f, sp[1]);
                 g.draw(padTop, m, 1, 1, 1, 1, 0.55f + 0.45f * (float) Math.abs(Math.sin(w.time * 3f + sp[1])));
@@ -4443,7 +4474,7 @@ public final class Scene3D {
             else g.draw(bramble, m, 1, 1, 1, 1, 0);
             return;
         }
-        if (kind == World3D.C_NITRO && !w.carts.isEmpty() && heaven) {           // in cielo: nuvoletta temporalesca che scarica fulmini
+        if (kind == World3D.C_NITRO && !w.carts.isEmpty() && heaven && !w.wood) {           // in cielo: nuvoletta temporalesca che scarica fulmini
             Mat4.translate(m, 0, 0.04f * (float) Math.sin(w.time * 2f + k), 0);
             Mat4.rotateY(m, 0.6f * ((k * 7) % 5 - 2) / 2f);
             g.draw(thunderCloud, m, 1, 1, 1, 1, 0.05f);
@@ -4912,7 +4943,7 @@ public final class Scene3D {
                 @Override public void run() {
                     try {
                         com.valeriodipaolo.platformgame.core.MemorySave ms = new com.valeriodipaolo.platformgame.core.MemorySave();
-                        if (oldVersion) ms.set(World3D.OLD_KEY_PREFIX + level);
+                        if (oldVersion) ms.set(World3D.oldKey(level));
                         World3D copy = new World3D(ms, level);
                         Scene3D sc = new Scene3D();
                         sc.only = set;
@@ -5105,10 +5136,12 @@ public final class Scene3D {
 
     /** Binari: tre (corsie 1-3), traversine fitte su massicciata, monconi storti dove la rotaia è spezzata. Per tutti i livelli in carrello. */
     private void buildRails(World3D w, int z0, int z1, Random r) {
+        if (w.wood) wood.trestles(w);
         for (float[] c : w.carts) {
             for (int z = Math.max(z0, (int) c[0]); z < Math.min(Math.min(z1, (int) c[1]), w.length); z++) for (int x = 1; x <= 3; x++) {
                 boolean hole = w.height[z * W + x] == World3D.PIT;
-                float cx = x - HALF + 0.5f;
+                float cx = x - HALF + 0.5f, gy = lvl.wood ? Math.max(0, w.height[z * W + x]) + 0.04f : 0f;
+                boolean deck = w.look != null && w.look[z * W + x] == World3D.LOOK_BRIDGE;
                 lightAt(cx, z, 1f);
                 if (hole) {                                             // binario spezzato: un moncone di rotaia storta sul bordo
                     if (w.height[(z - 1) * W + x] != World3D.PIT) {
@@ -5122,20 +5155,20 @@ public final class Scene3D {
                 MeshBuilder rk = mb(K_ROCK, z);                         // massicciata di pietrisco
                 float gr = 0.5f + 0.1f * r.nextFloat();
                 rk.colorf(gr * lt[0], gr * 0.95f * lt[1], gr * 0.9f * lt[2]);
-                rk.box(cx, 0.03f, z + 0.5f, 0.92f, 0.08f, 1.0f);
+                if (!deck) rk.box(cx, gy + 0.03f, z + 0.5f, 0.92f, 0.08f, 1.0f);
                 MeshBuilder t = mb(K_TRUNK, z);
                 for (int q = 0; q < 2; q++) {                           // traversine
                     float zz = z + 0.25f + q * 0.5f + (r.nextFloat() - 0.5f) * 0.06f, tk = 0.42f + 0.12f * r.nextFloat();
                     t.colorf(tk * lt[0], tk * 0.76f * lt[1], tk * 0.54f * lt[2]);
-                    t.box(cx + (r.nextFloat() - 0.5f) * 0.05f, 0.1f, zz, 0.86f, 0.09f, 0.17f);
+                    t.box(cx + (r.nextFloat() - 0.5f) * 0.05f, gy + 0.1f, zz, 0.86f, 0.09f, 0.17f);
                 }
                 MeshBuilder p = mb(K_PROP, z);                          // rotaie: suola e fungo lucido
                 for (int s2 = -1; s2 <= 1; s2 += 2) {
                     float rx = cx + s2 * 0.25f;
                     p.colorf(0.28f * lt[0], 0.22f * lt[1], 0.18f * lt[2]);
-                    p.box(rx, 0.17f, z + 0.5f, 0.08f, 0.05f, 1.0f);
+                    p.box(rx, gy + 0.17f, z + 0.5f, 0.08f, 0.05f, 1.0f);
                     p.colorf(0.46f * lt[0], 0.45f * lt[1], 0.46f * lt[2]);
-                    p.box(rx, 0.22f, z + 0.5f, 0.05f, 0.04f, 1.0f);
+                    p.box(rx, gy + 0.22f, z + 0.5f, 0.05f, 0.04f, 1.0f);
                 }
             }
         }

@@ -24,6 +24,8 @@ final class Solid {
     float[] track;
     /** Scotta: chi ci sta sopra si brucia (i bracieri). */
     boolean hot;
+    /** Isola a picco: non si stringe scendendo (i faraglioni del lago). */
+    boolean sheer;
 
     Solid(int kind, float x, float z, float y0, float y1, float a, float b, float ang) {
         this.kind = kind; this.x = x; this.z = z; this.y0 = y0; this.y1 = y1; this.a = a; this.b = b;
@@ -57,8 +59,8 @@ final class Solid {
         if (kind == ISLE) {
             float top = top(px, pz, 9f * a), drop = top - Math.min(hi, top - 0.01f);
             float qx = dx * c - dz * s, qz = dx * s + dz * c, t = drop / (1.75f * tall * a);
-            if (lo >= top || t >= 1f) return 0f;
-            r = a * SkyfallScene.rim(Math.atan2(qz, qx), seed) * (float) Math.pow(1f - t, 0.62);
+            if (lo >= top || t >= 1f && !sheer) return 0f;
+            r = sheer ? a * SkyfallScene.rim(Math.atan2(qz, qx), seed) * (drop < 0.4f ? 0.98f : 0.92f) : a * SkyfallScene.rim(Math.atan2(qz, qx), seed) * (float) Math.pow(1f - t, 0.62);
         } else {
             if (hi <= bottom || lo >= up) return 0f;
             r = a;

@@ -56,14 +56,14 @@ public class CheckRun {
     static final class LevelRunAt { static float pad2; }
 
     public static void main(String[] a) {
-        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {55, 43}) { ID = id; test(); }
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {55, 43, 41}) { ID = id; test(); }
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " FALLITI");
         System.exit(fails == 0 ? 0 : 1);
     }
 
     private static void test() {
         World3D w = new World3D(new MemorySave(), ID);
-        ok(w.inCart() && Levels3W.isRun(ID) && w.open, "il livello " + ID + " è una corsa, aperta ai lati");
+        ok(w.inCart() && (Levels3W.isRun(ID) || w.wood) && w.open, "il livello " + ID + " è una corsa, aperta ai lati");
         List<Float> pads = new ArrayList<Float>(); for (float[] s : w.springs) if (!pads.contains(s[1])) pads.add(s[1]); LevelRunAt.pad2 = pads.get(1);
         int n = DBG ? 6 : 16, hits = 0, falls = 0, full = 0, won = 0; float[] r = null; Map<String, Integer> miss = new TreeMap<String, Integer>();
         for (int i = 0; i < n; i++) { List<float[]> lost = new ArrayList<float[]>(); r = go(i * 0.53f, false, lost); hits += r[1]; falls += r[2]; won += r[5]; if (lost.isEmpty() && r[2] == 0) full++; for (float[] g : lost) { String k = String.format("%5.1f (%.1f, %.1f)", g[2], g[0], g[1]); miss.put(k, miss.containsKey(k) ? miss.get(k) + 1 : 1); } }

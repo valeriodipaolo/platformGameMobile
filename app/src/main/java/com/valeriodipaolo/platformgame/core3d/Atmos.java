@@ -54,7 +54,7 @@ final class Atmos {
         if (s.heaven) {                                                  // sotto la cresta: il mare di nuvole inghiotte la roccia
             float[] v = s.view;
             float ey = -(v[4] * v[12] + v[5] * v[13] + v[6] * v[14]);
-            mood[16] = -5.4f - ey; mood[17] = 1f / 3.4f; mood[18] = 0.92f; mood[19] = ey;
+            mood[16] = -5.4f - ey; mood[17] = 1f / 3.4f; mood[18] = s.lvl.wood ? 0f : 0.92f; mood[19] = ey;
         }
         if (s.heaven && s.skyGloom() > 0f) {                              // nella bufera: foschia di piombo, pioggia fredda, niente oro
             float q = s.skyGloom();
@@ -184,6 +184,7 @@ final class Atmos {
         if (s.fire) rogo(w);
         else if (s.aurora) snow(w);
         else if (s.heaven) {
+            if (w.wood) { motes(w, 90, 710, 0.09f, 9f, 4.5f, 0.8f, 0.8f, 0f); halos(w); return; }
             motes(w, 90, 610, 0.13f, 9f, 6f, 1.2f, 0.8f, 0f);
             if (w.eden) petals(w, 80);
             banks(w, FireFx.MIST, 16, 620, 3.6f, 0.42f, 2.4f, 10f, 1.2f, 0.55f, 7f, 0.6f);

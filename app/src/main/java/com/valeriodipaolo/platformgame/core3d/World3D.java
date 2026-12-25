@@ -41,7 +41,10 @@ public final class World3D {
     /** 2 = bosco d'estate, 4 = bosco d'autunno. */
     public final int levelNo;
     /** Tema grafico (2, 4, 6, 8, 10, 12): i livelli della seconda serie (14..24) hanno lo stesso aspetto delle controparti. */
-    public final int theme;
+    public int theme;
+    private final int baseTheme;
+    /** Il tema del livello nella storia, anche quando si disegna con gli strumenti di un altro. */
+    public int ownTheme() { return baseTheme; }
     public final String id;
     public int length;
     /** Altezza di ogni colonna [z * W + x]: PIT = vuoto, 0 = prato, 1 o più = blocchi di pietra impilati. */
@@ -116,6 +119,10 @@ public final class World3D {
     public boolean open;
     /** Il cielo della storia: il paradiso (Eden), non le prove in coda al menu. */
     public boolean eden;
+    /** L'estate rifatta (Wood): bosco e lago, con le regole dei livelli aperti del cielo. */
+    public boolean wood;
+    /** I ponti di questo livello non cedono. */
+    boolean firm;
     Flank flank;
     SkyProps props;
     /** Ora del giorno dei livelli del cielo (SkyHour) e quanta neve c'è lungo la strada: coppie {z, 0..1}. */
@@ -232,13 +239,21 @@ public final class World3D {
     public World3D(Save save, int levelNo) {
         this.save = save;
         this.levelNo = levelNo;
-        this.theme = levelNo > 37 ? Levels3W.theme(levelNo) : levelNo > 34 ? Levels3J.theme(levelNo) : levelNo > 24 ? Levels3C.theme(levelNo) : levelNo > 12 ? levelNo - 12 : levelNo;
+        this.baseTheme = this.theme = levelNo > 37 ? Levels3W.theme(levelNo) : levelNo > 34 ? Levels3J.theme(levelNo) : levelNo > 24 ? Levels3C.theme(levelNo) : levelNo > 12 ? levelNo - 12 : levelNo;
         this.id = "l" + levelNo;
         newGame();
     }
 
     /** Chiave salvata "l<id>_old": per quel livello si gioca la versione vecchia (vedi Levels3N). */
     public static final String OLD_KEY_PREFIX = "old_l";
+
+    /** La chiave per quel livello: l'estate rifatta ne ha una sua, così le scelte fatte nel menu mesi fa non contano. */
+    public static String oldKey(int id) { return (Wood.has(id) ? "old_e" : OLD_KEY_PREFIX) + id; }
+
+    private boolean oldVersion() { return save.has(oldKey(levelNo)) || Boolean.getBoolean("rj.old"); }
+
+    /** Tonfo nel lago appena fatto: {x, z, istante}, o null. */
+    public float[] splash;
 
     /** Il livello caricato è la versione riprogettata (Levels3N). */
     public boolean redesigned;
@@ -254,13 +269,16 @@ public final class World3D {
         lives = START_LIVES;
         sealed = false;
         crateKind = null; crateT = null; booms.clear(); petals.clear(); shots.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; raftSides = null; camBackUntil = -1f;
-        eden = theme == 12 && !com.valeriodipaolo.platformgame.core.Levels.trial(levelNo);
-        open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = eden ? SkyHour.EDEN : SkyHour.DAY; snow = null;
+        firm = false;
+        wood = Wood.has(levelNo) && !oldVersion();
+        theme = wood ? 12 : baseTheme;
+        eden = !wood && theme == 12 && !com.valeriodipaolo.platformgame.core.Levels.trial(levelNo);
+        open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = eden ? SkyHour.EDEN : wood ? SkyHour.SUMMER : SkyHour.DAY; snow = null;
         belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
         setWidth(levelNo == 26 ? Levels3C.MAZE_W : W5);                 // il labirinto è largo, gli altri livelli hanno cinque corsie
         // le versioni vecchie esistono solo per i livelli non ancora decisi (nel menu dal 35 in poi); rj.old le sceglie negli strumenti di prova
-        redesigned = Levels3N.has(levelNo) && (Levels3N.decided(levelNo) || !save.has(OLD_KEY_PREFIX + levelNo) && !Boolean.getBoolean("rj.old"));
+        redesigned = wood || Levels3N.has(levelNo) && (Levels3N.decided(levelNo) || !oldVersion());
         if (redesigned) Levels3N.build(this, levelNo);
         else if (levelNo > 37) Levels3W.build(this, levelNo); else if (levelNo > 34) Levels3J.build(this, levelNo); else if (levelNo > 24) Levels3C.build(this, levelNo); else Levels3B.build(this, levelNo);
         if (!rafts.isEmpty()) {                          // prima delle rifiniture: le zattere a galla contano come terreno
@@ -283,10 +301,10 @@ public final class World3D {
         if (theme == 12) {                               // il terreno attorno al sentiero, com'è disegnato
             flank = new Flank(this);
             props = new SkyProps(this);
-            open = eden || redesigned && Levels3N.openSides(levelNo);
+            open = eden || wood || redesigned && Levels3N.openSides(levelNo);
             if (open) winds.clear();                      // niente vento che sposta il robot: sembrava di scivolare
             buildSpans();
-            if (open) for (int i = enemies.size() - 1; i >= 0; i--) {
+            if (open && !wood) for (int i = enemies.size() - 1; i >= 0; i--) {
                 Enemy3 e = enemies.get(i);
                 if (e.type == Enemy3.WHIRL && e.reach == 0f) e.reach = 0.62f;                       // mulinelli dei tracciati di prima: tornado più piccoli
                 boolean narrow = e.type == Enemy3.WHIRL && e.alongZ && (topAt(-1, e.z) < -500f || topAt(1, e.z) < -500f);
@@ -592,7 +610,7 @@ public final class World3D {
         float best = PIT;
         if (Math.abs(x) > HALF && z > 0f) {
             float y = flank.y(x, z);
-            if (y > Flank.LOWEST && y > best && y <= max && flank.solid(x, z) && flank.slope(x, z, grad) < Flank.STEEP) best = y;
+            if (y > (wood ? Wood.lake(this, z) - Wood.WADE : Flank.LOWEST) && y > best && y <= max && flank.solid(x, z) && flank.slope(x, z, grad) < Flank.STEEP) best = y;
         }
         for (Solid s : props.near(z)) {
             float y = s.top(x, z, REST);
@@ -715,7 +733,7 @@ public final class World3D {
             int n = 0;
             int[] h = new int[bridgeHoles.size()];
             for (int q : bridgeHoles) if (q > z && q < e) h[n++] = q;
-            Span s = new Span(x0 - HALF, x1 + 1 - HALF, z, e + 1, java.util.Arrays.copyOf(h, n));
+            Span s = new Span(x0 - HALF, x1 + 1 - HALF, z, e + 1, java.util.Arrays.copyOf(h, n)); s.firm = firm;
             s.run = !carts.isEmpty();
             spans.add(s);
             z = e;
@@ -1263,7 +1281,7 @@ public final class World3D {
         ez += suckZ;
         // spostamento: un asse alla volta, fermandosi contro blocchi e casse più alti dei piedi
         float nx = px + (vx + ex) * dt;
-        if (cart && !open && Math.abs(nx) > CART_X) { nx = Math.signum(nx) * CART_X; vx = 0; }   // il carrello resta sui tre binari centrali
+        if (cart && (!open || wood && onGround && Math.abs(px) <= CART_X + 0.02f) && Math.abs(nx) > CART_X) { nx = Math.signum(nx) * CART_X; vx = 0; }   // il carrello resta sui tre binari centrali
         if (!blocked(nx, pz, py)) px = nx;
         else if (Math.abs(vx) > 0.5f && !cart) { float d = slide(nx, pz, false, dt); if (d != 0) pz += d; else vx = 0; }
         else vx = 0;
@@ -1330,7 +1348,9 @@ public final class World3D {
         if (onGround && sp > 0.3f) runPhase += sp * dt * 2.1f;
 
         if (onGround && (g == 0 || open) && (!open || Math.abs(px) < HALF - 0.2f && spanAt(xi(px), zi(pz)) == null)) updateCheckpoint();
-        if (py < -6f) die();
+        if (wood && py < Wood.lake(this, pz) - 0.1f && vy < -3f && splash == null) splash = new float[] {px, pz, time};      // tonfo nel lago
+        if (py < (wood ? Wood.lake(this, pz) - 1.1f : -6f)) die();
+        if (splash != null && time - splash[2] > 1.2f) splash = null;
     }
 
     /** Troppo ripido per starci in piedi: la roccia lo respinge a valle mentre scende, fino a un ripiano o nelle nuvole. */
@@ -2401,7 +2421,7 @@ public final class World3D {
     private void seasonSkins() {
         for (Enemy3 e : enemies) {
             if (e.skin != 0) continue;
-            switch (theme) {
+            switch (wood ? 2 : theme) {
                 case 2:                                        // estate: cavalletta, istrice, calabrone, tartaruga
                     if (e.type == Enemy3.ACORN) e.skin = Enemy3.SKIN_HOPPER;
                     else if (e.type == Enemy3.HOG) e.skin = Enemy3.SKIN_PORCUPINE;

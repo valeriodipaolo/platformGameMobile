@@ -12,6 +12,7 @@ import com.valeriodipaolo.platformgame.core.Img;
 final class Ridge {
     /** Quota del mare di nuvole. */
     static final float SEA = -8.5f;
+    static float sea(World3D w, float z) { return w.wood ? Wood.lake(w, z) - 0.9f : SEA; }
     /** Valore di Mesh.shine: lo shader proietta la trama dai tre assi. */
     static final float TRIPLANAR = 1000f;
     /** Metri coperti da una ripetizione dell'immagine del mare. */
@@ -36,6 +37,7 @@ final class Ridge {
     /** Quota dei fianchi: spalla erbosa di larghezza variabile, poi giù a balze rocciose fin dentro le nuvole. d = metri dal bordo. */
     static float height(World3D w, float x, float z, float d) {
         if (w.eden) return Eden.height(w, x, z, d);
+        if (w.wood) return Wood.height(w, x, z, d);
         float side = x < 0 ? 40f : 0f;
         float sh = 0.5f + 2.6f * Scene3D.vnoise(z * 0.07f + side, 3.3f, 91), u = Math.max(0f, d - sh);
         int fl0 = w.flagZ;
@@ -85,6 +87,7 @@ final class Ridge {
     }
 
     void build(World3D w, int z0, int z1) {
+        if (w.wood) { s.wood.build(w, z0, z1); return; }
         MeshBuilder b = new MeshBuilder();
         // il mare: un rettangolo enorme; la trama è ancorata al mondo, quindi scorre mentre si corre
         final float x0 = -520f, x1 = 520f, za = z0 - 60f, zb = z1 + 700f;
@@ -133,9 +136,9 @@ final class Ridge {
     }
 
     /** flash = lampo in corso, gloom = cielo cupo: il mare di nuvole si fa di piombo. */
-    void draw(Gfx3D g, float[] ident, float flash, float gloom, SkyHour h) { float k = 1f - 0.52f * gloom, f = 0.38f * flash; g.draw(sea, ident, h.sea[0] * k * (1f - 0.10f * gloom) + f, h.sea[1] * k * (1f - 0.02f * gloom) + f, h.sea[2] * k * (1f + 0.10f * gloom) + f, 1, 1); }
+    void draw(Gfx3D g, float[] ident, float flash, float gloom, SkyHour h) { if (sea == null) { s.wood.draw(g, ident); return; } float k = 1f - 0.52f * gloom, f = 0.38f * flash; g.draw(sea, ident, h.sea[0] * k * (1f - 0.10f * gloom) + f, h.sea[1] * k * (1f - 0.02f * gloom) + f, h.sea[2] * k * (1f + 0.10f * gloom) + f, 1, 1); }
 
-    void drawCumuli(Gfx3D g, float[] ident, float flash, float gloom, SkyHour h) { float k = 1f - 0.60f * gloom, f = 0.65f * flash; g.draw(cumuli, ident, h.cumuli[0] * k * (1f - 0.08f * gloom) + f, h.cumuli[1] * k + f, h.cumuli[2] * k * (1f + 0.12f * gloom) + f, 1, 1); }
+    void drawCumuli(Gfx3D g, float[] ident, float flash, float gloom, SkyHour h) { if (cumuli == null) return; float k = 1f - 0.60f * gloom, f = 0.65f * flash; g.draw(cumuli, ident, h.cumuli[0] * k * (1f - 0.08f * gloom) + f, h.cumuli[1] * k + f, h.cumuli[2] * k * (1f + 0.12f * gloom) + f, 1, 1); }
 
     /** Spuntoni, massi, erba secca e rovine sulle spalle della cresta. */
     private void scatter(World3D w, int z0, int z1) {

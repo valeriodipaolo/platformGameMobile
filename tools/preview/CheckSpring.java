@@ -188,7 +188,7 @@ public class CheckSpring {
                 seen.add(id);
                 if (!Levels.seasonal(id)) { tail = true; continue; }
                 if (tail) sorted = false;                          // un livello di stagione dopo la coda
-                int tth = Levels.is3D(id) ? new World3D(new MemorySave(), id).theme / 2 - 1 : new Game(new MemorySave(), id).level.theme;
+                int tth = Levels.is3D(id) ? new World3D(new MemorySave(), id).ownTheme() / 2 - 1 : new Game(new MemorySave(), id).level.theme;
                 int rr = rank[tth];
                 if (rr < prev) { sorted = false; System.out.println("  fuori ordine: livello " + id + " tema " + tth); }
                 prev = rr;

@@ -122,7 +122,7 @@ final class Decor {
         }
     }
 
-    private void mushrooms(float x, float z, Random r) {
+    void mushrooms(float x, float z, Random r) {
         if (s.fire) { charred(x, z, r); return; }
         int n = 2 + r.nextInt(3);
         int kind = r.nextInt(3);
@@ -247,7 +247,7 @@ final class Decor {
     }
 
     /** Cespuglio basso con bacche. */
-    private void bush(float x, float z, float size, Random r) {
+    void bush(float x, float z, float size, Random r) {
         float need = size * 1.5f + 0.1f;                                      // lobi compresi, restano fuori dal sentiero
         if (Math.abs(x) - half < need) x = Math.signum(x) * (half + need);
         float y = s.meshAt(x, z);

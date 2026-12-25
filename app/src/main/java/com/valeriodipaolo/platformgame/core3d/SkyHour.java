@@ -7,7 +7,7 @@ import com.valeriodipaolo.platformgame.core.Img;
  * piena, la catena di cime innevate).
  */
 final class SkyHour {
-    static final int DAY = 0, NIGHT = 1, DAWN = 2, SUNSET = 3, EDEN = 4;
+    static final int DAY = 0, NIGHT = 1, DAWN = 2, SUNSET = 3, EDEN = 4, SUMMER = 5;
     final int id, sky;
     /** Foschia; luce del paesaggio, serena e in piena bufera; tinta del mare di nuvole e dei cumuli; atmosfera (i primi 16 numeri di Gfx3D.mood). */
     final float[] fog, clear, storm, sea, cumuli, mood;
@@ -30,6 +30,8 @@ final class SkyHour {
                 0.95f, 0.62f, 0.44f, 0.3f, 1f, 0.56f, 0.30f, 0.30f, 0.72f, 0.50f, 0.50f, 0.07f, 1f, 0.74f, 0.42f, 0.8f);
         if (h == EDEN) return new SkyHour(EDEN, Img.R3E_SKY, 1f, c(0.86f, 0.93f, 1.0f), c(0.62f, 0.62f, 0.65f), c(0.44f, 0.48f, 0.56f), c(0.90f, 0.99f, 1.14f), c(0.94f, 0.98f, 1.05f),
                 0.82f, 0.91f, 1.0f, 0.3f, 1f, 0.90f, 0.66f, 0.16f, 0.86f, 0.92f, 1.0f, 0.08f, 1f, 0.90f, 0.60f, 0.7f);
+        if (h == SUMMER) return new SkyHour(SUMMER, Img.R3W_SKY, 1f, c(0.74f, 0.85f, 0.93f), c(0.98f, 0.92f, 0.80f), c(0.44f, 0.48f, 0.56f), c(1, 1, 1), c(1, 1, 1),
+                0.66f, 0.82f, 0.96f, 0.35f, 1f, 0.90f, 0.62f, 0.12f, 0.84f, 0.90f, 0.95f, 0.08f, 1f, 0.94f, 0.66f, 0.7f);
         return new SkyHour(DAY, Img.R3H_SKY, 1f, c(0.93f, 0.80f, 0.70f), c(0.80f, 0.76f, 0.76f), c(0.36f, 0.40f, 0.52f), c(1, 1, 1), c(1, 1, 1),
                 0.93f, 0.80f, 0.72f, 0.3f, 1f, 0.66f, 0.38f, 0.22f, 0.74f, 0.68f, 0.68f, 0.06f, 1f, 0.86f, 0.62f, 0.7f);
     }

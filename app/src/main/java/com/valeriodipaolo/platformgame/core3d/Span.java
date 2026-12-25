@@ -17,6 +17,8 @@ public final class Span {
     private final int seed;
     /** Lo si attraversa di corsa: i buchi si aprono molto prima, e le assi che si staccano da sole sono solo quelle già passate. */
     boolean run;
+    /** Pontile solido: non cede mai. */
+    boolean firm;
 
     Span(float xa, float xb, float za, float zb, int[] holes) {
         this.xa = xa; this.xb = xb; this.za = za; this.zb = zb;
@@ -40,6 +42,7 @@ public final class Span {
 
     /** px, pz = robot; on = ci sta camminando sopra. */
     void step(float t, float px, float pz, boolean on) {
+        if (firm) return;
         if (on && t0 < 0f) {
             t0 = t;
             snap = t + hold();
