@@ -144,6 +144,12 @@ public final class Levels3B {
     /** Aquila che gira attorno a (x, z) alla quota y e piomba su chi passa. */
     static void eagle(World3D w, float x, float z, float y) { Enemy3 e = add(w, Enemy3.EAGLE, x, z, true, z, z, y); e.x0 = x; e.z0 = z; e.x = x + 6f; }
 
+    /** Angioletto con l'arco: sta davanti al robot e indietreggia, senza uscire dal tratto z0..z1. */
+    static void angel(World3D w, float z0, float z1) { add(w, Enemy3.ANGEL, 0, z0, true, z0, z1, 0); }
+
+    /** Campana che dondola di traverso a quota z; phase (0..1) la sfasa rispetto alle altre. */
+    static void bell(World3D w, float z, float phase) { add(w, Enemy3.BELL, 0, z, true, z, z, 0).hopT = phase * 6.28319f; }
+
     /** Tornado che percorre il sentiero da z0 a z1 serpeggiando. */
     static void twister(World3D w, float z0, float z1) { add(w, Enemy3.WHIRL, 0, (z0 + z1) / 2, true, z0, z1, 0).reach = 1f; }
 

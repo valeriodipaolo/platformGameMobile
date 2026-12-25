@@ -60,6 +60,7 @@ final class SkyFx {
 
     void draw(World3D w, Gfx3D g) {
         marks(w, g);
+        roses(w);
         for (int q = 0; q < w.enemies.size(); q++) {
             Enemy3 e = w.enemies.get(q);
             if (e.dead || e.flung || e.z < w.pz - 9f || e.z > w.pz + 75f) continue;
@@ -327,18 +328,30 @@ final class SkyFx {
         for (Enemy3 e : w.enemies) {
             if (e.dead || e.flung || e.z < w.pz - 9f || e.z > w.pz + 50f) continue;
             float d = Math.abs(e.z - w.pz - 3f);
-            if (e.type == Enemy3.STORM) { if (a == null || d < Math.abs(a.z - w.pz - 3f)) { b = a; a = e; } else if (b == null || d < Math.abs(b.z - w.pz - 3f)) b = e; }
-            else if (e.type == Enemy3.EAGLE && (g == null || d < Math.abs(g.z - w.pz - 3f))) g = e;
+            if (e.type == Enemy3.STORM || e.type == Enemy3.BELL) { if (a == null || d < Math.abs(a.z - w.pz - 3f)) { b = a; a = e; } else if (b == null || d < Math.abs(b.z - w.pz - 3f)) b = e; }
+            else if ((e.type == Enemy3.EAGLE || e.type == Enemy3.ANGEL) && (g == null || d < Math.abs(g.z - w.pz - 3f))) g = e;
         }
-        if (a != null) shade(mood, v, 1, a.x, a.y, a.z, 2.1f, 0.74f);
-        if (b != null) shade(mood, v, 2, b.x, b.y, b.z, 2.1f, 0.74f);
-        if (g != null) shade(mood, v, 3, g.x, g.y, g.z, 1.3f, 0.78f);
+        if (a != null) shade(mood, v, 1, a.x, a.y, a.z, a.type == Enemy3.BELL ? 1.05f : 2.1f, 0.74f);
+        if (b != null) shade(mood, v, 2, b.x, b.y, b.z, b.type == Enemy3.BELL ? 1.05f : 2.1f, 0.74f);
+        if (g != null) shade(mood, v, 3, g.x, g.y, g.z, g.type == Enemy3.ANGEL ? 0.75f : 1.3f, 0.78f);
     }
 
     private void shade(float[] mood, float[] v, int i, float x, float y, float z, float r, float k) {
         x += s.turnAt(z); y += s.bendAt(z);
         for (int q = 0; q < 3; q++) mood[24 + i * 4 + q] = v[q] * x + v[4 + q] * y + v[8 + q] * z + v[12 + q];
         mood[27 + i * 4] = r; mood[40 + i] = k;
+    }
+
+    /** Petali: la scia dei boccioli in volo e lo scoppio quando toccano qualcosa. */
+    private void roses(World3D w) {
+        for (float[] s : w.shots) if (s.length > 8) for (int i = 0; i < 12; i++) {
+            float ag = (w.time * 1.5f + i / 12f) % 1f, d = 0.13f + 0.85f * ag / 8.5f, h = Scene3D.hash(i, (int) (w.time * 1.5f + i / 12f), 651) - 0.5f, h2 = Scene3D.hash(i, 3, 652) - 0.5f;
+            fx.add(FireFx.PETAL, s[0] - s[3] * d + 0.35f * h * ag, s[1] - s[4] * d - 0.35f * ag * ag + 0.2f * h2 * ag, s[2] - s[5] * d, 0.13f, 0.13f, 0.40f * Scene3D.hash(i, 5, 653) / 7.3f, ag, 0.95f * (1f - ag));
+        }
+        for (float[] p : w.petals) for (int i = 0; i < 26; i++) {
+            float a = p[3], an = 6.2832f * Scene3D.hash(i, 1, 661), v = 0.8f + 2.2f * Scene3D.hash(i, 2, 662), up = 0.6f + 2.2f * Scene3D.hash(i, 3, 663), sl = (1f - (float) Math.exp(-3f * a)) / 3f;      // l'aria li frena, poi scendono volteggiando
+            fx.add(FireFx.PETAL, p[0] + v * sl * (float) Math.cos(an) + 0.10f * (float) Math.sin(a * 5f + i), p[1] + up * sl * 1.6f - 0.75f * a * a, p[2] + v * sl * (float) Math.sin(an), 0.17f, 0.17f, 0.40f * Scene3D.hash(i, 4, 664) / 7.3f, a, Math.min(0.95f, 2.2f * (1.6f - a)));
+        }
     }
 
     private static int f(float t) { return (int) (t * 10f); }

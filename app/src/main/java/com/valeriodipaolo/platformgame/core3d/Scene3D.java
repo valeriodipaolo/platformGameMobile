@@ -3609,7 +3609,7 @@ public final class Scene3D {
                 e.dyaw += d * st + Math.signum(d) * Math.min(Math.abs(d) * (1 - st), enemyDt * 2f);
             }
             yawE = e.dyaw;
-            if (e.type == Enemy3.OWL || e.type == Enemy3.EAGLE) yawE = e.yaw;
+            if (e.type == Enemy3.OWL || e.type == Enemy3.EAGLE || e.type == Enemy3.ANGEL) yawE = e.yaw;
             if (e.type == Enemy3.PLANT || (e.type == Enemy3.FROG && e.skin == 0)) yawE = e.yaw;   // trappola e rana guardano il robot
             if (e.type == Enemy3.SNOWMAN && e.skin == 0) yawE = e.face == 0 ? (float) Math.PI : e.face * (float) Math.PI / 2;
             Mat4.rotateY(m, yawE);
@@ -3622,6 +3622,8 @@ public final class Scene3D {
             }
             if (e.type == Enemy3.STAR && e.mode == 1 && heaven) continue;          // si è schiantata: resta il cratere
             if (e.type == Enemy3.EAGLE) eagle.draw(g, m, e);
+            else if (e.type == Enemy3.ANGEL) cherub.angel(g, m, e);
+            else if (e.type == Enemy3.BELL) cherub.bell(g, w, e, bumpAt(0, e.z));
             else if (e.type != Enemy3.WHIRL || !w.open) foes.draw(g, m, e);
         }
 
@@ -3631,7 +3633,7 @@ public final class Scene3D {
             Mat4.translate(m, 0, e.y0 + bumpAt(0, e.z), e.z);
             foes.drawLiana(g, m);
         }
-        for (float[] sh : w.shots) { Mat4.setIdentity(m); foes.drawShot(g, m, sh); }
+        for (float[] sh : w.shots) { if (sh.length > 8) { cherub.shot(g, sh, w.time); continue; } Mat4.setIdentity(m); foes.drawShot(g, m, sh); }
         drawRobot(w, g);
         drawLeaves(w, g);
 
@@ -3646,7 +3648,7 @@ public final class Scene3D {
         }
         for (Enemy3 e : w.enemies) {
             if (e.dead || e.flung || e.z < near || e.z > far) continue;
-            if (heaven && e.type == Enemy3.EAGLE) continue;
+            if (heaven && (e.type == Enemy3.EAGLE || e.type == Enemy3.ANGEL || e.type == Enemy3.BELL)) continue;      // la loro ombra la mette SkyFx.shades
             if (heaven && (Math.abs(e.x) > HALF + 0.4f || edgeField(e.x, e.z) < 0.05f)) continue;      // sospeso sulle nuvole: niente ombra a mezz'aria
             Mat4.setIdentity(m);
             boolean hop = e.type == Enemy3.ACORN || e.type == Enemy3.FROG;            // chi salta lascia l'ombra a terra, più piccola
@@ -3715,6 +3717,7 @@ public final class Scene3D {
 
     /** Foglie che cadono dagli alberi, portate dal vento: si ripetono ogni 34 m attorno al giocatore. */
     private final FoeEagle eagle = new FoeEagle();
+    private final Cherub cherub = new Cherub();
 
     private void drawLeaves(World3D w, Gfx3D g) {
         if (fire || aurora) return;                                   // braci e neve stanno con le particelle (addEmbers, Atmos.snow)

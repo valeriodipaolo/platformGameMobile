@@ -564,6 +564,54 @@ public class CheckSky {
     static int ID = 52;
     static final boolean REPORT = System.getProperty("rep") != null;
 
+    /** Angioletti e campane di un livello del paradiso: ogni angioletto colpisce chi sta fermo, si schiva, si respinge; ogni campana si attraversa. */
+    static void cherubs(int id) {
+        int na = 0, hit = 0, dodge = 0, back = 0, caught = 0, nb = 0, pass = 0, storms = 0;
+        World3D v = new World3D(new MemorySave(), id);
+        for (Enemy3 e : v.enemies) if (e.type == Enemy3.STORM) storms++;
+        for (int q = 0; q < v.enemies.size(); q++) {
+            int type = v.enemies.get(q).type;
+            if (type == Enemy3.ANGEL) {
+                na++;
+                float lo = v.enemies.get(q).lo, hi = v.enemies.get(q).hi;
+                int zs = -1; for (int z = (int) lo - 7; z < hi; z++) if (Math.max(0f, v.topAt(0, z + 7.8f)) - v.topAt(0, z + 0.5f) > 1.1f) continue; else if (v.topAt(0, z + 0.5f) > -500f && v.topAt(1, z + 0.5f) > -500f || v.topAt(0, z + 0.5f) > -500f && v.topAt(-1, z + 0.5f) > -500f) { zs = z; break; }
+                for (int mode = 0; mode < 4; mode++) {
+                    World3D w = new World3D(new MemorySave(), id);
+                    Enemy3 e = w.enemies.get(q); w.enemies.clear(); w.enemies.add(e); w.gemsList.clear();
+                    w.px = 0; w.pz = zs + 0.5f; w.py = Math.max(0, w.topAt(0, w.pz)) + 0.02f; w.hp = 3;
+                    int hp0 = 3, sent = 0; boolean ok = false;
+                    float side = 0;
+                    for (int i = 0; i < 900 && !ok; i++) {
+                        w.invuln = 0;
+                        boolean spin = false; float ix = 0, iz = 0; boolean jump = false;
+                        float[] s = w.shots.isEmpty() ? null : w.shots.get(0);
+                        if (mode == 1 && s != null && Math.abs(s[2] - w.pz) < 5.5f) { if (side == 0) { side = s[0] > w.px ? -1 : 1; if (!(v.topAt(side, w.pz) > -500f && v.topAt(side, w.pz) <= w.py + 0.1f)) side = -side; } ix = Math.abs(w.px) > 0.95f ? 0 : side; }       // si scansa di un passo, dalla parte opposta a quella da cui arriva
+                        if (mode == 2 && s != null) spin = Math.abs(s[2] - w.pz) < 1.5f && i % 6 < 3;
+                        w.setInput(ix, iz, jump, spin); w.update(1 / 60f);
+                        if (w.shots.size() > 0 && sent == 0) sent = 1;
+                        if (mode == 0 && w.hp < hp0) { hit++; ok = true; }
+                        if (mode == 1 && sent == 1 && w.shots.isEmpty()) { if (w.hp == hp0) dodge++; else System.out.printf("     angioletto %.0f..%.0f: preso a x %.1f y %.1f z %.1f%n", lo, hi, w.px, w.py, w.pz); ok = true; }
+                        if (mode == 2 && (e.dead || e.flung)) { back++; ok = true; }
+                    }
+                    if (!ok && mode < 3) System.out.printf("     angioletto %.0f..%.0f prova %d: no (robot a z %.1f)%n", lo, hi, mode, w.pz);
+                }
+            } else if (type == Enemy3.BELL) {
+                nb++; int good = 0;
+                for (int ph = 0; ph < 12; ph++) {
+                    World3D w = new World3D(new MemorySave(), id);
+                    Enemy3 e = w.enemies.get(q); w.enemies.clear(); w.enemies.add(e);
+                    float zb = e.z; w.px = 0; w.pz = zb - 1.9f; w.py = Math.max(0, w.topAt(0, w.pz)) + 0.02f; w.hp = 3; e.t = ph * 0.3f;
+                    for (int i = 0; i < 80 && w.pz < zb + 1.5f; i++) { w.setInput(0, 1, i > 1 && i < 14 && w.topAt(0, w.pz + 0.6f) > w.py + 0.3f, false); w.update(1 / 60f); }
+                    if (w.hp == 3 && w.pz >= zb + 1.2f) good++;
+                }
+                if (good >= 4) pass++; else System.out.printf("     campana %.1f: passa solo %d volte su 12%n", v.enemies.get(q).z, good);
+            }
+        }
+        ok(storms == 0, "livello " + id + ": niente temporali");
+        ok(na > 0 && hit == na && dodge == na && back == na, "livello " + id + ": angioletti (" + na + "): il bocciolo prende chi sta fermo (" + hit + "), si schiva con un passo (" + dodge + "), la giravolta lo rimanda (" + back + ")");
+        ok(nb == pass, "livello " + id + ": campane (" + nb + ") superabili col tempo giusto (" + pass + ")");
+    }
+
     /** Livello 35 del menu (12): il gettone sulla nuvola nascosta sotto la torre, e la strada per tornare. */
     static void eden() {
         World3D w = new World3D(new MemorySave(), 12); w.enemies.clear(); w.gemsList.clear();
@@ -608,7 +656,7 @@ public class CheckSky {
         String only = System.getProperty("only", "12,50,52,54");
         if (only.contains("12")) {
             ok(run(12, -1, 0, "percorso"), "livello 12: il robot arriva al portone senza cadere");
-            eden(); common(12);
+            eden(); cherubs(12); common(12);
         }
         if (only.contains("50")) {
             ok(run(50, -1, 0, "percorso"), "livello 50: il robot arriva al tempio senza cadere");

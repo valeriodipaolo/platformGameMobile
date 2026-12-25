@@ -309,6 +309,18 @@ final class Eden {
         return vapor(b, size, 0.9f);
     }
 
+    /** Una nuvoletta da cui pende qualcosa: solo sbuffi, base piatta; larga circa due metri. */
+    static Mesh puff(int seed) {
+        MeshBuilder b = new MeshBuilder();
+        Random r = new Random(seed);
+        for (int i = 0; i < 26; i++) {
+            float a = i * 2.39996f, q = (float) Math.sqrt((i + 0.5f) / 26f), k = (0.36f - 0.15f * q) * (0.85f + 0.35f * r.nextFloat()), y = 0.42f * (1f - q * q) * (0.4f + 0.6f * r.nextFloat()), t = 0.92f + 0.12f * y;
+            b.colorf(t, t, t);
+            b.ellipsoid(0.95f * q * (float) Math.cos(a), y, 0.62f * q * (float) Math.sin(a), k, k * 0.80f, k, 14, 10);
+        }
+        return vapor(b, 1.2f, 0.8f);
+    }
+
     private static Mesh vapor(MeshBuilder b, float size, float puff) {
         b.worldUV();
         for (int i = 0; i < b.n; i += Mesh.STRIDE) { b.d[i + 6] *= size; b.d[i + 7] *= size; }

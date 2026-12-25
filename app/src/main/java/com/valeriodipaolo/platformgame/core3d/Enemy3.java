@@ -7,7 +7,8 @@ package com.valeriodipaolo.platformgame.core3d;
 public final class Enemy3 {
     public static final int BEETLE = 0, HOG = 1, CROW = 2, ACORN = 3, STORM = 4, WHIRL = 5,
             MOLE = 6 /* non più usato */, SNAIL = 7, CHESTNUT = 8, OWL = 9, PENGUIN = 10, SNOWMAN = 11, LAPILLO = 12, SALAMANDER = 13, FROG = 14, PLANT = 15, STAR = 16, SUNNY = 17,
-            EAGLE = 18 /* aquila: gira in quota e piomba sul robot */;
+            EAGLE = 18 /* aquila: gira in quota e piomba sul robot */,
+            ANGEL = 19 /* angioletto dispettoso: tira boccioli di rosa e scappa ridendo */, BELL = 20 /* campana d'oro che dondola di traverso */;
     public int type;
     /** Aspetto diverso con lo stesso comportamento (isola tropicale): granchio = scarabeo veloce, totem = pupazzo che tira noci di cocco, piranha = lapillo. */
     public int skin;
@@ -62,7 +63,7 @@ public final class Enemy3 {
 
     /** Vola (corvo, nuvola temporalesca): non ha terreno sotto i piedi. */
     public boolean flies() {
-        return type == CROW || type == STORM || type == OWL || type == STAR || type == SUNNY || type == CHESTNUT || type == EAGLE;
+        return type == CROW || type == STORM || type == OWL || type == STAR || type == SUNNY || type == CHESTNUT || type == EAGLE || type == ANGEL || type == BELL;
     }
 
     public Enemy3(float x, float z, boolean alongZ, float lo, float hi) {

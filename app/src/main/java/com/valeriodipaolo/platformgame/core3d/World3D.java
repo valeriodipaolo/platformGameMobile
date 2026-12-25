@@ -253,7 +253,7 @@ public final class World3D {
         gems = 0;
         lives = START_LIVES;
         sealed = false;
-        crateKind = null; crateT = null; booms.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; raftSides = null; camBackUntil = -1f;
+        crateKind = null; crateT = null; booms.clear(); petals.clear(); shots.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; raftSides = null; camBackUntil = -1f;
         eden = theme == 12 && !com.valeriodipaolo.platformgame.core.Levels.trial(levelNo);
         open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = eden ? SkyHour.EDEN : SkyHour.DAY; snow = null;
         belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
@@ -275,6 +275,11 @@ public final class World3D {
             for (float q = e.lo; q <= e.hi + 0.01f; q += 0.5f) g = Math.max(g, e.alongZ ? topAt(e.x, q) : topAt(q, e.z));     // il terreno più alto della sua ronda
             e.baseY = e.y = g + STORM_H;
         }
+        for (Enemy3 e : enemies) if (e.type == Enemy3.BELL) {                       // il perno sta sopra il punto più alto che la bocca sorvola
+            float g = 0f;
+            for (float q = -2f; q <= 2f; q += 1f) for (float d = -0.7f; d <= 0.7f; d += 0.7f) g = Math.max(g, topAt(q, e.z + d) + (q == 0 ? 0f : -BELL_L * (1f - (float) Math.sqrt(1f - q * q / (BELL_L * BELL_L)))));
+            e.x0 = 0; e.y0 = g + BELL_L + 0.32f; e.y = e.baseY = g + 0.32f;
+        } else if (e.type == Enemy3.ANGEL) { e.y = e.y0 = Math.max(0f, topAt(0, e.z)) + ANGEL_UP; e.yaw = (float) Math.PI; e.t = 1f; }
         if (theme == 12) {                               // il terreno attorno al sentiero, com'è disegnato
             flank = new Flank(this);
             props = new SkyProps(this);
@@ -1642,6 +1647,8 @@ public final class World3D {
             if (Math.abs(e.z - pz) > (e.type == Enemy3.EAGLE ? 95 : 45)) continue;
             e.anim += dt;
             if (e.type == Enemy3.EAGLE) { stepEagle(e, dt); continue; }
+            if (e.type == Enemy3.ANGEL) { stepAngel(e, dt); continue; }
+            if (e.type == Enemy3.BELL) { stepBell(e, dt); continue; }
             if (e.type == Enemy3.WHIRL && open) { stepWhirl(e, dt); continue; }
             float speed = e.type == Enemy3.HOG ? ENEMY_SPEED * 0.8f : e.type == Enemy3.CROW ? ENEMY_SPEED * 2.7f : e.type == Enemy3.WHIRL ? ENEMY_SPEED * 1.7f
                     : e.type == Enemy3.STORM ? ENEMY_SPEED * 0.7f : e.type == Enemy3.SNAIL ? (e.mode == 1 ? 0f : ENEMY_SPEED * (e.mode == 2 ? 0.65f : 0.4f)) : e.type == Enemy3.PENGUIN ? (e.alongZ ? ENEMY_SPEED * 0.6f : ENEMY_SPEED * 2.3f)
@@ -2244,9 +2251,101 @@ public final class World3D {
         }
     }
 
+    // ------------------------------------------------------------------ il paradiso: angioletti e campane
+
+    /** Quanto l'angioletto tende l'arco prima di scoccare: il preavviso. */
+    static final float AIM = 0.95f;
+    /** Quota dei piedi sopra il terreno, velocità del bocciolo, tipo nello slot 6 di shots. */
+    static final float ANGEL_UP = 0.55f, ROSE_V = 8.5f;
+    static final int ROSE = 30;
+    /** Campana: altezza, raggio della bocca, distanza della bocca dal perno, ampiezza (radianti), periodo (s). */
+    static final float BELL_H = 1.15f, BELL_R = 0.72f, BELL_L = 4.6f, BELL_A = 0.80f, BELL_T = 3.6f;
+
+    /** Boccioli scoppiati in petali: {x, y, z, età}. */
+    public final List<float[]> petals = new ArrayList<float[]>();
+
+    static float bellPhase(Enemy3 e, float dt) { return (e.t + dt) * 6.28319f / BELL_T + e.hopT; }
+
+    /** Angolo della campana tra dt secondi (positivo = verso destra). */
+    public static float bellAngle(Enemy3 e, float dt) { return BELL_A * (float) Math.sin(bellPhase(e, dt)); }
+
+    private void stepBell(Enemy3 e, float dt) {
+        e.t += dt;
+        float an = bellAngle(e, 0f), sa = (float) Math.sin(an), ca = (float) Math.cos(an);
+        e.x = e.x0 + BELL_L * sa; e.y = e.y0 - BELL_L * ca;
+        if (state != PLAYING || Math.abs(pz - e.z) > BELL_R * 0.80f + 0.20f) return;
+        for (float h = 0.25f; h < 1.1f; h += 0.4f) {                                // il robot è un cilindro: tre quote contro l'asse della campana
+            float dx = px - e.x, dy = py + h - e.y, u = Math.max(0f, Math.min(BELL_H * 0.9f, -dx * sa + dy * ca)), r = BELL_R * (u < 0.35f ? 0.86f : 0.62f) + 0.20f;
+            dx += u * sa; dy -= u * ca;
+            if (dx * dx + dy * dy < r * r) { hurtFrom(e.x - 0.5f * sa, e.y + 0.5f, e.z); return; }
+        }
+    }
+
+    /**
+     * L'angioletto vola davanti al robot, sempre alla stessa distanza finché ha spazio, e gli tira boccioli: tende l'arco per quasi un secondo,
+     * poi scocca dritto dove il robot è in quel momento. In fondo al suo tratto non scappa più: lo si prende con un salto o una giravolta, o
+     * rimandandogli il bocciolo. Toccarlo non fa male. mode: 0 vola, 1 mira, 2 ride (ha fatto centro).
+     */
+    private void stepAngel(Enemy3 e, float dt) {
+        e.t += dt;
+        float ahead = e.z - pz;
+        boolean passed = ahead < -0.8f;
+        // dove vuole stare: qualche metro davanti, ondeggiando
+        float tz = passed ? e.z : Math.max(e.lo, Math.min(e.hi, pz + 7.8f)), sp = 7.6f * dt, dz = Math.max(-sp, Math.min(sp, (tz - e.z) * Math.min(1f, 4f * dt))), tx = 1.35f * (float) Math.sin(e.anim * 0.8f + e.z0);
+        e.z += dz;
+        float ox = e.x;
+        e.x += (tx - e.x) * Math.min(1f, 2f * dt);
+        e.bank += (-(e.x - ox) / Math.max(1e-3f, dt) * 0.10f - e.bank) * Math.min(1f, 5f * dt);
+        e.pitch += (-Math.max(-1f, Math.min(1f, dz / Math.max(1e-3f, dt) / 7f)) * 0.35f - e.pitch) * Math.min(1f, 5f * dt);
+        float g = -1000f;
+        for (float q = -1.6f; q <= 1.6f; q += 0.8f) for (float d = -0.4f; d <= 0.4f; d += 0.4f) g = Math.max(g, topAt(Math.max(-HALF + 0.01f, Math.min(HALF - 0.01f, e.x + d)), e.z + q));
+        float ty = (g < -500f ? e.y0 - ANGEL_UP : Math.max(0f, g)) + ANGEL_UP;                                            // sul vuoto tiene la quota che aveva
+        e.y0 += Math.max(-4f * dt, Math.min(9f * dt, ty - e.y0));
+        e.y = e.y0 + 0.09f * (float) Math.sin(e.anim * 2.3f);
+        e.yaw = turnTo(e.yaw, (float) Math.atan2(px - e.x, pz - e.z), 7f * dt);
+        boolean sees = state == PLAYING && ahead > 3.2f && ahead < 15f && Math.abs(py - e.y) < 6f;
+        if (e.mode == 2 && e.t > 1.3f) { e.mode = 0; e.t = 0.6f; }
+        else if (e.mode == 0 && sees && e.t > 1.7f) { e.mode = 1; e.t = 0f; }
+        else if (e.mode == 1 && !sees) { e.mode = 0; e.t = 1f; }
+        else if (e.mode == 1 && e.t >= AIM) {
+            e.mode = 0; e.t = 0f;
+            float sx = e.x, sy = e.y + 0.78f, sz = e.z - 0.45f, dx = px - sx, dy = py + 0.62f - sy, d = pz - sz, l = (float) Math.sqrt(dx * dx + dy * dy + d * d);
+            shots.add(new float[] {sx, sy, sz, dx / l * ROSE_V, dy / l * ROSE_V, d / l * ROSE_V, ROSE, enemies.indexOf(e), 0});
+        }
+        if (state == PLAYING) touchSoft(e);
+        if (e.flatTime > 0 || e.flung) petals.add(new float[] {e.x, e.y + 0.6f, e.z, 0});
+    }
+
+    /** Un bocciolo in volo: dritto, senza peso. La giravolta lo rimanda a chi l'ha tirato. false = finito. */
+    private boolean stepRose(float[] s, float dt) {
+        s[0] += s[3] * dt; s[1] += s[4] * dt; s[2] += s[5] * dt;
+        Enemy3 from = enemies.get((int) s[7]);
+        if (s[8] > 0) {                                                             // rimandato: insegue l'angioletto
+            s[8] += dt;
+            float dx = from.x - s[0], dy = from.y + 0.6f - s[1], dz = from.z - s[2], l = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (from.dead || from.flung || from.flatTime > 0 || s[8] > 3f) { petals.add(new float[] {s[0], s[1], s[2], 0}); return false; }
+            if (l < 0.6f) {
+                from.flung = true; from.vx = s[3] * 0.25f; from.vz = s[5] * 0.35f; from.vy = 7f; score += 100;
+                petals.add(new float[] {from.x, from.y + 0.6f, from.z, 0});
+                return false;
+            }
+            float v = ROSE_V * 1.7f;
+            s[3] = dx / l * v; s[4] = dy / l * v; s[5] = dz / l * v;
+            return true;
+        }
+        float dx = s[0] - px, dz = s[2] - pz, dy = s[1] - (py + 0.62f);
+        if (spinActive && dx * dx + dz * dz < 1.5f * 1.5f && Math.abs(dy) < 1.1f) { s[8] = 0.01f; fx(s[0], s[1], s[2], FX_SPIN, py); return true; }
+        boolean hit = state == PLAYING && Math.abs(dx) < 0.50f && Math.abs(dz) < 0.50f && Math.abs(dy) < 0.78f;
+        if (hit) { if (invuln <= 0 && from.mode == 0 && !from.dead) { from.mode = 2; from.t = 0; } hurtFrom(s[0], s[1], s[2]); }
+        if (hit || s[1] < topAt(s[0], s[2]) + 0.05f || Math.abs(s[2] - pz) > 22f || s[1] < -4f) { petals.add(new float[] {s[0], s[1], s[2], 0}); return false; }
+        return true;
+    }
+
     private void stepShots(float dt) {
+        for (int i = petals.size() - 1; i >= 0; i--) if ((petals.get(i)[3] += dt) > 1.6f) petals.remove(i);
         for (int i = shots.size() - 1; i >= 0; i--) {
             float[] s = shots.get(i);
+            if (s.length > 8) { if (!stepRose(s, dt)) shots.remove(i); continue; }
             s[4] -= 14f * dt;
             s[0] += s[3] * dt; s[1] += s[4] * dt; s[2] += s[5] * dt;
             float top = topAt(s[0], s[2]);

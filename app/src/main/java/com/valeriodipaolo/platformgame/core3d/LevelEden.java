@@ -33,7 +33,7 @@ final class LevelEden {
         // 93 · e giù: terrazze larghe, a grandi salti
         "77777", "7G777", "66666", "55555", "55E55", "44444", "3C333", "33333", "22222", "111A1",
         "11111", ".....", "..g..", ".....",
-        // 107 · l'arcipelago: isole di nuvola, temporalini, nuvolette che cedono sotto i piedi
+        // 107 · l'arcipelago: isole di nuvola, una campana, nuvolette che cedono sotto i piedi
         ".....", "...  ", ".g.  ", "...  ", "     ", "  ...", "  .g.", "  ...", "   . ", "  r  ",
         "  r  ", " rr  ", " ... ", ".1A1.", ".111.", " ... ", "     ", "     ", " ..  ", "..g  ",
         " .. r", "   rr", "   r ", "  .. ", "  .g.", "  ...", "  .. ", " rr  ", " r   ", "...  ",
@@ -45,9 +45,9 @@ final class LevelEden {
         // 171 · le molle: si vola dentro l'arcobaleno
         "ooooo", "     ", "     ", "     ", "     ", "     ", "     ", "     ", "     ",
         ".....", ".....", "..g..", ".....", ".....",
-        // 185 · il colonnato: pilastri e architravi, si passa sotto, in mezzo e sopra; i temporalini ci girano sopra
+        // 185 · il colonnato: pilastri e architravi, si passa sotto, in mezzo e sopra; tre campane dondolano fuori tempo
         "2...2", "2.g.2", "2...2", ".....", ".121.", ".2B2.", ".121.", ".....", "2...2", "3.g.3",
-        "2...2", ".....", "g.c.g", ".....", "2.1.2", "32123", "3C2C3", "32123", "2.1.2", ".....",
+        "2...2", ".....", "g...g", ".....", "2.1.2", "32123", "3C2C3", "32123", "2.1.2", ".....",
         ".g.g.", ".....", "..2..", ".232.", ".2C2.", ".232.", "..2..", ".....", "g...g", ".....",
         ".....",
         // 216 · il secondo ponte: l'aquila, e di fianco l'acquedotto di marmo
@@ -65,14 +65,14 @@ final class LevelEden {
         "7G   ", "77   ", "     ", " 777 ", " 7G7 ", " 777 ", "88888", "88H88", "88888", "88888",
         // 303 · il tuffo nell'arcobaleno
         "77777", "66666", "55555", "44444", "33333", "22222", "11111", ".....", ".....", "..g..",
-        // 313 · il frutteto: alberi in fiore, casse, un temporalino pigro, un mulinello di petali
+        // 313 · il frutteto: alberi in fiore, casse, un angioletto tra i rami, un mulinello di petali
         ".....", "g...g", "c...c", ".....", "..1..", ".1A1.", "..1..", ".....", "g...g", ".....",
         "11.11", "1A.A1", "11.11", ".....", "..g..", ".....", ".....", ".....",
         // 331 · la corsa sulle nuvolette: cedono una dopo l'altra, non ci si ferma
         " ... ", " .g. ", "  r  ", "  rr ", "   r ", "   r ", "  rr ", " rr  ", " r   ", " ..  ",
         " g.  ", " ..  ", " r   ", " rr  ", "  rr ", "   r ", "   rr", "    r", "   ..", "   g.",
         "  ...", " rr  ", "rr   ", "r    ", "rr   ", " r   ", "...  ", ".g.  ", ".....", ".....",
-        // 361 · l'ultima salita: due scale che si incrociano, col temporale nel mezzo
+        // 361 · l'ultima salita: due scale che si incrociano, con l'angioletto in cima
         ".....", "1....", "11...", "221..", "2B2..", "333..", ".332.", "..222", "..3C3", "...33",
         "..444", ".44D4", "44444", "44444", "4D4D4", "44444", "44444", "33333", "22222", "11111",
         "11111", ".g.g.", ".....",
@@ -88,32 +88,32 @@ final class LevelEden {
 
     static void build(World3D w) {
         SkyKit.read(w, MAP);
-        // giardino: il mulinello di petali
-        twister(w, 29f, 43f);
+        // il primo angioletto si incontra subito, dove non c'è niente in cui cadere; poi il giardino col mulinello di petali
+        angel(w, 13f, 25f); twister(w, 29f, 43f);
         // primo ponte
         w.bridgeHoles.add(56); w.bridgeHoles.add(62);
-        // torre: in cima un temporalino; l'aquila aspetta sulle terrazze della discesa
-        eagle(w, 9f, 98f, 11.5f); storm(w, 0, 89.5f, true, 87f, 91.5f, 10.9f);
+        // torre: in cima un angioletto, che indietreggia giù per le terrazze; l'aquila aspetta sulle terrazze della discesa
+        eagle(w, 9f, 98f, 11.5f); angel(w, 88f, 101f);
         // arcipelago
-        storm(w, 0, 121f, true, 119.5f, 122.5f, 3.9f); storm(w, 1f, 132f, true, 131f, 134f, 2.9f);
+        bell(w, 121f, 0f); angel(w, 133f, 140f);
         // cascate
-        storm(w, 0f, 143f, true, 141f, 145f, 2.9f); storm(w, -1f, 153f, true, 151f, 156f, 4.9f);
+        angel(w, 151f, 169f);
         // molle
         flight(w, 171);
         // colonnato
-        storm(w, 0, 188f, true, 186f, 189f, 2.9f); storm(w, 0, 196.5f, true, 194f, 198.5f, 2.9f); storm(w, 0, 206f, true, 204f, 207f, 2.9f);
+        bell(w, 197.5f, 0f); bell(w, 205.5f, 0.5f); bell(w, 213.5f, 0.25f);
         // secondo ponte
         w.bridgeHoles.add(221); w.bridgeHoles.add(225); w.bridgeHoles.add(229); eagle(w, -9f, 226f, 7f);
-        // grande scala: un temporalino su due pianerottoli, un mulinello su quello in mezzo
-        storm(w, 0, 244f, true, 241.5f, 246.5f, 4.9f); twister(w, 251.2f, 254.2f); storm(w, 0, 260f, true, 257.5f, 262.5f, 8.9f); storm(w, 0, 271f, true, 269.5f, 273f, 11.9f);
+        // grande scala: una campana su due pianerottoli, un mulinello su quello in mezzo, in cima un angioletto
+        bell(w, 244.5f, 0.3f); twister(w, 251.2f, 254.2f); bell(w, 260.5f, 0.8f); angel(w, 266f, 273f);
         // pilastri
         eagle(w, 9f, 283f, 15f);
         // il tuffo: le gemme segnano il volo
         for (float[] q : new float[][] {{302.6f, 11.4f}, {303.8f, 11.2f}, {305f, 10.2f}, {306.2f, 8.6f}, {307.4f, 6.4f}, {308.6f, 3.8f}}) gem(w, 0, q[1], q[0]);
         // frutteto
-        storm(w, 0, 318f, true, 316f, 320f, 2.9f); twister(w, 326f, 330f);
+        angel(w, 314f, 324f); twister(w, 326f, 330f);
         // ultima salita
-        storm(w, 0, 374.5f, true, 372f, 377f, 6.9f); eagle(w, -9f, 368f, 8f);
+        angel(w, 371f, 382f); eagle(w, -9f, 368f, 8f);
         w.flagZ = FLAG;
 
         w.turns = new float[][] {{10, 0}, {28, -4}, {46, -6}, {66, -2}, {92, 6}, {112, 9}, {140, 3}, {168, -5}, {190, -8}, {216, -4}, {238, 4}, {272, 9}, {300, 5}, {326, -3}, {346, -8}, {366, -3}, {388, 2}};
