@@ -41,6 +41,19 @@ public final class Enemy extends Body {
     /** Aquila: da dove parte e dove mira la picchiata. */
     float ax, ay, bx, by;
 
+    /** Quanto ingrandire il disegno (e il corpo) di ogni specie, perché accanto al robot, alto 1,2, stiano tutte in scala: i piccoli non troppo piccoli, l'aquila non enorme. */
+    public static float size(int type) {
+        switch (type) {
+            case BEETLE: case HOG: case FROG: return 1.3f;
+            case ACORN: case SNAIL: return 1.35f;
+            case CROW: case PLANT: return 1.2f;
+            case PENGUIN: case SNOWMAN: return 1.15f;
+            case CHESTNUT: case LAPILLO: case WHIRL: return 1.1f;
+            case EAGLE: return 0.86f;
+            default: return 1f;
+        }
+    }
+
     public Enemy(float tx, float ty) {
         this(tx, ty, BEETLE, 0, 0);
     }
@@ -72,6 +85,7 @@ public final class Enemy extends Body {
             case ANGEL: w = 0.8f; h = 1.0f; break;
             default: w = 0.8f; h = 0.66f; break;
         }
+        w *= size(type); h *= size(type);
         x = tx + (1 - w) / 2;
         y = ty + 1 - h;
         if (type == CROW || type == STORM) {

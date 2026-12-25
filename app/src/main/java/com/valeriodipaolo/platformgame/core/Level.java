@@ -87,7 +87,7 @@ public final class Level {
     /** Le superfici su cui si sta, nell'ordine in cui il livello le propone {prima colonna, ultima, riga a sinistra, riga a destra}: per gli strumenti di prova. */
     public final List<int[]> isles = new ArrayList<int[]>();
 
-    /** Campagna d'estate (FieldLevels, Field2D): mondo alto anche lui, ma con terreno vero, liane, fiumi e disegni suoi. */
+    /** Campagna d'estate (FieldLevels, Classic2D): mondo alto anche lui, ma con terreno vero, liane, fiumi e disegni suoi. */
     public boolean field;
     /** Percorso da campagna disegnato con la grafica originale dei 2D (Classic2D): stesso cielo, stessi monti, stessa terra. */
     public boolean classic;

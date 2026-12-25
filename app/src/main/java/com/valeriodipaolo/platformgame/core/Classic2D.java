@@ -78,7 +78,7 @@ final class Classic2D {
         }
         if (g.splash != null) {
             float u = g.splash[2], x = g.splash[0] - cam, y = g.splash[1], k = 1.6f + 1.8f * u, up = 1.5f * (float) Math.sin(Math.PI * Math.min(1f, u * 1.4f + 0.12f));
-            if (up > 0.02f) p.image(Img.F2_SPLASH, (x - k / 2) * s, (y - up) * s, k * s, (up + 0.25f) * s, false, Math.max(0f, 1f - u));
+            if (up > 0.02f) p.image(Img.FX_SPLASH, (x - k / 2) * s, (y - up) * s, k * s, (up + 0.25f) * s, false, Math.max(0f, 1f - u));
         }
     }
 }
