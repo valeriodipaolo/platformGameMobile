@@ -150,7 +150,7 @@ public final class Renderer {
                     default: img = th == 5 ? Img.HV_STONE : th == 4 ? Img.SP_STONE : th == 3 ? Img.FR_STONE : th == 2 ? Img.AR_STONE : au ? Img.AU_STONE : Img.STONE; break;
                 }
                 if (tall && c == Level.GROUND) { Sky2D.ground(lv, p, tx, ty, Math.round((tx - cam) * s), Math.round(ty * s), Math.round((tx + 1 - cam) * s), Math.round((ty + 1) * s), s); continue; }
-                float off = c == Level.BONUS || c == Level.STEEL ? -g.fallOf(tx, ty) * s : 0f;
+                float off = Level.crate(c) ? -g.fallOf(tx, ty) * s : 0f;
                 if (tx == g.bumpTx && ty == g.bumpTy) {
                     off = -(float) Math.sin(Math.PI * g.bumpAge / Game.BUMP_TIME) * 0.3f * s;
                 }

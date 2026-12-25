@@ -193,6 +193,8 @@ public final class Game {
         coinFoe = level.coinFoe >= 0 && level.coinFoe < enemies.size() ? enemies.get(level.coinFoe) : null;
         coinCrate = level.coinCrate == null ? null : level.coinCrate.clone();
         if (coinCrate != null) gemTotal--;               // come nel 3D: quella cassa dà il gettone, non la gemma
+        island = 0; room = null;
+        if (level.crateRooms) saveRoom();
         coinOwned = gemOwned = false;      // ricominciando il livello si riparte da zero
         pops.clear();
         hits.clear();
@@ -236,13 +238,14 @@ public final class Game {
     }
 
     /** Per gli strumenti di prova: vivo e fermo, dovunque lo si metta. */
-    public void newLife() { entering = false; hp = MAX_HP; lives = START_LIVES; place(checkpointX, checkpointY); for (int[] c : collapsed) level.set(c[0], c[1], Level.CRUMBLE); collapsed.clear(); crumbling.clear(); fallFrom = 1e9f; }
+    public void newLife() { entering = false; if (level.crateRooms && room != null) restoreRoom(); hp = MAX_HP; lives = START_LIVES; place(checkpointX, checkpointY); for (int[] c : collapsed) level.set(c[0], c[1], Level.CRUMBLE); collapsed.clear(); crumbling.clear(); fallFrom = 1e9f; }
 
     /** Dopo aver perso una vita si riparte dall'ultimo punto sicuro, tenendo gemme e nemici già eliminati. */
     private void respawn() {
         hp = MAX_HP;
         place(checkpointX, checkpointY);       // alla quota del punto sicuro, non a quella della partenza: su un rialzo si finirebbe dentro il terreno
         invuln = 2.5f;
+        if (level.crateRooms && room != null) restoreRoom();
         for (int[] c : collapsed) level.set(c[0], c[1], Level.CRUMBLE);      // i ponti crollati si ricostruiscono
         collapsed.clear();
         crumbling.clear();
@@ -631,6 +634,14 @@ public final class Game {
     /** Ricorda l'ultimo punto di terreno solido e largo, lontano dai burroni, da cui ripartire. */
     private void updateCheckpoint() {
         Body p = player;
+        if (level.crateRooms) {                                 // ci si salva solo mettendo piede su un isolotto nuovo: lì si ricorda anche come stanno le casse
+            int c = (int) Math.floor(p.x + p.w / 2), y = (int) Math.floor(p.y + p.h + 0.01f);
+            if (!p.onGround || level.get(c, y) != Level.GROUND) return;
+            while (c > 0 && level.get(c - 1, y) == Level.GROUND) c--;
+            if (c <= island) return;
+            island = c; checkpointX = c + 1.2f; checkpointY = p.y; saveRoom();
+            return;
+        }
         if (!p.onGround || ride >= 0 || (level.steep || p.x <= checkpointX + 2f) && !(level.tall && p.y < checkpointY - 1.5f)) return;      // dove si sale conta solo la quota
         int fx = (int) Math.floor(p.x + p.w / 2), row = (int) Math.floor(p.y + p.h + 0.01f);
         for (int dx = -2; dx <= 2; dx++) {
@@ -771,7 +782,7 @@ public final class Game {
     private void smash(int tx, int ty, boolean steel) {
         wrecks.add(new float[] {tx + 0.5f, ty + 0.5f, 0f, steel ? 1f : 0f});
         int y = ty;
-        for (char a = level.get(tx, y - 1); a == Level.BONUS || a == Level.STEEL; a = level.get(tx, y - 1)) {
+        for (char a = level.get(tx, y - 1); Level.crate(a); a = level.get(tx, y - 1)) {
             level.set(tx, y, a); y--;
             if (coinCrate != null && coinCrate[0] == tx && coinCrate[1] == y) coinCrate[1] = y + 1;
             falling.add(new float[] {tx, y + 1, 1f});
@@ -786,6 +797,33 @@ public final class Game {
 
     /** La cassa col gettone: scende anche lei quando si rompono quelle sotto. Ogni tanto manda un luccichio. */
     public int[] coinCrate;
+
+    private void openCrate(int tx, int ty, char c) {
+        boolean gold = coinCrate != null && coinCrate[0] == tx && coinCrate[1] == ty;
+        if (gold) coinCrate = null;
+        smash(tx, ty, c == Level.STEEL);
+        if (gold) { pops.add(new float[] {tx, ty - 1, -14f, 0, 1}); gotCoin(); return; }
+        gems++; roomGems++;
+        score += 200;
+        pops.add(new float[] {tx, ty - 0.35f, -11f, 0, 0});
+        checkGem();
+    }
+
+    /** La stanza com'era arrivando sull'ultimo isolotto. */
+    private char[] room;
+    private int[] roomCoin;
+    private int roomGems, island;
+
+    private void saveRoom() {
+        room = new char[level.w * level.h]; roomGems = 0; roomCoin = coinCrate == null ? null : coinCrate.clone();
+        for (int y = 0; y < level.h; y++) for (int x = 0; x < level.w; x++) room[y * level.w + x] = level.get(x, y);
+    }
+    private void restoreRoom() {
+        for (int y = 0; y < level.h; y++) for (int x = 0; x < level.w; x++) level.set(x, y, room[y * level.w + x]);
+        gems -= roomGems; roomGems = 0;
+        if (!coinOwned && roomCoin != null) coinCrate = roomCoin.clone();
+        falling.clear(); wrecks.clear();
+    }
 
     /** Quanto è ancora più in alto del suo posto la cassa in (tx, ty). */
     float fallOf(int tx, int ty) { float m = 0f; for (float[] f : falling) if (f[0] == tx && f[1] == ty) m = Math.max(m, f[2]); return m; }
@@ -802,14 +840,7 @@ public final class Game {
             bumpAge = 0;
         }
         if (c == Level.BONUS || c == Level.STEEL) {
-            boolean gold = coinCrate != null && coinCrate[0] == tx && coinCrate[1] == ty;
-            if (gold) coinCrate = null;
-            smash(tx, ty, c == Level.STEEL);
-            if (gold) { pops.add(new float[] {tx, ty - 1, -14f, 0, 1}); gotCoin(); } else {
-            gems++;
-            score += 200;
-            pops.add(new float[] {tx, ty - 0.35f, -11f, 0, 0});
-            checkGem(); }
+            openCrate(tx, ty, c);
         } else if (c == Level.SECRET) {
             level.set(tx, ty, Level.USED);
             pops.add(new float[] {tx, ty - 1, -14f, 0, 1});

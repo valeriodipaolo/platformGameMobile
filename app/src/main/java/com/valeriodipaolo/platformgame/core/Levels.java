@@ -23,8 +23,8 @@ public final class Levels {
             "Isole del mattino", "La cresta (3D)", "Isole di notte", "Rovine di notte (3D)", "Scalata nella neve", "La vetta innevata (3D)", "Corsa al tramonto (3D)", "Tra i temporali (3D)",
             // la seconda estate: i livelli 3D rifatti, uno di seguito all'altro dopo quelli di prima (id 57-59)
             "Il lago (3D)", "Radure sull'acqua (3D)", "La ferrovia (3D)",
-            // e i loro compagni 2D rifatti (id 60-62), più il primo in versione piena di casse e nemici (63)
-            "Le colline", "Lungo il fiume", "Fra le querce", "Colline e casse"};
+            // e i loro compagni 2D rifatti (id 60-62), più quello fatto di casse (63)
+            "Le colline", "Lungo il fiume", "Fra le querce", "Casse sul lago"};
 
     /** "LIVELLO 7 · Querceto": numero nell'ordine di gioco e nome. */
     public static String title(int id) { return "LIVELLO " + (slot(id) + 1) + "  \u00B7  " + NAMES[id].replace(" (3D)", ""); }
