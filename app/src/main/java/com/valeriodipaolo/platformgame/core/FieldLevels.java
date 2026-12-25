@@ -124,7 +124,7 @@ public final class FieldLevels {
         int c4 = b.x; b.water(4, 1.0f).flat(15).water(5, 1.0f).flat(11);
         b.leap(c4, 26); b.hopper(c4 + 12); b.lay(c4 + 7, 2, 1); b.leap(c4 + 19, 26);
         // il primo ponte di casse: come i ruscelli, ma da attraversare senza mai toccare terra
-        if (crates) { int g = b.room(Crates2D.BRIDGE, 9); b.on(26).bridge(g); b.beetle(g + 19); }
+        if (crates) { int g = b.room(Crates2D.BRIDGE, 9); b.on(26).wide(g); b.beetle(g + 21); }
         // 5. la valle: sotto l'istrice e le casse, sopra si passa di chioma in chioma
         int c5 = b.x; b.climb(4).flat(8).slide(4).flat(19).step(2).flat(4).step(2).flat(12);
         b.lay(c5 + 1, 3, 1); b.lay(c5 + 6, 2, 2); b.tree(c5 + 17, 22, 4); b.tree(c5 + 25, 21, 4); b.row(c5 + 17.5f, 22, 3, 1); b.row(c5 + 25.5f, 21, 3, 1); b.hop(c5 + 12, 22); b.hop(c5 + 21, 22); b.hop(c5 + 29, 21);
@@ -132,15 +132,15 @@ public final class FieldLevels {
         // 6. il ponte sul lago: la vespa plana lungo le assi, si passa sotto quando risale
         int c6 = b.x; b.slide(4).flat(9).water(25, 1.0f).flat(9); int l = c6 + 13;
         b.lay(c6, 4, 1); b.pierAt(l, 26, 10); b.pierAt(l + 14, 26, 11); b.leap(l + 10, 26); b.bee(l + 18, 23f, l + 15, l + 24); b.row(l + 2, 26, 3, 2); b.row(l + 17, 26, 3, 2);
-        // una collina di casse in mezzo al lago: si sale tenendo premuto e si scende dall'altra parte
-        if (crates) { int g = b.room(Crates2D.ARCH, 10); b.on(26).arch(g); b.hog(g + 32, g + 28, g + 35); }
+        // una collina di casse sul prato: si sale tenendo premuto e si scende dall'altra parte
+        if (crates) { int g = b.x; b.flat(Crates2D.ARCH + 10); b.on(26).mound(g); b.hog(g + 32, g + 28, g + 35); }
         // 7. la grande salita: tre balze, ciascuna con qualcosa già visto, e in cima il panorama
         int c7 = b.x; b.step(3).flat(11).step(3).flat(12).step(3).flat(13); int top = b.x;
         b.lay(c7 + 2, 3, 2); b.hog(c7 + 7, c7 + 4, c7 + 10); b.hopper(c7 + 17); b.lay(c7 + 13, 3, 2); if (crates) { b.pile(c7 + 21, "??", "??"); b.pile(c7 + 9, "??", " ?"); b.beetle(c7 + 27); } else b.crates(c7 + 20, "?R"); b.lay(c7 + 25, 3, 2); b.bee(c7 + 30, 14f, c7 + 25, c7 + 34);
         // 8. la discesa di corsa; davanti, altissima, la quercia del gettone
         b.slide(9).flat(20); b.lay(top + 1, 8, 1); b.tree(top + 15, 14, 4); b.lv.coin = new float[] {top + 16.5f, 12.6f}; b.snail(top + 21, top + 17, top + 26);
         // le tre colonne: come le balze di prima, ma si consumano sotto i piedi
-        if (crates) { int g = b.room(Crates2D.COLUMNS, 10); b.on(26).columns(g); b.beetle(g + 24); b.snail(g + 27, g + 22, g + 28); }
+        if (crates) { int g = b.x; b.flat(Crates2D.COLUMNS + 10); b.on(26).pillars(g + 1); b.snail(g + 26, g + 22, g + 28); }
         // 9. tutto insieme: ruscello, rialzo, valletta, l'ultima collina col portone
         int c9 = b.x; b.water(5, 1.0f).flat(10).step(3).flat(15).slide(3).flat(10).climb(3).flat(36);
         b.leap(c9, 26); b.beetle(c9 + 11); b.lay(c9 + 8, 2, 2); b.crates(c9 + 18, "?"); b.crates(c9 + 25, "??"); b.lv.set(c9 + 25, 21, crates ? Level.BONUS : Level.STEEL); b.hog(c9 + 21, c9 + 19, c9 + 23); b.lay(c9 + 30, 3, 1); b.bee(c9 + 38, 23f, c9 + 33, c9 + 42); b.lay(c9 + 35, 3, 2); b.lay(c9 + 43, 3, 1); b.hopper(c9 + 51, c9 + 46, c9 + 56); b.lay(c9 + 48, 3, 2);
@@ -170,25 +170,21 @@ public final class FieldLevels {
         b.flat(20); b.lay(6, 2, 2); b.pile(12, "?", "?", "?", "?"); b.gem(12, 19.3f); b.gem(12, 17.9f); b.lay(15, 2, 2);
         // 1. il ponte: tre coppie a filo d'acqua, ci si passa una volta sola
         int g = b.x; b.water(15, 1.0f).flat(11);
-        for (int k = 0; k < 3; k++) { b.box(g + 2 + 4 * k, R, "??"); b.gem(g + 0.8f + 4 * k, 22.2f); } b.gem(g + 12.8f, 22.2f);
-        b.route(0, g + 2, R, g + 6, R, g + 10, R); b.beetle(g + 21);
+        b.on(R).wide(g); b.beetle(g + 21);
         // 2. la rinforzata è dove ci si ferma: da lì, a testate, si demolisce la catasta che pende sopra (scende di un posto a ogni colpo)
         g = b.x; b.water(19, 1.0f).flat(12);
-        b.box(g + 2, R, "??"); b.box(g + 7, R, "RR"); for (int y = 18; y < 21; y++) b.box(g + 7, y, "??"); b.box(g + 12, R, "??"); b.box(g + 15, 25, "??");
-        b.gem(g + 4.9f, 22.2f); b.gem(g + 10f, 21.6f); b.gem(g + 13.9f, 21.6f);
-        b.route(0, g + 2, R, g + 7, R, g + 12, R, g + 15, 25); b.lay(g + 22, 3, 2); b.hog(g + 25, g + 20, g + 29);
+        b.on(R).hangWide(g); b.lay(g + 22, 3, 2); b.hog(g + 25, g + 20, g + 29);
         // 3. l'arco: si sale di gradino in gradino tenendo premuto, e si scende dall'altra parte
         g = b.x; b.water(27, 1.0f).flat(12);
-        b.box(g + 2, R, "??"); b.box(g + 7, 24, "??"); b.box(g + 12, 22, "???"); b.box(g + 18, 24, "??"); b.box(g + 23, R, "??");
+        b.box(g + 2, R, "???"); b.box(g + 7, 24, "???"); b.box(g + 12, 22, "????"); b.box(g + 18, 24, "???"); b.box(g + 23, R, "???");
         b.gem(g + 5.6f, 20.5f); b.gem(g + 10.4f, 18.5f); b.gem(g + 12.5f, 17.4f); b.gem(g + 13.5f, 17.0f); b.gem(g + 14.5f, 17.4f); b.gem(g + 16.8f, 18.5f); b.gem(g + 21.6f, 20.5f);
         b.route(1, g + 2, R, g + 7, 24, g + 12.5f, 22, g + 18, 24, g + 23, R); b.pile(g + 30, "???", " ? "); b.snail(g + 36, g + 33, g + 38);
         // 4. le tre colonne: si entra dall'alto, si scende rimbalzando fino all'ultima, e dall'ultima si riparte per la cima della prossima
         g = b.x; b.water(20, 1.0f).flat(12);
-        for (int k = 0; k < 3; k++) { for (int y = 23; y <= 26; y++) b.box(g + 3 + 5 * k, y, "??"); b.gem(g + 3.5f + 5 * k, 19.6f); b.gem(g + 3.5f + 5 * k, 18.2f); }
-        b.route(1, g + 3, 23, g + 8, 23, g + 13, 23); b.lay(g + 23, 3, 2); b.beetle(g + 28);
+        b.on(R).columnsWide(g); b.lay(g + 23, 3, 2); b.beetle(g + 28);
         // 5. il pavimento: due strati di dieci casse. Più se ne prendono, meno ne resta sotto i piedi
         g = b.x; b.water(18, 1.0f).flat(28);
-        b.box(g + 4, 25, "??????????"); b.box(g + 4, 26, "??????????"); for (int k = 0; k < 5; k++) b.gem(g + 4.5f + 2 * k, 21.8f - (k == 2 ? 0.6f : k % 4 == 0 ? 0 : 0.4f));
+        b.box(g + 2, 25, "??????????????"); b.box(g + 2, 26, "??????????????"); for (int k = 0; k < 5; k++) b.gem(g + 4.5f + 2 * k, 21.8f - (k == 2 ? 0.6f : k % 4 == 0 ? 0 : 0.4f));
         b.route(0, g + 4, 25, g + 9, 25, g + 12, 25);
         // 6. sull'isola grande la torre a zigzag: tre piani sfalsati, si sale rompendo quello da cui si parte
         int q = g + 22; b.box(q, 25, "??"); b.box(q + 3, 23, "?????"); b.box(q + 9, 20, "?????"); b.box(q + 3, 17, "?????"); b.gem(q + 5, 20.2f); b.gem(q + 8.2f, 18.2f); b.gem(q + 11, 16.8f); b.gem(q + 8.2f, 14.6f); b.row(q + 4, 14, 3, 1);
@@ -196,13 +192,13 @@ public final class FieldLevels {
         // 7. il bivio: in basso si va di passo corto, sotto le casse; in alto, dopo il primo doppio salto, di passo lungo. In mezzo l'unica rinforzata:
         //    da lì si può anche tornare indietro a prendere la strada lasciata
         g = b.x; b.water(31, 1.0f).flat(13);
-        for (int k = 0; k < 3; k++) { b.box(g + 2 + 4 * k, R, "??"); b.box(g + 19 + 4 * k, R, "??"); b.gem(g + 4.6f + 4 * k, 23.2f); b.gem(g + 21.6f + 4 * k, 23.2f); }
-        b.box(g + 6, 20, "???"); b.box(g + 11, 20, "??"); b.box(g + 15, 25, "RR"); b.box(g + 19, 20, "???"); b.box(g + 25, 20, "???");
+        for (int k = 0; k < 3; k++) { b.box(g + 1 + 4 * k, R, "???"); b.box(g + 18 + 4 * k, R, "???"); b.gem(g + 4.6f + 4 * k, 23.2f); b.gem(g + 21.6f + 4 * k, 23.2f); }
+        b.box(g + 6, 20, "???"); b.box(g + 11, 20, "??"); b.box(g + 14, 25, "RRR"); b.box(g + 19, 20, "???"); b.box(g + 25, 20, "???");
         b.gem(g + 3.6f, 18.6f); b.gem(g + 9.4f, 15.4f); b.gem(g + 14f, 17f); b.gem(g + 17.4f, 18.4f); b.gem(g + 23.2f, 15.2f); b.gem(g + 29.2f, 17f);
         b.route(0, g + 2, R, g + 6, R, g + 10, R, g + 15, 25, g + 19, R, g + 23, R, g + 27, R); b.route(1, g + 2, R, g + 6.5f, 20, g + 11, 20, g + 15, 25, g + 19.5f, 20, g + 25.5f, 20); b.hopper(g + 38, g + 32, g + 42);
         // 8. l'ultima: la scalinata, un respiro sulla rinforzata, e la fila alta fino in fondo. Sotto la fila, la cassa del gettone
         g = b.x; b.water(46, 1.0f).flat(40);
-        b.box(g + 2, R, "??"); b.box(g + 7, 24, "??"); b.box(g + 12, 22, "??"); b.box(g + 17, 23, "RR"); b.box(g + 22, 20, "???"); b.box(g + 28, 19, "???"); b.box(g + 34, 20, "???"); b.box(g + 39, 22, "??"); b.box(g + 43, 24, "??");
+        b.box(g + 2, R, "???"); b.box(g + 7, 24, "???"); b.box(g + 12, 22, "???"); b.box(g + 17, 23, "RRR"); b.box(g + 22, 20, "????"); b.box(g + 28, 19, "????"); b.box(g + 34, 20, "???"); b.box(g + 39, 22, "???"); b.box(g + 43, 24, "???");
         b.box(g + 28, 25, "???"); b.lv.coinCrate = new int[] {g + 29, 25}; b.box(g + 34, 25, "??"); b.box(g + 39, 26, "??");
         b.gem(g + 5.6f, 20.5f); b.gem(g + 10.6f, 18.4f); b.gem(g + 15.4f, 17.8f); b.gem(g + 20.4f, 17.6f); b.gem(g + 26f, 15.4f); b.gem(g + 32f, 14.8f); b.gem(g + 37.6f, 16f); b.gem(g + 41.7f, 18.2f); b.gem(g + 45.4f, 20.6f);
         b.route(1, g + 2, R, g + 7, 24, g + 12, 22, g + 17, 23, g + 22.5f, 20, g + 28.5f, 19, g + 34.5f, 20, g + 39, 22, g + 43, 24);
@@ -231,14 +227,14 @@ public final class FieldLevels {
         // 1. la sorgente: due ruscelli da un passo
         b.flat(17); int a = b.x; b.water(3, 1.0f).flat(12).water(4, 1.0f).flat(12); b.lay(8, 3, 2); b.leap(a, 16); b.beetle(a + 10); b.lay(a + 7, 2, 2); b.leap(a + 15, 16); b.lay(a + 24, 2, 2);
         // il carico che qualcuno ha perso nel fiume: casse in fila, a filo dell'acqua
-        if (crates) { int g = b.room(Crates2D.BRIDGE, 10); b.on(16).bridge(g); b.snail(g + 20, g + 17, g + 23); }
+        if (crates) { int g = b.room(Crates2D.BRIDGE, 10); b.on(16).wide(g); b.snail(g + 20, g + 17, g + 23); }
         // 2. giù per il pendio, seguendo l'acqua; una quercia sulla riva
         int c2 = b.x; b.slide(4).flat(14); b.lay(c2, 4, 1); b.snail(c2 + 10, c2 + 6, c2 + 14); b.tree(c2 + 8, 16, 4); b.row(c2 + 8.5f, 16, 3, 1); b.lay(c2 + 6, 2, 2);
         // 3. i massi nel guado: a filo della riva, un salto alla volta
         int c3 = b.x; b.water(18, 1.0f).flat(11); b.rock(c3 + 3, 20, 2, 2); b.rock(c3 + 8, 19, 3, 3); b.rock(c3 + 14, 20, 2, 2);
         b.gem(c3 + 3.5f, 18.9f); b.row(c3 + 8.5f, 19, 2, 1); b.gem(c3 + 14.5f, 18.9f); b.hop(c3, 20); b.hop(c3 + 5, 20); b.hop(c3 + 11, 19); b.hopper(c3 + 24, c3 + 19, c3 + 27); b.lay(c3 + 20, 3, 2);
         // la chiatta: due strati di casse. Più se ne prendono, meno ne resta sotto i piedi
-        if (crates) { int g = b.room(Crates2D.FLOOR, 12); b.on(20).floor(g); b.beetle(g + 24); b.hog(g + 27, g + 22, g + 28); }
+        if (crates) { int g = b.room(Crates2D.FLOOR, 12); b.on(20).deck(g, Crates2D.FLOOR); b.hog(g + 26, g + 23, g + 28); }
         // 4. ancora giù; il ponte che qualcuno non ha finito, con la vespa di guardia
         int c4 = b.x; b.slide(4).flat(9); int l = b.x; b.water(27, 1.0f).flat(9); b.lay(c4, 4, 1); b.crates(c4 + 6, "??");
         b.pierAt(l, 24, 7); b.pierAt(l + 11, 24, 7); b.pierAt(l + 22, 24, 5); b.leap(l + 7, 24); b.leap(l + 18, 24); b.row(l + 2, 24, 2, 2); b.row(l + 12, 24, 3, 2); b.bee(l + 14, 21f, l + 11.3f, l + 17); b.row(l + 23, 24, 2, 2);
@@ -246,15 +242,15 @@ public final class FieldLevels {
         int c5 = b.x; b.step(2).flat(12).slide(2).flat(9); int z = b.x; b.water(15, 1.0f).flat(10);
         b.hog(c5 + 7, c5 + 3, c5 + 10); b.lay(c5 + 2, 4, 2); b.crates(c5 + 11, "R"); b.lay(c5 + 12, 2, 1); b.raft(z + 0.4f, z + 11f, 24.75f, 0f, 7f); for (int i = 0; i < 4; i++) b.gem(z + 3f + 2.8f * i, 22.6f); b.beetle(z + 20);
         // la catasta che pende sull'acqua: ci si ferma sulla rinforzata e la si demolisce a testate
-        if (crates) { int g = b.room(Crates2D.HANG, 10); b.on(24).hang(g); b.beetle(g + 24); }
+        if (crates) { int g = b.room(Crates2D.HANG, 10); b.on(24).hangWide(g); b.beetle(g + 26); }
         // 6. l'ultima discesa e il fiume largo: due zattere che si danno il cambio, in mezzo il masso; dall'alto, chi vuole passa sulle querce dell'isola
         int c6 = b.x; b.slide(4).flat(10); int w = b.x; b.water(13, 1.0f).flat(13).water(12, 1.0f); int f = 28;
         b.lay(c6, 4, 1); b.snail(c6 + 9, c6 + 6, c6 + 12); b.lay(c6 + 6, 3, 2); b.raft(w + 0.4f, w + 9f, f + 0.75f, 0f, 6.6f); for (int i = 0; i < 3; i++) b.gem(w + 3.2f + 2.9f * i, f - 1.4f);
         b.hog(w + 18, w + 15, w + 21); b.crates(w + 21, "??"); b.tree(w + 16, 24, 4); b.row(w + 16.5f, 24, 3, 1); b.lay(w + 16, 2, 2);
         // il guado coi massi alti, la vespa in mezzo
         b.rock(w + 29, f, 2, 2); b.rock(w + 34, f - 1, 2, 2); b.gem(w + 29.5f, f - 1.1f); b.gem(w + 34.5f, f - 2.1f); b.hop(w + 26, f); b.hop(w + 31, f); b.flat(13); b.lay(w + 40, 3, 2); b.bee(w + 44, f - 3f, w + 39, w + 49);
-        // il fiume si divide in due: sotto si va di passo corto, sopra di passo lungo; in mezzo si può cambiare idea
-        if (crates) { int g = b.room(Crates2D.FORK, 12); b.on(f).fork(g); b.hopper(g + 37, g + 33, g + 41); b.beetle(g + 40); }
+        // il fiume si divide in due: sotto si va di passo corto, sopra di passo lungo; in mezzo, su un isolotto, si può cambiare idea
+        if (crates) { int g = b.room(13, 5); b.on(f).forkHalf(g); int g2 = b.room(13, 12); b.on(f).forkHalf(g2); b.hopper(g + 38, g + 35, g + 41); }
         // 7. il lago sotto la rupe: la zattera porta alla parete, si salta su. (Restando a bordo si entra nella grotta)
         int g = b.x; b.water(20, 1.0f).step(3).flat(26);
         for (int c = g + 20; c < g + 31; c++) for (int y = f - 1; y < b.lv.h; y++) b.lv.set(c, y, Level.EMPTY);
@@ -287,7 +283,7 @@ public final class FieldLevels {
         } else b.canopy(q);
         b.lay(c2 + 5, 3, 2); b.hog(c2 + 13, c2 + 9, c2 + 17); b.crates(c2 + 19, "?R?"); b.snail(c2 + 28, c2 + 24, c2 + 32); b.lay(c2 + 25, 3, 2); if (!crates) b.crates(c2 + 35, "??"); b.beetle(c2 + 41);
         // lo stagno: le tre colonne
-        if (crates) { int g = b.room(Crates2D.COLUMNS, 10); b.on(26).columns(g); b.hog(g + 25, g + 22, g + 28); }
+        if (crates) { int g = b.room(Crates2D.COLUMNS, 10); b.on(26).columnsWide(g); b.hog(g + 26, g + 24, g + 28); }
         // 3. il rialzo: le strade si ritrovano davanti alla vespa
         int c3 = b.x; b.step(3).flat(18).slide(3).flat(8); b.lay(c3 + 3, 3, 2); b.bee(c3 + 9, 20f, c3 + 4, c3 + 15); b.crates(c3 + 1, "?"); b.lay(c3 + 12, 2, 2); b.lay(c3 + 18, 3, 1);
         // 4. la conca: chi scende trova casse, cavallette e l'istrice, chi resta in quota parte dal ciglio e non perde un metro
@@ -297,8 +293,8 @@ public final class FieldLevels {
         b.pile(c4 + 24, "??", "?"); b.lay(c4 + 28, 2, 2); b.hopper(c4 + 37, c4 + 32, c4 + 43); b.pile(c4 + 46, "?R"); b.lay(c4 + 34, 3, 2); b.lay(c4 + 51, 2, 2); b.hog(c4 + 53, c4 + 50, c4 + 56); b.crates(c4 + 64, "R?"); b.beetle(c4 + 69);
         // 5. la radura dell'aquila: un prato largo e vuoto, si vede arrivare
         int c5 = b.x; b.slide(4).flat(30); b.lay(c5, 4, 1); b.lay(c5 + 8, 5, 4); b.lv.coinFoe = b.lv.enemies.size(); b.lv.enemies.add(new float[] {c5 + 18, 20.3f, Enemy.EAGLE, 0, 0});
-        // lo stagno grande: la fila alta. La scalinata, un respiro sulla rinforzata, e via senza più fermarsi
-        if (crates) { int g = b.room(Crates2D.HIGH, 14); b.on(26).high(g); b.beetle(g + 51); b.beetle(g + 55); }
+        // la fila alta, sopra il prato. La scalinata, un respiro sulla rinforzata, e via senza più fermarsi; chi cade ritrova l'erba
+        if (crates) { int g = b.x; b.flat(Crates2D.HIGH + 14); b.on(26).highLow(g); b.beetle(g + 25); b.lay(g + 18, 4, 3); b.beetle(g + 53); }
         // 6. la grande quercia: qui la strada è una sola, su per i rami fino alla cima della rupe. In basso il giro delle casse
         int c6 = b.x; b.flat(22); b.tree(c6 + 2, 22, 4); b.tree(c6 + 10, 19, 4); b.tree(c6 + 3, 16, 4); b.tree(c6 + 12, 14, 4);
         b.row(c6 + 2.5f, 22, 3, 1); b.row(c6 + 10.5f, 19, 3, 1); b.row(c6 + 3.5f, 16, 3, 1); b.row(c6 + 12.5f, 14, 3, 1); b.bee(c6 + 12, 17f, c6 + 9.5f, c6 + 14.5f); if (crates) b.pile(c6 + 17, "???", " ? "); else b.crates(c6 + 17, "???"); b.snail(c6 + 12, c6 + 7, c6 + 15); b.lay(c6 + 8, 3, 2);

@@ -29,7 +29,7 @@ public final class LevelGlades {
     };
 
     /** Quello che si aggiunge in coda a ogni tratto nella versione con le casse (le stanze le riempie crates). */
-    private static final String[] MORE = {"", "18:_____ 5:.....", "", "", "", "19:_____ 5:.....", "", "", "", "9:.....", "", "26:_____ 5:.....", "14:_____ 5:.....", ""};
+    private static final String[] MORE = {"", "18:_____ 5:.....", "", "", "", "24:.....", "", "", "", "9:.....", "", "12:_____ 4:..... 10:_____ 5:.....", "1:..... 12:_____ 6:.....", ""};
     private static final int[] AT = new int[PARTS.length + 1];
     private static String[] MAP;
     static { use(false); }

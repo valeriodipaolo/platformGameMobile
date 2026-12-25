@@ -6,6 +6,9 @@ public class CheckGate {
     static int fails;
     static void ok(boolean c, String m) { System.out.println((c ? "OK   " : "FALLITO ") + m); if (!c) fails++; }
 
+    /** Casse sotto o accanto: ci si rimbalzerebbe sopra. */
+    static boolean near(World3D w) { if (w.crate == null) return false; for (int k = ((int) w.pz - 1) * w.W; k < ((int) w.pz + 2) * w.W; k++) if (w.crate[k]) return true; return false; }
+
     static void gate2d(int id) {
         Game g = new Game(new MemorySave(), id);
         g.enemies.clear();
@@ -45,7 +48,7 @@ public class CheckGate {
             return;
         }
         w.pz = w.flagZ - 20;
-        while (w.topAt(w.px, w.pz) < 0 && w.pz < w.flagZ - 8) w.pz += 1f;          // un punto con il pavimento sotto
+        while ((w.topAt(w.px, w.pz) < 0 || near(w)) && w.pz < w.flagZ - 8) w.pz += 1f;          // un punto con il pavimento sotto
         w.py = Math.max(0, w.topAt(w.px, w.pz)) + 0.01f;
         for (int i = 0; i < 120; i++) { w.setInput(0, 0, false, false); w.update(1f / 60f); }
         ok(w.gateOpen > 0.6f && w.fade() == 0, "livello " + id + ": quando lo si vede arrivando, il portone è già aperto");

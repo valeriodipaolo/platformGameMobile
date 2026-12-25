@@ -29,7 +29,7 @@ public final class LevelLake {
     };
 
     /** Quello che si aggiunge in coda a ogni tratto nella versione con le casse (le stanze le riempie crates). */
-    private static final String[] MORE = {"", "", "", "18:_____ 5:.....", "", "8:.....", "", "3:..... 14:_____ 4:.....", "", "", "", "", "22:_____ 5:.....", ""};
+    private static final String[] MORE = {"", "", "", "18:_____ 5:.....", "", "8:.....", "", "3:..... 14:_____ 4:.....", "", "", "", "", "27:.....", ""};
     private static final int[] AT = new int[PARTS.length + 1];
     private static String[] MAP;
     static { use(false); }

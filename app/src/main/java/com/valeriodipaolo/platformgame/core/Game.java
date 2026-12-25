@@ -636,6 +636,14 @@ public final class Game {
     /** Ricorda l'ultimo punto di terreno solido e largo, lontano dai burroni, da cui ripartire. */
     private void updateCheckpoint() {
         Body p = player;
+        if ((level.crateRooms || level.crated) && p.onGround && p.x > checkpointX + 2f) {      // la rinforzata sospesa è un punto sicuro: chi ci arriva riparte da lì
+            int c = (int) Math.floor(p.x + p.w / 2), y = (int) Math.floor(p.y + p.h + 0.01f);
+            if (level.get(c, y) == Level.STEEL && !level.solid(c, y + 1)) {
+                while (level.get(c - 1, y) == Level.STEEL) c--;
+                if (c > island) { island = c; checkpointX = c + 0.7f; checkpointY = p.y; saveRoom(p.x + 1f); }
+                return;
+            }
+        }
         if (level.crateRooms) {                                 // ci si salva solo mettendo piede su un isolotto nuovo: lì si ricorda anche come stanno le casse
             int c = (int) Math.floor(p.x + p.w / 2), y = (int) Math.floor(p.y + p.h + 0.01f);
             if (!p.onGround || level.get(c, y) != Level.GROUND) return;

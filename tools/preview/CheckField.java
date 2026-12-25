@@ -146,8 +146,35 @@ public class CheckField {
                 }
                 n++; if (won) ok++; else why = "  [mira " + aim + " stacco " + off + ":" + w + "]";
             }
-            ok(ok >= n * 0.75f, "livello " + id + ": stanza fra le colonne " + g0 + " e " + g1 + " attraversata " + ok + " volte su " + n + (ok == n ? "" : why));
+            int easy = ease(id, q, g0, g1, R);                         // gradualità: d'estate si passa quasi sempre anche giocando male
+            ok(ok >= n * 0.75f && easy >= (id == 63 ? 88 : 97), "livello " + id + ": stanza fra le colonne " + g0 + " e " + g1 + " attraversata " + ok + " volte su " + n + ", giocando male " + easy + "%" + (ok == n ? "" : why));
         }
+    }
+
+    /**
+     * Quanto è facile una stanza: qui il robot gioca come chi la vede per la prima volta. Tiene la direzione finché gli pare di essere sopra la cassa dopo, e si
+     * sbaglia fino a una casella; tiene premuto il salto quando il prossimo è lontano o più in alto; se si accorge di essere corto il doppio salto gli viene una
+     * volta su due. Traversate riuscite su cento.
+     */
+    static int ease(int id, float[] q, int g0, int g1, int R) { int ok = 0; for (int n = 0; n < 100; n++) if (novice(id, q, g0, g1, R, new Random(n * 31L + id))) ok++; return ok; }
+    static boolean novice(int id, float[] q, int g0, int g1, int R, Random rnd) {
+        Game g = new Game(new MemorySave(), id); g.enemies.clear(); Body p = g.player; p.x = g0 - 1.6f; p.y = R - p.h; int m = (q.length - 1) / 2;
+        g.setInput(false, false, false, false); for (int i = 0; i < 10; i++) g.update(1 / 60f);
+        float tx = 0, ty = R, v0 = 0; int hold = 0; boolean air = false, save = false, was = false; float edge = g0 + 1 - 1.1f * rnd.nextFloat();
+        for (int i = 0; i < 1500; i++) {
+            float cx = p.x + p.w / 2; boolean J = false, right = true;
+            if (!air && cx < edge) { g.setInput(false, true, false, false); g.update(1 / 60f); if (g.state != Game.PLAYING) return false; continue; }
+            if (!air || p.onGround || p.vy < -12f && v0 >= 0f) {
+                if (p.onGround && cx > g1) return true;
+                tx = g1 + 1.4f; ty = R; for (int t = 0; t < m; t++) if (q[1 + 2 * t] + 1 > cx + 1.8f) { tx = q[1 + 2 * t] + 1; ty = q[2 + 2 * t]; break; }
+                hold = tx - cx > 5f || ty < p.y + p.h - 1.2f ? 60 : p.onGround && tx - cx > 3f ? 8 : 0; tx += (rnd.nextFloat() * 2 - 1) * 1f; save = rnd.nextBoolean(); J = p.onGround && !was; air = true;
+            } else if (hold-- > 0) J = true;
+            if (cx > tx) right = false;
+            if (save && p.vy > 4f && p.y + p.h > ty - 3f && cx < tx - 2.2f) { if (was) J = false; else { J = true; save = false; hold = 0; } }
+            v0 = p.vy; was = J; g.setInput(false, right, J, false); g.update(1 / 60f);
+            if (g.state != Game.PLAYING) return false;
+        }
+        return false;
     }
 
     /** La telecamera non segue i salti: né saltando sul posto, né salendo su una chioma alta fino a sei caselle; altrove si muove piano. */

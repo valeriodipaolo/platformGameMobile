@@ -47,16 +47,49 @@ public class CheckCrates {
         return b + " fermo a z " + w.pz;
     }
 
+    /**
+     * Quanto è facile una stanza: qui il robot gioca come chi la vede per la prima volta. A ogni rimbalzo sceglie dove andare sbagliando di quasi una casella,
+     * dà al comando una spinta giusta solo a occhio (fino a un quarto in più o in meno) e la tiene fino all'atterraggio, senza aggiustare in volo; se si accorge
+     * di essere corto il doppio salto gli viene una volta su due. Percentuale di traversate riuscite su cento.
+     */
+    static int ease(int id, float[] r) { int ok = 0; for (int n = 0; n < 100; n++) if (novice(id, r, new Random(n * 31L + id))) ok++; return ok; }
+
+    static boolean novice(int id, float[] r, Random q) {
+        World3D w = new World3D(new MemorySave(), id); w.enemies.clear(); int m = (r.length - 1) / 3, z0 = (int) r[2];
+        while (w.cell(2, z0) != 0 || w.crate[z0 * w.W + 2]) z0--;
+        int z1 = (int) r[2 + 3 * (m - 1)] + 1; while (w.cell(2, z1) == World3D.PIT || w.crate[z1 * w.W + 2]) z1++;
+        w.px = 0; w.pz = z0 - 1.8f; w.py = 0; w.setInput(0, 0, false, false); for (int i = 0; i < 12; i++) w.update(1 / 60f);
+        float jx = 0, jz = 0; int hold = 0; boolean air = false, saved = false, was = false; float tz = 0, ty = 0;
+        for (int i = 0; i < 1500; i++) {
+            boolean J = false;
+            if (!air && w.onGround || w.vy > 9f && !was || w.onGround && i > 30) {                          // si parte, o si è appena rimbalzato: si decide il prossimo salto
+                if (w.pz > z1 && w.onGround) return true;
+                if (!air && w.pz < z0 + 0.1f + 0.5f * q.nextFloat()) { w.setInput(0, 1, false, false); w.update(1 / 60f); continue; }
+                float tx = 0; tz = z1 + 1f; ty = 0;
+                for (int t = 0; t < m; t++) if (r[2 + 3 * t] > w.pz + 1.6f) { tx = r[1 + 3 * t]; tz = r[2 + 3 * t]; ty = r[3 + 3 * t]; break; }
+                tx += (q.nextFloat() * 2 - 1) * 0.8f; float dz = tz + (q.nextFloat() * 2 - 1) * 0.8f - w.pz, dx = tx - w.px, d = (float) Math.hypot(dx, dz);
+                boolean longer = d > 3.3f || ty > w.py + 0.5f; hold = longer ? 60 : 0; float push = Math.min(1f, d / (longer ? 4.8f : 3.6f) * (0.75f + 0.5f * q.nextFloat()));
+                jx = dx / d * push; jz = dz / d * push; J = w.onGround; saved = q.nextBoolean(); air = true;
+            } else if (hold-- > 0) J = true;
+            if (air && saved && w.vy < -2f) { float left = (float) ((w.vy + Math.sqrt(Math.max(0, w.vy * w.vy + 90f * (w.py - ty)))) / 45f); if (w.pz + left * jz * 7f < tz - 1.3f) { if (was) J = false; else { J = true; saved = false; hold = 0; } } }
+            was = w.vy > 9f && !w.onGround; boolean press = J; w.setInput(jx, jz, press, false); w.update(1 / 60f);
+            if (w.state != World3D.PLAYING) return false;
+        }
+        return false;
+    }
     static boolean log;
     public static void main(String[] a) {
         for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {2, 14, 57, 58}) {
             World3D w = new World3D(new MemorySave(), id); int total = count(w), foes = w.enemies.size();
             ok(total >= 60 && w.gemTotal >= 100, "livello " + id + ": " + total + " casse, " + w.gemTotal + " gemme, " + foes + " nemici, lungo " + w.length);
+            int worst = 100, sum = 0, rooms = 0;
             for (float[] r : w.crateRoutes) {
                 int n = 0, good = 0; String why = "";
                 for (float side : new float[] {-0.4f, 0f, 0.4f}) for (float off : new float[] {-0.6f, 0f, 0.6f}) { String s = cross(id, r, side, off, true); n++; if (s == null) good++; else why = " [mira " + side + ", " + off + ":" + s + "]"; }
-                ok(good >= n * 0.75f, "livello " + id + ": stanza alla riga " + (int) r[2] + (r[0] == 1 ? " (tenendo premuto)" : "") + " attraversata " + good + " volte su " + n + why);
+                int e = ease(id, r); worst = Math.min(worst, e); sum += e; rooms++;
+                ok(good >= n * 0.75f && e >= (id == 58 ? 85 : 95), "livello " + id + ": stanza alla riga " + (int) r[2] + (r[0] == 1 ? " (tenendo premuto)" : "") + " attraversata " + good + " volte su " + n + ", giocando male " + e + "%" + why);
             }
+            System.out.println("     livello " + id + ": " + rooms + " percorsi sul vuoto, facilità media " + (rooms == 0 ? 100 : sum / rooms) + "%, il più difficile " + worst + "%");
             // cade a metà della prima stanza: le casse tornano, il conto delle gemme anche
             for (float[] r : w.crateRoutes) {
                 World3D g = new World3D(new MemorySave(), id); g.enemies.clear(); g.gemsList.clear(); int z0 = (int) r[2]; while (g.cell(2, z0) != 0 || g.crate[z0 * g.W + 2]) z0--;
