@@ -15,6 +15,8 @@ public final class Enemy extends Body {
             BELL = 20, ANGEL = 21;
     /** Quota del terreno inseguita da chi vola; pianta carnivora: quanto è allungata la testa e verso dove (0 = in su). */
     public float floor = Float.NaN, reach, aim;
+    /** Inclinazione del corpo in gradi: chi cammina segue il pendio, chi vola e chi salta la direzione in cui va. */
+    public float tilt;
     /** Stato e cronometro del comportamento, e punto di partenza. */
     public int mode;
     /** Lumaca appena uscita dal guscio: per un attimo non subisce né fa danno (evita che la stessa giravolta la uccida subito). */

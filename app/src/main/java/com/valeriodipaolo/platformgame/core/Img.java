@@ -124,7 +124,9 @@ public final class Img {
             FX_LOG = FX_SPLASH + 1, FX_BELL = FX_LOG + 1, FX_ANGEL = FX_LOG + 2, FX_ROSE = FX_LOG + 5, FX_TRAP = FX_LOG + 6, FX_BURST = FX_LOG + 7, FX_ROPE = FX_LOG + 8, FX_STEM = FX_LOG + 9,
             /** L'estate 2D rifatta con la grafica originale (tools/gen_estate_classica.py). */
             O2_LOG = FX_LOG + 10, O2_LOGEND = O2_LOG + 1, O2_BOARD = O2_LOG + 2, O2_POST = O2_LOG + 3, O2_ROCK = O2_LOG + 4, O2_RAFT = O2_LOG + 8, O2_CLIFF = O2_LOG + 9,
-            COUNT = O2_LOG + 10;
+            /** Alberi del prato (chioma larga, chioma stretta, fusto) e assi di una cassa rotta (due di legno, una di ferro). */
+            O2_CROWN = O2_LOG + 10, O2_TRUNK = O2_LOG + 12, CRATE_BIT = O2_LOG + 13,
+            COUNT = O2_LOG + 16;
 
     private static final int[] T2_OF = {HV_SKY, HV_MOUNTAINS, HV_HILLS, HV_FRINGE, HV_BRICK, HV_STONE, HV_SPRING, HV_CRUMBLE, HV_BOLT, HV_STORM, HV_STORM_C, HV_SEA};
 
@@ -240,6 +242,6 @@ public final class Img {
         "r3w_turf", "r3w_slope", "r3w_rock", "r3w_sky", "r3w_woods", "r3w_turf_n", "r3w_slope_n", "r3w_rock_n", "r3w_leaves",
         "fx_splash",
         "fx_log", "fx_bell", "fx_angel_0", "fx_angel_1", "fx_angel_2", "fx_rose", "fx_trap", "fx_burst", "fx_rope", "fx_stem",
-        "o2_log", "o2_logend", "o2_board", "o2_post", "o2_rock_a", "o2_rock_b", "o2_rock_c", "o2_rock_d", "o2_raft", "o2_cliff"
+        "o2_log", "o2_logend", "o2_board", "o2_post", "o2_rock_a", "o2_rock_b", "o2_rock_c", "o2_rock_d", "o2_raft", "o2_cliff", "o2_crown_a", "o2_crown_b", "o2_trunk", "crate_bit_0", "crate_bit_1", "crate_bit_2"
     };
 }

@@ -8,7 +8,7 @@ package com.valeriodipaolo.platformgame.core;
 final class Classic2D {
     private Classic2D() {}
 
-    static final int LOG = 0, PLANK = 1, RAFT = 0, LIFT = 1;
+    static final int LOG = 0, PLANK = 1, OAK = 2, OAK_S = 3, RAFT = 0, LIFT = 1;
 
     private static void post(Painter p, float x, float y0, float y1, float cam, float s) {
         int n = Math.max(1, Math.round((y1 - y0) / 2f));
@@ -38,11 +38,20 @@ final class Classic2D {
             if (lv.get(x - 1, y) != Level.STONE) { p.rect(xa, ya, 0.10f * s, yb - ya, 0x60FFFFFF & 0x38FFFFFF); }
             if (lv.get(x, y + 1) != Level.STONE && y + 1 < lv.flagBaseY) p.rect(xa, yb - 0.22f * s, xb - xa, 0.22f * s, 0x70201810);
         }
-        for (float[] q : lv.posts) if (q[0] > a && q[0] < b) post(p, q[0], q[1], q[2], cam, s);
+        for (float[] q : lv.posts) if (q[0] > a && q[0] < b) {
+            if (q.length > 3) p.image(Img.O2_TRUNK, (q[0] - cam - 0.57f) * s, q[1] * s, 1.146f * s, (q[2] - q[1]) * s, false, 1f);
+            else post(p, q[0], q[1], q[2], cam, s);
+        }
+        for (float[] d : lv.decor) if (d[1] + d[3] > a && d[1] < b) p.image((int) d[0], (d[1] - cam) * s, d[2] * s, d[3] * s, d[4] * s, d[5] > 0, 1f);
         for (Enemy e : g.enemies) if (e.type == Enemy.BELL && e.x0 > a - 4 && e.x0 < b + 4) {                        // il telaio del tronco che dondola
             post(p, e.x0 - 3.6f, e.y0, e.lo, cam, s); post(p, e.x0 + 3.6f, e.y0, e.lo, cam, s);
         }
-        for (int[] d : lv.decks) if (d[0] + d[2] > a && d[0] < b) beam(p, d[3], d[0], d[1], d[2], cam, s);
+        for (int[] d : lv.decks) if (d[0] + d[2] > a - 1 && d[0] < b + 1) {
+            if (d[3] < OAK) { beam(p, d[3], d[0], d[1], d[2], cam, s); continue; }
+            boolean on = g.player.onGround && Math.abs(g.player.y + g.player.h - d[1]) < 0.05f && g.player.x + g.player.w > d[0] && g.player.x < d[0] + d[2];      // sotto il peso la chioma cede un poco
+            float w = d[3] == OAK ? 5.6f : 4.4f, h = d[3] == OAK ? 3.4f : 3.0f, x = d[0] + d[2] / 2f - w / 2 + 0.03f * (float) Math.sin(t * 1.3f + d[0]), y = d[1] - 0.28f + (on ? 0.07f : 0f);
+            p.image(d[3] == OAK ? Img.O2_CROWN : Img.O2_CROWN + 1, (x - cam) * s, y * s, w * s, h * s, false, 1f);
+        }
         for (int[] q : lv.boulders) if (q[0] + q[2] > a && q[0] < b)
             p.image(Img.O2_ROCK + (q[3] == 1 ? 0 : q[2] == 2 ? 1 : q[3] == 2 ? 2 : 3), (q[0] - cam - 14f / 96f) * s, (q[1] - 23f / 96f) * s, (q[2] + 28f / 96f) * s, (q[3] + 25f / 96f) * s, (q[0] & 1) == 1, 1f);
         for (float[] r : lv.ropes) {

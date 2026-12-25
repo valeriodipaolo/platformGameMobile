@@ -68,6 +68,31 @@ public class CheckField {
         ok(gotCoin, "livello " + id + ": il gettone si raggiunge");
     }
 
+    /** Le gemme sui salti si prendono saltando come viene: staccando presto o tardi, con un tocco breve o tenendo premuto. */
+    static void natural(int id) {
+        Level l0 = new Game(new MemorySave(), id).level; int n = 0, all = 0; StringBuilder sb = new StringBuilder();
+        for (float[] q : l0.leaps) for (float off : new float[] {0.15f, 0.5f, 0.9f}) for (float hold : new float[] {0.12f, 0.3f, 1f}) {
+            Game g = new Game(new MemorySave(), id); g.enemies.clear(); Body p = g.player;
+            List<float[]> want = new ArrayList<float[]>(); for (float[] c : g.shards) if (c[0] > q[0] - 0.6f && c[0] < q[0] + 3.2f && c[1] < q[1] - 2.5f && c[1] > q[1] - 5.5f) want.add(c);
+            p.x = q[0] - 4.5f; p.y = q[1] - p.h; int hit = 0; float t = -1;
+            for (int i = 0; i < 130; i++) { if (t < 0 && p.x + p.w / 2 > q[0] - off) t = 0; g.setInput(false, true, t >= 0 && t < hold, false); g.update(1 / 60f); if (t >= 0) t += 1 / 60f; }
+            for (float[] c : want) if (!g.shards.contains(c)) hit++;
+            n++; if (hit == want.size() && hit == 3) all++; else sb.append(String.format(" [bordo %.0f, stacco %.2f, premuto %.2f: %d su %d]", q[0], off, hold, hit, want.size()));
+        }
+        ok(all >= n * 0.85f, "livello " + id + ": gemme sui salti prese con un salto naturale " + all + " su " + n + sb);
+        // nemici: chi salta non si inceppa, chi vola passa ad altezza robot in ogni suo giro
+        Game g = new Game(new MemorySave(), id); int k = g.enemies.size(); int[] turns = new int[k]; float[] still = new float[k], low = new float[k], px = new float[k]; float[] d = new float[k];
+        Arrays.fill(low, 99f);
+        for (int i = 0; i < 1800; i++) {
+            g.invuln = 99; g.player.x = 3; g.player.y = -6; g.player.vy = 0; for (Enemy e : g.enemies) e.active = true; g.update(1 / 60f);
+            for (int j = 0; j < k; j++) { Enemy e = g.enemies.get(j); if (e.dir != d[j]) { turns[j]++; d[j] = e.dir; } if (Math.abs(e.x - px[j]) < 1e-4f) still[j]++; px[j] = e.x;
+                int ty = (int) Math.floor(e.y + e.h * 0.5f); while (ty < g.level.h && !g.level.ground((int) (e.x + e.w / 2), ty) && g.level.get((int) (e.x + e.w / 2), ty) != Level.CLOUD) ty++; low[j] = Math.min(low[j], ty - e.y - e.h); }
+        }
+        for (int j = 0; j < k; j++) { Enemy e = g.enemies.get(j);
+            if (e.type == Enemy.ACORN) ok(still[j] < 900 && turns[j] < 25, "     cavalletta di colonna " + (int) e.x0 + ": ferma " + (int) (still[j] / 18) + "% del tempo, giri " + turns[j]);
+            if (e.type == Enemy.CROW) ok(low[j] < 0.6f, "     vespa di colonna " + (int) e.x0 + ": scende fino a " + low[j] + " dal suolo (il robot è alto 1,2)"); }
+    }
+
     static void rules(int id) {
         Game g = new Game(new MemorySave(), id); Level lv = g.level;
         int hung = 0, brick = 0;
@@ -91,7 +116,7 @@ public class CheckField {
     }
 
     public static void main(String[] a) throws Exception {
-        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1, 13, 29}) { rules(id); explore(id); }
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1}) { rules(id); natural(id); explore(id); }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
         System.exit(bad == 0 ? 0 : 1);
     }

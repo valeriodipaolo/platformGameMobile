@@ -96,31 +96,33 @@ final class Foes2D {
                 e.anim += dt;
                 g.walk(e, e.type == Enemy.HOG ? SPEED * 0.8f : SPEED, dt, true);
                 return true;
-            case Enemy.CROW: {                                // segue il terreno e scende in picchiata fino all'altezza del robot, poi risale sopra la sua testa
-                e.anim += dt;
-                e.x += Game.steer(e, dt) * SPEED * 2.7f * dt;
-                if (e.x > e.hi) { e.x = e.hi; e.dir = -1; } else if (e.x < e.lo) { e.x = e.lo; e.dir = 1; }
+            case Enemy.CROW: {
+                // va e viene planando: rallenta e si gira in alto, agli estremi, e fra l'uno e l'altro scende in picchiata fino alle gambe del robot.
+                // Agli estremi ci si passa sotto, in mezzo si salta: il ritmo lo decide la strada, non un orologio
+                e.anim += dt; e.t += dt;
+                if (e.hi - e.lo < 2f) { e.lo = e.x0 - 3f; e.hi = e.x0 + 3f; }
+                float R = e.hi - e.lo, T = R / 4.6f + 0.5f, c = (e.t + Math.max(0f, Math.min(1f, (e.x0 - e.lo) / R)) * T) % (2f * T) / T, u = c < 1f ? c : 2f - c;
+                float q = u - 0.09f * (float) Math.sin(6.28319f * u), ox = e.x, oy = e.y;
+                int n = Math.max(1, Math.round(R / 7f));
+                e.dir = c < 1f ? 1 : -1; e.x = e.lo + R * q;
+                float su = Math.min(u, 1f - u) * T;                      // secondi dall'estremo più vicino: lì si volta con calma
+                e.sdir = (c < 1f) == (u < 0.5f) ? e.dir * Math.min(1f, su / 0.25f) : e.dir;
                 float gnd = 1000f, from = e.baseY - 0.5f;
-                for (float q = -0.6f; q <= 2.6f; q += 0.8f) gnd = Math.min(gnd, under(lv, ecx + (q < 0.7f ? q : q * e.dir), from));
+                for (float k = -0.6f; k <= 2.6f; k += 0.8f) gnd = Math.min(gnd, under(lv, Math.max(e.lo, Math.min(e.hi + e.w, ecx + (k < 0.7f ? k : k * e.dir))), from));      // guarda avanti, ma solo dentro il suo giro
                 if (Float.isNaN(e.floor)) e.floor = gnd > 900f ? e.baseY + 2.4f : gnd;
-                if (gnd > 900f) gnd = e.floor;                      // sul vuoto tiene la quota che aveva
+                if (gnd > 900f) gnd = e.floor;                          // sul vuoto tiene la quota che aveva
                 e.floor = gnd < e.floor ? Math.max(gnd, e.floor - 6f * dt) : Math.min(gnd, e.floor + 3f * dt);
-                e.y = e.floor - 1.1f - 0.55f * (float) Math.sin(e.anim * 2.7f) - e.h;
+                float dip = 0.5f - 0.5f * (float) Math.cos(6.28319f * n * q);
+                e.y = e.floor - (2.0f - 1.7f * dip) - 0.05f * (float) Math.sin(e.anim * 8f) - e.h;
+                e.vx = (e.x - ox) / Math.max(1e-4f, dt); e.vy = (e.y - oy) / Math.max(1e-4f, dt);
                 return true;
             }
             case Enemy.ACORN: {
                 e.anim += dt;
                 if (lv.theme == 1) {                               // scoiattolo: una raffica di balzi bassi e svelti, poi si ferma ritto
-                    e.hop = Math.max(0f, e.hop) + dt;
-                    boolean run = e.hop % 2.6f < 1.5f;
-                    if (e.onGround && run) { keep(e); if (!landing(lv, e, 1.1f)) e.dir = -e.dir; if (landing(lv, e, 1.1f)) leap(e, 0.28f, 0.3f); }
-                    fly(g, e, SPEED * 1.7f, 0.28f, 0.3f, dt);
-                } else {                                           // cavalletta, lepre, brace, rana: ferma un attimo, poi un balzo in avanti
-                    if (e.onGround) e.hop -= dt;
-                    if (e.onGround && e.hop <= 0f) { e.hop = 0.25f; keep(e); if (!landing(lv, e, 2.5f)) e.dir = -e.dir; if (landing(lv, e, 2.5f)) leap(e, 1.5f, 0.6f); }
-                    fly(g, e, SPEED * 2.1f, 1.5f, 0.6f, dt);
-                }
-                e.sdir = e.dir;
+                    e.t += dt;
+                    hops(g, e, e.t % 2.6f < 1.5f, 0f, dt, QUICK);
+                } else hops(g, e, true, 0.25f, dt, LONG);           // cavalletta, lepre, brace, rana: ferma un attimo, poi un balzo in avanti
                 return true;
             }
             case Enemy.STORM: {                               // vaga lenta, si ferma, si carica, scaglia il fulmine; è vapore: non la si colpisce e non ferisce
@@ -293,6 +295,43 @@ final class Foes2D {
             }
             default: return false;
         }
+    }
+
+    /** Balzi {lunghezza, altezza, secondi}, dal più lungo: si fa il primo che ricade sul sicuro. */
+    private static final float[][] LONG = {{2.5f, 1.5f, 0.6f}, {1.7f, 1.0f, 0.5f}, {0.9f, 0.55f, 0.38f}}, QUICK = {{1.1f, 0.28f, 0.3f}, {0.6f, 0.2f, 0.24f}};
+
+    /**
+     * Chi si muove a balzi. Guarda dove ricadrebbe e accorcia il balzo se serve; se davanti non c'è posto si gira con calma, e se non c'è neanche dietro
+     * saltella sul posto. (Prima provava solo il balzo lungo e, in uno spazio stretto, si girava di continuo senza partire mai.)
+     */
+    private static void hops(Game g, Enemy e, boolean go, float rest, float dt, float[][] size) {
+        if (e.onGround) {
+            e.vx = 0f;
+            Game.steer(e, dt);
+            e.hop -= dt;
+            if (e.hop <= 0f && go) {
+                boolean out = e.hi > e.lo && (e.x > e.hi && e.dir > 0 || e.x < e.lo && e.dir < 0);
+                float[] b = null;
+                if (!out) for (float[] q : size) if (landing(g.level, e, q[0])) { b = q; break; }
+                if (b != null) { e.mode = 0; e.hop = rest; e.reach = b[0] / b[2]; e.ax = b[1]; e.ay = b[2]; leap(e, b[1], b[2]); }
+                else if (e.mode == 0) { e.mode = 1; e.dir = -e.dir; e.hop = 0.55f; }
+                else { e.mode = 0; e.hop = 1.1f; e.reach = 0f; e.ax = 0.5f; e.ay = 0.36f; leap(e, 0.5f, 0.36f); }
+            }
+        } else e.sdir = e.dir;
+        if (e.ay <= 0f) { e.ax = 1.5f; e.ay = 0.6f; }
+        fly(g, e, e.reach, e.ax, e.ay, dt);
+    }
+
+    /** L'inclinazione del corpo, cambiata un poco alla volta. */
+    static void lean(Level lv, Enemy e, float dt) {
+        float to = 0f;
+        if (e.type == Enemy.CROW) to = (float) Math.toDegrees(Math.atan2(e.vy, Math.max(2.5f, Math.abs(e.vx)))) * 0.8f * Math.signum(e.vx);
+        else if (e.type == Enemy.ACORN || e.type == Enemy.FROG) { if (!e.onGround) to = Math.max(-28f, Math.min(28f, e.vy * 2.6f)) * e.dir; }
+        else if (e.onGround && e.type != Enemy.SNOWMAN && e.type != Enemy.PLANT) {
+            float a = under(lv, e.x + e.w * 0.15f, e.y - 0.6f), b = under(lv, e.x + e.w * 0.85f, e.y - 0.6f);
+            if (Math.abs(a - b) < e.w * 0.8f) to = (float) Math.toDegrees(Math.atan2(b - a, e.w * 0.7f));
+        }
+        e.tilt += (to - e.tilt) * Math.min(1f, 12f * dt);
     }
 
     static float logAngle(Enemy e) { return LOG_A * (float) Math.sin(e.t * 6.28319f / LOG_T + e.hi * 3.14159f); }

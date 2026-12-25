@@ -150,7 +150,7 @@ public final class Renderer {
                     default: img = th == 5 ? Img.HV_STONE : th == 4 ? Img.SP_STONE : th == 3 ? Img.FR_STONE : th == 2 ? Img.AR_STONE : au ? Img.AU_STONE : Img.STONE; break;
                 }
                 if (tall && c == Level.GROUND) { Sky2D.ground(lv, p, tx, ty, Math.round((tx - cam) * s), Math.round(ty * s), Math.round((tx + 1 - cam) * s), Math.round((ty + 1) * s), s); continue; }
-                float off = 0;
+                float off = c == Level.BONUS || c == Level.STEEL ? -g.fallOf(tx, ty) * s : 0f;
                 if (tx == g.bumpTx && ty == g.bumpTy) {
                     off = -(float) Math.sin(Math.PI * g.bumpAge / Game.BUMP_TIME) * 0.3f * s;
                 }
@@ -325,7 +325,15 @@ public final class Renderer {
             float squash = airTurn ? 0.08f * (float) Math.abs(Math.cos(Math.PI * prog)) * (prog < 0.15f || prog > 0.85f ? 1f : 0f) : 0f;
             float tw = w * (1f + squash * 0.6f), th2 = h * (1f - squash);
             boolean faceR = turning && prog < 0.5f ? e.dir < 0 : (sd > 0 || (sd == 0 && e.dir > 0));    // si volta in cima al saltello
-            p.image(img, x - tw / 2, (e.y + e.h + 0.03f) * s - th2 - hop, tw, th2, faceR, 1);
+            if (e.flatTime <= 0 && !e.flung) {
+                if (e.type == Enemy.ACORN || e.type == Enemy.FROG) {                        // si raccoglie prima del balzo, si allunga in volo, si schiaccia atterrando
+                    float k = !e.onGround ? 0.10f * Math.min(1f, Math.abs(e.vy) / 9f) : e.hop < 0.10f ? -0.18f * (1f - Math.max(0f, e.hop) / 0.10f) : 0f;
+                    th2 *= 1f + k; tw *= 1f - 0.7f * k;
+                } else if (e.onGround && Math.abs(e.vx) > 0.2f && e.type != Enemy.PENGUIN) th2 *= 1f + 0.035f * (float) Math.sin(e.anim * 14f);      // il passo
+            }
+            boolean bird = e.type == Enemy.CROW;
+            if (Math.abs(e.tilt) > 0.7f && e.flatTime <= 0 && !e.flung) p.sprite(img, x, (e.y + e.h + 0.03f) * s - hop - (bird ? th2 / 2 : 0f), tw, th2, 0.5f, bird ? 0.5f : 1f, e.tilt, faceR, 1f);
+            else p.image(img, x - tw / 2, (e.y + e.h + 0.03f) * s - th2 - hop, tw, th2, faceR, 1);
             if (e == g.coinFoe) {                      // chi ha addosso il gettone luccica d'oro ogni tanto, per un attimo
                 float gl = (g.time + e.x0 * 0.37f) % 3.2f;
                 if (gl < 0.35f) {
@@ -335,6 +343,16 @@ public final class Renderer {
             }
         }
 
+        for (float[] w : g.wrecks) {                        // la cassa in pezzi: le assi schizzano via girando e cadono
+            float t = w[2], a = Math.min(1f, (Game.WRECK_LIFE - t) / 0.25f); int seed = (int) (w[0] * 31f + w[1] * 7f);
+            if (w[0] < cam - 3 || w[0] > cam + g.viewW + 3) continue;
+            for (int i = 0; i < 9; i++) {
+                float r1 = hr(seed, i), r2 = hr(seed + 9, i), r3 = hr(seed + 23, i), px = (i % 3 - 1) * 0.3f, py = (i / 3 - 1) * 0.3f;
+                float ex = w[0] + px + (px * 9f + (r1 - 0.5f) * 5f) * t, ey = w[1] + py - (3f + 6f * r2) * t + 17f * t * t;
+                int im = w[3] > 0 && i % 3 == 1 ? Img.CRATE_BIT + 2 : Img.CRATE_BIT + (i & 1);
+                p.sprite(im, (ex - cam) * s, ey * s, (0.55f + 0.25f * r3) * s, 0.2f * s, 0.5f, 0.5f, r1 * 180f + (r2 - 0.5f) * 1400f * t, false, a);
+            }
+        }
         for (float[] q : g.shots) if (q[4] == 1f) p.sprite(Img.FX_ROSE, (q[0] - cam) * s, q[1] * s, 0.7f * s, 0.52f * s, 0.4f, 0.5f, 180f + (float) Math.toDegrees(Math.atan2(q[3], q[2])), false, 1f); else p.image(Img.FX_SNOWBALL, (q[0] - cam - 0.25f) * s, (q[1] - 0.25f) * s, 0.5f * s, 0.5f * s, false, 1);
         for (float[] b : g.booms) {                         // il riccio che scoppia
             float k = Math.min(1f, b[2] / 0.22f), bw = 2f * (0.6f + (Foes2D.BURR_R - 0.6f) * k) * s;

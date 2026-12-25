@@ -151,7 +151,49 @@ def cliff():
     save(a, "o2_cliff")
 
 
+def crown(cw, ch, name, seed, n):
+    """Chioma di quercia larga cw e alta ch caselle: ciuffi di foglie vere uno sull'altro, dal fondo scuro alle cime in luce (da alto a sinistra)."""
+    r = np.random.default_rng(seed); W, H = int(cw * N), int(ch * N)
+    leaf = Image.open(os.path.join(RES, "r3j_crown.png")).convert("RGBA")
+    im = Image.new("RGBA", (W, H)); items = []
+    lobes = [(0.5, 0.42, 0.34, 0.36), (0.22, 0.52, 0.20, 0.32), (0.78, 0.52, 0.20, 0.32), (0.36, 0.34, 0.2, 0.26), (0.64, 0.34, 0.2, 0.26), (0.5, 0.66, 0.30, 0.22)]
+    for lx, ly, rx, ry in lobes:
+        for _ in range(n):
+            a, q = r.random() * 6.283, r.random() ** 0.5
+            x, y = np.cos(a) * q, np.sin(a) * q
+            lum = np.clip(0.62 - 0.42 * y - 0.18 * x + 0.12 * (r.random() - 0.5), 0.2, 1.05) * (0.86 if ly > 0.6 else 1)
+            items.append((q * 0.6 - lum + r.random() * 0.25, (lx + x * rx) * W, (ly + y * ry) * H, lum))
+    items.sort(key=lambda t: t[3])
+    for _, x, y, lum in items:
+        s = int(N * (0.42 + 0.22 * r.random())); c = leaf.resize((s, s), Image.LANCZOS).rotate(float(r.random() * 360), resample=Image.BICUBIC)
+        a = np.asarray(c).astype(np.float32); a[..., :3] = np.clip(a[..., :3] * (0.34 + 0.86 * lum) * np.array([1.0, 1.0, 0.78]), 0, 255)
+        c = Image.fromarray(a.astype(np.uint8), "RGBA")
+        px, py = int(np.clip(x - s / 2, 0, W - s)), int(np.clip(y - s / 2, 0, H - s)); im.alpha_composite(c, (px, py))
+    im.save(os.path.join(RES, name + ".png")); print("scritto", name, W, H)
+
+
+def trunk():
+    """Fusto che si allarga alle radici, alto quattro caselle (chi lo disegna lo allunga verso l'alto)."""
+    w, h = 110, N * 4
+    b = arr(tex("r3_bark").resize((180, 384), Image.LANCZOS))[:, 30:30 + w]
+    a = np.zeros((h, w, 4), np.float32)
+    for y in range(h):
+        d = (h - y) / N; half = 19 + 4 * (1 - y / h) * 0 + 5 * y / h + 24 * np.exp(-d * 2.6)
+        u = (np.arange(w) - w / 2 + 0.5) / half; m = np.clip((1 - np.abs(u)) * half + 0.5, 0, 1)
+        lum = np.clip(1.35 - 0.75 * (u + 0.25) ** 2 - 0.45 * np.clip(u, 0, 1), 0.3, 1.5)
+        a[y, :, :3] = np.clip(b[y] * lum[:, None] * np.array([1.30, 1.10, 0.92]), 0, 1); a[y, :, 3] = m
+    save(a, "o2_trunk")
+
+
+def bits():
+    c = Image.open(os.path.join(RES, "crate2d.png")).convert("RGBA"); s = Image.open(os.path.join(RES, "crate2d_steel.png")).convert("RGBA")
+    for k, (im, box) in enumerate(((c, (8, 22, 72, 42)), (c, (14, 56, 78, 76)), (s, (0, 0, 64, 18)))):
+        o = Image.new("RGBA", (64, box[3] - box[1]), (50, 32, 18, 255)); o.paste(im.crop(box).crop((0, 0, 64, box[3] - box[1])), (0, 0))
+        d = ImageDraw.Draw(o); d.rectangle([0, 0, 63, o.height - 1], outline=(52, 34, 20, 255), width=2); o.save(os.path.join(RES, "crate_bit_%d.png" % k))
+
+
 if __name__ == "__main__":
+    crown(5.6, 3.4, "o2_crown_a", 4, 60); crown(4.4, 3.0, "o2_crown_b", 9, 48); trunk(); bits()
     log(); board(); post()
     rock(2, 1, "o2_rock_a", 3); rock(2, 2, "o2_rock_b", 5); rock(3, 2, "o2_rock_c", 8); rock(3, 3, "o2_rock_d", 13)
     raft(); cliff()

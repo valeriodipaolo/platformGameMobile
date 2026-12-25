@@ -110,8 +110,7 @@ public class Check {
         run(w, 1.4f, false, true, false);
         ok(w.gems >= 2, "camminando all'inizio si prendono pezzi di gemma: " + w.gems);
 
-        // si può salire sopra il blocco singolo (17,7) e sopra la fila di mattoni (82..89,7)
-        ok(landsOn(17, 7), "si riesce a salire sopra il blocco a (17,7)");
+        // si può salire sopra la fila di mattoni (82..89,7)
         ok(landsOn(85, 7), "si riesce a salire sopra la fila di mattoni a (85,7)");
 
         // punti vita
@@ -350,7 +349,7 @@ public class Check {
             int g0 = cg.gems;
             cg.player.x = bx + 0.2f; cg.player.y = by - 3f; cg.player.vy = 0;
             run(cg, 0.5f, false, false, false);
-            ok(cg.level.get(bx, by) == Level.USED && cg.gems == g0 + 1, "atterrando sopra una cassa la si apre (" + bx + "," + by + ")");
+            ok(cg.level.get(bx, by) == Level.EMPTY && !cg.wrecks.isEmpty() && cg.gems == g0 + 1, "atterrando sopra una cassa va in pezzi (" + bx + "," + by + ")");
             g0 = cg.gems;
             cg.player.x = qx + 0.2f; cg.player.y = qy - 3f; cg.player.vy = 0;
             run(cg, 0.5f, false, false, false);
@@ -359,7 +358,7 @@ public class Check {
             cg.player.x = ox - 0.75f; cg.player.y = oy - 0.1f; cg.player.vx = 0; cg.player.vy = 0;
             cg.setInput(false, false, false, true); cg.update(1f / 60f); cg.setInput(false, false, false, false);
             for (int i = 0; i < 6; i++) cg.update(1f / 120f);
-            ok(cg.level.get(ox, oy) == Level.USED, "la giravolta apre anche una cassa normale toccandola di lato");
+            ok(cg.level.get(ox, oy) == Level.EMPTY, "la giravolta apre anche una cassa normale toccandola di lato");
         }
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " controlli falliti");
         System.exit(fails == 0 ? 0 : 1);

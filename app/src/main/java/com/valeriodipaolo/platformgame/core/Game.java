@@ -129,6 +129,22 @@ public final class Game {
     /** Nel menu è scelta la versione vecchia del livello (stessa chiave del 3D); rj.old la sceglie negli strumenti di prova. */
     private boolean oldVersion() { return save.has("old_l" + levelNo) || Boolean.getBoolean("rj.old"); }
 
+    /**
+     * Chi vola deve incrociare la strada: il suo giro è il tratto di terreno più lungo, senza burroni né salti di quota, attorno a dove l'ha messo il
+     * livello (prima diversi volavano sopra i burroni o oltre i muri, dove nessuno li incontra).
+     */
+    private static void onPath(Level lv, float[] e) {
+        int a = (int) Math.max(1, Math.min(e[3], e[0]) - 6), b = (int) Math.min(lv.w - 2, Math.max(e[4], e[0]) + 6), best = 0, b0 = 0, b1 = 0;
+        for (int x = a, s = a; x <= b; x++) {
+            float g = Foes2D.under(lv, x + 0.5f, e[1] - 0.5f), p = Foes2D.under(lv, x - 0.5f, e[1] - 0.5f);
+            if (g > 900f || g < 1.5f) { s = x + 1; continue; }
+            if (p > 900f || Math.abs(g - p) > 1.05f) s = x;
+            int len = Math.min(13, x - s), in = Math.min(x, (int) Math.max(e[4], e[0])) - Math.max(s, (int) Math.min(e[3], e[0]));
+            if (len >= 5 && len * 2 + in > best) { best = len * 2 + in; b1 = x; b0 = x - len; }
+        }
+        if (best > 0) { e[3] = b0 + 0.3f; e[4] = b1 - 0.3f; e[0] = Math.max(e[3], Math.min(e[4], e[0])); }
+    }
+
     /** In ogni stagione solo le specie che ci sono anche nel 3D: in primavera niente lumache, in cielo aquile e angioletti (niente temporali né gabbiani), d'estate niente talpe,
      *  pesci, sciami e pigne. false = da togliere. */
     private static boolean sameAs3D(Level lv, float[] e) {
@@ -157,6 +173,7 @@ public final class Game {
         entering = false;
         enemies.clear();
         if (!Levels.trial(levelNo)) for (int i = level.enemies.size() - 1; i >= 0; i--) { float[] e = level.enemies.get(i); if (e.length > 2 && !sameAs3D(level, e)) level.enemies.remove(i); }
+        if (!level.tall) for (float[] e : level.enemies) if (e.length > 2 && e[2] == Enemy.CROW) onPath(level, e);
         for (float[] e : level.enemies) {
             enemies.add(e.length > 2 ? new Enemy(e[0], e[1], (int) e[2], e[3], e[4]) : new Enemy(e[0], e[1]));
             Enemy last = enemies.get(enemies.size() - 1);
@@ -190,7 +207,7 @@ public final class Game {
         fireX = level.fireStart;
         crumbling.clear();
         collapsed.clear();
-        shots.clear(); booms.clear();
+        shots.clear(); booms.clear(); wrecks.clear(); falling.clear();
         springBoost = 0;
         springAge = 9f;
         place(level.startX, level.startY);
@@ -694,22 +711,45 @@ public final class Game {
         return c[0] < player.x - Debug.BEHIND ? 1 : 0;
     }
 
+    /** Casse rotte {x, y, secondi, rinforzata?}: le assi volano via. Casse che scendono di un posto {colonna, riga, quanto manca}. */
+    public final List<float[]> wrecks = new ArrayList<float[]>(), falling = new ArrayList<float[]>();
+    static final float WRECK_LIFE = 0.75f;
+
+    /** La cassa va in pezzi, come nel 3D: sparisce, e quelle che ci stavano sopra scendono al suo posto. */
+    private void smash(int tx, int ty, boolean steel) {
+        wrecks.add(new float[] {tx + 0.5f, ty + 0.5f, 0f, steel ? 1f : 0f});
+        int y = ty;
+        for (char a = level.get(tx, y - 1); a == Level.BONUS || a == Level.STEEL; a = level.get(tx, y - 1)) {
+            level.set(tx, y, a); y--;
+            falling.add(new float[] {tx, y + 1, 1f});
+        }
+        level.set(tx, y, Level.EMPTY);
+    }
+
+    private void stepWrecks(float dt) {
+        for (int i = wrecks.size() - 1; i >= 0; i--) if ((wrecks.get(i)[2] += dt) > WRECK_LIFE) wrecks.remove(i);
+        for (int i = falling.size() - 1; i >= 0; i--) if ((falling.get(i)[2] -= 9f * dt) <= 0f) falling.remove(i);
+    }
+
+    /** Quanto è ancora più in alto del suo posto la cassa in (tx, ty). */
+    float fallOf(int tx, int ty) { float m = 0f; for (float[] f : falling) if (f[0] == tx && f[1] == ty) m = Math.max(m, f[2]); return m; }
+
     /** Casella colpita da sotto con la testa. */
     /** Colpisce la casella; true se si è aperta (cassa, rinforzata o mattoncino col gettone). */
     public boolean hitBlock(int tx, int ty) {
         char c = level.get(tx, ty);
         if (c != Level.BONUS && c != Level.BRICK && c != Level.SECRET && c != Level.STEEL) return false;
         if (c == Level.STEEL && !spinActive) return false;   // rinforzata: la capocciata non basta (sta a chi gioca capire come aprirla)
-        if (c != Level.BRICK) {                        // saltella solo la casella che si apre; i mattoncini restano fermi
+        if (c == Level.SECRET) {                       // saltella solo la casella che si apre; i mattoncini restano fermi
             bumpTx = tx;
             bumpTy = ty;
             bumpAge = 0;
         }
         if (c == Level.BONUS || c == Level.STEEL) {
-            level.set(tx, ty, Level.USED);
+            smash(tx, ty, c == Level.STEEL);
             gems++;
             score += 200;
-            pops.add(new float[] {tx, ty - 1, -13f, 0, 0});
+            pops.add(new float[] {tx, ty - 0.35f, -11f, 0, 0});
             checkGem();
         } else if (c == Level.SECRET) {
             level.set(tx, ty, Level.USED);
@@ -729,6 +769,7 @@ public final class Game {
     }
 
     private void stepEnemies(float dt) {
+        stepWrecks(dt);
         for (Enemy e : enemies) {
             if (e.dead) continue;
             if (e.flatTime > 0) {
@@ -747,6 +788,7 @@ public final class Game {
                 if (e.x < camX + viewW + 1.5f) e.active = true; else continue;
             }
             if (!Foes2D.step(this, e, dt)) stepNew(e, dt);          // movimenti uguali a quelli del 3D
+            Foes2D.lean(level, e, dt);
             if (e.dead || e.flung) continue;
 
             if (state != PLAYING) continue;

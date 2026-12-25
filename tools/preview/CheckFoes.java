@@ -17,8 +17,8 @@ public class CheckFoes {
     static void set(Enemy e, String n, float v) { try { Field f = Enemy.class.getDeclaredField(n); f.setAccessible(true); f.setFloat(e, v); } catch (Exception x) { throw new RuntimeException(x); } }
 
     static Game arena(Enemy[] out, int type, float x) {
-        Game g = new Game(new MemorySave(), 29); g.enemies.clear(); g.shards.clear();
-        float gy = 24f; Enemy e = new Enemy(x, gy - 1f, type, x - 3f, x + 3f);
+        Game g = new Game(new MemorySave(), 1); g.enemies.clear(); g.shards.clear();
+        float gy = 26f; Enemy e = new Enemy(x, gy - 1f, type, x - 3f, x + 3f);
         if (type == Enemy.BELL) e = new Enemy(x, gy - 4.75f, type, gy, 0f);
         else if (type == Enemy.LAPILLO || type == Enemy.SUNNY || type == Enemy.STAR) e = new Enemy(x, gy - 1f, type, 1f, 1f);
         e.y = gy - e.h; e.active = true; g.enemies.add(e); out[0] = e; g.viewW = 26.7f;
@@ -29,7 +29,7 @@ public class CheckFoes {
     static char hit(int type, int mode, int how) {
         Enemy[] o = new Enemy[1]; Game g = arena(o, type, 9f); Enemy e = o[0];
         e.mode = mode; e.t = type == Enemy.LAPILLO ? 0.55f : type == Enemy.STAR ? 0f : 0.05f;
-        g.update(1 / 60f); if (type == Enemy.EAGLE) { e.mode = 2; e.t = 0.6f; set(e, "ax", e.x + e.w / 2); set(e, "bx", e.x + e.w / 2); set(e, "ay", 23f); set(e, "by", 23f); }
+        g.update(1 / 60f); if (type == Enemy.EAGLE) { e.mode = 2; e.t = 0.6f; set(e, "ax", e.x + e.w / 2); set(e, "bx", e.x + e.w / 2); set(e, "ay", 25f); set(e, "by", 25f); }
         g.invuln = 0; int hp = g.hp;
         Body p = g.player; float cx = e.x + e.w / 2;
         for (int i = 0; i < (how == 0 ? 14 : 8); i++) {
@@ -37,7 +37,7 @@ public class CheckFoes {
             if (e.type == Enemy.SNAIL && how == 0 && e.mode == 1) return 'm';
             if (g.hp < hp || g.state != Game.PLAYING) return 'r';
             float ex = e.x + e.w / 2;
-            if (i == 0) { p.x = ex - p.w / 2 - (how == 1 ? 0.75f : 0f); p.y = how == 0 ? e.y - p.h - 0.25f : Math.min(24f - p.h, e.y + e.h - p.h); p.vx = 0; p.vy = how == 0 ? 6f : -1.5f; }
+            if (i == 0) { p.x = ex - p.w / 2 - (how == 1 ? 0.75f : 0f); p.y = how == 0 ? e.y - p.h - 0.25f : Math.min(26f - p.h, e.y + e.h - p.h); p.vx = 0; p.vy = how == 0 ? 6f : -1.5f; }
             else if (how == 0) p.x = ex - p.w / 2;
             g.setInput(false, false, false, how == 1); g.update(1 / 60f);
         }
