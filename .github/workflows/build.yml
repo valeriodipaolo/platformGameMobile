@@ -43,10 +43,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="Build ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})"
-          if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest platformGame.apk --clobber
-            gh release edit latest --notes "$NOTES"
-          else
-            gh release create latest platformGame.apk --title "Ultima versione" --notes "$NOTES"
-          fi
+          WHEN=$(TZ=Europe/Rome date '+%d/%m/%Y %H:%M')
+          TITLE="Robo Jump · build ${GITHUB_RUN_NUMBER} · ${WHEN}"
+          NOTES="Build ${GITHUB_RUN_NUMBER} del ${WHEN}, commit ${GITHUB_SHA::7}: $(git log -1 --format=%s)"
+          # si ricrea ogni volta: così cambiano anche la data e il commit della release; il link per scaricare resta lo stesso
+          gh release delete latest --cleanup-tag --yes >/dev/null 2>&1 || true
+          gh release create latest platformGame.apk --target "${GITHUB_SHA}" --title "$TITLE" --notes "$NOTES"
