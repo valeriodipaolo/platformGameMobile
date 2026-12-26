@@ -2,7 +2,7 @@ package com.valeriodipaolo.platformgame.core;
 
 /**
  * Il sottosuolo dei livelli 2D (Level.deep): in fondo la caverna con le sue colonne, davanti le radici degli alberi di sopra, poi la terra coi sassi, il
- * muschio sul pavimento, le radichette che pendono dal soffitto, funghi luminosi, cristalli, ragnatele. Le immagini le fa tools/gen_sottosuolo.py.
+ * muschio sul pavimento, le radichette che pendono dal soffitto, funghi, ragnatele. Le immagini le fa tools/gen_sottosuolo.py.
  */
 final class Under2D {
     private Under2D() {}
@@ -34,9 +34,9 @@ final class Under2D {
             for (int i = 0; i < 14; i++) p.rect(Math.round((x - cam) * s), Math.round((lv.h - 2.8f + 0.2f * i) * s), Math.round((x + 1 - cam) * s) - Math.round((x - cam) * s), Math.round((lv.h - 2.6f + 0.2f * i) * s) - Math.round((lv.h - 2.8f + 0.2f * i) * s), Math.min(250, 10 + 5 * i * (i + 1) / 3 + 14 * i) << 24 | 0x0B0806);
         for (float[] q : lv.decor) {
             int img = (int) q[0]; float w = q[3], h = w / p.aspect(img); if (q[1] + w < cam || q[1] - w > cam + g.viewW) continue;
-            boolean hang = img == Img.U2_STALA || img == Img.U2_WEB, glow = img >= Img.U2_GLOW && img < Img.U2_STALA;
+            boolean hang = img == Img.U2_STALA || img == Img.U2_WEB, glow = img == Img.U2_GLOW;
             float x = q[1] - (img == Img.U2_WEB ? 0f : w / 2), y = hang ? q[2] - 0.12f : q[2] - h + 0.10f;
-            if (glow) { float k = w * (1.9f + 0.12f * (float) Math.sin(t * 1.7f + q[1])); p.image((img - Img.U2_GLOW) % 2 == 0 ? Img.HV_SPARK : Img.HV_SPARK, (q[1] - k / 2 - cam) * s, (q[2] - h * 0.55f - k / 2) * s, k * s, k * s, false, 0.10f + 0.03f * (float) Math.sin(t * 1.7f + q[1])); }
+            if (glow) { float k = w * (1.9f + 0.12f * (float) Math.sin(t * 1.7f + q[1])); p.image(Img.HV_SPARK, (q[1] - k / 2 - cam) * s, (q[2] - h * 0.55f - k / 2) * s, k * s, k * s, false, 0.10f + 0.03f * (float) Math.sin(t * 1.7f + q[1])); }
             p.image(img, (x - cam) * s, y * s, w * s, h * s, q[4] > 0, 1f);
         }
         for (int[] d : lv.decks) if (d[1] >= lv.surfaceH) p.image(Img.U2_BRIDGE, (d[0] - 0.5f - cam) * s, (d[1] - 64f / 96f) * s, 6f * s, 150f / 96f * s, false, 1f);
@@ -51,7 +51,7 @@ final class Under2D {
         p.image(Img.U2_SLOPE, x0, y1 - Renderer.SLOPE_TOP * (y1 - y0), x1 - x0, (Renderer.SLOPE_TOP + Renderer.SLOPE_BOT) * (y1 - y0), down, 1f);
     }
 
-    /** I bordi, sopra le caselle: pareti, soffitto, pavimento; poi i funghi a molla. */
+    /** I bordi, sopra le caselle: pareti, soffitto, pavimento. */
     static void edges(Game g, Painter p, float s) {
         Level lv = g.level; float cam = g.camX; int a = Math.max(lv.underX0, (int) Math.floor(cam) - 1), b = Math.min(lv.underX1, (int) Math.floor(cam + g.viewW) + 1);
         for (int pass = 0; pass < 3; pass++) for (int x = a; x <= b; x++) for (int y = lv.surfaceH - 1; y < lv.h; y++) {
@@ -63,10 +63,6 @@ final class Under2D {
             }
             if (pass == 1 && y + 1 < lv.h && g.camY > 0.4f && !earth(lv, x, y + 1)) p.cell(Img.U2_CEIL, x & 7, 0, 8, 1, x0, (y + 1 - 70f / 96f) * s, x1 - x0, 154f / 96f * s, false);
             if (pass == 2 && y > lv.surfaceH && !earth(lv, x, y - 1)) p.cell(Img.U2_FLOOR, x & 7, 0, 8, 1, x0, (y - 40f / 96f) * s, x1 - x0, 136f / 96f * s, false);
-        }
-        for (int x = a; x <= b; x++) for (int y = lv.surfaceH; y < lv.h; y++) if (lv.get(x, y) == Level.MUSH && lv.get(x - 1, y) != Level.MUSH) {
-            float k = g.springTx == x && g.springTy == y && g.springAge < 0.45f ? (float) (Math.exp(-6f * g.springAge) * Math.cos(g.springAge * 26f)) * 0.34f : 0.012f * (float) Math.sin(g.time * 2f + x), w = 2.2f * (1f + 0.5f * k), h = 132f / 216f * 2.2f * (1f - k);
-            p.image(Img.U2_SHROOM, (x + 1 - w / 2 - cam) * s, (y + 1.08f - h) * s, w * s, h * s, false, 1f);
         }
     }
 

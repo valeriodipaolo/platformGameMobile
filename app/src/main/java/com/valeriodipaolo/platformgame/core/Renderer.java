@@ -116,7 +116,7 @@ public final class Renderer {
                     continue;
                 }
                 if (classic && (c == Level.CLOUD || c == Level.STONE)) continue;        // tronchi, assi e roccia: Classic2D
-                if (c == Level.MUSH || lv.deep && c == Level.CLOUD) continue;              // funghi e radici: Under2D
+                if (lv.deep && c == Level.CLOUD) continue;              // le radici-ponte: Under2D
                 if (c == Level.CLOUD) {                                                   // nuvola: un batuffolo, più largo della casella
                     float x0 = (tx - cam - 0.12f) * s, y0 = (ty - 0.15f) * s;
                     p.image(Img.HV_GRASS, x0, y0, 1.24f * s, 0.75f * s, (tx & 1) == 1, 1);

@@ -110,49 +110,58 @@ final class Sections2D {
     static final int BURROW = 140, BURROW_MORE = BURROW - 44;
 
     /**
-     * Sotto il prato d'autunno: una rampa scende nella terra, e per un centinaio di colonne si corre fra le radici degli alberi di sopra. L'idea sono i funghi
-     * a molla (Level.MUSH), un passo alla volta: il primo sull'erba, uno su un'isola in mezzo al vuoto, e in alto le radici che fanno da ponte, con le gemme. Tutto
-     * si passa anche restando in basso. La camera sta ferma in altezza: soffitto alla riga 12-14, pavimento alla 22.
+     * Due strade, una sull'altra, lunghe uguali. Il prato si apre: chi si lascia andare scende la rampa e corre fra le radici degli alberi, chi salta sulle casse
+     * appese alla bocca resta sul prato, che ha i suoi mucchi di casse, i suoi colli e i suoi nemici. Due buche nel prato, coperte da casse, danno sulle radici di
+     * sotto. In fondo le strade si ritrovano. Il gettone è sotto, in un mucchio di foglie sulla radice più alta. La camera sta ferma in altezza: sotto, il
+     * soffitto è alla riga 12-14 e il pavimento alla 22.
      */
     static void burrow(Level lv, int x0) {
         final int g = groundRow(lv), L = BURROW, x1 = x0 + L - 1;
         clear(lv, x0, x0 + 43, true, 10);
         lv.insert(x0 + 22, BURROW_MORE, g);
         lv.growDown(12); lv.deep = true;
-        final int s = lv.surfaceH, floor = s + 10, r0 = 18, r1 = L - 19;
+        final int s = lv.surfaceH, floor = s + 10, r0 = 17, r1 = L - 18;
         lv.underX0 = x0; lv.underX1 = x1; lv.underOpen = true;
         for (int c = 0; c < L; c++) {
             int x = x0 + c, top = c <= 11 ? g + c : c >= L - 12 ? g + (L - 1 - c) : floor;
             for (int y = g; y < lv.h; y++) lv.set(x, y, y < top ? Level.EMPTY : c <= 11 || c >= L - 12 ? Level.GROUND : Level.ROCK);
             if (c > 0 && c <= 11) lv.set(x, top, Level.SLOPE_DN); if (c >= L - 12 && c < L - 1) lv.set(x, top, Level.SLOPE_UP);
         }
-        int[][] roof = {{r0, 24, 14}, {25, 33, 13}, {34, 43, 14}, {44, 80, 12}, {81, 87, 13}, {88, 97, 14}, {98, 107, 13}, {108, 116, 12}, {117, r1, 13}};      // la volta, più alta dove si rimbalza
+        int[][] roof = {{r0, 24, 14}, {25, 33, 13}, {34, 43, 14}, {44, 66, 12}, {67, 79, 13}, {80, 85, 13}, {86, 99, 12}, {100, 116, 12}, {117, r1, 13}};
         for (int[] q : roof) for (int c = q[0]; c <= q[1]; c++) for (int y = g; y < q[2]; y++) lv.set(x0 + c, y, y < s ? Level.GROUND : Level.ROCK);
+        // ---- sotto
         for (int[] q : new int[][] {{23, 24}, {41, 44}, {66, 70}, {74, 78}, {97, 99}, {109, 115}}) for (int c = q[0]; c <= q[1]; c++) for (int y = floor; y < lv.h; y++) lv.set(x0 + c, y, Level.EMPTY);
-        rocks(lv, x0 + 102, 7, floor - 2); rocks(lv, x0 + 105, 4, floor - 4);
-        // funghi e radici-ponte
-        for (int c : new int[] {47, 57, 71, 86}) { lv.set(x0 + c, floor - 1, Level.MUSH); lv.set(x0 + c + 1, floor - 1, Level.MUSH); }
-        for (int[] q : new int[][] {{34, 18}, {50, 16}, {61, 16}, {89, 17}, {110, 18}}) { for (int i = 0; i < 5; i++) lv.set(x0 + q[0] + i, q[1], Level.CLOUD); lv.decks.add(new int[] {x0 + q[0], q[1], 5, 0}); }
-        // casse
-        crates(lv, x0 + 31, floor - 1, "??"); crates(lv, x0 + 31, floor - 2, "??"); crates(lv, x0 + 42, floor, "??"); crates(lv, x0 + 68, floor, "??"); crates(lv, x0 + 76, floor, "??");
-        crates(lv, x0 + 81, floor - 4, "???"); crates(lv, x0 + 94, floor - 1, "??"); crates(lv, x0 + 119, floor - 1, "???"); crates(lv, x0 + 120, floor - 2, "?");
-        // gemme: per terra dove si corre, sulle radici, e a pioggia sopra i funghi
+        rocks(lv, x0 + 47, 4, floor - 2); rocks(lv, x0 + 102, 7, floor - 2); rocks(lv, x0 + 105, 4, floor - 4);
+        for (int[] q : new int[][] {{34, 18}, {52, 17}, {58, 15}, {86, 18}, {92, 15}, {110, 18}}) { for (int i = 0; i < 5; i++) lv.set(x0 + q[0] + i, q[1], Level.CLOUD); lv.decks.add(new int[] {x0 + q[0], q[1], 5, 0}); }
+        crates(lv, x0 + 28, floor - 1, "???"); crates(lv, x0 + 29, floor - 2, "?"); crates(lv, x0 + 42, floor, "??"); crates(lv, x0 + 68, floor, "??"); crates(lv, x0 + 72, floor - 1, "?"); crates(lv, x0 + 76, floor, "??");
+        crates(lv, x0 + 61, floor - 1, "??"); crates(lv, x0 + 61, floor - 2, "??"); crates(lv, x0 + 80, floor - 4, "???"); crates(lv, x0 + 94, floor - 1, "??"); crates(lv, x0 + 119, floor - 1, "???"); crates(lv, x0 + 120, floor - 2, "?");
         for (int c : new int[] {5, 9}) gem(lv, x0 + c, g + c - 1); for (int c : new int[] {L - 10, L - 6}) gem(lv, x0 + c, g + (L - 1 - c) - 1);
-        for (int c : new int[] {13, 14, 15, 27, 28, 29, 53, 54, 80, 81, 90, 91, 101, 116, 117, 124, 125}) gem(lv, x0 + c, floor - 1);
-        for (int[] q : new int[][] {{35, 17}, {36, 17}, {37, 17}, {51, 15}, {52, 15}, {53, 15}, {54, 15}, {62, 15}, {63, 15}, {64, 15}, {90, 16}, {91, 16}, {92, 16}, {111, 17}, {112, 17}, {113, 17}, {103, 19}, {106, 17}}) gem(lv, x0 + q[0], q[1]);
-        for (int[] q : new int[][] {{47, 18}, {47, 16}, {57, 18}, {57, 16}, {71, 18}, {71, 16}, {71, 14}, {86, 18}}) lv.shards.add(new float[] {x0 + q[0] + 0.5f, q[1]});
-        lv.enemies.add(new float[] {x0 + 36, floor - 1, Enemy.SNAIL, x0 + 34, x0 + 39}); lv.enemies.add(new float[] {x0 + 53, floor - 1, Enemy.HOG, x0 + 50, x0 + 55});
-        lv.enemies.add(new float[] {x0 + 83, floor - 1, Enemy.BEETLE, x0 + 80, x0 + 85}); lv.enemies.add(new float[] {x0 + 91, floor - 1, Enemy.HOG, x0 + 89, x0 + 93});
-        lv.enemies.add(new float[] {x0 + 62, floor - 4, Enemy.CROW, x0 + 60, x0 + 65}); lv.enemies.add(new float[] {x0 + 104, floor - 7, Enemy.CROW, x0 + 100, x0 + 108}); lv.enemies.add(new float[] {x0 + 124, floor - 1, Enemy.SNAIL, x0 + 123, x0 + 127});
+        for (int c : new int[] {13, 14, 15, 26, 27, 33, 34, 53, 54, 55, 56, 64, 65, 79, 90, 91, 92, 101, 116, 117, 125, 126}) gem(lv, x0 + c, floor - 1);
+        for (int[] q : new int[][] {{35, 17}, {36, 17}, {37, 17}, {48, 19}, {49, 19}, {53, 16}, {54, 16}, {55, 16}, {59, 14}, {60, 14}, {61, 14}, {87, 17}, {88, 17}, {89, 17}, {103, 19}, {106, 17}, {107, 17}, {111, 17}, {112, 17}, {113, 17}}) gem(lv, x0 + q[0], q[1]);
+        foe(lv, Enemy.SNAIL, x0 + 36, floor - 1, x0 + 34, x0 + 39); foe(lv, Enemy.HOG, x0 + 55, floor - 1, x0 + 52, x0 + 59); foe(lv, Enemy.BEETLE, x0 + 83, floor - 1, x0 + 80, x0 + 86);
+        foe(lv, Enemy.HOG, x0 + 90, floor - 1, x0 + 88, x0 + 93); foe(lv, Enemy.CROW, x0 + 104, floor - 7, x0 + 100, x0 + 108); foe(lv, Enemy.SNAIL, x0 + 124, floor - 1, x0 + 123, x0 + 127);
+        lv.coin = null; lv.leaves.add(new float[] {x0 + 19f, floor, 0}); lv.leaves.add(new float[] {x0 + 94.5f, 15, 1}); lv.leaves.add(new float[] {x0 + 117.6f, floor, 0});
+        // ---- sopra: le casse appese alle due bocche, poi il prato
+        for (int c : new int[] {4, 10, L - 7, L - 13}) crates(lv, x0 + c, g, c == 10 || c == L - 13 ? c == 10 ? "????" : "???" : "???"); crates(lv, x0 + L - 14, g, "?");
+        for (int h : new int[] {57, 110}) { for (int c = h; c < h + 4; c++) for (int y = g; y < s; y++) lv.set(x0 + c, y, Level.EMPTY); crates(lv, x0 + h + 1, g, "??"); }
+        crates(lv, x0 + 22, g - 1, "???"); crates(lv, x0 + 23, g - 2, "?"); foe(lv, Enemy.BEETLE, x0 + 30, g - 1, x0 + 27, x0 + 34); for (int c = 27; c <= 34; c++) gem(lv, x0 + c, g - 1);
+        crates(lv, x0 + 37, g - 4, "???"); crates(lv, x0 + 43, g - 5, "???"); foe(lv, Enemy.ACORN, x0 + 41, g - 1, x0 + 37, x0 + 46); for (int c = 37; c <= 46; c += 1) if (c != 41) gem(lv, x0 + c, g - 1);
+        hump(lv, x0 + 49, 6, 2, g); foe(lv, Enemy.SNAIL, x0 + 51, g - 3, x0 + 49, x0 + 53); for (int c = 50; c <= 53; c++) gem(lv, x0 + c, g - 3);
+        crates(lv, x0 + 64, g - 1, "????"); crates(lv, x0 + 65, g - 2, "??"); for (int c = 70; c <= 77; c++) gem(lv, x0 + c, g - 1); foe(lv, Enemy.CROW, x0 + 74, g - 5, x0 + 69, x0 + 79); foe(lv, Enemy.HOG, x0 + 74, g - 1, x0 + 70, x0 + 77);
+        for (int h = 1; h <= 3; h++) crates(lv, x0 + 80, g - h, "??");
+        crates(lv, x0 + 85, g - 4, "???"); crates(lv, x0 + 91, g - 4, "???"); foe(lv, Enemy.BEETLE, x0 + 87, g - 1, x0 + 84, x0 + 90); foe(lv, Enemy.HOG, x0 + 93, g - 1, x0 + 91, x0 + 96); for (int c = 84; c <= 96; c += 2) gem(lv, x0 + c, g - 1);
+        hump(lv, x0 + 99, 9, 1, g); hump(lv, x0 + 101, 5, 3, g); crates(lv, x0 + 102, g - 4, "???"); gem(lv, x0 + 99, g - 2); gem(lv, x0 + 107, g - 2);
+        crates(lv, x0 + 115, g - 1, "??"); crates(lv, x0 + 115, g - 2, "??"); foe(lv, Enemy.ACORN, x0 + 119, g - 1, x0 + 118, x0 + 121); for (int c = 118; c <= 121; c++) gem(lv, x0 + c, g - 1);
         // l'arredo: {immagine, x al centro, y del piede (o dell'attacco in alto), larghezza, specchiata}
-        int G = Img.U2_GLOW, K = Img.U2_CRYSTAL, T = Img.U2_STALA, M = Img.U2_STALAG, W = Img.U2_WEB;
-        float[][] d = {{G, 17.6f, 22, 2.5f, 0}, {K, 20.8f, 22, 2.1f, 0}, {T, 21.5f, 14, 2.4f, 0}, {G + 1, 26.2f, 22, 2.0f, 1}, {T, 29.5f, 13, 3.0f, 1}, {M, 39.4f, 22, 2.4f, 0}, {K + 1, 38.2f, 22, 1.7f, 1}, {T, 41.5f, 14, 2.6f, 0}, {W, 34f, 14, 1.8f, 0},
-                {G, 45.9f, 22, 1.6f, 1}, {T, 50.4f, 12, 2.7f, 0}, {G + 1, 52.6f, 22, 2.6f, 0}, {K, 55.6f, 22, 1.8f, 0}, {T, 58.6f, 12, 2.0f, 1}, {G, 61.6f, 22, 2.1f, 0}, {T, 67.2f, 12, 3.2f, 0}, {K + 1, 73.4f, 22, 1.3f, 0}, {T, 76.4f, 12, 2.6f, 1},
-                {G + 1, 80.0f, 22, 2.0f, 1}, {W, 81f, 13, 2.0f, 0}, {T, 84.2f, 13, 2.2f, 0}, {G, 89.6f, 22, 2.4f, 0}, {T, 93.4f, 14, 2.8f, 1}, {M, 92.6f, 22, 2.2f, 0}, {K, 96.0f, 22, 1.5f, 1}, {G + 1, 100.8f, 22, 1.7f, 0}, {T, 101.6f, 13, 2.6f, 0}, {K + 1, 103.6f, 20, 1.6f, 0},
-                {T, 111.0f, 12, 3.0f, 1}, {T, 114.8f, 12, 2.0f, 0}, {G, 117.2f, 22, 2.2f, 1}, {W, 117f, 13, 1.7f, 0}, {M, 124.0f, 22, 2.6f, 0}, {G + 1, 126.2f, 22, 2.0f, 0}, {T, 119.6f, 13, 2.2f, 0}};
+        int G = Img.U2_GLOW, T = Img.U2_STALA, M = Img.U2_STALAG, W = Img.U2_WEB;
+        float[][] d = {{T, 21.5f, 14, 2.4f, 0}, {T, 28.5f, 13, 2.6f, 1}, {M, 39.6f, 22, 2.2f, 0}, {W, 34f, 14, 1.8f, 0}, {T, 47.4f, 12, 2.7f, 0}, {G, 45.9f, 22, 1.5f, 1}, {T, 65.0f, 12, 2.2f, 1}, {T, 71.2f, 13, 2.8f, 0}, {T, 77.4f, 13, 2.2f, 1},
+                {W, 80f, 13, 2.0f, 0}, {G, 84.8f, 22, 1.8f, 0}, {T, 83.6f, 13, 2.0f, 0}, {T, 99.6f, 12, 2.8f, 1}, {M, 100.6f, 22, 1.7f, 0}, {T, 106.0f, 12, 2.4f, 0}, {W, 117f, 13, 1.7f, 0}, {M, 127.4f, 22, 2.2f, 0}, {T, 119.6f, 13, 2.2f, 0}};
         for (float[] q : d) lv.decor.add(new float[] {q[0], x0 + q[1], q[2], q[3], q[4]});
         lv.sections.add(new int[] {x0, x1, Level.SEC_FIXED, Level.D_CREVASSE});
     }
+    private static void foe(Level lv, int type, int x, int y, int lo, int hi) { lv.enemies.add(new float[] {x, y, type, lo, hi}); }
+    /** Un dosso di prato largo n e alto h. */
+    private static void hump(Level lv, int x, int n, int h, int g) { for (int i = 0; i < n; i++) for (int k = 1; k <= h; k++) lv.set(x + i, g - k, Level.GROUND); }
     private static void rocks(Level lv, int x, int n, int top) { for (int i = 0; i < n; i++) for (int y = top; y < lv.h; y++) lv.set(x + i, y, Level.ROCK); }
     private static void crates(Level lv, int x, int y, String t) { for (int i = 0; i < t.length(); i++) if (t.charAt(i) == '?') lv.set(x + i, y, Level.BONUS); }
 

@@ -133,9 +133,8 @@ public final class Img {
             /** Bolla di carica dei livelli con l'acqua (tools/gen_segreti_autunno.py). */
             FX_CHARGE = MENU + 8,
             /** Il sottosuolo dei livelli 2D d'autunno (tools/gen_sottosuolo.py, disegnato da Under2D). */
-            U2_FAR = MENU + 9, U2_ROOTS = U2_FAR + 1, U2_MASS = U2_FAR + 2, U2_FLOOR = U2_FAR + 3, U2_CEIL = U2_FAR + 4, U2_WALL = U2_FAR + 5, U2_BRIDGE = U2_FAR + 6, U2_SHROOM = U2_FAR + 7,
-            U2_GLOW = U2_FAR + 8, U2_CRYSTAL = U2_FAR + 10, U2_STALA = U2_FAR + 12, U2_STALAG = U2_FAR + 13, U2_WEB = U2_FAR + 14, U2_RAY = U2_FAR + 15, U2_SLOPE = U2_FAR + 16,
-            COUNT = U2_FAR + 17;
+            U2_FAR = MENU + 9, U2_ROOTS = U2_FAR + 1, U2_MASS = U2_FAR + 2, U2_FLOOR = U2_FAR + 3, U2_CEIL = U2_FAR + 4, U2_WALL = U2_FAR + 5, U2_BRIDGE = U2_FAR + 6, U2_GLOW = U2_FAR + 7, U2_STALA = U2_FAR + 8, U2_STALAG = U2_FAR + 9, U2_WEB = U2_FAR + 10, U2_RAY = U2_FAR + 11, U2_SLOPE = U2_FAR + 12,
+            COUNT = U2_FAR + 13;
 
     private static final int[] T2_OF = {HV_SKY, HV_MOUNTAINS, HV_HILLS, HV_FRINGE, HV_BRICK, HV_STONE, HV_SPRING, HV_CRUMBLE, HV_BOLT, HV_STORM, HV_STORM_C, HV_SEA};
 
@@ -255,6 +254,6 @@ public final class Img {
         "fx_leaves", "fx_leaf_0", "fx_leaf_1", "fx_leaf_2", "fx_boulder",
         "menu_0", "menu_1", "menu_2", "menu_3", "menu_4", "menu_5", "menu_6", "menu_7",
         "fx_charge",
-        "u2_far", "u2_roots", "u2_mass", "u2_floor", "u2_ceil", "u2_wall", "u2_bridge", "u2_shroom", "u2_glow_a", "u2_glow_b", "u2_crystal_a", "u2_crystal_b", "u2_stala", "u2_stalag", "u2_web", "u2_ray", "u2_slope"
+        "u2_far", "u2_roots", "u2_mass", "u2_floor", "u2_ceil", "u2_wall", "u2_bridge", "u2_glow", "u2_stala", "u2_stalag", "u2_web", "u2_ray", "u2_slope"
     };
 }

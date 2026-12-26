@@ -12,8 +12,6 @@ public final class Level {
     public static final char CRUMBLE = 'C', DOOR = 'D';
     /** Fiore a molla: chi ci atterra sopra viene lanciato in alto (livello di primavera). */
     public static final char SPRING = 'P';
-    /** Fungo grosso, largo due caselle: chi ci cade sopra rimbalza dritto in su, più in alto di un salto. */
-    public static final char MUSH = 'm';
     /** Finta parete: si disegna come la pietra, davanti al robot, ma ci si passa attraverso (nasconde il gettone d'oro). */
     public static final char FAKE = 'F';
     /** Finto prato: si disegna come il terreno, davanti al robot, ma non regge niente (ci si cade dentro: ingresso segreto di una grotta). */

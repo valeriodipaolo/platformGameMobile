@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Il sottosuolo dei livelli 2D d'autunno: fondo lontano della caverna, radici degli alberi davanti al fondo, massa di terra e sassi, bordi di pavimento,
-soffitto e pareti, radice-ponte, fungo a molla, funghi luminosi, cristalli, stalattiti, ragnatela, raggio di luce. 96 pixel per casella (64 i fondi).
+soffitto e pareti, radice-ponte, funghi, stalattiti, ragnatela, raggio di luce. 96 pixel per casella (64 i fondi).
 
 Uso:  python3 tools/gen_sottosuolo.py
 """
@@ -116,13 +116,13 @@ def far():
         m = m.astype(np.float32); lum = relief(m, 13 * sc, 1.1)[..., None]; hz = np.clip(haze, 0, 1)[..., None] * rgb(138, 148, 138)
         col = rock * rgb(104, 82, 62) * lum * (0.75 + 0.5 * noise(BW, BH, 9, 60 + i, 3)[..., None]); col = col * (1 - mixk) + hz * mixk * 0.92
         sm = blurw(m, (2.4, 1.4, 0.7)[i])[..., None]; img = img * (1 - sm) + col * sm
-        for _ in range((10, 9, 7)[i]):                     # funghi luminosi e cristalli lontani: puntini con l'alone
-            cx, cy = r.uniform(0, BW), BH - np.interp(0, [0], [0]) - r.uniform(40, 210) * sc; c = rgb(255, 178, 74) if r.random() < 0.6 else rgb(110, 226, 220); q = r.uniform(3, 6) * sc
+        for _ in range((10, 9, 7)[i]):                     # funghi lontani: puntini con l'alone
+            cx, cy = r.uniform(0, BW), BH - np.interp(0, [0], [0]) - r.uniform(40, 210) * sc; c = rgb(255, 178, 74); q = r.uniform(3, 6) * sc
             dx = np.minimum(np.abs(np.arange(BW)[None] - cx), BW - np.abs(np.arange(BW)[None] - cx)); dd = dx ** 2 + (yy - cy) ** 2
-            img += (0.30 * np.exp(-dd / (2 * (q * 7) ** 2)) + 0.9 * np.exp(-dd / (2 * q ** 2)))[..., None] * c * (1 - 0.5 * mixk)
+            img += (0.20 * np.exp(-dd / (2 * (q * 7) ** 2)) + 0.5 * np.exp(-dd / (2 * q ** 2)))[..., None] * c * (1 - 0.5 * mixk)
     for cx, w, sl, a in ((300, 90, 0.35, 0.20), (980, 130, 0.30, 0.16), (1560, 70, 0.38, 0.20)):      # luce che filtra dalle fessure
         d = (np.arange(BW)[None] - cx - sl * yy + BW / 2) % BW - BW / 2; img += (a * np.exp(-(d / (w * (0.5 + yy / BH))) ** 2) * (1 - yy / BH) ** 0.7)[..., None] * rgb(255, 226, 170)
-    img *= 0.80 * (0.72 + 0.28 * np.clip(1.25 - np.abs(y - 0.55) * 1.5, 0, 1))[..., None]
+    img *= 0.62 * (0.72 + 0.28 * np.clip(1.25 - np.abs(y - 0.55) * 1.5, 0, 1))[..., None]
     save(img, "u2_far")
 
 
@@ -135,7 +135,7 @@ def near():
             r0 = r.uniform(24, 34) if big else r.uniform(9, 18); root(a, pts, r0, 2.0, 100 + 10 * k + j, 0.60, (1.15, 1.0, 0.86))
             for q in range(3 if big else 1):
                 i = int(r.integers(1, n)); bx, by = pts[i]; sd = r.choice([-1, 1]); root(a, [(bx, by), (bx + sd * 30, by + 26), (bx + sd * r.uniform(50, 90), by + r.uniform(60, 120)), (bx + sd * r.uniform(50, 120), by + r.uniform(120, 190))], r0 * 0.42, 1.2, 300 + 10 * k + j + q, 0.56, (1.15, 1.0, 0.86))
-    save(a, "u2_roots")
+    a[..., :3] = a[..., :3] * 0.62 + rgb(74, 76, 70) * 0.16; a = blur(a, 1.1); save(a, "u2_roots")        # stanno dietro: più spente e un filo sfocate, non si scambiano per i ponti
 
 
 # ---------------------------------------------------------------- terreno
@@ -238,24 +238,9 @@ def halo(a, x, y, r, c, k):
 
 
 def mushrooms():
-    a = np.zeros((132, 216, 4), np.float32); r = np.random.default_rng(1)              # la molla: cappello largo due caselle, alto poco più di una
-    shroom(a, 108, 130, 208, 74, 50, rgb(236, 84, 30), [(-0.62, 0.30, 0.13), (-0.22, 0.62, 0.17), (0.28, 0.46, 0.15), (0.66, 0.24, 0.11), (0.05, 0.20, 0.10), (0.42, 0.80, 0.08)], r); save(a, "u2_shroom")
-    for name, cap, c, seed in (("u2_glow_a", rgb(255, 170, 62), rgb(255, 172, 70), 3), ("u2_glow_b", rgb(74, 206, 206), rgb(90, 224, 220), 5)):
-        a = np.zeros((210, 280, 4), np.float32); r = np.random.default_rng(seed)
-        for x, st, w in sorted([(140, 92, 82), (98, 58, 60), (186, 66, 66), (66, 30, 38), (222, 34, 42), (122, 34, 34), (164, 26, 30)], key=lambda q: -q[1]): shroom(a, x, 204, w, w * 0.52, st, cap, [(-0.3, 0.5, 0.12), (0.3, 0.4, 0.10)], r, 0.55, (x - 140) / 420)
-        halo(a, 140, 128, 62, c, 0.42); save(a, name)
-
-
-def crystals():
-    for name, c, seed in (("u2_crystal_a", rgb(255, 176, 66), 2), ("u2_crystal_b", rgb(84, 214, 224), 9)):
-        W, H = 260, 230; a = np.zeros((H, W, 4), np.float32); r = np.random.default_rng(seed)
-        for an, l, w in sorted([(-0.62, 118, 30), (0.55, 128, 32), (-0.30, 158, 38), (0.24, 168, 40), (0.0, 196, 46), (-0.95, 70, 22), (0.92, 78, 24)], key=lambda q: q[1]):
-            bx, by = W / 2 + np.sin(an) * 34, H + 4; d = np.array([np.sin(an), -np.cos(an)]); n = np.array([-d[1], d[0]]); b0 = np.array([bx, by]); tip = b0 + d * l; sh = b0 + d * (l - w * 0.95)
-            for (p0, p1, k) in ((-1, -0.25, 0.62), (-0.25, 0.42, 1.12), (0.42, 1, 0.42)):
-                pg = np.array([b0 + n * w / 2 * p0 * 0.8, b0 + n * w / 2 * p1 * 0.8, sh + n * w / 2 * p1, tip, sh + n * w / 2 * p0]); m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [(pg * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
-                yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); t = np.clip(((xx - bx) * d[0] + (yy - by) * d[1]) / l, 0, 1); q = (0.42 + 0.62 * t) * k; over(a, np.clip(c * q[..., None] + (t ** 3 * 0.42 * k)[..., None], 0, 1), m.astype(np.float32) / 255)
-            for s in (-0.25, 0.42): q = np.zeros((H, W), np.uint8); cv2.line(q, tuple(((b0 + n * w / 2 * s * 0.8) * 16).astype(int)), tuple(((sh + n * w / 2 * s) * 16).astype(int)), 255, 1, cv2.LINE_AA, 4); over(a, np.ones((H, W, 3), np.float32), q.astype(np.float32) / 255 * 0.55)
-        halo(a, W / 2, H * 0.62, 64, c, 0.34); save(a, name)
+    a = np.zeros((210, 280, 4), np.float32); r = np.random.default_rng(3); cap = rgb(214, 132, 62)
+    for x, st, w in sorted([(140, 92, 82), (98, 58, 60), (186, 66, 66), (66, 30, 38), (222, 34, 42), (122, 34, 34), (164, 26, 30)], key=lambda q: -q[1]): shroom(a, x, 204, w, w * 0.52, st, cap, [(-0.3, 0.5, 0.12), (0.3, 0.4, 0.10)], r, 0.25, (x - 140) / 420)
+    halo(a, 140, 128, 58, rgb(255, 172, 70), 0.26); save(a, "u2_glow")
 
 
 def stones():
@@ -288,4 +273,4 @@ def slope():
     a = tex("slope_au").copy(); H, W = a.shape[:2]; top = np.argmax(a[..., 3] > 0.5, 0); lim = np.array([np.median(top[max(0, x - 5):x + 6]) for x in range(W)]); d = np.arange(H)[:, None] - lim[None]; a[..., 3] *= np.clip((40 - d) / 12, 0, 1); save(a, "u2_slope")
 
 
-far(); near(); mass(); floor(); ceiling(); wall(); bridge(); mushrooms(); crystals(); stones(); web(); ray(); slope()
+far(); near(); mass(); floor(); ceiling(); wall(); bridge(); mushrooms(); stones(); web(); ray(); slope()

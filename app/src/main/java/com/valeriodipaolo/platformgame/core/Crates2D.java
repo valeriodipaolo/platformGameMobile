@@ -222,8 +222,8 @@ final class Crates2D {
         clear(126, 131); hollow(125); foeAt(Enemy.BEETLE, 132, 134, 135, 134, 136); foeAt(Enemy.BEETLE, 135, 135, 142, 140, 146);
         clear(70, 90); shelves(68, 3, 6); box(88, 4, "???"); prize(87.2f, 3.4f);
         clear(12, 16); pile(12, R, "???", " ? ");
-        // il gettone è in un mucchio di foglie: quello all'ombra delle mensole, che chi corre in alto si lascia sotto
-        lv.coin = null; for (int[] m : new int[][] {{29, 0}, {78, 1}, {123, 0}, {214 + M, 0}, {268 + M, 0}}) lv.leaves.add(new float[] {m[0], R, m[1]}); lv.leaves.add(new float[] {185f, 22f, 0}); lv.leaves.add(new float[] {229f, 22f, 0});
+        // i mucchi di foglie: uno solo ha il gettone, ed è sottoterra (Sections2D.burrow)
+        for (int c : new int[] {29, 78, 123, 214 + M, 268 + M}) lv.leaves.add(new float[] {c, R, 0});
     }
 
     /** 16 · Castagne e gufi: sotto le tettoie cadono i ricci, sopra si corre sulle casse. Due passaggi sul vuoto, larghi. */

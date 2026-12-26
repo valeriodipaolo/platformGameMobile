@@ -67,8 +67,6 @@ public final class Game {
     private final List<int[]> collapsed = new ArrayList<int[]>();
     public static final float CRUMBLE_DELAY = 0.55f;
     /** Lancio dei fiori a molla (caselle/s verso l'alto) e ultima molla usata, per l'animazione: posizione e secondi trascorsi. */
-    /** Il fungo lancia in alto sei caselle e mezza. */
-    private static final float MUSH_V = 22.2f;
     private static final float SPRING_V = 24.5f, SPRING_VX = 11f;
     /**
      * Nuoto: si va piano (la metà della corsa); il salto in acqua non serve, si sale solo con la giravolta (SWIM_RISE finché gira) e,
@@ -630,11 +628,6 @@ public final class Game {
         if (p.onGround) {                                           // fiore a molla: rimbalzo alto, tenendo la salita lenta come con il salto premuto
             int fy = (int) Math.floor(p.y + p.h + 0.02f);
             for (int tx = (int) Math.floor(p.x); tx <= (int) Math.floor(p.x + p.w - 0.001f); tx++) {
-                if (level.get(tx, fy) == Level.MUSH) {
-                    p.vy = -MUSH_V; p.onGround = false; coyote = jumpBuffer = 0; airJumps = 1; springBoost = 1.2f; springAge = 0;
-                    springTx = level.get(tx - 1, fy) == Level.MUSH ? tx - 1 : tx; springTy = fy; fx(p.x + p.w / 2, fy, FX_STOMP);
-                    break;
-                }
                 if (level.get(tx, fy) != Level.SPRING) continue;
                 p.vy = -SPRING_V;
                 p.vx = facing * SPRING_VX;                                 // il fiore lancia in avanti, nella direzione in cui guarda il robot
