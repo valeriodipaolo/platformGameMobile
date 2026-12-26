@@ -56,6 +56,9 @@ public final class Enemy extends Body {
         }
     }
 
+    /** Il riccio di castagno sta appeso sotto un blocco. */
+    boolean held;
+
     public Enemy(float tx, float ty) {
         this(tx, ty, BEETLE, 0, 0);
     }

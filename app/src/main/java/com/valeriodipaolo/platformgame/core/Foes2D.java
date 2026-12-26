@@ -144,6 +144,10 @@ final class Foes2D {
             }
             case Enemy.CHESTNUT:                              // trema quando passi sotto, cade e scoppia: ferisce solo lo scoppio, a chi è a terra lì vicino
                 e.anim += dt; e.t += dt;
+                if (e.mode < 2) {                             // rotta la cassa a cui sta appeso non può restare a mezz'aria: cade subito
+                    boolean held = lv.solid((int) Math.floor(ecx), (int) Math.floor(e.baseY - 0.3f));
+                    if (held) e.held = true; else if (e.held) { e.mode = 2; e.vy = 0; }
+                }
                 if (e.mode == 0) { if (dx > -4.2f * K && dx < 0.8f * K && p.y > e.y || dx < 4.2f * K && dx > 0f && p.vx < -1f && p.y > e.y) { e.mode = 1; e.t = 0; } }
                 else if (e.mode == 1) { if (e.t > 0.3f) { e.mode = 2; e.vy = 0; } }
                 else {

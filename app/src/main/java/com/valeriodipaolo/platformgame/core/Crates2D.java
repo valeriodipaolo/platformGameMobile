@@ -150,6 +150,7 @@ final class Crates2D {
         for (int y = 0; y < lv.h; y++) for (int x = 0; x < lv.w; x++) if (lv.get(x, y) == Level.STEEL) lv.set(x, y, Level.BONUS);
         b.guide = id == 1;
         if (id == 1) b.one(); else if (id == 13) b.three(); else if (id == 29) b.five(); else if (id == 3) b.leaves(); else if (id == 15) b.owls(); else b.burrs();
+        if (lv.theme == 1) b.burrsUp();
         lv.shards.removeIf(q -> { int x = Math.round(q[0]), y = Math.round(q[1]); if (lv.solid(x, y)) return true;      // dove ora c'è una cassa: la gemma è dentro
             if (lv.theme == 1) for (int k = 1; k <= 3; k++) if (Level.crate(lv.get(x, y + k))) return true;      // e niente gemme sopra le casse
             return false; });
@@ -229,8 +230,18 @@ final class Crates2D {
         int g = open(438, COLUMNS, 8); columnsWide(g); snail(g + COLUMNS + 4, g + COLUMNS + 2, g + COLUMNS + 7);
         g = open(343, HANG, 8); hangWide(g); hog(g + HANG + 4, g + HANG + 2, g + HANG + 7);
         for (int c : new int[] {331, 264, 84, 59}) { int y = 0; while (y < 11 && lv.get(c, y) != Level.STONE) y++; final int a = c, z = c + 5; lv.shards.removeIf(q -> q[0] >= a - 0.5f && q[0] <= z && q[1] < 5f); box(c, y - 1, "???"); if (c != 59) box(c + 1, y - 2, "?"); }
-        clear(176, 180); wall(186); lv.coinCrate = new int[] {187, R - 1}; clear(306, 312);      // il gettone è murato: luccica in fondo al muro di casse
+        clear(175, 180); box(175, 6, "????"); wall(186); lv.coinCrate = new int[] {187, R - 1}; clear(306, 312);      // il gettone è murato: luccica in fondo al muro di casse
         clear(251, 255); shelves(250, 2, 6);
+    }
+
+    /** Ogni riccio di castagno sta attaccato a qualcosa: al blocco poco sopra, o a tre casse messe lì per reggerlo. */
+    private void burrsUp() {
+        for (float[] e : lv.enemies) {
+            if ((int) e[2] != Enemy.CHESTNUT) continue;
+            int x = (int) Math.floor(e[0] + 0.4f), y = (int) Math.floor(e[1] - 0.3f);
+            if (!lv.solid(x, y) && !lv.solid(x, y - 1)) box(x - 1, y - 1, "???");
+            e[1] = lv.solid(x, y) ? y + 1 : y;
+        }
     }
 
     /** 18 · Pioggia di ricci: le due strade di prima, sopra e sotto le tettoie; in più l'arco e le colonne sul vuoto. */

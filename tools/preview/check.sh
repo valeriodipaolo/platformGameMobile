@@ -28,6 +28,7 @@ java -Xmx2g -cp "$OUT/classes" CheckFrame
 java -cp "$OUT/classes" CheckRun
 java -cp "$OUT/classes" Check2DSky
 java -cp "$OUT/classes" CheckField
+java -cp "$OUT/classes" com.valeriodipaolo.platformgame.core.CheckBurr   # ricci appesi alle casse
 java -cp "$OUT/classes" CheckFoes          # nemici 2D e 3D: stesse specie, stessi colpi
 java -cp "$OUT/classes" CheckCrates        # estate con le casse, 3D: le stanze si attraversano, cadendo tornano
 # le versioni vecchie dei livelli 3D riprogettati (Levels3N) devono continuare a funzionare

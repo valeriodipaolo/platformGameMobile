@@ -3336,7 +3336,7 @@ public final class Scene3D {
         else if (anyFreed && restoreFreed(w, g)) { cancelRestore(); build(w); }   // si torna indietro dove il terreno era stato liberato
 
         // camera dietro le spalle: segue il giocatore, un po' meno di traverso, e l'altezza del terreno con dolcezza
-        mazeK += ((w.inMaze(w.pz) ? 1f : 0f) - mazeK) * 0.05f;        // nel labirinto la camera resta nel corridoio e sale sopra i muri
+        mazeK += (w.mazeView(w.pz) - mazeK) * 0.05f;        // nel labirinto la camera resta nel corridoio e sale sopra i muri
         float[] cv = caveAt(w.px, w.pz);
         caveK += ((cv != null ? 1f : 0f) - caveK) * 0.06f;           // in grotta la camera resta sotto la volta, nel corridoio
         float tx = w.px * (0.6f + 0.4f * mazeK), tz = w.pz;
@@ -3418,7 +3418,7 @@ public final class Scene3D {
         // nella fuga la camera sta lontana e alta davanti al robot: gli ostacoli verso cui corre si vedono con 2-3 secondi d'anticipo
         float shk = w.shake * 0.1f * (float) Math.sin(w.time * 53f), shx = w.shake * 0.07f * (float) Math.sin(w.time * 41f + 1f);   // il masso che sfonda fa tremare la camera
         float skiUp = Levels3W.isSki(w.levelNo) ? 2.4f : 0f;           // discesa sugli sci: camera più alta e un poco più indietro
-        float eyeZ = camZ - cBack - skiUp * 0.4f + 3.6f * mazeK + 21f * bk, lookZ = camZ + CAM_AHEAD[cp] - 2.6f * mazeK - 2.5f * bk;
+        float eyeZ = camZ - cBack - skiUp * 0.4f + 4.8f * mazeK + 21f * bk, lookZ = camZ + CAM_AHEAD[cp] - 1.6f * mazeK - 2.5f * bk;
         // la camera segue i dossi del terreno come tutto il resto (occhio e punto guardato, ognuno alla sua quota)
         Mat4.lookAt(view, camX * (1 - 0.6f * bk) + shx + turnAt(eyeZ), eyeY + lift + shk + 5.2f * bk + skiUp + bendAt(eyeZ), eyeZ,
                 (camX * (0.9f + 0.1f * mazeK) + forkK * (w.px - camX) * 0.5f) * (1 - 0.6f * bk) + turnAt(lookZ), camY + CAM_LOOKY[cp] + lift - 0.3f * bk - mazeK - 0.7f * forkK + bendAt(lookZ), lookZ);

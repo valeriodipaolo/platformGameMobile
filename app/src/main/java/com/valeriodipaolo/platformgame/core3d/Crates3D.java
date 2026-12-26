@@ -270,6 +270,7 @@ final class Crates3D {
         start(w);
         for (int z = 0; z < m.length; z++) for (int x = 0; x < 13; x++) if (m[z].charAt(x) == 'c') box(w, x, x, z0 + z, z0 + z, World3D.GROUND, z == 0 ? 1 : 2);
         for (int[] g : new int[][] {{1, 1}, {5, 3}, {9, 3}, {1, 7}, {7, 6}, {11, 9}, {5, 9}, {1, 11}, {9, 11}}) prize(w, g[0] + 0.5f - w.HALF, 0.7f, z0 + g[1] + 0.5f);
+        w.crateMaze = new float[] {z0, z0 + m.length};
         add(w, Enemy3.HOG, 0f, z0 + 7.5f, false, -1f, 1f, 0); snailAt(w, 1, z0 + 9, z0 + 8, z0 + 11);
         // le radure in mezzo: una fila per rifiatare prima del secondo, e un campo di casse basse fra le cavallette
         for (int x = 1; x < w.W; x += 3) w.crateN[31 * w.W + x] = 2;

@@ -304,7 +304,7 @@ public final class World3D {
         theme = wood ? 12 : baseTheme;
         eden = !wood && theme == 12 && !com.valeriodipaolo.platformgame.core.Levels.trial(levelNo);
         open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = eden ? SkyHour.EDEN : wood ? SkyHour.SUMMER : SkyHour.DAY; snow = null;
-        belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
+        belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); crateMaze = null; caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
         setWidth(levelNo == 26 ? Levels3C.MAZE_W : W5);                 // il labirinto è largo, gli altri livelli hanno cinque corsie
         // le versioni vecchie esistono solo per i livelli non ancora decisi (nel menu dal 35 in poi); rj.old le sceglie negli strumenti di prova
@@ -2440,6 +2440,24 @@ public final class World3D {
      * Le strutture alte (3 blocchi o più) vanno da un bordo all'altro: se una colonna laterale resta più bassa della vicina
      * alta, la si alza alla stessa quota, così non si può girare attorno alla struttura camminando ai lati.
      */
+    /** Labirinto di casse, alte due (righe da-a), o null. */
+    float[] crateMaze;
+
+    /**
+     * Quanto la camera sta dall'alto: 1 fra le siepi di pietra, mezzo fra le casse. Conta dov'è il robot, non da quanto è uscito: finché
+     * il muro d'uscita gli sta alle spalle la camera resta alta, sennò lo coprirebbe.
+     */
+    float mazeView(float z) {
+        float k = 0f;
+        for (float[] m : mazes) k = Math.max(k, mazeView(z, m, 2.6f, 6.2f));
+        return crateMaze == null ? k : Math.max(k, 0.55f * mazeView(z, crateMaze, 1.6f, 5.2f));
+    }
+    private static float mazeView(float z, float[] m, float full, float none) {
+        if (z < m[0]) return 0f;
+        float t = Math.max(0f, Math.min(1f, (none - (z - m[1])) / (none - full)));
+        return t * t * (3 - 2 * t);
+    }
+
     public boolean inMaze(float z) {
         for (float[] m : mazes) if (z >= m[0] && z <= m[1]) return true;
         return false;
