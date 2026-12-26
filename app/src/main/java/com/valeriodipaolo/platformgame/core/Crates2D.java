@@ -92,6 +92,11 @@ final class Crates2D {
         for (int k = 0; k < 4; k++) { for (int y = R - 2; y <= R; y++) box(g + 1 + 5 * k, y, "???"); }
         route(0, g + 1.5f, R - 2, g + 6.5f, R - 2, g + 11.5f, R - 2, g + 16.5f, R - 2);
     }
+    /** La scala sul vuoto: tre cataste larghe, ciascuna un gradino più alta. */
+    void stairsWide(int g) {
+        for (int k = 0; k < 3; k++) for (int y = R - k; y <= R; y++) box(g + 1 + 6 * k, y, k == 2 ? "?????" : "????");
+        route(0, g + 2f, R, g + 8f, R - 1, g + 14.5f, R - 2);
+    }
     /** Mezzo bivio, largo 13: sotto terne quasi attaccate, sopra due mensole; dopo c'è un isolotto. */
     void forkHalf(int g) {
         for (int k = 0; k < 3; k++) box(g + 1 + 4 * k, R, "???"); box(g + 5, R - 6, "???"); box(g + 10, R - 6, "???");
@@ -144,7 +149,10 @@ final class Crates2D {
         Crates2D b = new Crates2D(lv, 10);
         for (int y = 0; y < lv.h; y++) for (int x = 0; x < lv.w; x++) if (lv.get(x, y) == Level.STEEL) lv.set(x, y, Level.BONUS);
         b.guide = id == 1;
-        if (id == 1) b.one(); else if (id == 13) b.three(); else b.five();
+        if (id == 1) b.one(); else if (id == 13) b.three(); else if (id == 29) b.five(); else if (id == 3) b.leaves(); else if (id == 15) b.owls(); else b.burrs();
+        lv.shards.removeIf(q -> { int x = Math.round(q[0]), y = Math.round(q[1]); if (lv.solid(x, y)) return true;      // dove ora c'è una cassa: la gemma è dentro
+            if (lv.theme == 1) for (int k = 1; k <= 3; k++) if (Level.crate(lv.get(x, y + k))) return true;      // e niente gemme sopra le casse
+            return false; });
         lv.crated = true;
     }
 
@@ -189,6 +197,53 @@ final class Crates2D {
         clear(30, 36); pile(31, R, "???", " ? ");
     }
 
+    // ------------------------------------------------------------------ l'autunno: livelli 14, 16 e 18
+
+    /** Conca: due scale di casse che scendono una verso l'altra; ci si butta dentro rimbalzando e si risale dall'altra parte. */
+    void hollow(int c) { for (int k = 0; k < 3; k++) { for (int j = 0; j < 3 - k; j++) { box(c + k, R - 1 - j, "?"); box(c + 8 - k, R - 1 - j, "?"); } } }
+    /** Mensole di casse sopra chi fa la ronda: chi ci resta sopra non lo tocca nessuno, ma ogni salto ne consuma una. */
+    void shelves(int c, int n, int row) { for (int k = 0; k < n; k++) box(c + 6 * k, row, "???"); }
+    /** Il muro: alto quattro e largo due. Lo si sfonda con la giravolta, una fila per volta, o lo si scavalca smontandolo da sopra. */
+    void wall(int c) { for (int y = R - 4; y < R; y++) box(c, y, "??"); }
+    /** L'arco sul vuoto, largo: gradini di tre, con buchi di due. Lungo 27. */
+    void archWide(int g) {
+        box(g + 2, R, "???"); box(g + 7, R - 2, "???"); box(g + 12, R - 4, "????"); box(g + 18, R - 2, "???"); box(g + 23, R, "???");
+        route(1, g + 2.5f, R, g + 7.5f, R - 2, g + 13f, R - 4, g + 18.5f, R - 2, g + 23.5f, R);
+    }
+    /** I mattoncini diventano casse: qui non si rompe altro. */
+    private void noBricks() { for (int y = 0; y < lv.h; y++) for (int x = 0; x < lv.w; x++) if (lv.get(x, y) == Level.BRICK || lv.get(x, y) == Level.SECRET) lv.set(x, y, Level.BONUS); }
+
+    /** 14 · Prato d'autunno: si ricomincia piano. Topi e ricci in basso, casse in alto; un ponte solo sul vuoto. Il gettone è lassù, nel buio della grotta. */
+    private void leaves() {
+        noBricks();
+        int g = open(222, BRIDGE, 24); wide(g); hopper(g + BRIDGE + 5, g + BRIDGE + 3, g + BRIDGE + 8); wall(g + BRIDGE + 13); beetle(g + BRIDGE + 19, g + BRIDGE + 16, g + BRIDGE + 22);
+        clear(126, 131); hollow(125); foeAt(Enemy.BEETLE, 132, 134, 135, 134, 136); foeAt(Enemy.BEETLE, 135, 135, 142, 140, 146);
+        clear(70, 90); shelves(68, 3, 6); box(88, 4, "???"); prize(87.2f, 3.4f);
+        clear(12, 16); pile(12, R, "???", " ? ");
+        pile(186, 22, "??", "??"); lv.coin = new float[] {184f, 12.4f};
+    }
+
+    /** 16 · Castagne e gufi: sotto le tettoie cadono i ricci, sopra si corre sulle casse. Due passaggi sul vuoto, larghi. */
+    private void owls() {
+        noBricks();
+        int g = open(438, COLUMNS, 8); columnsWide(g); snail(g + COLUMNS + 4, g + COLUMNS + 2, g + COLUMNS + 7);
+        g = open(343, HANG, 8); hangWide(g); hog(g + HANG + 4, g + HANG + 2, g + HANG + 7);
+        for (int c : new int[] {331, 264, 84, 59}) { int y = 0; while (y < 11 && lv.get(c, y) != Level.STONE) y++; final int a = c, z = c + 5; lv.shards.removeIf(q -> q[0] >= a - 0.5f && q[0] <= z && q[1] < 5f); box(c, y - 1, "???"); if (c != 59) box(c + 1, y - 2, "?"); }
+        clear(176, 180); wall(186); lv.coinCrate = new int[] {187, R - 1}; clear(306, 312);      // il gettone è murato: luccica in fondo al muro di casse
+        clear(251, 255); shelves(250, 2, 6);
+    }
+
+    /** 18 · Pioggia di ricci: le due strade di prima, sopra e sotto le tettoie; in più l'arco e le colonne sul vuoto. */
+    private void burrs() {
+        noBricks();
+        int g = open(340, ARCH, 8); archWide(g); hog(g + ARCH + 4, g + ARCH + 2, g + ARCH + 7);
+        foeAt(Enemy.ACORN, 290, 294, 301, 298.5f, 303.5f); pile(289, R, "?????", " ??? ", "  ?  ");
+        g = open(186, COLUMNS, 7); stairsWide(g); snail(g + COLUMNS + 3, g + COLUMNS + 2, g + COLUMNS + 6);
+        wall(142);
+        lv.shards.removeIf(q -> q[0] >= 58 && q[0] <= 64 && q[1] < 5f); box(59, 4, "?????"); box(60, 3, "???");
+        hollow(18); foeAt(Enemy.BEETLE, 25, 27, 29.5f, 28.4f, 31.5f);
+    }
+
     /** Il nemico di quel tipo fra le colonne a e b passa a fare la ronda fra lo e hi, partendo da x. */
-    private void foeAt(int type, int a, int b, int x, int lo, int hi) { for (float[] e : lv.enemies) if (e.length > 2 && e[2] == type && e[0] >= a && e[0] <= b) { e[0] = x; e[3] = lo; e[4] = hi; return; } }
+    private void foeAt(int type, int a, int b, float x, float lo, float hi) { for (float[] e : lv.enemies) if (e.length > 2 && e[2] == type && e[0] >= a && e[0] <= b) { e[0] = x; e[3] = lo; e[4] = hi; return; } }
 }

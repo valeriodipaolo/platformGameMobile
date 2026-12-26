@@ -74,7 +74,7 @@ public class CheckDesign {
                 if (++run == 13) fail(t + ": tratto vuoto dalla riga " + start);
             }
             // 4. almeno cento gemme
-            if (w.gemsList.size() < 100) fail(t + ": solo " + w.gemsList.size() + " gemme (minimo 100)");
+            if (w.gemTotal < 100) fail(t + ": solo " + w.gemTotal + " gemme, casse comprese (minimo 100)");
             // 5. gettone
             if (w.coin == null && w.coinCrate < 0 && w.coinFoeIdx < 0) fail(t + ": manca il gettone");
             // 7. nessun nemico sepolto nel terreno o in un muro, né fermo fuori dalla pista: colpirebbe senza farsi vedere

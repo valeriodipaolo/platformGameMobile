@@ -94,6 +94,7 @@ public class CheckFire {
             World3D v = new World3D(new MemorySave(), lvNo);
             int hidden = 0;
             for (float[] gm : v.gemsList) {
+                if (v.prizes.contains(gm)) continue;      // premi messi apposta dietro una catasta
                 boolean seen = false;
                 for (float pz = gm[2] - 12f; pz <= gm[2] - 1.5f && !seen; pz += 0.5f) for (float pxx = -2f; pxx <= 2.01f && !seen; pxx += 1f) {
                     float cx = pxx * 0.9f, cz = pz - 6f, cy = 3.3f + Math.max(0f, v.topAt(Math.max(-2.4f, Math.min(2.4f, cx)), cz));

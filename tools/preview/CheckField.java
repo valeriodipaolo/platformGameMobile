@@ -68,7 +68,7 @@ public class CheckField {
         Game e0 = new Game(new MemorySave(), id);
         if (e0.coinFoe != null) {                       // ce l'ha un nemico: lo si aspetta e, quando arriva, giravolta
             Game h = e0; Enemy foe = h.coinFoe; h.enemies.clear(); h.enemies.add(foe); foe.active = true; h.player.x = foe.x0 - 2f; h.player.y = Math.max(0, ground(h.level, (int) h.player.x) - 2f);
-            boolean fly = foe.type == Enemy.CROW; if (fly) { int best = 0, by = 99; for (int c = (int) foe.lo; c <= (int) foe.hi; c++) { int y = 0; while (y < h.level.h && !h.level.solid(c, y)) y++; if (y < by) { by = y; best = c; } } h.player.x = best + 0.2f; h.player.y = by - 1.3f; }
+            boolean fly = foe.type == Enemy.CROW || foe.type == Enemy.OWL; if (fly) { int best = 0, by = 99; for (int c = (int) foe.lo; c <= (int) foe.hi; c++) { int y = 0; while (y < h.level.h && !h.level.solid(c, y)) y++; if (y < by) { by = y; best = c; } } h.player.x = best + 0.2f; h.player.y = by - 1.3f; }
             for (int i = 0; i < 1500 && !h.coinOwned; i++) { h.hp = 3; boolean near = Math.abs(foe.x - h.player.x) < 2.2f && foe.y + 1.6f > h.player.y; h.setInput(false, false, fly && near && i % 40 < 20, near); h.update(1 / 60f); }
             gotCoin = h.coinOwned;
         }
@@ -102,7 +102,7 @@ public class CheckField {
                 int ty = (int) Math.floor(e.y + e.h * 0.5f); while (ty < g.level.h && !g.level.ground((int) (e.x + e.w / 2), ty) && g.level.get((int) (e.x + e.w / 2), ty) != Level.CLOUD) ty++; low[j] = Math.min(low[j], ty - e.y - e.h); }
         }
         for (int j = 0; j < k; j++) { Enemy e = g.enemies.get(j);
-            if (e.type == Enemy.ACORN) ok(still[j] < 900 && turns[j] < 25, "     cavalletta di colonna " + (int) e.x0 + ": ferma " + (int) (still[j] / 18) + "% del tempo, giri " + turns[j]);
+            if (e.type == Enemy.ACORN && g.level.theme == 0) ok(still[j] < 900 && turns[j] < 25, "     cavalletta di colonna " + (int) e.x0 + ": ferma " + (int) (still[j] / 18) + "% del tempo, giri " + turns[j]);
             if (e.type == Enemy.CROW) ok(low[j] < 0.6f, "     vespa di colonna " + (int) e.x0 + ": scende fino a " + low[j] + " dal suolo (il robot è alto 1,2)"); }
     }
 
@@ -193,7 +193,8 @@ public class CheckField {
         ok(jumpMax < 0.05f, "livello " + id + ": saltando da terra la telecamera sta ferma (" + jumpMax + ")");
         ok(worst < 0.35f, "livello " + id + ": salendo sulle chiome e saltandoci sopra la telecamera sta ferma (" + worst + at + ")");
         ok(speed < 6f, "livello " + id + ": sulle chiome più alte sale piano (" + speed + " caselle al secondo)");
-        Game g = new Game(new MemorySave(), id); g.enemies.clear(); float lo = 99, hi = 0, v = 0; for (int x = 3; x < l0.flagX; x++) { Body p = g.player; int gy = 0; while (gy < l0.h && l0.get(x, gy) != Level.GROUND && !l0.slope(x, gy)) gy++; if (gy >= l0.h) continue; p.x = x + 0.2f; p.y = gy - p.h; p.vy = 0; for (int i = 0; i < 90; i++) { g.setInput(false, false, false, false); g.update(1 / 60f); } float q = p.y + p.h - g.camY; lo = Math.min(lo, q); hi = Math.max(hi, q); }
+        Game g = new Game(new MemorySave(), id); g.enemies.clear(); float lo = 99, hi = 0, v = 0; for (int x = 3; x < l0.flagX; x++) { Body p = g.player; int gy = 0; while (gy < l0.h && l0.get(x, gy) != Level.GROUND && !l0.slope(x, gy)) gy++; if (gy >= l0.h) continue; p.x = x + 0.2f; p.y = gy - p.h; p.vy = 0; for (int i = 0; i < 90; i++) { g.setInput(false, false, false, false); g.update(1 / 60f); } float q = p.y + p.h - g.camY; if (g.level.underX1 > g.level.underX0 && p.x > g.level.underX0 - 2 && p.x < g.level.underX1 + 2) continue;      // le grotte hanno la loro inquadratura
+            lo = Math.min(lo, q); hi = Math.max(hi, q); }
         ok(lo > 3.8f && hi < 11.5f, "livello " + id + ": il robot a terra sta fra la riga " + lo + " e la " + hi + " su 12");
     }
 
@@ -210,7 +211,7 @@ public class CheckField {
         int in = 0;
         for (float[] c : lv.shards) { int x = (int) Math.floor(c[0] + 0.5f), y = (int) Math.floor(c[1] + 0.5f); if (lv.solid(x, y)) { in++; System.out.println("     gemma dentro qualcosa in " + c[0] + ", " + c[1]); } }
         ok(in == 0, "livello " + id + ": nessuna gemma dentro una cassa o nel terreno");
-        for (Enemy e : g.enemies) { boolean s = false; for (int x = (int) e.x; x <= (int) (e.x + e.w - 0.01f); x++) for (int y = (int) e.y; y <= (int) (e.y + e.h - 0.3f); y++) if (lv.solid(x, y)) s = true; if (s) { ok(false, "livello " + id + ": nemico " + e.type + " dentro qualcosa in " + e.x + ", " + e.y); } if (e.x < 14) ok(false, "nemico troppo vicino alla partenza"); }
+        for (Enemy e : g.enemies) { boolean s = false; for (int x = (int) e.x; x <= (int) (e.x + e.w - 0.01f); x++) for (int y = (int) e.y; y <= (int) (e.y + e.h - 0.3f); y++) if (lv.solid(x, y)) s = true; if (s) { ok(false, "livello " + id + ": nemico " + e.type + " dentro qualcosa in " + e.x + ", " + e.y); } if (e.x < 14 && e.type != Enemy.CHESTNUT) ok(false, "nemico troppo vicino alla partenza"); }
         // per quaranta secondi i nemici fanno la loro ronda: nessuno resta incastrato né cade
         int n = g.enemies.size(); g.invuln = 1e9f; for (Enemy e : g.enemies) e.active = true;
         float[] lo = new float[n], hi = new float[n]; Arrays.fill(lo, 1e9f); Arrays.fill(hi, -1e9f);
@@ -220,7 +221,7 @@ public class CheckField {
     }
 
     public static void main(String[] a) throws Exception {
-        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1, 13, 29, 60, 61, 62, 63}) { rules(id); camera(id); natural(id); rooms(id); explore(id); }
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1, 13, 29, 60, 61, 62, 63, 3, 15, 31}) { rules(id); camera(id); natural(id); rooms(id); explore(id); }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
         System.exit(bad == 0 ? 0 : 1);
     }

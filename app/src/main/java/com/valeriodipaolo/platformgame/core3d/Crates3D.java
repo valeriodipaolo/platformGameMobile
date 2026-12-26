@@ -27,8 +27,8 @@ final class Crates3D {
     static void gem(World3D w, float x, float y, float z) { if (w.guide) Levels3B.gem(w, x, y, z); }
     static void prize(World3D w, float x, float y, float z) { Levels3B.gem(w, x, y, z); w.prizes.add(w.gemsList.get(w.gemsList.size() - 1)); }
     static void finish(World3D w) { for (int[] s : w.steels) for (int z = s[2]; z <= s[3]; z++) for (int x = s[0]; x <= s[1]; x++) w.crateKind[z * w.W + x] = World3D.C_STEEL; w.steels.clear();
-        if (w.levelNo != 2) w.gemsList.removeIf(g -> { int x = World3D.xi5(g[0]), z = (int) Math.floor(g[2]); return x >= 0 && x < W && z >= 0 && z < w.length && w.crate[z * W + x] && !w.prizes.contains(g); });
-        w.gemsList.removeIf(g -> { int x = World3D.xi5(g[0]), z = (int) Math.floor(g[2]), k = z * W + x; return x >= 0 && x < W && z >= 0 && z < w.length && w.crate[k] && g[1] > w.crateBase(k) - 0.3f && g[1] < w.crateBase(k) + w.crateCount(k) + 0.4f; });      // quelle rimaste dentro una pila
+        if (w.levelNo != 2) w.gemsList.removeIf(g -> { int x = (int) Math.floor(g[0] + w.HALF), z = (int) Math.floor(g[2]); return x >= 0 && x < w.W && z >= 0 && z < w.length && w.crate[z * w.W + x] && !w.prizes.contains(g); });
+        w.gemsList.removeIf(g -> { int x = (int) Math.floor(g[0] + w.HALF), z = (int) Math.floor(g[2]), k = z * w.W + x; return x >= 0 && x < w.W && z >= 0 && z < w.length && w.crate[k] && g[1] > w.crateBase(k) - 0.3f && g[1] < w.crateBase(k) + w.crateCount(k) + 0.4f; });      // quelle rimaste dentro una pila
     }
 
     static void route(World3D w, int hold, float... at) { float[] r = new float[at.length + 1]; r[0] = hold; System.arraycopy(at, 0, r, 1, at.length); w.crateRoutes.add(r); }
@@ -215,6 +215,68 @@ final class Crates3D {
         p = LevelGlades.at(12) - 31; steps(w, p + 5, 2, 0, 4, 3, 1); choice(w, p + 17); beetle(w, 0, p + 28.5f, false, -2f, 2f);
         field(w, LevelGlades.at(13) - 16, 8); beetle(w, 0, LevelGlades.at(13) - 2.5f, false, -2f, 2f);
     }
+
+    // ------------------------------------------------------------------ autunno: nuovi modi di starci in mezzo
+
+    /** Mezzi muri alti due, una volta di qua e una di là: li si aggira di corsa, li si scavalca o si apre un varco con la giravolta. */
+    static void slalom(World3D w, int z, int n) { for (int i = 0; i < n; i++) box(w, i % 2 == 0 ? 0 : 2, i % 2 == 0 ? 2 : 4, z + 4 * i, z + 4 * i, World3D.GROUND, 2); }
+    /** La barricata: tutta la strada, alta due. Non la si aggira: la si sfonda o la si scavalca. */
+    static void barricade(World3D w, int z) { box(w, 0, 4, z, z, World3D.GROUND, 2); }
+
+    /** 15 · Bosco d'autunno: l'idea del livello sono i burroni. Le casse stanno sugli spiazzi in mezzo, e una volta sola fanno da ponte. */
+    static void chasms(World3D w) {
+        start(w);
+        w.gemsList.removeIf(g -> Math.abs(g[2] - 94.5f) < 0.6f || Math.abs(g[2] - 242.5f) < 0.6f && g[0] < -1f);      // sarebbero proprio dietro le casse, dove non si vedono
+        for (int x = 0; x < 5; x++) w.crate[224 * W + x] = w.crate[236 * W + x] = false;
+        tower(w, 0, 224, 2); tower(w, 4, 224, 2); barricade(w, 238); hog(w, 0, 240.5f, false, -2f, 2f);
+        insert(w, 190, 19); pit(w, 192, 200, 0, 4); steps(w, 192, 2, 1, 3, 3, 1); snail(w, 1, 205, 203, 207);
+        insert(w, 169, 16); slalom(w, 171, 3); hog(w, 0, 181.5f, false, -2f, 2f);
+        w.crate[100 * W] = w.crate[100 * W + 4] = false; tower(w, 0, 100, 3); tower(w, 4, 100, 3); prize(w, -2f, 0.6f, 101.7f); field(w, 91, 3);
+    }
+    /** 17 · Querceto: ricci di castagno appesi e gufi. Le casse sono il riparo: chi sta fermo dietro è salvo, chi ci rimbalza sopra corre. */
+    static void oaks(World3D w) {
+        start(w);
+        tower(w, 1, 299, 2); tower(w, 3, 299, 2);
+        insert(w, 271, 17); pit(w, 273, 281, 0, 4); steps(w, 273, 2, 0, 4, 3, 1); hog(w, 0, 285.5f, false, -2f, 2f);
+        for (int x = 0; x < 5; x++) w.crate[212 * W + x] = w.crate[216 * W + x] = false;
+        slalom(w, 212, 2);
+        insert(w, 198, 20); pit(w, 201, 213, 0, 4); steps(w, 201, 3, 1, 3, 3, 1);
+        tower(w, 0, 103, 3); tower(w, 4, 103, 3); prize(w, 2f, 0.6f, 104.7f);
+        field(w, 34, 3);
+        w.crateN[9 * W + 1] = w.crateN[9 * W + 3] = 2;
+    }
+    /**
+     * 19 · Labirinto: tre labirinti di pietra in cui si obbedisce ai muri, e un quarto tutto di casse, dove i muri si sfondano: la rivincita. Vicino alla
+     * pietra le casse restano basse, sennò ci si salirebbe sopra saltando il labirinto.
+     */
+    static void maze(World3D w) {
+        String[] m = {
+            "cccccc.cccccc",
+            "c...c...c...c",
+            "c.c.c.ccc.c.c",
+            "c.c...c...c.c",
+            "c.ccccc.ccc.c",
+            "c.....c.c...c",
+            "ccc.c.c.c.ccc",
+            "c...c...c...c",
+            "c.ccccccc.c.c",
+            "c...c.....c.c",
+            "c.c.c.ccccc.c",
+            "c.c...c.....c",
+            "cccccccc.cccc"};
+        int z0 = 132, n = 22; w.flagZ += n;
+        for (float[] g : w.gemsList) if (g[2] >= z0 - 2) g[2] += n;
+        for (Enemy3 e : w.enemies) if (e.z >= z0 - 2) e.z += n;
+        start(w);
+        for (int z = 0; z < m.length; z++) for (int x = 0; x < 13; x++) if (m[z].charAt(x) == 'c') box(w, x, x, z0 + z, z0 + z, World3D.GROUND, z == 0 ? 1 : 2);
+        for (int[] g : new int[][] {{1, 1}, {5, 3}, {9, 3}, {1, 7}, {7, 6}, {11, 9}, {5, 9}, {1, 11}, {9, 11}}) prize(w, g[0] + 0.5f - w.HALF, 0.7f, z0 + g[1] + 0.5f);
+        add(w, Enemy3.HOG, 0f, z0 + 7.5f, false, -1f, 1f, 0); snailAt(w, 1, z0 + 9, z0 + 8, z0 + 11);
+        // le radure in mezzo: una fila per rifiatare prima del secondo, e un campo di casse basse fra le cavallette
+        for (int x = 1; x < w.W; x += 3) w.crateN[31 * w.W + x] = 2;
+        for (int x = 2; x <= 10; x += 2) { box(w, x, x, 72, 72, World3D.GROUND, 1); box(w, x, x, 78, 78, World3D.GROUND, 1); }
+        for (int x = 4; x <= 8; x++) box(w, x, x, 75, 75, World3D.GROUND, x == 6 ? 2 : 1);
+    }
+    private static void snailAt(World3D w, int x, float z, float lo, float hi) { Levels3C.snailW(w, x, (int) z, (int) lo, (int) hi); }
 
     static void beetle(World3D w, float x, float z, boolean along, float lo, float hi) { add(w, Enemy3.BEETLE, x, z, along, lo, hi, 0); }
 }

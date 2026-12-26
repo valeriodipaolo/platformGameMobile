@@ -82,7 +82,7 @@ public final class Levels3N {
         if (w.wood) { LevelWood.build(w, id); return; }
         switch (id) {
             case 2: LevelTwoN.build(w); if (w.crated()) Crates3D.wood1(w); break;
-            case 4: base(w, 302); burroni(w); break;
+            case 4: base(w, 302); burroni(w); if (w.crated()) Crates3D.chasms(w); break;
             case 6: base(w, 326); lagoGelato(w); break;
             case 8: base(w, 390); boscoInFiamme(w); break;
             // il 22: il vecchio è nettamente migliore (parere di Valerio); resta il vecchio, con le gemme portate a cento
@@ -91,13 +91,13 @@ public final class Levels3N {
             case 50: base(w, LevelSky.rows()); LevelSky.build(w); break;
             case 14: base(w, 254); radure(w); if (w.crated()) Crates3D.glades1(w); break;
             // il 10: il tracciato vecchio è migliore del nuovo (parere di Valerio); cambia solo il gettone, nascosto
-            case 16: Levels3B.build(w, 16); LevelFix.apply(w); break;
+            case 16: Levels3B.build(w, 16); LevelFix.apply(w); if (w.crated()) Crates3D.oaks(w); break;
             case 18: base(w, 318); ghiaccio(w); break;
             case 20: base(w, ROGO_LEN + 10); rogo(w); break;
             case 22: base(w, 366); giardino(w); break;
             case 24: base(w, LevelFair.rows()); LevelFair.build(w); break;
             case 52: base(w, LevelNight.rows()); LevelNight.build(w); break;
-            case 26: labirinto(w); break;
+            case 26: labirinto(w); if (w.crated()) Crates3D.maze(w); break;
             case 28: base(w, 342); arcipelago(w); break;
             case 30: base(w, 380); rovi(w); break;
             case 32: base(w, 404); fugaDalRogo(w); break;
@@ -124,6 +124,7 @@ public final class Levels3N {
                 break;
             case 4:
                 steel(w, 4, 136);
+                if (w.crated()) Crates3D.finish(w);
                 w.coin = new float[] {-2f, 5.9f, 149.5f};        // in fondo alla cresta alta, oltre la ghianda
                 break;
             case 6:
@@ -212,9 +213,13 @@ public final class Levels3N {
                 w.coin = new float[] {-2f, 0.8f, 130.0f};        // nella radura di due caselle in mezzo al roveto: ci si salta dentro in obliquo
                 break;
             case 16:
-                w.reinforceLikeOld();
+                if (!w.crated()) w.reinforceLikeOld();
                 Branches3D.apply(w);                             // le isole con le casse (Passages3D), come nel vecchio
                 Coins3D.nook(w, 4, 178);                         // nascosto: nella nicchia subito dietro l'ultimo muro, dal varco non si vede
+                if (w.crated()) Crates3D.finish(w);
+                break;
+            case 26:
+                if (w.crated()) Crates3D.finish(w);
                 break;
             default: break;
         }
