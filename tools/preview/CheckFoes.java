@@ -79,9 +79,9 @@ public class CheckFoes {
         for (Map.Entry<Integer, Set<String>> m : S2.entrySet()) { Set<String> x = new TreeSet<String>(m.getValue()); x.removeAll(Arrays.asList(ALLOWED[m.getKey()].split(" "))); ok(x.isEmpty(), "stagione " + m.getKey() + ": " + m.getValue() + (x.isEmpty() ? "" : " di troppo " + x)); }
         // livello 1: la cavalletta entra ed esce dalla finta parete, ed è l'indizio per il gettone
         Game hint = new Game(new MemorySave(), 1); Enemy hop = null; for (Enemy e : hint.enemies) if (e.type == Enemy.ACORN && e.x > 108 && e.x < 116) hop = e;
-        boolean in = false, back = false;
-        for (int i = 0; hop != null && i < 1800; i++) { hint.player.x = 100; hint.player.y = 1; hint.player.vy = 0; hint.update(1 / 60f); if (hop.x + hop.w < 106.7f) in = true; if (in && hop.x > 109f) back = true; }
-        ok(in && back && !hop.dead, "livello 1: la cavalletta attraversa la finta parete del gettone e torna fuori");
+        int in = 0; float first = 99f; boolean was = false;
+        for (int i = 0; hop != null && i < 1800; i++) { hint.player.x = 107; hint.player.y = 7 - hint.player.h; hint.player.vy = 0; hint.update(1 / 60f); boolean now = hop.x + hop.w < 107.6f; if (now && !was) { in++; first = Math.min(first, i / 60f); } if (now || hop.x > 108.5f) was = now; }      // robot fermo sullo sperone, come chi si guarda intorno
+        ok(in >= 3 && first < 5f && !hop.dead, "livello 1: la cavalletta sparisce nella finta parete del gettone e torna fuori " + in + " volte in 30 secondi, la prima dopo " + first);
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
         System.exit(bad == 0 ? 0 : 1);
     }

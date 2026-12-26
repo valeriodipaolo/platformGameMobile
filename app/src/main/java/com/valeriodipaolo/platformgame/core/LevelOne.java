@@ -46,7 +46,7 @@ public final class LevelOne {
         for (int x = 104; x <= 107; x++) b.col(x, 3);
         b.sh(104, 6, 4);
         b.en(100, Enemy.SNAIL, 96, 102);
-        b.en(112, Enemy.ACORN);
+        b.en(112, Enemy.ACORN, 105, 114);      // va e viene attraverso la finta parete dello sperone: è l'indizio del gettone, non deve allontanarsi
         b.hill(115, 122, 2); b.sh(116, 7, 5);
 
         // 8. lo stagno: largo sei, si passa con il doppio salto e la planata; le gemme scendono piano verso l'altra sponda

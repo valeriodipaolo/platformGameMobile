@@ -73,6 +73,15 @@ final class Foes2D {
         return true;
     }
 
+    /** In un balzo lungo d e alto h la testa passa? (niente soffitti in mezzo: sotto una volta bassa si va a balzi piccoli) */
+    static boolean headroom(Level lv, Enemy e, float d, float h) {
+        for (float q = 0.1f; q <= d; q += 0.1f) {
+            float u = q / d, x = e.x + e.dir * q; int top = (int) Math.floor(e.y - 4f * h * u * (1f - u) + 0.02f);
+            if (lv.solid((int) Math.floor(x + 0.02f), top) || lv.solid((int) Math.floor(x + e.w - 0.02f), top)) return false;
+        }
+        return true;
+    }
+
     private static void keep(Enemy e) { if (e.hi > e.lo) { if (e.x > e.hi) e.dir = -1; else if (e.x < e.lo) e.dir = 1; } }
 
     /** Un balzo: parte con la spinta che serve per salire di h in un volo lungo T secondi, e vola con la gravità di quel balzo. */
@@ -312,7 +321,7 @@ final class Foes2D {
             if (e.hop <= 0f && go) {
                 boolean out = e.hi > e.lo && (e.x > e.hi && e.dir > 0 || e.x < e.lo && e.dir < 0);
                 float[] b = null;
-                if (!out) for (float[] q : size) if (landing(g.level, e, q[0])) { b = q; break; }
+                if (!out) for (float[] q : size) if (landing(g.level, e, q[0]) && headroom(g.level, e, q[0], q[1])) { b = q; break; }
                 if (b != null) { e.mode = 0; e.hop = rest; e.reach = b[0] / b[2]; e.ax = b[1]; e.ay = b[2]; leap(e, b[1], b[2]); }
                 else if (e.mode == 0) { e.mode = 1; e.dir = -e.dir; e.hop = 0.55f; }
                 else { e.mode = 0; e.hop = 1.1f; e.reach = 0f; e.ax = 0.5f; e.ay = 0.36f; leap(e, 0.5f, 0.36f); }
