@@ -64,6 +64,9 @@ public final class World3D {
     public static final byte GROUND = -128;
     /** Le stanze di casse da attraversare, per le prove (CheckCrates): {x, z, quota della cima, ...}, e il modo (0 rimbalzo lasciato andare, 1 tenuto) in testa. */
     public final List<float[]> crateRoutes = new ArrayList<float[]>();
+    /** Le figure di casse mettono le gemme che indicano il salto? Solo mentre si impara (livello 2); prizes: le poche che premiano una scelta. */
+    boolean guide;
+    final List<float[]> prizes = new ArrayList<float[]>();
     /** Rinforzate da segnare quando ci sono i tipi delle casse {x0, x1, z0, z1}. */
     final List<int[]> steels = new ArrayList<int[]>();
     private boolean[] cpCrate; private byte[] cpN;

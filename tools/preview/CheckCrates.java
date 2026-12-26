@@ -102,6 +102,9 @@ public class CheckCrates {
             ok(got >= air * 0.8f, "livello " + id + ": gemme delle stanze prese passando " + got + " su " + air + un);
             int in = 0; for (float[] g : w.gemsList) { int x = World3D.xi5(g[0]), z = (int) Math.floor(g[2]); if (x >= 0 && x < w.W && z >= 0 && z < w.length && w.crate[z * w.W + x]) { int k = z * w.W + x; if (g[1] > w.crateBase(k) - 0.2f && g[1] < w.crateBase(k) + w.crateCount(k) + 0.3f) { in++; System.out.println("     gemma nella cassa " + Arrays.toString(g)); } } }
             ok(in == 0, "livello " + id + ": nessuna gemma dentro le casse");
+            // le gemme sopra le casse insegnano il salto: solo nel livello 2 (id 2). Altrove la cassa ha già la sua dentro
+            int above = 0; for (float[] g : w.gemsList) { int x = World3D.xi5(g[0]), k = (int) Math.floor(g[2]) * w.W + x; if (x >= 0 && x < w.W && k >= 0 && k < w.crate.length && w.crate[k]) above++; }
+            ok(id == 2 ? above <= 6 : above == 0, "livello " + id + ": gemme sopra le casse: " + above);
             for (Enemy3 e : w.enemies) if (!e.flies()) { int x = World3D.xi5(e.x), z = (int) Math.floor(e.z); if (x >= 0 && x < w.W && w.crate[z * w.W + x]) ok(false, "livello " + id + ": nemico " + e.type + " dentro una cassa a z " + e.z); }
         }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI"); System.exit(bad == 0 ? 0 : 1);

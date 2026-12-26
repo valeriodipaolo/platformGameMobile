@@ -226,7 +226,7 @@ public final class Levels3N {
                 if (e.type == Enemy3.PLANT && Math.abs(e.x + 2f) < 0.3f && Math.abs(e.z - 185.5f) < 0.6f) w.coinFoeIdx = i;
             }
         if (id != 2 && id != 35) noGemsOnCrates(w);               // la gemma sopra la cassa è il tutorial del livello 2 (e delle casse dell'isola): altrove no
-        fillGems(w, 105);
+        if (!w.crated()) fillGems(w, 105);                         // con le casse le gemme sono già più di cento: niente riempitivi
     }
 
     /** I solleoni girano di traverso alla strada: se la loro riga è un muro col varco, per mezzo giro sparivano dentro la pietra. Si mettono davanti al muro. */

@@ -29,7 +29,7 @@ public final class FieldLevels {
     private boolean more;
     /** Una stanza sull'acqua larga n, poi m colonne di prato; restituisce la prima colonna d'acqua. */
     private int room(int n, int m) { int g = x; water(n, 1.0f).flat(m); return g; }
-    private Crates2D on(int row) { return new Crates2D(lv, row); }
+    private Crates2D on(int row) { Crates2D c = new Crates2D(lv, row); c.guide = !more; return c; }
 
     // ------------------------------------------------------------------ terreno
 
@@ -140,7 +140,7 @@ public final class FieldLevels {
         // 8. la discesa di corsa; davanti, altissima, la quercia del gettone
         b.slide(9).flat(20); b.lay(top + 1, 8, 1); b.tree(top + 15, 14, 4); b.lv.coin = new float[] {top + 16.5f, 12.6f}; b.snail(top + 21, top + 17, top + 26);
         // le tre colonne: come le balze di prima, ma si consumano sotto i piedi
-        if (crates) { int g = b.x; b.flat(Crates2D.COLUMNS + 10); b.on(26).pillars(g + 1); b.snail(g + 26, g + 22, g + 28); }
+        if (crates) { int g = b.x; b.flat(Crates2D.COLUMNS + 10); b.on(26).pillars(g + 1); b.gem(g + 21, 19.6f); b.gem(g + 22, 20.4f); b.snail(g + 26, g + 22, g + 28); }
         // 9. tutto insieme: ruscello, rialzo, valletta, l'ultima collina col portone
         int c9 = b.x; b.water(5, 1.0f).flat(10).step(3).flat(15).slide(3).flat(10).climb(3).flat(36);
         b.leap(c9, 26); b.beetle(c9 + 11); b.lay(c9 + 8, 2, 2); b.crates(c9 + 18, "?"); b.crates(c9 + 25, "??"); b.lv.set(c9 + 25, 21, crates ? Level.BONUS : Level.STEEL); b.hog(c9 + 21, c9 + 19, c9 + 23); b.lay(c9 + 30, 3, 1); b.bee(c9 + 38, 23f, c9 + 33, c9 + 42); b.lay(c9 + 35, 3, 2); b.lay(c9 + 43, 3, 1); b.hopper(c9 + 51, c9 + 46, c9 + 56); b.lay(c9 + 48, 3, 2);
@@ -167,7 +167,7 @@ public final class FieldLevels {
         b.lv.classic = true; b.lv.crateRooms = true;
         final int R = 26;
         // l'inizio, all'asciutto: la colonna che si smonta rimbalzandoci sopra
-        b.flat(20); b.lay(6, 2, 2); b.pile(12, "?", "?", "?", "?"); b.gem(12, 19.3f); b.gem(12, 17.9f); b.lay(15, 2, 2);
+        b.flat(20); b.lay(6, 2, 2); b.pile(12, "?", "?", "?", "?"); b.lay(15, 2, 2);
         // 1. il ponte: tre coppie a filo d'acqua, ci si passa una volta sola
         int g = b.x; b.water(15, 1.0f).flat(11);
         b.on(R).wide(g); b.beetle(g + 21);

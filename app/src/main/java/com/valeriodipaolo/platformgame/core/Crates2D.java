@@ -10,7 +10,10 @@ final class Crates2D {
     Crates2D(Level lv, int row) { this.lv = lv; R = row; }
 
     void box(int c, int row, String s) { for (int i = 0; i < s.length(); i++) if (s.charAt(i) != ' ') lv.set(c + i, row, s.charAt(i)); }
-    void gem(float x, float y) { lv.shards.add(new float[] {x, y}); }
+    /** Le gemme sul salto servono a insegnarlo: solo nel livello 1, e sull'acqua del 13. Altrove le casse hanno già la loro dentro; prize = le poche che premiano una scelta. */
+    boolean guide = true;
+    void gem(float x, float y) { if (guide) prize(x, y); }
+    void prize(float x, float y) { lv.shards.add(new float[] {x, y}); }
     void route(int hold, float... at) { float[] r = new float[at.length + 1]; r[0] = hold; System.arraycopy(at, 0, r, 1, at.length); lv.routes.add(r); }
     /** Pila da terra, dal basso in alto, coi piedi sulla riga y. */
     void pile(int c, int y, String... rows) { for (int k = 0; k < rows.length; k++) box(c, y - 1 - k, rows[k]); }
@@ -61,7 +64,7 @@ final class Crates2D {
     /** La torre a zigzag, sul prato: piani sfalsati, si sale rompendo quello da cui si parte. */
     void tower(int q, boolean three) {
         box(q, R - 1, "??"); box(q + 3, R - 3, "?????"); box(q + 9, R - 6, "?????"); gem(q + 5, R - 5.8f); gem(q + 8.2f, R - 7.8f); gem(q + 11, R - 9.2f);
-        if (three) { box(q + 3, R - 9, "?????"); gem(q + 8.2f, R - 11.4f); for (int i = 0; i < 3; i++) gem(q + 4 + i, R - 13.1f); }
+        if (three) { box(q + 3, R - 9, "?????"); gem(q + 8.2f, R - 11.4f); for (int i = 0; i < 3; i++) prize(q + 4 + i, R - 13.1f); }
     }
     /** Colonna da smontare rimbalzandoci sopra, con le gemme sulla sua verticale. */
     void stack(int c, int y, int n) { for (int k = 1; k <= n; k++) box(c, y - k, "?"); gem(c, y - n - 2.7f); gem(c, y - n - 4.1f); }
@@ -86,7 +89,7 @@ final class Crates2D {
     }
     /** Quattro colonne larghe, alte tre: si può sbagliare tre volte su ognuna. */
     void columnsWide(int g) {
-        for (int k = 0; k < 4; k++) { for (int y = R - 2; y <= R; y++) box(g + 1 + 5 * k, y, "???"); gem(g + 2 + 5 * k, R - 5.4f); gem(g + 2 + 5 * k, R - 6.8f); }
+        for (int k = 0; k < 4; k++) { for (int y = R - 2; y <= R; y++) box(g + 1 + 5 * k, y, "???"); }
         route(0, g + 1.5f, R - 2, g + 6.5f, R - 2, g + 11.5f, R - 2, g + 16.5f, R - 2);
     }
     /** Mezzo bivio, largo 13: sotto terne quasi attaccate, sopra due mensole; dopo c'è un isolotto. */
@@ -112,11 +115,12 @@ final class Crates2D {
     void forkLow(int g) {
         for (int k = 0; k < 6; k++) { box(g + 2 + 5 * k, R - 1, "??"); if (k > 0) gem(g + 5 * k, R - 3.2f); }
         for (int k = 0; k < 4; k++) { box(g + 6 + 6 * k, R - 7, "???"); gem(g + 10 + 6 * k, R - 10.2f); }
+        for (int i = 0; i < 3; i++) prize(g + 29 + i, R - 8.6f + i);      // in fondo alla strada alta, per chi non è mai caduto
     }
     /** La fila alta sopra il prato: chi cade ritrova l'erba e può riprovare dalla scalinata. */
     void highLow(int g) {
         box(g + 2, R - 1, "??"); box(g + 7, R - 3, "???"); box(g + 12, R - 5, "???"); box(g + 17, R - 4, "RRR"); box(g + 22, R - 7, "???"); box(g + 28, R - 8, "???"); box(g + 34, R - 7, "???"); box(g + 40, R - 5, "???");
-        gem(g + 5.6f, R - 6.5f); gem(g + 10.6f, R - 8.6f); gem(g + 15.6f, R - 9.0f); gem(g + 20.9f, R - 9.4f); gem(g + 26.2f, R - 11.4f); gem(g + 32.2f, R - 11.8f); gem(g + 38.2f, R - 10.8f);
+        gem(g + 5.6f, R - 6.5f); gem(g + 10.6f, R - 8.6f); gem(g + 15.6f, R - 9.0f); gem(g + 20.9f, R - 9.4f); gem(g + 26.2f, R - 11.4f); gem(g + 32.2f, R - 11.8f); gem(g + 38.2f, R - 10.8f); prize(g + 45f, R - 6.8f); prize(g + 46f, R - 5.8f);
     }
 
     // ------------------------------------------------------------------ i livelli 1, 3 e 5: il percorso resta, le casse cambiano senso
@@ -139,6 +143,7 @@ final class Crates2D {
     static void apply(Level lv, int id) {
         Crates2D b = new Crates2D(lv, 10);
         for (int y = 0; y < lv.h; y++) for (int x = 0; x < lv.w; x++) if (lv.get(x, y) == Level.STEEL) lv.set(x, y, Level.BONUS);
+        b.guide = id == 1;
         if (id == 1) b.one(); else if (id == 13) b.three(); else b.five();
         lv.crated = true;
     }
@@ -155,7 +160,7 @@ final class Crates2D {
 
     private void three() {
         // l'unico passaggio sul vuoto: un tavolato senza buchi
-        clear(450, 456); stack(468, R, 3); hopper(472, 469, 476);
+        clear(450, 456); stack(468, R, 3); prize(472.6f, 1.6f); hopper(472, 469, 476);
         int g = open(458, 10, 18); deck(g, 10); chain(g + 13, 3);
         clear(414, 421); pile(414, R, "?????", " ??? ", "  ?  "); gem(416, 4.2f); gem(416, 2.9f);
         g = open(378, 0, 29); pillars(g + 2); beetle(g + 26, g + 23, g + 28);
@@ -164,7 +169,7 @@ final class Crates2D {
         clear(288, 294); g = open(291, 0, 29); hangLow(g + 3); beetle(g + 24, g + 21, g + 28); stack(288, R, 2);
         clear(100, 104); box(102, 5, "???"); box(103, 4, "?");
         // da pilastro a pilastro: su ognuno una cassa, e il salto dopo è un rimbalzo
-        for (int c = 164; c <= 204; c += 5) { int y = 0; while (y < 12 && lv.get(c, y) != Level.STONE) y++; box(c, y - 1, "?"); for (float[] q : lv.shards) if (Math.abs(q[0] - c) < 0.6f) q[1] = Math.min(q[1], y - 3.2f); }
+        for (int c = 164; c <= 204; c += 5) { int y = 0; while (y < 12 && lv.get(c, y) != Level.STONE) y++; box(c, y - 1, "?"); final int cc = c; lv.shards.removeIf(q -> Math.abs(q[0] - cc) < 0.6f); }
         pile(127, R, "??", "? "); pile(235, R, "??", "??");
         clear(50, 58); pile(48, R, "??", "??"); stack(52, R, 3);
         clear(8, 14); pile(10, R, "???", " ? ");
@@ -174,7 +179,7 @@ final class Crates2D {
         // due strade fino in fondo: sul vuoto si passa una volta, col ponte largo
         int g = open(352, 0, ARCH + 9); mound(g); beetle(g + ARCH + 4, g + ARCH + 1, g + ARCH + 8);
         clear(308, 314); pile(308, R, "?????", " ??? ", "  ?  "); gem(310, 4.2f); gem(310, 2.9f);
-        g = open(302, 0, FLOOR + 8); box(g + 4, R - 2, "??????????"); box(g + 4, R - 1, "??????????"); for (int k = 0; k < 5; k++) gem(g + 4.5f + 2 * k, R - 5.4f); snail(g + FLOOR + 4, g + FLOOR, g + FLOOR + 7);
+        g = open(302, 0, FLOOR + 8); box(g + 4, R - 2, "??????????"); box(g + 4, R - 1, "??????????"); for (int k = 0; k < 5; k++) gem(g + 4.5f + 2 * k, R - 5.4f); prize(g + 16.6f, R - 6.4f); prize(g + 17.7f, R - 5.6f); snail(g + FLOOR + 4, g + FLOOR, g + FLOOR + 7);
         g = open(266, 0, COLUMNS + 4); pillars(g);
         clear(230, 236); box(231, 5, "???"); box(232, 4, "?");
         pile(208, R, "???", " ? ");

@@ -17,8 +17,17 @@ final class Crates3D {
     }
     static void steel(World3D w, int x0, int x1, int z0, int z1, int base) { box(w, x0, x1, z0, z1, base, 1); w.steels.add(new int[] {x0, x1, z0, z1}); }
     /** Le rinforzate si segnano alla fine: i tipi delle casse nascono dopo il tracciato. */
-    static void start(World3D w) { w.steels.clear(); w.stackable(); }
+    static void start(World3D w) { w.steels.clear(); w.prizes.clear(); w.guide = false; w.stackable(); }
+
+    /**
+     * Le gemme sul salto servono a insegnarlo, e basta: ci sono solo nella prima figura del livello 2. Dopo, una cassa ha già la sua gemma dentro, e
+     * metterne altre sopra non dice più niente (regola di Valerio). prize = quelle che hanno un motivo: nascoste dietro una pila, o da raggiungere
+     * usando la pila come trampolino prima di averla smontata.
+     */
+    static void gem(World3D w, float x, float y, float z) { if (w.guide) Levels3B.gem(w, x, y, z); }
+    static void prize(World3D w, float x, float y, float z) { Levels3B.gem(w, x, y, z); w.prizes.add(w.gemsList.get(w.gemsList.size() - 1)); }
     static void finish(World3D w) { for (int[] s : w.steels) for (int z = s[2]; z <= s[3]; z++) for (int x = s[0]; x <= s[1]; x++) w.crateKind[z * w.W + x] = World3D.C_STEEL; w.steels.clear();
+        if (w.levelNo != 2) w.gemsList.removeIf(g -> { int x = World3D.xi5(g[0]), z = (int) Math.floor(g[2]); return x >= 0 && x < W && z >= 0 && z < w.length && w.crate[z * W + x] && !w.prizes.contains(g); });
         w.gemsList.removeIf(g -> { int x = World3D.xi5(g[0]), z = (int) Math.floor(g[2]), k = z * W + x; return x >= 0 && x < W && z >= 0 && z < w.length && w.crate[k] && g[1] > w.crateBase(k) - 0.3f && g[1] < w.crateBase(k) + w.crateCount(k) + 0.4f; });      // quelle rimaste dentro una pila
     }
 
@@ -155,7 +164,7 @@ final class Crates3D {
         start(w);
         insert(w, 89, 32); mound(w, 95);
         w.crate[78 * W + 2] = false; pyramid(w, 77); beetle(w, 0, 81.0f, false, -2f, 2f);
-        sweep(w, 59, 64); insert(w, 63, 16); ground(w, 58, 80); chain(w, 63, 0, 0, 0, 0);
+        sweep(w, 59, 64); insert(w, 63, 16); ground(w, 58, 80); w.guide = true; chain(w, 63, 0, 0, 0, 0); w.guide = false;
         w.crate[45 * W + 1] = false; w.crate[47 * W + 3] = false; tower(w, 1, 45, 2); tower(w, 3, 47, 3);
     }
     /** Seconda metà: lo zigzag sull'erba, poi una distesa di casse. */
@@ -173,7 +182,7 @@ final class Crates3D {
         for (int x = 1; x <= 3; x += 2) w.crate[65 * W + x] = false;
         stairs(w, 63);
         insert(w, 52, S14); chain(w, 55, 0, 1, 0);
-        tower(w, 2, 27, 3); w.crate[9 * W + 1] = w.crate[9 * W + 3] = false; pyramid(w, 9);
+        tower(w, 2, 27, 3); prize(w, 0, 0.6f, 28.7f); w.crate[9 * W + 1] = w.crate[9 * W + 3] = false; pyramid(w, 9);
         box(w, 0, 0, 36, 36, World3D.GROUND, 2); box(w, 4, 4, 36, 36, World3D.GROUND, 2); gem(w, -2, 3.6f, 36.5f); gem(w, 2, 3.6f, 36.5f);
     }
     static void glades2(World3D w) {
@@ -181,7 +190,7 @@ final class Crates3D {
         int f = 240 + S14; insert(w, f, 34); int p = f + 2;
         choice(w, p); mound(w, p + 13);
         int a = 194 + S14; box(w, 0, 0, a, a, World3D.GROUND, 2); box(w, 2, 2, a, a, World3D.GROUND, 3); box(w, 4, 4, a, a, World3D.GROUND, 2); gem(w, -2, 3.6f, a + 0.5f); gem(w, 0, 4.6f, a + 0.5f); gem(w, 2, 3.6f, a + 0.5f);
-        int c = 168 + S14; insert(w, c, 26); pillars(w, c + 2); beetle(w, 0, c + 11.5f, false, -2f, 2f); beetle(w, 0, c + 22.5f, false, -2f, 2f);
+        int c = 168 + S14; insert(w, c, 26); pillars(w, c + 2); prize(w, 1.5f, 0.6f, c + 10.7f); beetle(w, 0, c + 11.5f, false, -2f, 2f); beetle(w, 0, c + 22.5f, false, -2f, 2f);
         finish(w);
     }
 
@@ -190,8 +199,8 @@ final class Crates3D {
     static void lake(World3D w) {
         start(w);
         int p = LevelLake.at(4) - 23; chain(w, p, 0); steps(w, p + 7, 1, 0, 4, 3, 1); chain(w, p + 15, 1, -1);
-        int s = LevelLake.at(6) - 8; stairs(w, s + 1); snail(w, 0, s + 4, s, s + 6);
-        field(w, LevelLake.at(8) - 18, 6); tower(w, 0, LevelLake.at(8) - 8, 2); tower(w, 2, LevelLake.at(8) - 6, 3); tower(w, 4, LevelLake.at(8) - 8, 2);
+        int s = LevelLake.at(6) - 8; stairs(w, s + 1); prize(w, 0, 5.0f, s + 6.2f); prize(w, 0, 4.4f, s + 7.3f); snail(w, 0, s + 4, s, s + 6);
+        field(w, LevelLake.at(8) - 18, 6); tower(w, 0, LevelLake.at(8) - 8, 2); tower(w, 2, LevelLake.at(8) - 6, 3); prize(w, 0, 0.6f, LevelLake.at(8) - 4.3f); tower(w, 4, LevelLake.at(8) - 8, 2);
         mound(w, LevelLake.at(13) - 24); beetle(w, 0, LevelLake.at(13) - 3.5f, false, -2f, 2f);
         int v = LevelLake.at(13); w.crate[(v + 7) * W + 2] = false; pyramid(w, v + 7); tower(w, 0, v + 15, 3); tower(w, 4, v + 15, 3); beetle(w, 0, v + 11.5f, false, -2f, 2f);
     }
@@ -201,7 +210,7 @@ final class Crates3D {
     static void glades(World3D w) {
         start(w);
         chain(w, LevelGlades.at(2) - 20, 0, 1, 0, -1, 0);
-        int p = LevelGlades.at(6) - 24; pillars(w, p + 2); int c = LevelGlades.at(5) + 17; tower(w, 0, c, 3); tower(w, 4, c, 3); snail(w, 2, p + 18, p + 16, p + 22);
+        int p = LevelGlades.at(6) - 24; pillars(w, p + 2); prize(w, 0.3f, 4.9f, p + 18.2f); prize(w, 1.2f, 4.4f, p + 19.2f); int c = LevelGlades.at(5) + 17; tower(w, 0, c, 3); tower(w, 4, c, 3); snail(w, 2, p + 18, p + 16, p + 22);
         int s = LevelGlades.at(10) - 9; stairs(w, s + 2); beetle(w, 0, s + 6.5f, false, -2f, 2f);
         p = LevelGlades.at(12) - 31; steps(w, p + 5, 2, 0, 4, 3, 1); choice(w, p + 17); beetle(w, 0, p + 28.5f, false, -2f, 2f);
         field(w, LevelGlades.at(13) - 16, 8); beetle(w, 0, LevelGlades.at(13) - 2.5f, false, -2f, 2f);
