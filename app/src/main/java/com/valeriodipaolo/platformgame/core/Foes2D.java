@@ -148,12 +148,13 @@ final class Foes2D {
                     boolean held = lv.solid((int) Math.floor(ecx), (int) Math.floor(e.baseY - 0.3f));
                     if (held) e.held = true; else if (e.held) { e.mode = 2; e.vy = 0; }
                 }
+                if (e.mode == 0 && e == g.coinFoe) return true;      // quello sopra il masso crepato non si stacca da solo: bisogna rompergli la cassa
                 if (e.mode == 0) { if (dx > -4.2f * K && dx < 0.8f * K && p.y > e.y || dx < 4.2f * K && dx > 0f && p.vx < -1f && p.y > e.y) { e.mode = 1; e.t = 0; } }
                 else if (e.mode == 1) { if (e.t > 0.3f) { e.mode = 2; e.vy = 0; } }
                 else {
                     e.vy += 45f * dt; e.y += e.vy * dt;
                     float gnd = under(lv, ecx, e.y0 + 0.9f);
-                    if (e.y + e.h >= gnd) { g.booms.add(new float[] {ecx, gnd, 0f}); e.dead = true; }
+                    if (e.y + e.h >= gnd) { g.booms.add(new float[] {ecx, gnd, 0f}); e.dead = true; if (e == g.coinFoe) g.split(); }
                     else if (e.y > lv.h + 2) e.dead = true;
                 }
                 return true;

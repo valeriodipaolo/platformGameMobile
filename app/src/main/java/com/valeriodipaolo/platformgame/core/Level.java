@@ -101,6 +101,10 @@ public final class Level {
     /** Massi {colonna, riga in cima, larghezza, altezza}; pali e telai di legno {x, riga in alto, riga in basso}. */
     /** La cassa che nasconde il gettone {colonna, riga}, o null. */
     public int[] coinCrate;
+    /** Mucchi di foglie secche {centro, riga del terreno, 0 = gemma, 1 = gettone}: si disperdono con la giravolta o cadendoci sopra. */
+    public final List<float[]> leaves = new ArrayList<float[]>();
+    /** Masso crepato, due per due {colonna, riga in alto}: lo spacca solo il riccio di castagno che gli scoppia sopra (coinFoe), e dentro c'è il gettone. */
+    public int[] cracked;
     /** Salti con le gemme sulla traiettoria {colonna del bordo, riga}: li prova CheckField. */
     public final java.util.List<float[]> leaps = new java.util.ArrayList<float[]>();
     public final java.util.List<int[]> boulders = new java.util.ArrayList<int[]>();

@@ -127,6 +127,8 @@ final class Crates3D {
         for (int i = 0; i < n; i++) { int z = p + gap + st * i; box(w, x0, x1, z, z + deep - 1, -1, 1); r[3 * i] = cx; r[3 * i + 1] = z + deep / 2f; one(w, cx, z - st + deep / 2f, cx, z + deep / 2f, 0); }
         route(w, 0, r);
     }
+    /** Due casse sospese in fila accanto a un sentiero, a filo della terra. */
+    static void hung(World3D w, int x, int z) { box(w, x, x, z, z + 1, -1, 1); }
     /** Un tavolato di casse senza buchi, da riva a riva: si rimbalza dove si vuole, ogni cassa presa lascia un buco. */
     static void deck(World3D w, int p, int len, int x0, int x1, int n) {
         box(w, x0, x1, p, p + len - 1, -n, n);
@@ -229,18 +231,23 @@ final class Crates3D {
         w.gemsList.removeIf(g -> Math.abs(g[2] - 94.5f) < 0.6f || Math.abs(g[2] - 242.5f) < 0.6f && g[0] < -1f);      // sarebbero proprio dietro le casse, dove non si vedono
         for (int x = 0; x < 5; x++) w.crate[224 * W + x] = w.crate[236 * W + x] = false;
         tower(w, 0, 224, 2); tower(w, 4, 224, 2); barricade(w, 238); hog(w, 0, 240.5f, false, -2f, 2f);
-        insert(w, 190, 19); pit(w, 192, 200, 0, 4); steps(w, 192, 2, 1, 3, 3, 1); snail(w, 1, 205, 203, 207);
+        insert(w, 190, 17); pit(w, 192, 198, 0, 4); steps(w, 192, 2, 1, 3, 2, 1); snail(w, 1, 203, 201, 205);
         insert(w, 169, 16); slalom(w, 171, 3); hog(w, 0, 181.5f, false, -2f, 2f);
         w.crate[100 * W] = w.crate[100 * W + 4] = false; tower(w, 0, 100, 3); tower(w, 4, 100, 3); prize(w, -2f, 0.6f, 101.7f); field(w, 91, 3);
+        // lungo i sentieri, poche casse sospese a due a due: una strada in più per chi vuole saltare, mai obbligata
+        hung(w, 2, 27); hung(w, 2, 30);                         // fra i due ponti ai lati
+        hung(w, 0, 160); hung(w, 4, 162);                       // attorno al ponte dello scoiattolo
+        hung(w, 3, 230); hung(w, 4, 234);                       // la scorciatoia della serpentina
     }
     /** 17 · Querceto: ricci di castagno appesi e gufi. Le casse sono il riparo: chi sta fermo dietro è salvo, chi ci rimbalza sopra corre. */
     static void oaks(World3D w) {
         start(w);
         tower(w, 1, 299, 2); tower(w, 3, 299, 2);
-        insert(w, 271, 17); pit(w, 273, 281, 0, 4); steps(w, 273, 2, 0, 4, 3, 1); hog(w, 0, 285.5f, false, -2f, 2f);
+        insert(w, 271, 15); pit(w, 273, 279, 0, 4); steps(w, 273, 2, 1, 3, 2, 1); hog(w, 0, 283.5f, false, -2f, 2f);
         for (int x = 0; x < 5; x++) w.crate[212 * W + x] = w.crate[216 * W + x] = false;
         slalom(w, 212, 2);
-        insert(w, 198, 20); pit(w, 201, 213, 0, 4); steps(w, 201, 3, 1, 3, 3, 1);
+        insert(w, 198, 17); pit(w, 201, 210, 0, 4); steps(w, 201, 3, 1, 3, 2, 1);
+        hung(w, 3, 250); hung(w, 3, 253); hung(w, 1, 261); hung(w, 1, 264);      // accanto ai due sentieri, dalla parte del vuoto
         tower(w, 0, 103, 3); tower(w, 4, 103, 3); prize(w, 2f, 0.6f, 104.7f);
         field(w, 34, 3);
         w.crateN[9 * W + 1] = w.crateN[9 * W + 3] = 2;

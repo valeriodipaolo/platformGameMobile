@@ -221,7 +221,9 @@ final class Crates2D {
         clear(126, 131); hollow(125); foeAt(Enemy.BEETLE, 132, 134, 135, 134, 136); foeAt(Enemy.BEETLE, 135, 135, 142, 140, 146);
         clear(70, 90); shelves(68, 3, 6); box(88, 4, "???"); prize(87.2f, 3.4f);
         clear(12, 16); pile(12, R, "???", " ? ");
-        pile(186, 22, "??", "??"); lv.coin = new float[] {184f, 12.4f};
+        pile(186, 22, "??", "??");
+        // il gettone è in un mucchio di foglie: quello all'ombra delle mensole, che chi corre in alto si lascia sotto
+        lv.coin = null; for (int[] m : new int[][] {{29, 0}, {78, 1}, {123, 0}, {214, 0}, {268, 0}}) lv.leaves.add(new float[] {m[0], R, m[1]});
     }
 
     /** 16 · Castagne e gufi: sotto le tettoie cadono i ricci, sopra si corre sulle casse. Due passaggi sul vuoto, larghi. */
@@ -230,8 +232,12 @@ final class Crates2D {
         int g = open(438, COLUMNS, 8); columnsWide(g); snail(g + COLUMNS + 4, g + COLUMNS + 2, g + COLUMNS + 7);
         g = open(343, HANG, 8); hangWide(g); hog(g + HANG + 4, g + HANG + 2, g + HANG + 7);
         for (int c : new int[] {331, 264, 84, 59}) { int y = 0; while (y < 11 && lv.get(c, y) != Level.STONE) y++; final int a = c, z = c + 5; lv.shards.removeIf(q -> q[0] >= a - 0.5f && q[0] <= z && q[1] < 5f); box(c, y - 1, "???"); if (c != 59) box(c + 1, y - 2, "?"); }
-        clear(175, 180); box(175, 6, "????"); wall(186); lv.coinCrate = new int[] {187, R - 1}; clear(306, 312);      // il gettone è murato: luccica in fondo al muro di casse
+        clear(175, 180); box(175, 6, "????"); wall(186); clear(306, 312);
         clear(251, 255); shelves(250, 2, 6);
+        // il gettone è dentro un masso crepato: lo spacca il riccio che gli pende sopra, ma bisogna rompere la cassa che lo regge
+        foeAt(Enemy.ACORN, 414, 418, 406.5f, 405, 409);
+        lv.cracked = new int[] {417, R - 2}; for (int i = 0; i < 4; i++) lv.set(417 + i % 2, R - 2 + i / 2, Level.STONE);
+        box(415, 4, "?????"); lv.coin = null; lv.coinCrate = null; lv.coinFoe = lv.enemies.size(); foe(417.45f, 5f, Enemy.CHESTNUT, 0, 0);
     }
 
     /** Ogni riccio di castagno sta attaccato a qualcosa: al blocco poco sopra, o a tre casse messe lì per reggerlo. */

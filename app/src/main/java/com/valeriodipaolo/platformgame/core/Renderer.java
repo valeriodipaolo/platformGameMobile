@@ -110,6 +110,10 @@ public final class Renderer {
                 char c = lv.get(tx, ty);
                 if (c == Level.EMPTY && ty >= lv.surfaceH && !lv.underground(tx)) c = Level.ROCK;   // fuori dalla grotta, sotto terra: roccia (solo disegnata)
                 if (c == Level.EMPTY || c == Level.UNDER || c == Level.DOOR || c == Level.FAKE || c == Level.FAKE_GROUND || c == Level.WATER) continue;      // la finta parete e l'acqua si disegnano dopo il robot
+                if (g.cracked != null && tx >= g.cracked[0] && tx <= g.cracked[0] + 1 && ty >= g.cracked[1] && ty <= g.cracked[1] + 1) {
+                    if (tx == g.cracked[0] && ty == g.cracked[1] || tx == tx0 && ty == g.cracked[1]) p.image(Img.FX_BOULDER, (g.cracked[0] - 0.08f - cam) * s, (ty - 0.1f) * s, 2.16f * s, 2.13f * s, false, 1);
+                    continue;
+                }
                 if (classic && (c == Level.CLOUD || c == Level.STONE)) continue;        // tronchi, assi e roccia: Classic2D
                 if (c == Level.CLOUD) {                                                   // nuvola: un batuffolo, più largo della casella
                     float x0 = (tx - cam - 0.12f) * s, y0 = (ty - 0.15f) * s;
@@ -428,6 +432,7 @@ public final class Renderer {
         if (g.swimming) drawWater(g, p, s, cam, th);          // a nuoto il robot si vede sopra l'acqua, non velato: le bracciate si vedono
         p.image(Img.skin(img, Skin.hero), cx - hw / 2, by - hh, hw, hh, flip, al);
         drawFake(g, p, s, cam, th, au, pl);
+        drawLeaves(g, p, s, cam);
         if (!g.swimming) drawWater(g, p, s, cam, th);
         if (classic) Classic2D.front(g, p, s);
         if (g.spinning()) {                         // dieci anelli tenui, stessa estensione di prima
@@ -619,6 +624,36 @@ public final class Renderer {
      * e stelline che schizzano in su e ricadono. Giravolta: una scintilla bianca che si accende e si spegne in un lampo, e qualche
      * scintilla piccola che vola via nella direzione del colpo.
      */
+    /** Mucchi di foglie (davanti al robot, che ci passa dentro) e foglie che volano via; i pezzi del masso crepato. */
+    private void drawLeaves(Game g, Painter p, float s, float cam) {
+        for (float[] m : g.leaves) {
+            float x = (m[0] - cam) * s, t = m[3], q = m[4];
+            if (x < -5 * s || x > (g.viewW + 5) * s) continue;
+            int seed = (int) (m[0] * 13f);
+            if (t < 0f) {
+                float k = q < 0.4f ? 0.05f * (float) Math.sin(q * 40f) * (1f - q / 0.4f) : 0f;
+                float w = 2.75f * s * (1f + k), h = 1.33f * s * (1f - k);
+                p.image(Img.FX_LEAVES, x - w / 2, (m[1] + 0.1f) * s - h, w, h, (seed & 1) == 1, 1f);
+            }
+            float u = t < 0f ? q : t; int n = t < 0f ? 5 : 44;
+            if (u > Game.LEAF_LIFE) continue;
+            for (int i = 0; i < n; i++) {                       // schizzano fuori, poi scendono dondolando
+                float r1 = hr(seed, i), r2 = hr(seed + 9, i), r3 = hr(seed + 23, i), sp = t < 0f ? 0.45f : 1f;
+                float ox = (r1 - 0.5f) * 2.2f, oy = -(0.15f + 0.9f * r2 * (1f - Math.abs(ox) / 1.3f));
+                float e = 1f - (float) Math.exp(-3.2f * u);
+                float ex = m[0] + ox + sp * (ox * 1.5f + (r3 - 0.5f) * 3f) * e + 0.18f * (float) Math.sin(u * 6f + r1 * 9f) * Math.min(1f, u * 2f);
+                float ey = m[1] + oy - sp * (1.2f + 3.4f * r2) * e + (1.1f + 0.9f * r3) * u * u;
+                if (ey > m[1] - 0.05f) ey = m[1] - 0.05f;
+                p.sprite(Img.FX_LEAF + i % 3, (ex - cam) * s, ey * s, 0.34f * s, 0.34f * s, 0.5f, 0.5f, r1 * 360f + (r2 - 0.5f) * 700f * e, (i & 1) == 1, Math.min(1f, (Game.LEAF_LIFE - u) / 0.5f));
+            }
+        }
+        if (g.rubble != null) for (int i = 0; i < 12; i++) {
+            float t = g.rubble[2], r1 = hr(71, i), r2 = hr(83, i), ox = (i % 4 - 1.5f) * 0.45f, oy = (i / 4 - 1) * 0.55f, k = (0.28f + 0.3f * hr(97, i)) * s;
+            float ex = g.rubble[0] + ox + (ox * 5f + (r1 - 0.5f) * 3f) * t, ey = g.rubble[1] + oy - (3f + 6f * r2) * t + 17f * t * t;
+            p.sprite(Img.AU_STONE, (ex - cam) * s, ey * s, k, k, 0.5f, 0.5f, r1 * 360f + (r2 - 0.5f) * 900f * t, false, Math.min(1f, (1.6f - t) / 0.3f));
+        }
+    }
+
     private static float hr(int a, int b) {
         int h = a * 374761393 + b * 668265263;
         h = (h ^ (h >>> 13)) * 1274126177;

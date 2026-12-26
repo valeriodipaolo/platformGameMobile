@@ -185,6 +185,8 @@ public final class Game {
         shards.clear();
         for (float[] c : level.shards) shards.add(new float[] {c[0], c[1]});
         gemTotal = shards.size();
+        leaves.clear(); rubble = null; cracked = level.cracked;
+        for (float[] m : level.leaves) { leaves.add(new float[] {m[0], m[1], m[2], -1f, 9f}); if (m[2] == 0f) gemTotal++; }
         for (int y = 0; y < level.h; y++) {
             for (int x = 0; x < level.w; x++) if (level.get(x, y) == Level.BONUS || level.get(x, y) == Level.STEEL) gemTotal++;
         }
@@ -710,6 +712,7 @@ public final class Game {
         float lim = player.x - Debug.BEHIND;
         int n = 0;
         for (float[] c : shards) if (c[0] < lim) n++;
+        for (float[] m : leaves) if (m[2] == 0f && m[3] < 0f && m[0] < lim) n++;
         for (int y = 0; y < level.h; y++) for (int x = 0; x < Math.min(level.w, (int) lim); x++) {
             char c = level.get(x, y);
             if (c == Level.BONUS || c == Level.STEEL) n++;
@@ -722,6 +725,7 @@ public final class Game {
         if (coinOwned) return null;
         if (coin != null) return new float[] {coin[0] + 0.5f, coin[1] + 0.5f};
         if (coinCrate != null) return new float[] {coinCrate[0] + 0.5f, coinCrate[1] + 0.5f};
+        for (float[] m : leaves) if (m[2] == 1f) return m[3] < 0f ? new float[] {m[0], m[1] - 0.5f} : null;
         if (coinFoe != null) return coinFoe.dead ? null : new float[] {coinFoe.x + coinFoe.w / 2, coinFoe.y + coinFoe.h / 2};
         for (int y = 0; y < level.h; y++) for (int x = 0; x < level.w; x++) if (level.get(x, y) == Level.SECRET) return new float[] {x + 0.5f, y + 0.5f};
         return null;
@@ -879,6 +883,7 @@ public final class Game {
 
     private void stepEnemies(float dt) {
         stepWrecks(dt);
+        stepLeaves(dt);
         for (Enemy e : enemies) {
             if (e.dead) continue;
             if (e.flatTime > 0) {
@@ -1052,6 +1057,42 @@ public final class Game {
 
     private static boolean touches(Body a, Body b, float m) {
         return a.x - m < b.x + b.w && a.x + a.w + m > b.x && a.y - m < b.y + b.h && a.y + a.h + m > b.y;
+    }
+
+    /** I mucchi di foglie: {centro, riga del terreno, contenuto, tempo da quando si è disperso (-1 = intero), tempo dall'ultimo fruscio}. */
+    public final List<float[]> leaves = new ArrayList<float[]>();
+    public static final float LEAF_LIFE = 1.7f;
+    /** Il masso crepato ancora intero, o null; i suoi pezzi quando si spacca: {x, y, tempo}. */
+    public int[] cracked;
+    public float[] rubble;
+
+    /** Camminandoci dentro le foglie frusciano soltanto; la giravolta, o cadere nel mucchio dall'alto, le fa volare via. */
+    private void stepLeaves(float dt) {
+        Body p = player;
+        if (rubble != null && (rubble[2] += dt) > 1.6f) rubble = null;
+        for (float[] m : leaves) {
+            m[4] += dt;
+            if (m[3] >= 0f) { m[3] += dt; continue; }
+            float reach = spinActive ? 1.35f : 0.95f, foot = p.y + p.h;
+            if (state != PLAYING || Math.abs(p.x + p.w / 2 - m[0]) > reach || foot < m[1] - 1.1f || foot > m[1] + 0.3f) continue;
+            if (Math.abs(p.vx) > 0.5f && m[4] > 0.45f) m[4] = 0f;
+            if (!spinActive && p.vy < 9f) continue;
+            m[3] = 0f;
+            fx(m[0], m[1] - 0.5f, FX_SPIN);
+            if (m[2] == 1f) { pops.add(new float[] {m[0] - 0.5f, m[1] - 1.4f, -14f, 0, 1}); gotCoin(); }
+            else { gems++; score += 50; pops.add(new float[] {m[0] - 0.5f, m[1] - 1.35f, -11f, 0, 0}); checkGem(); }
+        }
+    }
+
+    /** Il riccio è scoppiato sul masso crepato: si spacca, e il gettone che c'era dentro schizza fuori. */
+    void split() {
+        if (cracked == null) return;
+        int x = cracked[0], y = cracked[1];
+        for (int i = 0; i < 4; i++) level.set(x + i % 2, y + i / 2, Level.EMPTY);
+        rubble = new float[] {x + 1f, y + 1f, 0f};
+        cracked = null; coinFoe = null;
+        pops.add(new float[] {x + 0.5f, y - 0.4f, -14f, 0, 1});
+        gotCoin();
     }
 
     private void pickups() {

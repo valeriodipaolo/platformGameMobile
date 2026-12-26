@@ -66,7 +66,14 @@ public class CheckField {
         StringBuilder off = new StringBuilder(); for (int k = 0; k < on.length; k++) if (!on[k]) off.append(" " + lv.decks.get(k)[0] + "," + lv.decks.get(k)[1]);
         System.out.println("     rami e passerelle su cui non si sale:" + (off.length() == 0 ? " nessuno" : off));
         Game e0 = new Game(new MemorySave(), id);
-        if (e0.coinFoe != null) {                       // ce l'ha un nemico: lo si aspetta e, quando arriva, giravolta
+        if (e0.cracked != null) {                       // nel masso crepato: si cade sulla cassa che regge il riccio, che cade, scoppia e lo spacca
+            Game h = e0; int cx = h.cracked[0]; Enemy burr = h.coinFoe; h.enemies.clear(); h.enemies.add(burr); burr.active = true;
+            for (int i = 0; i < 240; i++) { h.player.x = cx - 5f; h.player.y = h.cracked[1] - 1f; h.player.vy = 0; h.update(1 / 60f); }
+            ok(!h.coinOwned && h.cracked != null && burr.mode == 0, "livello " + id + ": passandoci accanto il riccio del masso crepato resta appeso");
+            h.player.x = burr.x + burr.w / 2 - h.player.w / 2; h.player.y = burr.y0 - 4f; h.player.vy = 0;
+            for (int i = 0; i < 200 && !h.coinOwned; i++) { h.hp = 3; h.setInput(false, false, false, false); h.update(1 / 60f); }
+            gotCoin = h.coinOwned && h.cracked == null;
+        } else if (e0.coinFoe != null) {                       // ce l'ha un nemico: lo si aspetta e, quando arriva, giravolta
             Game h = e0; Enemy foe = h.coinFoe; h.enemies.clear(); h.enemies.add(foe); foe.active = true; h.player.x = foe.x0 - 2f; h.player.y = Math.max(0, ground(h.level, (int) h.player.x) - 2f);
             boolean fly = foe.type == Enemy.CROW || foe.type == Enemy.OWL; if (fly) { int best = 0, by = 99; for (int c = (int) foe.lo; c <= (int) foe.hi; c++) { int y = 0; while (y < h.level.h && !h.level.solid(c, y)) y++; if (y < by) { by = y; best = c; } } h.player.x = best + 0.2f; h.player.y = by - 1.3f; }
             for (int i = 0; i < 1500 && !h.coinOwned; i++) { h.hp = 3; boolean near = Math.abs(foe.x - h.player.x) < 2.2f && foe.y + 1.6f > h.player.y; h.setInput(false, false, fly && near && i % 40 < 20, near); h.update(1 / 60f); }
@@ -77,6 +84,15 @@ public class CheckField {
             h.player.x = cx + 0.19f; h.player.y = row - 2.5f;
             for (int i = 0; i < 1500 && !h.coinOwned; i++) { h.setInput(false, false, false, h.level.get(cx, (int) (h.player.y + h.player.h + 0.5f)) == Level.STEEL); h.update(1 / 60f); }
             gotCoin = h.coinOwned;
+        }
+        for (float[] m : e0.leaves) {                   // ogni mucchio di foglie si disperde con una giravolta; solo camminandoci no
+            Game h = new Game(new MemorySave(), id); h.enemies.clear(); int k = e0.leaves.indexOf(m); float[] pile = h.leaves.get(k);
+            h.player.x = m[0] - 1.9f; h.player.y = m[1] - 1.3f;
+            for (int i = 0; i < 60; i++) { h.setInput(false, h.player.x < m[0] - 0.3f, false, false); h.update(1 / 60f); }
+            boolean whole = pile[3] < 0f; int was = h.gems;
+            for (int i = 0; i < 20; i++) { h.setInput(false, false, false, true); h.update(1 / 60f); }
+            boolean fine = whole && pile[3] >= 0f && (m[2] == 1f ? h.coinOwned : h.gems > was);
+            ok(fine, "livello " + id + ": mucchio di foglie a " + m[0]); if (m[2] == 1f) gotCoin = fine;
         }
         ok(gotCoin, "livello " + id + ": il gettone si raggiunge");
     }

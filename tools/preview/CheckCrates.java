@@ -77,8 +77,24 @@ public class CheckCrates {
         }
         return false;
     }
+    /** Le casse sospese lungo i sentieri: si parte da terra (primo punto), si rimbalza su ognuna e si torna a terra (ultimo punto). */
+    static boolean trail(int id, float... at) {
+        World3D w = new World3D(new MemorySave(), id); w.enemies.clear(); int k = 1, m = at.length / 2;
+        w.px = at[0]; w.pz = at[1]; w.py = 0; for (int i = 0; i < 10; i++) { w.setInput(0, 0, false, false); w.update(1 / 60f); }
+        for (int i = 0; i < 600; i++) {
+            float dx = at[2 * k] - w.px, dz = at[2 * k + 1] - w.pz, d = (float) Math.hypot(dx, dz), g = Math.min(1f, d / 0.8f), v = w.vy;
+            w.setInput(d < 0.1f ? 0 : dx / d * g, d < 0.1f ? 0 : dz / d * g, k == 1, false); w.update(1 / 60f);
+            if (w.state != World3D.PLAYING) return false;
+            if (k < m - 1 && v < -2f && w.vy > 5f) k++;
+            if (k == m - 1 && w.onGround && Math.abs(at[2 * k + 1] - w.pz) < 1f) return true;
+        }
+        return false;
+    }
+    static final float[][] TRAILS = {{4, 0, 24, 0, 28, 0, 31, 0, 35}, {4, 0, 157.5f, -2, 161, 0, 165}, {4, 0, 159.5f, 2, 163, 0, 166.5f}, {4, -1, 228, 1, 231, 2, 235, 1, 239},
+            {16, -1, 248, 1, 251, 1, 254, 1, 257.5f}, {16, 1, 259, -1, 262, -1, 265, -1, 268.5f}};
     static boolean log;
     public static void main(String[] a) {
+        for (float[] t : TRAILS) ok(trail((int) t[0], Arrays.copyOfRange(t, 1, t.length)), "livello " + (int) t[0] + ": le casse sospese lungo il sentiero a z " + t[2]);
         for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {2, 14, 57, 58, 4, 16, 26}) {
             World3D w = new World3D(new MemorySave(), id); int total = count(w), foes = w.enemies.size();
             ok(total >= 60 && w.gemTotal >= 100, "livello " + id + ": " + total + " casse, " + w.gemTotal + " gemme, " + foes + " nemici, lungo " + w.length);

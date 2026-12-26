@@ -42,12 +42,11 @@ public final class Levels {
             35, 36, 37, 38, 39, 40,
             49, 50, 51, 52, 53, 54, 55, 56};
 
-    /** Livelli d'estate e d'autunno con la versione nuova, piena di casse da attraversare saltando (vedi Crates2D e Crates3D); nel menu si sceglie fra nuovo e vecchio. */
-    public static boolean crated(int id) { return id == 1 || id == 2 || id == 13 || id == 14 || id == 29 || id == 57 || id == 58 || id >= 60 && id <= 62
-            || id == 3 || id == 4 || id == 15 || id == 16; }      // l'autunno
+    /** Livelli d'estate con la versione nuova, piena di casse da attraversare saltando (vedi Crates2D e Crates3D); nel menu si sceglie fra nuovo e vecchio. */
+    public static boolean crated(int id) { return id == 1 || id == 2 || id == 13 || id == 14 || id == 29 || id == 57 || id == 58 || id >= 60 && id <= 62; }
 
-    /** La versione con le casse è stata scelta: niente più selettore, si gioca solo quella (18, Pioggia di ricci, e 19, Labirinto). */
-    static boolean cratesOnly(int id) { return id == 31 || id == 26; }
+    /** La versione con le casse è stata scelta: niente più selettore, si gioca solo quella (l'autunno, 14-19). */
+    static boolean cratesOnly(int id) { return id == 3 || id == 4 || id == 15 || id == 16 || id == 31 || id == 26; }
 
     /** Per gli strumenti da PC: rj.old = tutte le versioni vecchie, rj.nocrates = solo l'estate senza casse. */
     static final boolean PLAIN = Boolean.getBoolean("rj.old") || Boolean.getBoolean("rj.nocrates");
