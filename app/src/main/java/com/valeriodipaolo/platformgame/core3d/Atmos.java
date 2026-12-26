@@ -204,6 +204,7 @@ final class Atmos {
             banks(w, FireFx.MIST, 18, 680, 3.3f, 0.36f, 2.6f, 9f, 0f, 0.2f, 9f, 0.48f);
             water(w, 0.9f);
         } else if (s.autumn) {
+            s.earth.dust(w, fx);
             motes(w, 90, 690, 0.10f, 9f, 4.5f, 0.9f, 0.85f, 0f);
             banks(w, FireFx.MIST, 22, 700, 3.6f, 0.38f, 2.2f, 9f, 0f, 0.3f, 9f, 0.52f);
         } else {

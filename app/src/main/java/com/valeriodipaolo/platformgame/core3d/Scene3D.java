@@ -78,6 +78,7 @@ public final class Scene3D {
     /** Mondi senza bosco: 20 deserto, 22 fabbrica, 24 miniera (0 negli altri). */
     int dry;
     final Decor decor = new Decor(this);
+    final Earth earth = new Earth(this);
     /** Il bosco sul lago dell'estate rifatta. */
     final Wood wood = new Wood(this);
     private Mesh wing;
@@ -865,6 +866,7 @@ public final class Scene3D {
             return y + 0.45f * sm(d / 2f) + sm((d - 1f) / 6f) * (1.2f + 3.6f * vnoise(x * 0.05f + 2, z * 0.05f, 42)) * prof
                     + 0.25f * sm(d / 3f) * (vnoise(x * 0.5f, z * 0.5f, 45) - 0.5f);
         }
+        y += earth.rise(z, d);
         y += sm(d / SEAM) * (1.2f + 0.7f * vnoise(x * 0.07f + 5, z * 0.07f, 21));
         y += sm(d / 7f) * 1.8f * (vnoise(x * 0.11f, z * 0.11f, 22) - 0.45f);
         y += Math.min(1f, d / 1.5f) * 0.16f * (vnoise(x * 0.7f, z * 0.7f, 23) - 0.5f);
@@ -1362,6 +1364,11 @@ public final class Scene3D {
         zBase = z0;
         nChunks = (z1 - z0) / CH + 1;
         mbs = new MeshBuilder[K_N][nChunks];
+        if (w.slide != null) {                       // la crosta che crolla si disegna a parte: il terreno fermo ha già la buca
+            standing = w.height.clone();
+            for (int k = w.slide.z0 * W; k < w.slide.s1 * W; k++) w.height[k] = 0;
+        }
+        earth.prepare(w);
         buildFade(w, z0, z1);
         genTrees(z0, z1);
         buildMazeSides(w);
@@ -1390,6 +1397,7 @@ public final class Scene3D {
                 float fx = x - HALF;
                 if (h == World3D.PIT) continue;
                 if (w.isRamp(x, z)) { rampCell(w, x, z, fx); continue; }
+                if (h > 0 && w.earthAt(x, z)) { earth.cell(w, x, z, h); trailCell(w, x, z, h); continue; }
                 if (heaven && w.look != null && z >= 0 && z < w.length && w.look[z * W + x] == World3D.LOOK_BRIDGE) continue;       // ponte di corda: Crag.bridges
                 if (h == 0) {
                     boolean cave = w.inCave(fx + 0.5f, z + 0.5f);
@@ -1669,6 +1677,7 @@ public final class Scene3D {
             }
         }
 
+        earth.seams(w);
         if (w.loading < 1f) w.loading = 0.35f;
         atmos.lamps.clear();
         hot.clear();
@@ -1722,6 +1731,7 @@ public final class Scene3D {
         mbs = null;
         if (standing != null) System.arraycopy(standing, 0, w.height, 0, standing.length);
         buildBreakables(w);
+        earth.models(w);
     }
 
     /**
@@ -3408,6 +3418,7 @@ public final class Scene3D {
                     eye += (Math.min(eye, cap) - eye) * Math.min(1f, caveK * 1.5f);
                 }
         }
+        if (w.slide != null && w.slide.beneath(w)) eye = Math.min(eye, base + Math.max(1.5f, w.slide.near - 1.3f));      // sotto la lastra si guarda da sotto
         if (!camEyeInit) { camEye = eye; camRise = eye - base; camEyeInit = true; }
         if (w.open) { camRise = damp(camRise, eye - base, 1, 0.55f); camEye = base + camRise; }      // l'occhio si muove insieme alla quota di riferimento, non dopo
         else camEye += (eye - camEye) * (eye > camEye ? 0.18f : 0.06f);       // sale in fretta (mai coperto), scende con calma
@@ -3540,6 +3551,7 @@ public final class Scene3D {
             if (!ski && land[K_TRAIL][c] != null && cz0 + CH >= vz0 && cz0 <= vz1) g.draw(land[K_TRAIL][c], ident, 1, 1, 1, 1, 0);
         }
         freeBehind(w, g);
+        earth.draw(w, g, ident);
 
         float near = nearZ, far = farZ;      // gli oggetti tra la camera e il robot finirebbero enormi in primo piano
         if (heaven) { crag.rafts(w, g, nearZ, farZ); crag.spans(w, g, ident, nearZ, farZ); }
@@ -4316,9 +4328,9 @@ public final class Scene3D {
 
     /** Casse dell'isola, usate in tutti i livelli: legno, dinamite (al posto della TNT), instabile, molla, ripartenza, rinforzata. */
     private void buildCrates() {
-        crateKinds = new Mesh[6];
-        int[] tex = {Img.R3J_CRATE, Img.R3J_TNT, Img.R3J_NITRO, Img.R3J_BOUNCE, Img.R3J_CHECK, Img.R3J_STEEL};
-        for (int k = 0; k < 6; k++) {
+        crateKinds = new Mesh[7];
+        int[] tex = {Img.R3J_CRATE, Img.R3J_TNT, Img.R3J_NITRO, Img.R3J_BOUNCE, Img.R3J_CHECK, Img.R3J_STEEL, Img.R3J_BAD};
+        for (int k = 0; k < 7; k++) {
             MeshBuilder b = new MeshBuilder();
             b.roundBox(0, 0.5f, 0, 0.94f, 0.94f, 0.94f, 0.07f, 63, 3);
             crateKinds[k] = b.build(tex[k], false, true);
@@ -4533,7 +4545,7 @@ public final class Scene3D {
             Mat4.scale(m, 1f + 0.05f * d, 1f - 0.08f * d * (float) Math.abs(Math.cos(u * 30f)), 1f + 0.05f * d);
             g.draw(crateKinds[kind], m, fl, fl, fl * 1.08f, 1, 0.08f + 0.55f * d * d);
         } else {
-            g.draw(crateKinds[kind], m, 1, 1, 1, 1, kind == World3D.C_CHECK ? 0.25f : 0.08f);
+            g.draw(crateKinds[kind], m, 1, 1, 1, 1, kind == World3D.C_CHECK ? 0.25f : kind == World3D.C_BAD ? 0.14f + 0.10f * (float) Math.sin(w.time * 5f + k) * (float) Math.sin(w.time * 13f + k * 2) : 0.08f);
         }
     }
 

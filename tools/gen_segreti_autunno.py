@@ -78,3 +78,12 @@ cr=Image.frombuffer('RGBa',(w,h),bytes(s.get_data()),'raw','BGRa',0,1).convert('
 from PIL import ImageChops
 cr.putalpha(ImageChops.multiply(cr.getchannel('A'),rock.getchannel('A')))
 rock.alpha_composite(cr); rock.save(OUT+'fx_boulder.png')
+
+# la bolla di carica dei livelli della batteria: una bolla d'aria con dentro il fulmine
+s=C.ImageSurface(C.FORMAT_ARGB32,160,160); c=C.Context(s)
+g=C.RadialGradient(80,80,20,80,80,78); g.add_color_stop_rgba(0,1,.95,.45,.75); g.add_color_stop_rgba(.55,1,.85,.25,.28); g.add_color_stop_rgba(1,1,.8,.2,0); c.set_source(g); c.arc(80,80,78,0,7); c.fill()
+g=C.RadialGradient(66,60,6,80,80,54); g.add_color_stop_rgba(0,.92,1,1,.55); g.add_color_stop_rgba(.7,.45,.85,.95,.35); g.add_color_stop_rgba(1,.25,.65,.85,.75); c.set_source(g); c.arc(80,80,54,0,7); c.fill_preserve(); c.set_source_rgb(.06,.22,.32); c.set_line_width(4); c.stroke()
+P=[(88,38),(56,86),(76,86),(68,122),(104,72),(83,72)]
+c.move_to(*P[0]); [c.line_to(*p) for p in P[1:]]; c.close_path(); g=C.LinearGradient(0,38,0,122); g.add_color_stop_rgb(0,1,.97,.55); g.add_color_stop_rgb(1,1,.72,.08); c.set_source(g); c.fill_preserve(); c.set_line_join(C.LINE_JOIN_ROUND); c.set_source_rgb(.30,.15,.02); c.set_line_width(5); c.stroke()
+c.save(); c.translate(60,54); c.rotate(-.7); c.scale(13,7); c.arc(0,0,1,0,7); c.restore(); c.set_source_rgba(1,1,1,.85); c.fill()
+save(s,'fx_charge')

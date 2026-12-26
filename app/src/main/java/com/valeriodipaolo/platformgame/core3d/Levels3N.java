@@ -24,6 +24,7 @@ public final class Levels3N {
 
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
+        if (LevelCharge.has(id)) return true;
         switch (id) {
             case 2: case 4: case 6: case 8: case 10: case 12: case 14: case 16: case 18: case 20: case 22: case 24: case 26: case 28: case 30: case 32: case 34: case 35: case 36: case 37: case 38: case 39: case 43: case 50: case 52: case 54: case 55: return true;
             default: return false;
@@ -80,6 +81,7 @@ public final class Levels3N {
     /** Terreno, gemme, nemici. */
     static void build(World3D w, int id) {
         if (w.wood) { LevelWood.build(w, id); return; }
+        if (LevelCharge.has(id)) { LevelCharge.build(w, id); return; }
         switch (id) {
             case 2: LevelTwoN.build(w); if (w.crated()) Crates3D.wood1(w); break;
             case 4: base(w, 302); burroni(w); if (w.crated()) Crates3D.chasms(w); break;
@@ -116,6 +118,7 @@ public final class Levels3N {
     /** Dopo le rifiniture comuni: casse rinforzate, gettone, tratti speciali. */
     static void finish(World3D w, int id) {
         if (w.wood) { LevelWood.finish(w, id); tidyEnemies(w); return; }
+        if (LevelCharge.has(id)) { Crates3D.finish(w); tidyEnemies(w); return; }
         switch (id) {
             case 2:
                 steel(w, 4, 33);

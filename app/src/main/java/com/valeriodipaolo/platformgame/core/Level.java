@@ -105,6 +105,9 @@ public final class Level {
     public final List<float[]> leaves = new ArrayList<float[]>();
     /** Masso crepato, due per due {colonna, riga in alto}: lo spacca solo il riccio di castagno che gli scoppia sopra (coinFoe), e dentro c'è il gettone. */
     public int[] cracked;
+    /** Carica della batteria alla partenza; negativa = questo livello non ne parla. Bolle di carica nell'acqua {x, y}. */
+    public float startCharge = -1f;
+    public final List<float[]> sparks = new ArrayList<float[]>();
     /** Salti con le gemme sulla traiettoria {colonna del bordo, riga}: li prova CheckField. */
     public final java.util.List<float[]> leaps = new java.util.ArrayList<float[]>();
     public final java.util.List<int[]> boulders = new java.util.ArrayList<int[]>();

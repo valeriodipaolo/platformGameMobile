@@ -433,6 +433,11 @@ public final class Renderer {
         p.image(Img.skin(img, Skin.hero), cx - hw / 2, by - hh, hw, hh, flip, al);
         drawFake(g, p, s, cam, th, au, pl);
         drawLeaves(g, p, s, cam);
+        for (float[] q : g.sparks) {                 // le bolle di carica: respirano, e prese si allargano e svaniscono
+            float t = q[2] < 0f ? 0f : (g.time - q[2]) / 0.35f; if (t >= 1f || q[0] < cam - 2 || q[0] > cam + g.viewW + 2) continue;
+            float k = (1.75f + 0.08f * (float) Math.sin(g.time * 3f + q[0]) + 1.4f * t) * s, yy = q[1] + 0.12f * (float) Math.sin(g.time * 1.6f + q[0]);
+            p.image(Img.FX_CHARGE, (q[0] - cam) * s - k / 2, yy * s - k / 2, k, k, false, 1f - t);
+        }
         if (!g.swimming) drawWater(g, p, s, cam, th);
         if (classic) Classic2D.front(g, p, s);
         if (g.spinning()) {                         // dieci anelli tenui, stessa estensione di prima
@@ -490,6 +495,7 @@ public final class Renderer {
             p.rect(px - 0.04f * s, py - 0.04f * s, pip + 0.08f * s, pip + 0.08f * s, 0xB0000000);
             p.rect(px, py, pip, pip, i < g.hp ? 0xFFE53935 : 0xFF4A4A4A);
         }
+        if (lv.startCharge >= 0f) Charge.draw(p, sw - m, py + pip + 0.24f * s, s, g.charge, g.time, 0.25f - g.chargeT);
         if (g.toast != null && g.toastTime > 0) {
             int a = (int) (255 * Math.min(1f, g.toastTime * 2.5f));
             p.text(g.toast, sw / 2, 2.6f * s, 0.7f * s, Painter.ALIGN_CENTER, (a << 24) | 0xFFE082);
@@ -503,7 +509,7 @@ public final class Renderer {
         p.image(Img.BTN_LEFT, Controls.leftX(sw, sh), bty, bs, bs, false, 1);
         p.image(Img.BTN_RIGHT, Controls.rightX(sw, sh), bty, bs, bs, false, 1);
         p.image(Img.BTN_JUMP, Controls.jumpX(sw, sh), bty, bs, bs, false, 1);
-        p.image(Img.BTN_SPIN, Controls.spinX(sw, sh), bty, bs, bs, false, g.spinning() || g.spinCool > 0 ? 0.45f : 1f);
+        p.image(Img.BTN_SPIN, Controls.spinX(sw, sh), bty, bs, bs, false, g.spinning() || g.spinCool > 0 ? 0.45f : Charge.spins(g.charge) || g.swimming ? 1f : 0.3f);
 
         // ---- fine partita
         if (g.state == Game.GAME_OVER || (g.state == Game.WON && g.stateTime > 1.4f)) {

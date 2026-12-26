@@ -194,7 +194,7 @@ public class CheckSpring {
                 prev = rr;
             }
             System.out.println("     livelli " + Levels.ORDER.length + ", diversi " + seen.size() + ", in ordine " + sorted);
-            ok(Levels.ORDER.length == 62 && seen.size() == 62 && !seen.contains(47) && sorted && Levels.next(56) == 0 && Levels.ORDER[0] == 1,
+            ok(Levels.ORDER.length == 67 && seen.size() == 67 && !seen.contains(47) && sorted && Levels.next(56) == 0 && Levels.ORDER[0] == 1,
                     "ordine dei livelli: estate, autunno, inverno, primavera, incendio, cielo, poi isola, dune, fabbrica, miniera e in fondo le prove (niente calcetto)");
         }
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " FALLITI");

@@ -157,11 +157,12 @@ public final class Game {
 
     private void loadLevel() {
         boolean crated = Levels.crates(levelNo);      // estate e autunno con le casse
-        level = FieldLevels.has(levelNo) ? FieldLevels.build(levelNo, crated) : Levels.trial(levelNo) ? SkyLevels.build(levelNo) : levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
-        if (!level.field) Coins2D.place(level, levelNo);
-        if (!level.field) Caves2D.apply(level, levelNo);                         // sezioni in grotta (sotto la superficie; il gettone di una sfida va dopo)
-        if (!level.tall && !Boolean.getBoolean("noSections")) Sections2D.apply(level, levelNo);      // crepacci, laghi, stagni, nuvole (noSections: solo per gli strumenti da PC)
-        if (!level.tall) level.addRelief(levelNo * 7919L + 3);                // salite e discese nei tratti sgombri (dopo il gettone: certi nascondigli cercano le piramidi)
+        level = FieldLevels.has(levelNo) ? FieldLevels.build(levelNo, crated) : Levels.trial(levelNo) ? SkyLevels.build(levelNo) : LevelsCharge.has(levelNo) ? LevelsCharge.build(levelNo) : levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
+        boolean plain = level.field || LevelsCharge.has(levelNo);      // già finiti così come sono
+        if (!plain) Coins2D.place(level, levelNo);
+        if (!plain) Caves2D.apply(level, levelNo);                         // sezioni in grotta (sotto la superficie; il gettone di una sfida va dopo)
+        if (!plain && !level.tall && !Boolean.getBoolean("noSections")) Sections2D.apply(level, levelNo);      // crepacci, laghi, stagni, nuvole (noSections: solo per gli strumenti da PC)
+        if (!level.tall && !LevelsCharge.has(levelNo)) level.addRelief(levelNo * 7919L + 3);                // salite e discese nei tratti sgombri (dopo il gettone: certi nascondigli cercano le piramidi)
         level.sealEnd();
         if (!level.tall) for (int y = 1; y < level.h; y++) for (int x = 1; x < level.w - 1; x++) {      // un pendio che finisce contro un gradino lascia una buca a punta: si riempie
             char c = level.get(x, y);
@@ -185,6 +186,7 @@ public final class Game {
         shards.clear();
         for (float[] c : level.shards) shards.add(new float[] {c[0], c[1]});
         gemTotal = shards.size();
+        charge = level.startCharge < 0f ? 1f : level.startCharge; chargeT = 9f; sparks.clear(); for (float[] q : level.sparks) sparks.add(new float[] {q[0], q[1], -1f});
         leaves.clear(); rubble = null; cracked = level.cracked;
         for (float[] m : level.leaves) { leaves.add(new float[] {m[0], m[1], m[2], -1f, 9f}); if (m[2] == 0f) gemTotal++; }
         for (int y = 0; y < level.h; y++) {
@@ -496,12 +498,15 @@ public final class Game {
         if (spinActive) {
             spinT += dt;
             spinAngle += SPIN_RATE * dt;
-            if (spinT >= SPIN_MAX || (spinT >= SPIN_MIN && !spin)) {
+            if (spinT >= Charge.spinMax(charge, SPIN_MIN, SPIN_MAX) || (spinT >= SPIN_MIN && !spin)) {
                 spinActive = false;
-                spinCool = SPIN_COOLDOWN;
+                spinCool = Charge.spinPause(charge, SPIN_COOLDOWN);
             }
         } else if (spinCool > 0) {
             spinCool -= dt;
+        } else if (spin && !spinWas && !Charge.spins(charge) && !swimming) {      // scarico: una scintilla e basta
+            spinCool = 0.35f; chargeT = 0f;
+            fx(p.x + p.w / 2, p.y + p.h / 2, FX_DUD);
         } else if (spin && !spinWas) {
             spinActive = true;
             spinT = 0;
@@ -536,6 +541,7 @@ public final class Game {
         jumpBuffer = press ? 0.2f : jumpBuffer - dt;
         coyote = p.onGround ? 0.14f : coyote - dt;
         if (p.onGround || inWater) airJumps = 1;
+        if (!Charge.doubles(charge)) airJumps = 0;
         if (inWater) {                                          // a nuoto il salto non c'è: si sale con la giravolta
             jumpBuffer = coyote = 0;
             swimPhase += dt * (0.8f + 0.9f * Math.abs(p.vx) / SWIM_SPEED + (spinActive ? 0.8f : 0f));   // bracciate più svelte se si va
@@ -545,7 +551,7 @@ public final class Game {
                 else p.vy = Math.min(p.vy, -SWIM_RISE);
             }
         } else if (jumpBuffer > 0 && coyote > 0) {
-            p.vy = Math.min(p.vy, -JUMP_V);              // appena lanciati dal fiore a molla il salto non deve frenare la spinta
+            p.vy = Math.min(p.vy, -JUMP_V * Charge.jump(charge));              // appena lanciati dal fiore a molla il salto non deve frenare la spinta
             jumpBuffer = coyote = 0;
         } else if (press && !p.onGround && airJumps > 0 && p.vy > -AIR_JUMP_V
                 && !(p.vy > 0 && level.solid((int) Math.floor(p.x + p.w / 2), (int) Math.floor(p.y + p.h + 0.5f)))) {   // salendo più veloci (molla) il doppio salto resta da parte
@@ -884,6 +890,7 @@ public final class Game {
     private void stepEnemies(float dt) {
         stepWrecks(dt);
         stepLeaves(dt);
+        stepSparks(dt);
         for (Enemy e : enemies) {
             if (e.dead) continue;
             if (e.flatTime > 0) {
@@ -1057,6 +1064,22 @@ public final class Game {
 
     private static boolean touches(Body a, Body b, float m) {
         return a.x - m < b.x + b.w && a.x + a.w + m > b.x && a.y - m < b.y + b.h && a.y + a.h + m > b.y;
+    }
+
+    /** La batteria (vedi Charge): 1 carica, 0 scarica; quanto fa che è cambiata; le bolle di carica {x, y, istante in cui è stata presa o -1}. */
+    public float charge = 1f, chargeT = 9f;
+    public final List<float[]> sparks = new ArrayList<float[]>();
+
+    private void stepSparks(float dt) {
+        chargeT += dt;
+        int n = 0; Body p = player;
+        for (float[] q : sparks) {
+            if (q[2] >= 0f) { n++; continue; }
+            if (Math.abs(p.x + p.w / 2 - q[0]) > 0.95f || Math.abs(p.y + p.h / 2 - q[1]) > 1.15f || state != PLAYING) continue;
+            q[2] = time; n++; charge = n / (float) sparks.size(); chargeT = 0f;
+            fx(q[0], q[1], FX_COIN);
+            showToast(n == sparks.size() ? "Batteria carica!" : "Energia " + n + "/" + sparks.size());
+        }
     }
 
     /** I mucchi di foglie: {centro, riga del terreno, contenuto, tempo da quando si è disperso (-1 = intero), tempo dall'ultimo fruscio}. */

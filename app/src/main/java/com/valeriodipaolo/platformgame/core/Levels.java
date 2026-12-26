@@ -24,7 +24,9 @@ public final class Levels {
             // la seconda estate: i livelli 3D rifatti, uno di seguito all'altro dopo quelli di prima (id 57-59)
             "Il lago (3D)", "Radure sull'acqua (3D)", "La ferrovia (3D)",
             // e i loro compagni 2D rifatti (id 60-62), più quello fatto di casse (63)
-            "Le colline", "Lungo il fiume", "Fra le querce", "Casse sul lago"};
+            "Le colline", "Lungo il fiume", "Fra le querce", "Casse sul lago",
+            // il capitolo della batteria, in coda all'autunno: la frana, due livelli col solo salto singolo, due con l'acqua che ricarica (id 64-68)
+            "La frana (3D)", "Scarico", "In riserva (3D)", "La sorgente", "Il bacino (3D)"};
 
     /** "LIVELLO 7 · Querceto": numero nell'ordine di gioco e nome. */
     public static String title(int id) { return "LIVELLO " + (slot(id) + 1) + "  \u00B7  " + NAMES[id].replace(" (3D)", ""); }
@@ -37,7 +39,7 @@ public final class Levels {
     /** Gli stessi livelli divisi per tema: nel menu ogni tema è un riquadro a sé. */
     public static final int[][] GROUPS = {
             {1, 2, 13, 14, 29, 41, 60, 57, 61, 58, 62, 59, 63},
-            {3, 4, 15, 16, 31, 26},
+            {3, 4, 15, 16, 31, 26, 64, 65, 66, 67, 68},
             {5, 6, 17, 18, 27, 28, 42, 44},
             {9, 10, 25, 22, 21, 30, 46},
             {7, 8, 19, 20, 32, 45},
@@ -71,7 +73,7 @@ public final class Levels {
     /** Ha uno dei temi delle stagioni (estate, autunno, inverno, primavera, incendio, cielo); gli altri stanno in coda. */
     public static boolean seasonal(int id) { return (id < 35 || id > 40) && !trial(id); }
 
-    public static boolean is3D(int id) { return id < 60 && (id % 2 == 0 || id >= 35 && id != 49 && id != 51 && id != 53); }      // l'isola tropicale è tutta in 3D
+    public static boolean is3D(int id) { return id == 64 || id == 66 || id == 68 || id < 60 && (id % 2 == 0 || id >= 35 && id != 49 && id != 51 && id != 53); }      // l'isola tropicale è tutta in 3D
 
     /** Posizione (0..) di un livello nell'ordine di gioco. */
     public static int slot(int id) {

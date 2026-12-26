@@ -126,7 +126,16 @@ public class GlDump implements Gfx3D {
         if (System.getProperty("firez") != null) w.fireZ = Float.parseFloat(System.getProperty("firez"));
         float fw = Float.parseFloat(System.getProperty("fwd", "0.6"));
         if (System.getProperty("snap") != null) for (Span q : w.spans) { q.t0 = 0f; q.snap = Float.parseFloat(System.getProperty("snap")); }      // ponti che crollano a quell'istante
-        for (int i = 0; i < upd; i++) { w.setInput(0, i > 25 ? fw : 0f, false, false); w.hp = 99; w.update(1f / 60f); }
+        String script = System.getProperty("script");              // comandi a tratti: da-a:x,y,salto,giravolta;... (fotogrammi; salto e giravolta 1 = premuti un fotogramma sì e otto no)
+        for (int i = 0; i < upd; i++) {
+            if (script == null) w.setInput(0, i > 25 ? fw : 0f, false, false);
+            else {
+                float jx = 0, jy = 0; boolean j = false, sp = false;
+                for (String q : script.split(";")) { String[] h = q.split(":"), t = h[0].split("-"), v = h[1].split(","); if (i < Integer.parseInt(t[0]) || i >= Integer.parseInt(t[1])) continue; jx = Float.parseFloat(v[0]); jy = Float.parseFloat(v[1]); j = v[2].equals("1") && i % 40 < 20; sp = v[3].equals("1") && i % 90 < 80; }
+                w.setInput(jx, jy, j, sp);
+            }
+            w.hp = 99; w.update(1f / 60f);
+        }
         // anteprima dell'effetto di un colpo: -Dfx=tipo:età:distanza (0 dall'alto, 1 giravolta) davanti al robot
         int fxl = Integer.getInteger("fxl", 2);
         com.valeriodipaolo.platformgame.core.Fx.jump = com.valeriodipaolo.platformgame.core.Fx.spin = com.valeriodipaolo.platformgame.core.Fx.pick = com.valeriodipaolo.platformgame.core.Fx.hurt = com.valeriodipaolo.platformgame.core.Fx.dud = fxl;

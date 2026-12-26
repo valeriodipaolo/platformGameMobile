@@ -21,7 +21,7 @@ public class CheckField {
 
     static long key(Game g, boolean timed) {
         Body p = g.player;
-        long a = (long) Math.floor(p.x * 1.6f), b = (long) Math.floor(p.y * 1.6f) + 64, v = p.onGround ? 0 : p.vy < -6 ? 1 : p.vy < 4 ? 2 : 3, h = Math.abs(p.vx) < 2 ? 0 : p.vx > 0 ? 1 : 2, t = timed ? (long) (g.time * 1.6f) % 12 : 0;
+        float u = g.swimming ? 2.6f : 1.6f; long a = (long) Math.floor(p.x * u) + (g.swimming ? 4096 : 0), b = (long) Math.floor(p.y * u) + 64, v = p.onGround ? 0 : p.vy < -6 ? 1 : p.vy < 4 ? 2 : 3, h = Math.abs(p.vx) < 2 ? 0 : p.vx > 0 ? 1 : 2, t = timed ? (long) (g.time * 1.6f) % 12 : 0;
         return a << 32 | b << 16 | v << 12 | h << 8 | t;
     }
 
@@ -31,6 +31,7 @@ public class CheckField {
         g.enemies.clear(); g.shards.clear();
         for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) { char c = lv.get(x, y); if (c == Level.CRUMBLE) lv.set(x, y, Level.CLOUD); if (c == Level.BONUS) lv.set(x, y, Level.USED); }   // le casse restano, da aprire o da scavalcare
         float[] coin = g.coin; g.coin = null;
+        float full = 1e9f; if (!g.sparks.isEmpty()) { full = 0f; for (float[] k : g.sparks) full = Math.max(full, k[0]); g.sparks.clear(); }      // l'acqua che ricarica: oltre l'ultima bolla si è di nuovo pieni
         for (int i = 0; i < 20; i++) g.update(1 / 60f);
         ArrayDeque<Object[]> q = new ArrayDeque<Object[]>(); Set<Long> seen = new HashSet<Long>();
         q.add(save(g)); seen.add(key(g, false));
@@ -47,6 +48,7 @@ public class CheckField {
                     g.setInput(m[0] < 0, m[0] > 0, m[1] == 1 ? i != 0 && (m[2] == 1 || i < 3) : m[2] == 1, m[3] == 1);
                     g.update(1 / 60f);
                     Body p = g.player;
+                    if (p.x > full) g.charge = 1f;
                     for (int k = 0; k < got.length; k++) if (!got[k]) { float[] c = lv.shards.get(k); if (p.x < c[0] + 0.8f && p.x + p.w > c[0] + 0.2f && p.y < c[1] + 0.8f && p.y + p.h > c[1] + 0.2f) got[k] = true; }
                     if (coin != null && p.x < coin[0] + 0.85f && p.x + p.w > coin[0] + 0.15f && p.y < coin[1] + 0.85f && p.y + p.h > coin[1] + 0.15f) gotCoin = true;
                     if (p.x > lv.flagX - 1.2f && p.onGround) gate = true;
@@ -62,6 +64,21 @@ public class CheckField {
         }
         int miss = 0; StringBuilder sb = new StringBuilder(); for (int k = 0; k < got.length; k++) if (!got[k]) { miss++; sb.append(String.format(" (%.1f, %.1f)", lv.shards.get(k)[0], lv.shards.get(k)[1])); }
         ok(gate, "livello " + id + ": il portone si raggiunge (posti visitati " + n + ", colonna più lontana " + (int) far + " su " + lv.flagX + ")");
+        if (id == 65) {                                 // la via alta di "Scarico": solo rimbalzando in testa a un nemico (prova con quello vero)
+            boolean up = false;
+            for (int wait = 0; wait < 300 && !up; wait += 7) {
+                Game h = new Game(new MemorySave(), id); Enemy foe = null; for (Enemy e : h.enemies) if (e.type == Enemy.BEETLE && e.x0 > 145 && e.x0 < 149) foe = e; h.enemies.clear(); h.enemies.add(foe); foe.active = true; h.player.x = 138; h.player.y = 8.7f;
+                for (int i = 0; i < wait; i++) { h.setInput(false, false, false, false); h.update(1 / 60f); }
+                boolean hit = false;
+                for (int i = 0; i < 400 && !up && h.player.x < 160; i++) {
+                    float d = foe.x - h.player.x; boolean go = d > 0.4f || hit; hit |= foe.flatTime > 0;
+                    h.setInput(!go && !hit && d < -0.4f, go, hit || d < 3.2f && !h.player.onGround || d < 3.2f && h.player.onGround && i % 3 == 0, false); h.hp = 3; h.update(1 / 60f);
+                    if (h.player.onGround && Math.abs(h.player.y + h.player.h - 5f) < 0.05f && h.player.x > 151) up = true;
+                }
+            }
+            ok(up, "livello 65: rimbalzando sul topo si sale sulla via alta");
+            if (up) for (int k = 0; k < got.length; k++) if (lv.shards.get(k)[1] < 5f && lv.shards.get(k)[0] > 151 && lv.shards.get(k)[0] < 164 && !got[k]) { got[k] = true; miss--; }
+        }
         ok(miss == 0, "livello " + id + ": ogni gemma si raggiunge" + (miss == 0 ? "" : ", mancano" + sb));
         StringBuilder off = new StringBuilder(); for (int k = 0; k < on.length; k++) if (!on[k]) off.append(" " + lv.decks.get(k)[0] + "," + lv.decks.get(k)[1]);
         System.out.println("     rami e passerelle su cui non si sale:" + (off.length() == 0 ? " nessuno" : off));
@@ -237,7 +254,7 @@ public class CheckField {
     }
 
     public static void main(String[] a) throws Exception {
-        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1, 13, 29, 60, 61, 62, 63, 3, 15, 31}) { rules(id); camera(id); natural(id); rooms(id); explore(id); }
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1, 13, 29, 60, 61, 62, 63, 3, 15, 31, 65, 67}) { rules(id); camera(id); natural(id); rooms(id); explore(id); }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
         System.exit(bad == 0 ? 0 : 1);
     }
