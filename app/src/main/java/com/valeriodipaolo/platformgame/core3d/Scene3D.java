@@ -3424,7 +3424,8 @@ public final class Scene3D {
             for (float[] c : lvl.caves)                                     // mai sopra la volta (col passaggio dolce dentro e fuori)
                 if (w.pz - 6f > c[6] - 2f && w.pz - 6f < c[7] + 1f && w.px > c[0] - 0.5f && w.px < c[1] + 0.5f) {
                     float cap = Math.max(base + 2.4f, roofY(c, w.pz - 6f) - 1.1f);
-                    eye += (Math.min(eye, cap) - eye) * Math.min(1f, caveK * 1.5f);
+                    float under = w.pz > c[3] ? 1f : 0f;                     // il robot è già uscito ma l'occhio, sei metri dietro, è ancora sotto la volta: resta basso finché non esce anche lui
+                    eye += (Math.min(eye, cap) - eye) * Math.min(1f, Math.max(under, caveK * 1.5f));
                 }
         }
         if (!camEyeInit) { camEye = eye; camRise = eye - base; camEyeInit = true; }

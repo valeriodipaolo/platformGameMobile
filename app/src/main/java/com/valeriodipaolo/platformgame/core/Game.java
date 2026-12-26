@@ -382,6 +382,8 @@ public final class Game {
         if (!Float.isNaN(fireX)) {
             float speed = 0, gap = 1e9f;
             for (float[] z : level.fireZones) if (p.x >= z[0]) { speed = z[1]; gap = z.length > 2 ? z[2] : 1e9f; }
+            boolean sheltered = level.deep && p.y + p.h > level.surfaceH + 0.5f;                 // sottoterra il fuoco non arriva
+            if (sheltered) { speed = 0f; gap = 1e9f; fireX = Math.min(fireX, p.x - 11f); }
             fireX += speed * dt;
             if (gap < 1e8f) fireX = Math.max(fireX, p.x - gap);          // il fuoco non resta mai troppo indietro
             if (p.x + p.w * 0.5f < fireX) { die(); return; }

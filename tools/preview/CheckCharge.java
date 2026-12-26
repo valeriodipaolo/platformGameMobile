@@ -13,7 +13,7 @@ public class CheckCharge {
 
     /** Tutti i posti raggiungibili a piedi e saltando, da (x, z) in poi, con quella carica. */
     static Set<Integer> explore(int id, float x0, float z0, float charge, boolean wood, List<float[]> gems, boolean[] coin, float zMax) {
-        World3D w = new World3D(new MemorySave(), id); w.enemies.clear(); w.charge = charge;
+        World3D w = new World3D(new MemorySave(), id); w.enemies.clear(); w.charge = charge; w.jets.clear(); w.logs.clear(); w.hiveZ = w.fireZ = Float.NaN; w.fireZones = new float[0][];
         if (w.slide != null && z0 > w.slide.z0) { w.slide.phase = Slide.DOWN; for (int k = w.slide.z0 * w.W; k < w.slide.z1 * w.W; k++) w.height[k] = 0; }
         if (!wood) for (int k = 0; k < w.crate.length; k++) if (w.crateKind[k] == World3D.C_WOOD) w.crate[k] = false;
         List<float[]> all = new ArrayList<float[]>(w.gemsList); float[] c0 = w.coin; boolean[] cr = w.crate.clone(); byte[] cn = w.crateN.clone();

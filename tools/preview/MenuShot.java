@@ -14,7 +14,7 @@ public class MenuShot {
         MenuBoard b = new MenuBoard(); b.w = W; b.h = H;
         MenuBoard.State st = new MenuBoard.State() {
             public boolean has(String k) { return k.hashCode() % 3 == 0; }
-            public boolean two(int id) { return Levels3N.choice(id); }
+            public boolean two(int id) { return com.valeriodipaolo.platformgame.core.Levels.choice(id); }
             public boolean old(int id) { return id == 37; }
         };
         for (int k = 1; k < a.length; k++) {

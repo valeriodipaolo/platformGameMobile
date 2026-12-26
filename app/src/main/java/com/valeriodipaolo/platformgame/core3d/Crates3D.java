@@ -56,6 +56,11 @@ final class Crates3D {
         for (int[] s : w.steels) if (s[2] >= z) { s[2] += n; s[3] += n; }
         for (float[] r : w.crateRoutes) for (int i = 2; i < r.length; i += 3) if (r[i] >= z) r[i] += n;
         for (float[] s : w.springs) if (s[1] >= z) s[1] += n;
+        for (float[] s : w.thorns) if (s[1] >= z) s[1] += n;
+        for (float[] s : w.jets) if (s[1] >= z) s[1] += n;
+        for (float[] s : w.logs) if (s[0] >= z) s[0] += n;
+        for (float[] s : w.fireZones) if (s[0] >= z) s[0] += n;
+        if (w.hiveZ >= z) w.hiveZ += n;
         if (w.coin != null && w.coin[2] >= z) w.coin[2] += n;
         if (w.coinCrate >= a) w.coinCrate += d;
     }
@@ -128,8 +133,30 @@ final class Crates3D {
         for (int i = 0; i < n; i++) { int z = p + gap + st * i; box(w, x0, x1, z, z + deep - 1, -1, 1); r[3 * i] = cx; r[3 * i + 1] = z + deep / 2f; one(w, cx, z - st + deep / 2f, cx, z + deep / 2f, 0); }
         route(w, 0, r);
     }
-    /** Due casse sospese in fila accanto a un sentiero, a filo della terra. */
-    static void hung(World3D w, int x, int z) { box(w, x, x, z, z + 1, -1, 1); }
+    /**
+     * Due casse sospese in fila accanto a un sentiero, a filo della terra. Una cassa sospesa si prende saltandoci sopra, mai con la giravolta stando a terra (regola
+     * di Valerio): fra lei e ogni posto dove si sta in piedi c'è sempre almeno una casella di vuoto. Se dove la si vuole non c'è spazio, scivola nel posto buono più
+     * vicino, da cui si arriva e si torna con un salto; se non ce n'è, niente cassa.
+     */
+    static void hung(World3D w, int x, int z) {
+        int bx = -1, bz = 0, best = 99;
+        for (int dz = -4; dz <= 4; dz++) for (int q = 0; q < w.W; q++) {
+            int cost = 2 * Math.abs(dz) + Math.abs(q - x);
+            if (cost >= best || z + dz < 1 || !free(w, q, z + dz) || !free(w, q, z + dz + 1) || !near(w, q, z + dz)) continue;
+            best = cost; bx = q; bz = z + dz;
+        }
+        if (bx >= 0) box(w, bx, bx, bz, bz + 1, -1, 1);
+    }
+    /** Vuoto, e fuori dalla portata della giravolta di chi sta a terra: attorno non c'è terreno né un'altra cassa sospesa. */
+    private static boolean free(World3D w, int x, int z) {
+        for (int c = z - 1; c <= z + 1; c++) for (int q = Math.max(0, x - 1); q <= Math.min(w.W - 1, x + 1); q++) if (c < 0 || c >= w.length || w.height[c * w.W + q] != World3D.PIT || w.crate[c * w.W + q]) return false;
+        return true;
+    }
+    /** C'è terreno a un salto, più o meno alla stessa quota? */
+    private static boolean near(World3D w, int x, int z) {
+        for (int c = Math.max(0, z - 3); c <= Math.min(w.length - 1, z + 4); c++) for (int q = Math.max(0, x - 2); q <= Math.min(w.W - 1, x + 2); q++) { int h = w.height[c * w.W + q]; if (h != World3D.PIT && h <= 1) return true; }
+        return false;
+    }
     /** Un tavolato di casse senza buchi, da riva a riva: si rimbalza dove si vuole, ogni cassa presa lascia un buco. */
     static void deck(World3D w, int p, int len, int x0, int x1, int n) {
         box(w, x0, x1, p, p + len - 1, -n, n);
@@ -313,7 +340,8 @@ final class Crates3D {
         tower(w, 1, 286, 2); tower(w, 3, 286, 2); low(w, 1, 3, 269);
         hung(w, 4, 253); hung(w, 0, 251); hung(w, 2, 240); hung(w, 2, 229); field(w, 221, 2);
         insert(w, 178, 14); pit(w, 180, 186, 0, 4); steps(w, 180, 2, 1, 3, 2, 1);
-        barricade(w, 151); pyramid(w, 94); tower(w, 0, 89, 2); tower(w, 4, 89, 2); low(w, 1, 3, 71);
+        box(w, 3, 3, 203, 203, -2, 1); w.coinCrate = 203 * W + 3; prize(w, 1f, 0.15f, 203.5f);          // incastrata in fondo a una delle fessure, che tutti saltano senza guardarci dentro
+        pyramid(w, 94); tower(w, 0, 89, 2); tower(w, 4, 89, 2); low(w, 1, 3, 71);
         hung(w, 3, 62); hung(w, 1, 58); low(w, 2, 3, 39); low(w, 1, 3, 20);
     }
     /** 30 · Arcipelago: di molla in molla. Le casse stanno ai fianchi delle isole; il gettone è dietro il balcone alto, dove si scende guardando avanti. */
@@ -327,6 +355,42 @@ final class Crates3D {
         low(w, 0, 1, 176); low(w, 3, 4, 163); tower(w, 0, 125, 2); tower(w, 4, 125, 2);
         hung(w, 4, 110); hung(w, 0, 109); pyramid(w, 94); hung(w, 1, 88); hung(w, 0, 80); hung(w, 4, 78); hung(w, 4, 68);
         low(w, 1, 3, 51); tower(w, 0, 36, 2); tower(w, 4, 36, 2);
+    }
+
+    // ------------------------------------------------------------------ primavera
+
+    /** 34 · Primavera e api: i voli. In mezzo ai fiumi adesso c'è legno: chi sbaglia il volo ha dove posarsi, e una volta si passa senza fiore. */
+    static void bees(World3D w) {
+        start(w); clear(w, 9, 69, 188, 238, 291);
+        low(w, 1, 3, 337); hung(w, 0, 326); hung(w, 4, 328); tower(w, 0, 291, 2); tower(w, 4, 291, 2);
+        steps(w, 273, 3, 1, 3, 2, 1); pyramid(w, 238); hung(w, 2, 219);
+        insert(w, 187, 18); pit(w, 189, 202, 0, 4); zigzag(w, 189, -1, 0, 1); tower(w, 1, 206, 2); tower(w, 3, 206, 2);
+        slalom(w, 168, 2); hung(w, 0, 152); hung(w, 4, 154); tower(w, 0, 140, 2); tower(w, 4, 140, 2); low(w, 1, 3, 130);
+        low(w, 1, 3, 83); tower(w, 1, 69, 2); tower(w, 3, 69, 2); hung(w, 2, 57); low(w, 1, 3, 23); pyramid(w, 9);
+    }
+    /** 36 · Giardino: piante e rane. Le casse stanno accanto ai sentieri, fuori dalla portata delle piante: è di lì che si gira al largo. */
+    static void garden(World3D w) {
+        start(w);
+        low(w, 1, 3, 346); hung(w, 3, 340); hung(w, 1, 334); tower(w, 0, 301, 2); tower(w, 4, 301, 2); barricade(w, 277); pyramid(w, 242);
+        hung(w, 2, 235); hung(w, 2, 224); hung(w, 2, 215); hung(w, 1, 201); hung(w, 1, 180);
+        insert(w, 165, 14); pit(w, 167, 173, 0, 4); steps(w, 167, 2, 1, 3, 2, 1);
+        low(w, 0, 1, 140); low(w, 3, 4, 130); pyramid(w, 90); low(w, 0, 1, 78); hung(w, 3, 55); hung(w, 1, 49); low(w, 1, 3, 30); low(w, 1, 3, 9);
+    }
+    /** Casse in mezzo ai rovi, al posto delle spine: tengono su chi ci passa sopra, e rotte lasciano un angolo libero. */
+    static void over(World3D w, int x0, int x1, int z0, int z1) {
+        w.thorns.removeIf(t -> t[1] > z0 && t[1] < z1 + 1 && t[0] + w.HALF > x0 && t[0] + w.HALF < x1 + 1);
+        box(w, x0, x1, z0, z1, World3D.GROUND, 1);
+    }
+    /** 38 · Rovi: sopra le spine c'è una seconda strada, fatta di casse; e in mezzo al roveto ce n'è una che non porta da nessuna parte. */
+    static void brambles(World3D w) {
+        start(w); clear(w, 140);
+        barricade(w, 351); low(w, 1, 3, 340); low(w, 1, 3, 320); tower(w, 0, 294, 2); tower(w, 4, 294, 2);
+        hung(w, 1, 286); hung(w, 3, 281); hung(w, 1, 273); low(w, 1, 3, 265); pyramid(w, 232); barricade(w, 201); hung(w, 2, 183); low(w, 1, 3, 174);
+        hung(w, 3, 166); hung(w, 2, 159); hung(w, 2, 150);
+        insert(w, 143, 14); pit(w, 145, 151, 0, 4); steps(w, 145, 2, 1, 3, 2, 1);
+        tower(w, 0, 139, 2); tower(w, 4, 139, 2); low(w, 0, 0, 130); w.coinCrate = 130 * W; w.coin = null;
+        over(w, 3, 4, 118, 119); over(w, 0, 1, 114, 115); pyramid(w, 104); over(w, 1, 3, 95, 96); low(w, 1, 3, 89);
+        over(w, 1, 3, 65, 66); over(w, 1, 3, 61, 62); over(w, 1, 3, 57, 58); over(w, 2, 4, 45, 46); over(w, 0, 0, 37, 38); over(w, 3, 4, 22, 23); over(w, 0, 1, 18, 19); low(w, 1, 3, 9);
     }
 
     static void beetle(World3D w, float x, float z, boolean along, float lo, float hi) { add(w, Enemy3.BEETLE, x, z, along, lo, hi, 0); }

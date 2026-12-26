@@ -88,7 +88,7 @@ public final class Levels3N {
             case 6: base(w, 326); lagoGelato(w); if (w.crated()) Crates3D.frozenLake(w); break;
             case 8: base(w, 390); boscoInFiamme(w); break;
             // il 22: il vecchio è nettamente migliore (parere di Valerio); resta il vecchio, con le gemme portate a cento
-            case 10: LevelTen.build(w); LevelFix.apply(w); break;
+            case 10: LevelTen.build(w); LevelFix.apply(w); if (w.crated()) Crates3D.bees(w); break;
             case 12: base(w, LevelEden.rows()); LevelEden.build(w); break;
             case 50: base(w, LevelSky.rows()); LevelSky.build(w); break;
             case 14: base(w, 254); radure(w); if (w.crated()) Crates3D.glades1(w); break;
@@ -96,12 +96,12 @@ public final class Levels3N {
             case 16: Levels3B.build(w, 16); LevelFix.apply(w); if (w.crated()) Crates3D.oaks(w); break;
             case 18: base(w, 318); ghiaccio(w); if (w.crated()) Crates3D.ice(w); break;
             case 20: base(w, ROGO_LEN + 10); rogo(w); break;
-            case 22: base(w, 366); giardino(w); break;
+            case 22: base(w, 366); giardino(w); if (w.crated()) Crates3D.garden(w); break;
             case 24: base(w, LevelFair.rows()); LevelFair.build(w); break;
             case 52: base(w, LevelNight.rows()); LevelNight.build(w); break;
             case 26: labirinto(w); if (w.crated()) Crates3D.maze(w); break;
             case 28: base(w, 342); arcipelago(w); if (w.crated()) Crates3D.isles(w); break;
-            case 30: base(w, 380); rovi(w); break;
+            case 30: base(w, 380); rovi(w); if (w.crated()) Crates3D.brambles(w); break;
             case 32: base(w, 404); fugaDalRogo(w); break;
             case 34: base(w, LevelSummit.rows()); LevelSummit.build(w); break;
             case 54: base(w, LevelPeak.rows()); LevelPeak.build(w); break;
@@ -141,9 +141,10 @@ public final class Levels3N {
                 w.coin = new float[] {-1.5f, 5.9f, 95.5f};       // in cima alla torre di massi nella radura, tra i getti di fiamma
                 break;
             case 10:
-                w.reinforceLikeOld();
+                if (!w.crated()) w.reinforceLikeOld();
                 Coins3D.place(w);                                // gettone e percorso del vecchio
                 Branches3D.apply(w);
+                if (w.crated()) Crates3D.finish(w);
                 break;
             case 12:
                 LevelEden.finish(w);
@@ -160,7 +161,7 @@ public final class Levels3N {
                 w.coin = new float[] {-1f, 6.9f, 144.0f + s14};        // sul quarto pilastro della sfida dopo la collina
                 break;
             case 18:
-                w.coinFoeIdx = coinFoe18;                        // il gettone del vecchio (pupazzo cecchino sul zig-zag); prima della galleria, che ricalcola l'indice
+                if (!w.crated()) w.coinFoeIdx = coinFoe18;                        // il gettone del vecchio (pupazzo cecchino sul zig-zag); prima della galleria, che ricalcola l'indice
                 Branches3D.tunnel(w, 112, "F3 RIDGE6 F2 GB3:3 F2 PIL6 F2 SPLIT6 F3");
                 if (w.crated()) Crates3D.finish(w);
                 break;
@@ -179,6 +180,7 @@ public final class Levels3N {
                 w.coin = new float[] {-1f, 0.8f, ROGO_COIN + 0.5f};   // sull'isolotto in mezzo alla lava, dall'altra parte della strada
                 break;
             case 22:
+                if (w.crated()) Crates3D.finish(w);
                 w.coin = null;                                   // dentro la pianta carnivora sul pilastro isolato nel delta: esce quando la si schiaccia (vedi sotto)
                 break;
             case 32:
@@ -215,6 +217,7 @@ public final class Levels3N {
                 w.coin = new float[] {2f, 3.9f, 116.5f};         // in fondo alla passerella sopra le presse
                 break;
             case 30:
+                if (w.crated()) { Crates3D.finish(w); break; }
                 steel(w, 4, 140);
                 w.coin = new float[] {-2f, 0.8f, 130.0f};        // nella radura di due caselle in mezzo al roveto: ci si salta dentro in obliquo
                 break;
@@ -234,7 +237,7 @@ public final class Levels3N {
         if (id == 22)                                            // dopo il riordino dei nemici, che può spostare gli indici
             for (int i = 0; i < w.enemies.size(); i++) {
                 Enemy3 e = w.enemies.get(i);
-                if (e.type == Enemy3.PLANT && Math.abs(e.x + 2f) < 0.3f && Math.abs(e.z - 185.5f) < 0.6f) w.coinFoeIdx = i;
+                if (e.type == Enemy3.PLANT && Math.abs(e.x + 2f) < 0.3f && Math.abs(e.z - (w.crated() ? 199.5f : 185.5f)) < 0.6f) w.coinFoeIdx = i;
             }
         if (id != 2 && id != 35) noGemsOnCrates(w);               // la gemma sopra la cassa è il tutorial del livello 2 (e delle casse dell'isola): altrove no
         if (!w.crated()) fillGems(w, 105);                         // con le casse le gemme sono già più di cento: niente riempitivi

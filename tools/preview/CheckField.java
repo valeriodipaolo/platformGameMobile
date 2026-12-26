@@ -99,7 +99,8 @@ public class CheckField {
         if (e0.coinCrate != null) {                     // è in una cassa sotto altre: ci si rimbalza sopra finché non sono finite
             Game h = new Game(new MemorySave(), id); h.enemies.clear(); int cx = h.coinCrate[0], row = 0; while (!h.level.solid(cx, row)) row++;
             h.player.x = cx + 0.19f; h.player.y = row - 2.5f;
-            if (row < h.coinCrate[1] && !Level.crate(h.level.get(cx, row))) {      // sta sotto un tetto: la apre un pinguino lanciato (o la giravolta)
+            boolean below = h.coinCrate[1] > h.level.surfaceH; if (below) { row = h.coinCrate[1]; while (Level.crate(h.level.get(cx, row - 1))) row--; h.player.y = row - 2.5f; h.fireX = Float.NaN; }
+            if (!below && row < h.coinCrate[1] && !Level.crate(h.level.get(cx, row))) {      // sta sotto un tetto: la apre un pinguino lanciato (o la giravolta)
                 h = new Game(new MemorySave(), id); Enemy pen = null; for (Enemy e : h.enemies) if (e.type == Enemy.PENGUIN && Math.abs(e.x0 - cx) < 14) pen = e; h.enemies.clear(); if (pen != null) { h.enemies.add(pen); pen.active = true; }
                 h.player.x = cx + 3.6f; h.player.y = h.coinCrate[1] - 0.3f;
                 for (int i = 0; i < 1500 && !h.coinOwned; i++) { boolean near = pen != null && pen.mode == 1 && Math.abs(pen.x - h.player.x) < 2.6f; h.hp = 3; h.setInput(false, false, near || !h.player.onGround && h.player.vy < 0, false); h.update(1 / 60f); }
@@ -231,7 +232,8 @@ public class CheckField {
         ok(jumpMax < 0.05f, "livello " + id + ": saltando da terra la telecamera sta ferma (" + jumpMax + ")");
         ok(worst < 0.35f, "livello " + id + ": salendo sulle chiome e saltandoci sopra la telecamera sta ferma (" + worst + at + ")");
         ok(speed < 6f, "livello " + id + ": sulle chiome più alte sale piano (" + speed + " caselle al secondo)");
-        Game g = new Game(new MemorySave(), id); g.enemies.clear(); float lo = 99, hi = 0, v = 0; for (int x = 3; x < l0.flagX; x++) { Body p = g.player; int gy = 0; while (gy < l0.h && l0.get(x, gy) != Level.GROUND && !l0.slope(x, gy)) gy++; if (gy >= l0.h) continue; p.x = x + 0.2f; p.y = gy - p.h; p.vy = 0; for (int i = 0; i < 90; i++) { g.setInput(false, false, false, false); g.update(1 / 60f); } float q = p.y + p.h - g.camY; if (g.level.underX1 > g.level.underX0 && p.x > g.level.underX0 - 2 && p.x < g.level.underX1 + 2) continue;      // le grotte hanno la loro inquadratura
+        Game g = new Game(new MemorySave(), id); g.enemies.clear(); g.level.thorns.clear(); g.level.jets.clear(); g.fireX = Float.NaN; float lo = 99, hi = 0, v = 0; for (int x = 3; x < l0.flagX; x++) { if (l0.underOpen && x >= l0.underX0 && x <= l0.underX1) continue; Body p = g.player; int gy = 0; while (gy < l0.h && l0.get(x, gy) != Level.GROUND && !l0.slope(x, gy)) gy++; if (gy >= l0.h) continue; p.x = x + 0.2f; p.y = gy - p.h; p.vy = 0; for (int i = 0; i < 90; i++) { g.setInput(false, false, false, false); g.update(1 / 60f); } float q = p.y + p.h - g.camY; if (g.level.underX1 > g.level.underX0 && p.x > g.level.underX0 - 2 && p.x < g.level.underX1 + 2) continue;      // le grotte hanno la loro inquadratura
+            if (q > 11.5f && hi < 11.5f) System.out.println("     riga " + q + " in colonna " + x);
             lo = Math.min(lo, q); hi = Math.max(hi, q); }
         ok(lo > 3.8f && hi < 11.5f, "livello " + id + ": il robot a terra sta fra la riga " + lo + " e la " + hi + " su 12");
     }

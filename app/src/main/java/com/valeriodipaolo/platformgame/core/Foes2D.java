@@ -216,6 +216,7 @@ final class Foes2D {
                 float per = e.lo > 0 ? e.lo : 2.6f, hgt = e.hi > 0 ? e.hi : 3f, c = e.t % per, u = (c - (per - 0.9f)) / 0.9f;
                 e.mode = u >= 0f ? 1 : 0;
                 e.y = u < 0f ? e.baseY + 3f : e.baseY - hgt * 4f * u * (1f - u) + 0.3f;
+                if (u >= 0f && Levels2N.has(g.levelNo) && Levels.crates(g.levelNo)) g.crash((int) Math.floor(ecx), (int) Math.floor(e.y + 0.2f), false);      // brucia la cassa di legno che ha sopra; il ferro no
                 return true;
             }
             case Enemy.SALAMANDER: {
@@ -227,6 +228,8 @@ final class Foes2D {
             }
             case Enemy.FROG: {                                // si gira verso il robot e, se è vicino, gli balza incontro
                 e.anim += dt; e.t += dt;
+                if (e.onGround && e.mode == 1 && Levels2N.has(g.levelNo) && Levels.crates(g.levelNo) && (g.crash((int) Math.floor(ecx), (int) Math.floor(e.y + e.h + 0.3f), false)
+                        || g.crash((int) Math.floor(ecx + e.dir * 0.4f), (int) Math.floor(e.y + e.h + 0.3f), false))) { e.t = 0; leap(e, 1.1f, 0.5f); }      // atterra sulla cassa: la sfonda e ci rimbalza, come il robot
                 if (e.onGround) {
                     if (e.mode == 1) { e.mode = 0; e.t = 0; }
                     e.dir = dx >= 0 ? 1 : -1; e.sdir = e.dir;
