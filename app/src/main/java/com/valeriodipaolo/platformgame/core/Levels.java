@@ -53,17 +53,19 @@ public final class Levels {
         for (int[] g : GROUPS) for (int id : g) ORDER[n++] = id;
     }
 
-    /** Livelli d'estate, d'autunno e d'inverno rifatti con le casse da attraversare saltando (vedi Crates2D e Crates3D): Valerio ha scelto i nuovi, dei vecchi non c'è più traccia nel menu. */
+    /** Livelli delle quattro stagioni e del fuoco rifatti con le casse da attraversare saltando (vedi Crates2D e Crates3D): Valerio ha scelto i nuovi, dei vecchi non c'è più traccia nel menu. */
     public static boolean crated(int id) {
         return id == 1 || id == 2 || id == 13 || id == 14 || id == 29 || id == 57 || id == 58 || id >= 60 && id <= 62
                 || id == 3 || id == 4 || id == 15 || id == 16 || id == 31 || id == 26
-                || id == 5 || id == 6 || id == 17 || id == 18 || id == 27 || id == 28;
+                || id == 5 || id == 6 || id == 17 || id == 18 || id == 27 || id == 28
+                || id == 9 || id == 10 || id == 25 || id == 22 || id == 21 || id == 30
+                || id == 7 || id == 8 || id == 19 || id == 32;
     }
 
     /** Per gli strumenti da PC: rj.old = tutte le versioni vecchie, rj.nocrates = solo l'estate senza casse. */
     static final boolean PLAIN = Boolean.getBoolean("rj.old") || Boolean.getBoolean("rj.nocrates");
     /** Livelli rifatti ancora da scegliere: nel menu hanno il selettore NUOVO/VECCHIO. */
-    public static boolean choice(int id) { return id == 9 || id == 25 || id == 21 || id == 10 || id == 22 || id == 30 || id == 7 || id == 19 || id == 8 || id == 32 || id == 11 || id == 23 || id == 33 || id == 12 || id == 24 || id == 34; }
+    public static boolean choice(int id) { return id == 11 || id == 23 || id == 33 || id == 12 || id == 24 || id == 34; }
     /** Per quali di questi si è scelta la versione vecchia (la riempie il menu dalle preferenze). */
     public static final boolean[] OLD = new boolean[80];
     /** Di quel livello si gioca la versione con le casse? */
