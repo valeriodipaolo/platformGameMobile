@@ -189,156 +189,6 @@ final class FoeModels2 {
         g.draw(liana, m, 1, 1, 1, 1, 0);
     }
 
-    /**
-     * Allocco: corpo a pera coperto di piume striate, disco facciale chiaro bordato di scuro, occhi neri profondi, becco
-     * adunco giallastro, ciuffi alle orecchie; ali a remiganti separate e barrate; zampe piumate con artigli neri.
-     */
-    private void buildOwl() {
-        MeshBuilder b = new MeshBuilder();
-        final float[] dark = rgb(84, 60, 40), mid = rgb(140, 104, 68), light = rgb(196, 168, 128);
-        FoeModels.Paint plumage = new FoeModels.Paint() {
-            @Override void col(float t, float an, float x, float y, float z, float[] o) {
-                boolean front = z > 0.04f;
-                // gocce scure allungate sul petto, barre sul dorso: piume che si vedono anche da lontano
-                float drop = (float) Math.sin(y * 70f) * (float) Math.sin(x * 55f + y * 9f);
-                float barB = (float) Math.sin(y * 48f + (float) Math.sin(x * 30f) * 1.5f);
-                if (front) FoeModels.mix(light, dark, FoeModels.sm((drop - 0.45f) * 4f) * 0.85f, o);
-                else FoeModels.mix(mid, dark, FoeModels.sm(barB * 2f + 0.3f), o);
-                float sc = 0.92f + 0.08f * (float) Math.sin(t * 90f + an * 9f);
-                o[0] *= sc; o[1] *= sc; o[2] *= sc;
-            }
-        };
-        float[][] c = {{0, -0.18f, -0.02f}, {0, -0.12f, 0}, {0, 0.0f, 0.01f}, {0, 0.14f, 0.02f}, {0, 0.28f, 0.02f}, {0, 0.38f, 0.01f}, {0, 0.48f, 0}, {0, 0.58f, -0.01f}, {0, 0.64f, -0.01f}};
-        float[] rx = {0.02f, 0.14f, 0.22f, 0.25f, 0.24f, 0.21f, 0.22f, 0.18f, 0.02f}, ry = {0.02f, 0.13f, 0.2f, 0.22f, 0.21f, 0.19f, 0.2f, 0.16f, 0.02f};
-        // tante sezioni: le piume sono dipinte sui vertici, servono fitti
-        int nn = 40;
-        float[][] c2 = new float[nn][3];
-        float[] rx2 = new float[nn], ry2 = new float[nn];
-        for (int i = 0; i < nn; i++) {
-            float f = i / (nn - 1f) * (c.length - 1);
-            int k = Math.min(c.length - 2, (int) f);
-            float u = f - k, us = u * u * (3 - 2 * u);
-            for (int q = 0; q < 3; q++) c2[i][q] = c[k][q] + (c[k + 1][q] - c[k][q]) * u;
-            rx2[i] = rx[k] + (rx[k + 1] - rx[k]) * us;
-            ry2[i] = ry[k] + (ry[k + 1] - ry[k]) * us;
-        }
-        FoeModels.loft(b, c2, rx2, ry2, 0, 0, 1, 40, 1f, plumage, 3f, 4f);
-        // coda corta
-        FoeModels.tube(b, 0, -0.06f, -0.12f, 0, -0.2f, -0.24f, 0.06f, 0.03f, 8, FoeModels.along(mid, dark));
-        // ciuffi
-        for (int sd = -1; sd <= 1; sd += 2) FoeModels.tube(b, sd * 0.12f, 0.58f, 0.02f, sd * 0.16f, 0.67f, -0.03f, 0.05f, 0.012f, 6, FoeModels.along(mid, dark));
-        // mantello di piume vere: file sovrapposte di piumette a goccia, con la punta che si stacca dal corpo e il colore
-        // del piumaggio (gocce sul petto, barre sul dorso); così la sagoma non è più liscia come plastica
-        float[] fc = new float[3];
-        for (int i = 4; i < nn - 3; i++) {
-            float cy = c2[i][1], cz0 = c2[i][2], ra = rx2[i], rb = ry2[i];
-            int around = 22;
-            for (int k = 0; k < around; k++) {
-                float h1 = (float) Math.abs(Math.sin(i * 91.7f + k * 47.3f)), h2 = (float) Math.abs(Math.sin(i * 13.1f + k * 7.9f + 2f));
-                double a = (k + (i % 2) * 0.5 + (h1 - 0.5f) * 0.7f) * 2 * Math.PI / around;     // file sfalsate e irregolari
-                float ca = (float) Math.cos(a), sa = (float) Math.sin(a);
-                float px = ra * ca, pz = cz0 + rb * sa;
-                if (sa > 0.55f && cy > 0.32f && cy < 0.56f) continue;          // lì c'è il disco facciale
-                float nx = ca / ra, nz = sa / rb, nl = (float) Math.sqrt(nx * nx + nz * nz);
-                nx /= nl; nz /= nl;
-                float slope = (ry2[Math.min(nn - 1, i + 1)] - ry2[Math.max(0, i - 1)]) * 2f;   // il corpo si stringe o allarga: la piuma segue
-                float ny = -slope * 0.5f;
-                float sx = -nz, sz = nx;                                        // laterale (tangente orizzontale)
-                plumage.col(i / (float) nn, (float) a, px, cy, pz, fc);
-                float tone = 0.9f + 0.2f * h2;
-                FoeModels.mix(fc, mid, 0.3f, fc);                                  // contrasto più morbido: niente scacchiera
-                b.colorf(Math.min(1f, fc[0] * tone), Math.min(1f, fc[1] * tone), Math.min(1f, fc[2] * tone));
-                float w = (0.018f + 0.01f * (ra / 0.25f)) * (0.75f + 0.5f * h2), len = 0.04f + 0.025f * h1;
-                float cyk = cy + (h2 - 0.5f) * 0.012f;
-                float tw = (h1 - 0.5f) * 0.02f;                                     // punta un po' storta
-                float bx = px + nx * 0.002f, by = cyk + 0.02f, bz = pz + nz * 0.002f;          // radice (nascosta sotto la fila di sopra)
-                float tx = px + nx * 0.016f + sx * tw, ty = cyk - len * 0.7f + ny * 0.01f, tz = pz + nz * 0.016f + sz * tw;   // punta staccata dal corpo
-                float mx = px + nx * 0.011f, my = cyk - len * 0.2f, mz = pz + nz * 0.011f;
-                b.vert(bx, by, bz, nx, 0.2f, nz, 0, 0); b.vert(mx + sx * w, my, mz + sz * w, nx, 0.2f, nz, 0, 0); b.vert(tx, ty, tz, nx, 0.2f, nz, 0, 0);
-                b.vert(bx, by, bz, nx, 0.2f, nz, 0, 0); b.vert(tx, ty, tz, nx, 0.2f, nz, 0, 0); b.vert(mx - sx * w, my, mz - sz * w, nx, 0.2f, nz, 0, 0);
-                b.colorf(fc[0] * 0.55f, fc[1] * 0.5f, fc[2] * 0.45f);                       // rachide scuro al centro della piuma
-                b.vert(mx + sx * 0.003f, my, mz + sz * 0.003f, nx, 0.2f, nz, 0, 0); b.vert(tx + nx * 0.001f, ty, tz + nz * 0.001f, nx, 0.2f, nz, 0, 0);
-                b.vert(bx + nx * 0.004f, by - 0.01f, bz + nz * 0.004f, nx, 0.2f, nz, 0, 0);
-            }
-        }
-        owlBody = fin2(b, Img.FOE_OWL, 0.04f, 6f);
-        // disco facciale: due conche chiare con il bordo scuro, becco in mezzo
-        b = new MeshBuilder();
-        for (int sd = -1; sd <= 1; sd += 2) {
-            b.colorf(0.46f, 0.34f, 0.23f); b.ellipsoid(sd * 0.09f, 0.43f, 0.165f, 0.115f, 0.125f, 0.035f, 14, 8);
-            b.colorf(0.72f, 0.60f, 0.44f); b.ellipsoid(sd * 0.088f, 0.43f, 0.172f, 0.1f, 0.11f, 0.03f, 14, 8);
-        }
-        for (int sd = -1; sd <= 1; sd += 2) {                               // piumette sottili che si irraggiano dagli occhi
-            float ex = sd * 0.088f, ey = 0.43f;
-            for (int k = 0; k < 26; k++) {
-                double a = k * 2 * Math.PI / 26;
-                float ca = (float) Math.cos(a), sa = (float) Math.sin(a), r0 = 0.035f, r1 = 0.098f + 0.01f * (k % 2);
-                float z0 = 0.2f, z1 = 0.185f;
-                if (k % 2 == 0) b.colorf(0.5f, 0.38f, 0.26f); else b.colorf(0.82f, 0.7f, 0.52f);
-                float px = -sa * 0.006f, py = ca * 0.006f;
-                b.vert(ex + ca * r0 - px, ey + sa * r0 - py, z0, 0, 0, 1, 0, 0); b.vert(ex + ca * r0 + px, ey + sa * r0 + py, z0, 0, 0, 1, 0, 0);
-                b.vert(ex + ca * r1, ey + sa * r1 * 1.08f, z1, 0, 0, 1, 0, 0);
-            }
-            for (int k = 0; k < 34; k++) {                                   // orlo scuro del disco: corona di piumette appuntite
-                double a = k * 2 * Math.PI / 34;
-                float ca = (float) Math.cos(a), sa = (float) Math.sin(a), r0 = 0.1f, r1 = 0.128f + 0.008f * (k % 3);
-                if (k % 2 == 0) b.colorf(0.3f, 0.2f, 0.13f); else b.colorf(0.42f, 0.3f, 0.2f);
-                float px = -sa * 0.009f, py = ca * 0.009f;
-                b.vert(ex + ca * r0 - px, ey + (sa * r0 - py) * 1.08f, 0.182f, 0, 0, 1, 0, 0); b.vert(ex + ca * r0 + px, ey + (sa * r0 + py) * 1.08f, 0.182f, 0, 0, 1, 0, 0);
-                b.vert(ex + ca * r1, ey + sa * r1 * 1.08f, 0.165f, 0, 0, 1, 0, 0);
-            }
-        }
-        b.colorf(0.62f, 0.50f, 0.36f); b.ellipsoid(0, 0.44f, 0.19f, 0.035f, 0.1f, 0.03f, 8, 6);       // costola di piume tra gli occhi
-        FoeModels.tube(b, new float[][] {{0, 0.41f, 0.2f}, {0, 0.38f, 0.255f}, {0, 0.335f, 0.25f}}, new float[] {0.03f, 0.02f, 0.004f}, 8, FoeModels.along(rgb(200, 180, 110), rgb(70, 62, 50)));
-        owlFace = fin2(b, Img.FOE_OWL, 0.03f, 6f);
-        b = new MeshBuilder();
-        for (int sd = -1; sd <= 1; sd += 2) {
-            b.colorf(0.03f, 0.025f, 0.02f); b.ellipsoid(sd * 0.085f, 0.445f, 0.196f, 0.034f, 0.036f, 0.018f, 12, 8);
-            b.colorf(0.95f, 0.95f, 0.9f); b.ellipsoid(sd * 0.085f + 0.01f, 0.457f, 0.217f, 0.007f, 0.007f, 0.003f, 6, 4);   // riflesso
-        }
-        owlEyes = fin(b, 0.9f, 80f);
-        // ala: dalla spalla verso +x, copritrici in alto, remiganti separate e barrate sotto
-        b = new MeshBuilder();
-        FoeModels.Paint bar = new FoeModels.Paint() {
-            @Override void col(float t, float an, float x, float y, float z, float[] o) {
-                FoeModels.mix(mid, dark, FoeModels.sm(0.5f + 2f * (float) Math.sin(t * 22f)), o);
-            }
-        };
-        float[][] cw = {{0.0f, 0, 0}, {0.14f, 0.01f, -0.02f}, {0.3f, 0.0f, -0.05f}, {0.42f, -0.02f, -0.08f}};
-        FoeModels.loft(b, cw, new float[] {0.05f, 0.2f, 0.18f, 0.09f}, new float[] {0.02f, 0.03f, 0.022f, 0.012f}, 0, 1, 0, 12, 1f, FoeModels.along(mid, dark), 2f, 2f);
-        for (int k = 0; k < 9; k++) {                                       // remiganti a ventaglio
-            float an = -0.15f - k * 0.15f;
-            float x0 = 0.1f + k * 0.04f, z0 = -0.05f - k * 0.012f, L = 0.34f + 0.035f * (4 - Math.abs(k - 4));
-            float x1 = x0 + (float) Math.cos(an) * L, z1 = z0 + (float) Math.sin(an) * L;
-            float[][] cf = {{x0, -0.005f * k, z0}, {(x0 + x1) / 2, -0.01f - 0.005f * k, (z0 + z1) / 2}, {x1, -0.015f - 0.005f * k, z1}};
-            FoeModels.loft(b, cf, new float[] {0.07f, 0.075f, 0.03f}, new float[] {0.007f, 0.007f, 0.003f}, 0, 1, 0, 6, 1f, FoeModels.along(mid, mid), 1f, 1.5f);
-        }
-        // copritrici: tre file di piumette sovrapposte sul dorso dell'ala, barrate, che coprono la radice delle remiganti
-        for (int row = 0; row < 3; row++) for (int k = 0; k < 9 - row; k++) {
-            float x = 0.03f + k * 0.045f + row * 0.02f, z = -0.01f - row * 0.045f, y = 0.022f - row * 0.004f;
-            float h = (float) Math.abs(Math.sin(k * 37.1f + row * 11.3f));
-            float[] col = new float[3];
-            FoeModels.mix(row == 0 ? light : mid, dark, ((k + row) % 3 == 0 ? 0.6f : 0.2f) + 0.2f * h, col);
-            b.colorf(col[0], col[1], col[2]);
-            float w = 0.026f, l = 0.06f + 0.015f * h;
-            b.vert(x, y, z + 0.015f, 0, 1, 0, 0, 0); b.vert(x + w, y - 0.002f, z - l * 0.4f, 0, 1, 0, 0, 0); b.vert(x + 0.004f, y + 0.004f, z - l, 0, 1, 0, 0, 0);
-            b.vert(x, y, z + 0.015f, 0, 1, 0, 0, 0); b.vert(x + 0.004f, y + 0.004f, z - l, 0, 1, 0, 0, 0); b.vert(x - w, y - 0.002f, z - l * 0.4f, 0, 1, 0, 0, 0);
-        }
-        owlWing = fin2(b, Img.FOE_OWLWING, 0.03f, 6f);
-        // zampe piumate con quattro dita e artigli neri
-        b = new MeshBuilder();
-        for (int sd = -1; sd <= 1; sd += 2) {
-            FoeModels.tube(b, sd * 0.08f, -0.08f, 0.04f, sd * 0.08f, -0.22f, 0.06f, 0.05f, 0.035f, 8, FoeModels.along(light, mid));
-            for (int t = 0; t < 4; t++) {
-                float an = (t == 3 ? 3.14f : -0.5f + t * 0.5f) + 1.5708f;
-                float tx = sd * 0.08f + (float) Math.cos(an) * 0.07f, tz = 0.06f + (float) Math.sin(an) * 0.07f;
-                FoeModels.tube(b, sd * 0.08f, -0.23f, 0.06f, tx, -0.25f, tz, 0.014f, 0.01f, 5, FoeModels.along(rgb(170, 150, 90), rgb(150, 130, 80)));
-                FoeModels.tube(b, tx, -0.25f, tz, tx + (float) Math.cos(an) * 0.03f, -0.28f, tz + (float) Math.sin(an) * 0.03f, 0.009f, 0.002f, 4, FoeModels.along(rgb(30, 26, 22), rgb(10, 8, 8)));
-            }
-        }
-        owlTalon = fin(b, 0.3f, 30f);
-    }
-
     private Mesh hareBody, hareEars, hareEyes, hareLegs;
     private Mesh pengFeet, snowArmL, snowArmR, snowHeld;
 
@@ -693,7 +543,6 @@ final class FoeModels2 {
         buildSnail();
 
         buildBurr();
-        buildOwl();
 
         buildPenguin();
         buildSnowman();
@@ -789,39 +638,6 @@ final class FoeModels2 {
                 if (e.mode == 3) Mat4.rotateX(a, an * 9f * e.dir);
                 g.draw(chestBody, a, 1, 1, 1, 1, 0);
                 g.draw(chestNuts, a, 1, 1, 1, 1, 0);
-                return;
-            }
-            case Enemy3.OWL: {
-                System.arraycopy(m, 0, a, 0, 16);
-                Mat4.translate(a, 0, -0.1f, 0);
-                g.draw(owlBody, a, 1, 1, 1, 1, 0);
-                g.draw(owlFace, a, 1, 1, 1, 1, 0);
-                g.draw(owlEyes, a, 1, 1, 1, 1, 0.05f);
-                // ali: in attesa battito ampio e lento; in picchiata ali semichiuse a V, quasi ferme; in fondo alla picchiata
-                // si aprono avanti a frenare; in risalita colpi ampi e rapidi; al ritorno battito regolare
-                float t = e.t, flap, sweep, lift = 0f;
-                if (e.mode == 1) {
-                    float u = Math.min(1f, t / 0.85f);
-                    flap = 0.55f + 0.05f * (float) Math.sin(an * 20f) - 0.9f * Math.max(0f, (u - 0.75f) / 0.25f);
-                    sweep = 0.75f * (1f - Math.max(0f, (u - 0.75f) / 0.25f));
-                } else if (e.mode == 2) {
-                    flap = 0.9f * (float) Math.sin(t * 16f) + 0.1f; sweep = -0.15f; lift = 0.1f;
-                } else if (e.mode == 3) {
-                    flap = 0.7f * (float) Math.sin(an * 9f) + 0.1f; sweep = 0.1f;
-                } else {
-                    flap = 0.8f * (float) Math.sin(an * 5.5f) - 0.05f; sweep = 0f;
-                }
-                System.arraycopy(a, 0, b2, 0, 16);
-                if (e.mode == 1 && t > 0.6f) { Mat4.translate(b2, 0, -0.04f, 0.1f); Mat4.rotateX(b2, -0.8f); }   // artigli avanti all'impatto
-                g.draw(owlTalon, b2, 1, 1, 1, 1, 0);
-                for (int s = -1; s <= 1; s += 2) {
-                    System.arraycopy(a, 0, b2, 0, 16);
-                    Mat4.translate(b2, s * 0.2f, 0.36f + lift, -0.02f);
-                    if (s < 0) Mat4.scale(b2, -1, 1, 1);
-                    Mat4.rotateY(b2, sweep);
-                    Mat4.rotateZ(b2, flap);
-                    g.draw(owlWing, b2, 1, 1, 1, 1, 0);
-                }
                 return;
             }
             case Enemy3.PENGUIN: {

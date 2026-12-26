@@ -3,7 +3,7 @@ package com.valeriodipaolo.platformgame.core3d;
 import com.valeriodipaolo.platformgame.core.Img;
 
 /**
- * Gli ultimi nemici rifatti realistici: scoiattolo (autunno, salta come la ghianda), nuvola temporalesca, tromba d'aria, meteora (al posto della stella cadente) e fulmine globulare (al posto
+ * Gli ultimi nemici rifatti realistici: nuvola temporalesca, tromba d'aria, meteora (al posto della stella cadente) e fulmine globulare (al posto
  * del solleone). In più il cespuglio di rovo in fiore della primavera. Ogni modello guarda verso +z con i piedi a y = 0.
  * Si costruiscono solo quando servono la prima volta.
  */
@@ -20,108 +20,6 @@ final class FoeModels4 {
     }
 
     private static float nz(float x, float y, float z, int seed) { return MeshBuilder.noise3(x, y, z, seed); }
-
-    // ================================================================== scoiattolo
-    private Mesh sqBody, sqTail, sqHind, sqFore, sqEyes;
-
-    private void buildSquirrel() {
-        final float[] rust = rgb(156, 74, 30), rust2 = rgb(186, 98, 44), cream = rgb(236, 222, 196), dark = rgb(92, 44, 20);
-        FoeModels.Paint fur = new FoeModels.Paint() {
-            @Override void col(float t, float an, float x, float y, float z, float[] o) {
-                FoeModels.mix(rust, rust2, nz(x * 30f, y * 30f, z * 30f, 3), o);
-                FoeModels.mix(o, cream, FoeModels.sm(-(float) Math.sin(an) * 2.2f - 0.3f), o);   // ventre e gola crema
-            }
-        };
-        MeshBuilder b = new MeshBuilder();
-        // corpo raccolto, schiena arcuata, petto alto
-        FoeModels3.body(b, new float[][] {{0, 0.17f, -0.2f}, {0, 0.21f, -0.12f}, {0, 0.24f, 0.0f}, {0, 0.27f, 0.1f}, {0, 0.3f, 0.17f}},
-                new float[] {0.03f, 0.1f, 0.105f, 0.085f, 0.06f}, new float[] {0.03f, 0.1f, 0.11f, 0.09f, 0.06f}, 18, 16, fur, 2f, 2f);
-        // testa con muso corto
-        FoeModels.ballZ(b, 0, 0.35f, 0.22f, 0.07f, 0.068f, 0.085f, 14, 10, fur, 2f, 2f);
-        FoeModels.ballZ(b, 0, 0.33f, 0.29f, 0.04f, 0.038f, 0.045f, 10, 7, fur, 1f, 1f);
-        b.colorf(0.16f, 0.1f, 0.08f); b.ellipsoid(0, 0.338f, 0.334f, 0.012f, 0.009f, 0.007f, 6, 4);    // naso
-        // orecchie a punta con il ciuffo scuro
-        for (int s = -1; s <= 1; s += 2) {
-            FoeModels.quill(b, s * 0.035f, 0.395f, 0.2f, s * 0.25f, 1f, -0.2f, 0.07f, 0.022f, rust, rust2, dark);
-            FoeModels.quill(b, s * 0.04f, 0.43f, 0.195f, s * 0.2f, 1f, -0.35f, 0.07f, 0.012f, dark, dark, rgb(60, 30, 14));
-        }
-        sqBody = fin(b, Img.FOE_PENGFUR, 0.08f, 10f);
-        b = new MeshBuilder();
-        for (int s = -1; s <= 1; s += 2) {
-            b.colorf(0.04f, 0.03f, 0.03f); b.ellipsoid(s * 0.052f, 0.365f, 0.255f, 0.018f, 0.02f, 0.016f, 8, 6);
-            b.colorf(0.9f, 0.9f, 0.9f); b.ellipsoid(s * 0.06f, 0.374f, 0.265f, 0.004f, 0.004f, 0.003f, 4, 3);
-            b.colorf(0.86f, 0.8f, 0.7f); b.ellipsoid(s * 0.046f, 0.36f, 0.25f, 0.022f, 0.005f, 0.018f, 6, 3);   // anello chiaro attorno all'occhio
-        }
-        sqEyes = fin(b, -1, 0.9f, 80f);
-        // coda folta che sale a S dietro la schiena
-        b = new MeshBuilder();
-        final float[] tail = rgb(140, 64, 26), tail2 = rgb(178, 92, 40);
-        FoeModels.Paint tp = new FoeModels.Paint() {
-            @Override void col(float t, float an, float x, float y, float z, float[] o) {
-                FoeModels.mix(tail, tail2, nz(x * 40f, y * 40f, z * 40f, 9), o);
-                float k = 0.85f + 0.15f * (float) Math.sin(an * 7f + t * 30f);           // ciocche
-                o[0] *= k; o[1] *= k; o[2] *= k;
-            }
-        };
-        int m0 = b.mark();
-        float[][] tc = {{0, 0.2f, -0.17f}, {0, 0.25f, -0.3f}, {0, 0.36f, -0.37f}, {0, 0.49f, -0.35f}, {0, 0.58f, -0.26f}, {0, 0.61f, -0.15f}, {0, 0.58f, -0.06f}};
-        float[] tr = {0.04f, 0.09f, 0.13f, 0.145f, 0.13f, 0.1f, 0.03f};
-        FoeModels3.body(b, tc, tr, new float[] {0.04f, 0.08f, 0.11f, 0.12f, 0.11f, 0.085f, 0.03f}, 22, 14, tp, 2f, 2f);
-        // ciocche di pelo che escono dal profilo della coda
-        java.util.Random rr = new java.util.Random(4);
-        for (int i = 0; i < 70; i++) {
-            float f = 0.12f + 0.8f * rr.nextFloat() * (tc.length - 1);
-            int k = Math.min(tc.length - 2, (int) f);
-            float u = f - k;
-            float px = 0, py = tc[k][1] + (tc[k + 1][1] - tc[k][1]) * u, pz = tc[k][2] + (tc[k + 1][2] - tc[k][2]) * u;
-            float rad = (tr[k] + (tr[k + 1] - tr[k]) * u) * 0.75f;
-            float an = rr.nextFloat() * 2 * PI;
-            float ox = (float) Math.cos(an), oy = (float) Math.sin(an) * 0.8f, oz = (float) Math.sin(an) * 0.6f;
-            FoeModels.quill(b, px + ox * rad, py + oy * rad, pz + oz * rad * 0.5f, ox, oy + 0.2f, oz - 0.5f, 0.09f, 0.03f, tail, tail2, rgb(200, 130, 70));
-        }
-        b.rough(m0, 0.03f, 14f, 5, false);
-        sqTail = fin(b, Img.FOE_PENGFUR, 0.05f, 8f);
-        // zampa posteriore: coscia grossa, piede lungo (anca all'origine)
-        b = new MeshBuilder();
-        FoeModels.ballZ(b, 0, 0, 0, 0.05f, 0.075f, 0.085f, 10, 8, fur, 1f, 1f);
-        FoeModels.tube(b, new float[][] {{0, -0.04f, -0.04f}, {0, -0.12f, -0.02f}, {0, -0.19f, 0.03f}}, new float[] {0.03f, 0.02f, 0.016f}, 7, FoeModels.along(rust, dark));
-        FoeModels.ballZ(b, 0, -0.195f, 0.07f, 0.02f, 0.012f, 0.06f, 8, 5, FoeModels.flat(dark), 1f, 1f);
-        sqHind = fin(b, Img.FOE_PENGFUR, 0.05f, 8f);
-        b = new MeshBuilder();
-        FoeModels.tube(b, new float[][] {{0, 0, 0}, {0, -0.07f, 0.02f}, {0, -0.13f, 0.03f}}, new float[] {0.032f, 0.022f, 0.016f}, 6, FoeModels.along(rust2, rust));
-        FoeModels.ballZ(b, 0, -0.135f, 0.045f, 0.014f, 0.01f, 0.026f, 6, 4, FoeModels.flat(dark), 1f, 1f);
-        sqFore = fin(b, Img.FOE_PENGFUR, 0.05f, 8f);
-    }
-
-    void drawSquirrel(Gfx3D g, float[] m, Enemy3 e) {
-        if (sqBody == null) buildSquirrel();
-        float air = Math.max(0f, Math.min(1f, (e.y - e.baseY) / 0.25f));
-        float ph = e.hopT % Enemy3.SQ_CYCLE;
-        // fermo dopo la corsa: si alza ritto sulle zampe dietro (e torna giù prima di ripartire), il muso che fiuta
-        float sit = ph < Enemy3.SQ_RUN ? 0f : Math.min(1f, (ph - Enemy3.SQ_RUN) / 0.15f) * Math.min(1f, (Enemy3.SQ_CYCLE - ph) / 0.15f);
-        float crouch = air > 0.02f || sit > 0 ? 0 : 0.5f;
-        System.arraycopy(m, 0, a, 0, 16);
-        Mat4.scale(a, 1.5f, 1.5f, 1.5f);
-        Mat4.translate(a, 0, 0.02f * air - 0.015f * crouch, -0.1f * sit);
-        Mat4.rotateX(a, -0.3f * air + 0.06f * crouch - 0.75f * sit + 0.04f * sit * (float) Math.sin(e.anim * 14f));   // ritto: il muso in su
-        g.draw(sqBody, a, 1, 1, 1, 1, 0);
-        g.draw(sqEyes, a, 1, 1, 1, 1, 0.05f);
-        System.arraycopy(a, 0, b2, 0, 16);
-        Mat4.translate(b2, 0, 0.19f, -0.18f);
-        Mat4.rotateX(b2, 0.5f * air - 0.1f * (float) Math.sin(e.anim * 4f));
-        Mat4.translate(b2, 0, -0.19f, 0.18f);
-        g.draw(sqTail, b2, 1, 1, 1, 1, 0);
-        for (int s = -1; s <= 1; s += 2) {
-            System.arraycopy(a, 0, b2, 0, 16);
-            Mat4.translate(b2, s * 0.075f, 0.19f, -0.1f);
-            Mat4.rotateX(b2, 1.2f * air + 0.8f * sit);                      // le zampe dietro spingono e si allungano indietro; ritto, piatte a terra
-            g.draw(sqHind, b2, 1, 1, 1, 1, 0);
-            System.arraycopy(a, 0, b2, 0, 16);
-            Mat4.translate(b2, s * 0.045f, 0.14f - 0.03f * sit, 0.13f - 0.04f * sit);
-            Mat4.rotateX(b2, -0.9f * air + 0.2f * crouch - 0.9f * sit);     // quelle davanti si tendono verso l'atterraggio; ritto, le zampine raccolte al petto
-            g.draw(sqFore, b2, 1, 1, 1, 1, 0);
-        }
-    }
 
     // ================================================================== nuvola temporalesca
     private Mesh cloud, cloudDark, cloudGlow;

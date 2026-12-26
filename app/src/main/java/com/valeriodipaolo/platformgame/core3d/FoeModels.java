@@ -851,7 +851,7 @@ public final class FoeModels {
             case Enemy3.SKIN_HOPPER: s3().drawHopper(g, m, e); break;
             case Enemy3.SKIN_PORCUPINE: s3().drawPorcupine(g, m, e); break;
             case Enemy3.SKIN_CATERPILLAR: s3().drawCaterpillar(g, m, e); break;
-            case Enemy3.SKIN_MOUSE: s3().drawMouse(g, m, e); break;
+            case Enemy3.SKIN_MOUSE: critters.mouse(g, m, e); break;
             case Enemy3.SKIN_TORTOISE: e.mode = mode; s3().drawTortoise(g, m, e); break;
             case Enemy3.SKIN_WASP: s3().drawWasp(g, m, e); break;
             case Enemy3.SKIN_SWALLOW: s3().drawBird(g, m, e, 0); break;
@@ -868,6 +868,9 @@ public final class FoeModels {
 
     /** Liana a cui pende il riccio di castagno (m: posizione del riccio appeso, senza rotazioni). */
     public void drawLiana(Gfx3D g, float[] m) { more.drawLiana(g, m); }
+
+    /** Gli animali del bosco d'autunno. */
+    final Critters critters = new Critters();
 
     /** Tinta ed emissione applicate al riccio (riccio di ghiaccio, riccio di lava). */
     private float hr = 1, hg = 1, hb = 1, he = 0;
@@ -887,7 +890,8 @@ public final class FoeModels {
             }
             case Enemy3.STORM: drawStorm(g, m, e); break;
             case Enemy3.WHIRL: s4().drawWhirl(g, m, e); break;
-            case Enemy3.ACORN: s4().drawSquirrel(g, m, e); break;    // l'autunno: uno scoiattolo che salta
+            case Enemy3.ACORN: critters.squirrel(g, m, e); break;    // l'autunno: uno scoiattolo che salta
+            case Enemy3.OWL: critters.owl(g, m, e); break;
             default:
                 if (e.type >= Enemy3.MOLE) more.draw(g, m, e); else drawBeetle(g, m, e);
                 break;

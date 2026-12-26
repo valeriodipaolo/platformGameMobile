@@ -3407,6 +3407,7 @@ public final class Scene3D {
         if (w.open) base = steadyBase(w);
         else base = base > 98f ? Math.max(0, w.groundY) : Math.max(0f, Math.min(base, w.groundY));
         if (inFork) base = Math.max(0f, w.groundY);                   // nel bivio (scalinate, terrazze): la quota del piano dove sta il robot, senza sbalzi
+        float mf = w.mazeFloor(w.pz); if (mf >= 0f) base = mf;        // nel labirinto la quota è quella del suo pavimento: saltando da un muro all'altro la camera sta ferma
         if (w.slide != null && w.slide.phase == Slide.FALLING) base = Math.max(base, Math.min(w.slide.H, w.py));      // nella frana la camera scende con lui, non prima
         // lo sguardo segue il terreno del robot (non la struttura alle spalle); l'occhio invece sale quanto basta perché la
         // linea fino alla testa del robot passi sopra le terrazze rimaste dietro: si guarda giù oltre il bordo, il robot resta visibile
@@ -3429,7 +3430,7 @@ public final class Scene3D {
         if (!camEyeInit) { camEye = eye; camRise = eye - base; camEyeInit = true; }
         if (w.open) { camRise = damp(camRise, eye - base, 1, 0.55f); camEye = base + camRise; }      // l'occhio si muove insieme alla quota di riferimento, non dopo
         else camEye += (eye - camEye) * (eye > camEye ? 0.18f : 0.06f);       // sale in fretta (mai coperto), scende con calma
-        float lift = w.open ? 0f : Math.max(0, w.py - camY - 1.6f) * 0.35f;          // un muretto o un salto normale non spostano la camera
+        float lift = w.open ? 0f : Math.max(0, w.py - camY - 1.6f) * 0.35f * (1f - mazeK);          // un muretto o un salto normale non spostano la camera
         float bk = backK * backK * (3 - 2 * backK);
         float eyeY = back ? camY + 3.3f : camEye;
         // davanti al robot, più in alto, guardando indietro: si vede il masso che arriva e il robot che corre verso lo schermo
@@ -3691,7 +3692,7 @@ public final class Scene3D {
             else if (e.type == Enemy3.ANGEL) { float k = Math.min(1f, (40f - (e.z - w.pz)) / 6f); if (k > 0.05f) { Mat4.scale(m, k, k, k); cherub.angel(g, m, e); } }      // da lontano è un puntino: compare crescendo
             else if (e.type == Enemy3.BELL && w.wood) wood.swing(g, w, e);
             else if (e.type == Enemy3.BELL) cherub.bell(g, w, e, bumpAt(0, e.z));
-            else if (e.type != Enemy3.WHIRL || !w.open) foes.draw(g, m, e);
+            else if (e.type != Enemy3.WHIRL || !w.open) { foes.critters.near = Math.abs(e.z - w.pz) < 12f; foes.draw(g, m, e); }
         }
 
         for (Enemy3 e : w.enemies) {                                   // le liane dei ricci restano anche dopo la caduta

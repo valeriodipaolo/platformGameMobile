@@ -2500,6 +2500,16 @@ public final class World3D {
         for (Pool p : pools) if (p.covers(z)) k = Math.max(k, 0.3f);
         return crateMaze == null ? k : Math.max(k, 0.55f * mazeView(z, crateMaze, 1.6f, 5.2f));
     }
+    /** Quota del pavimento del labirinto in cui (o appena fuori dal quale) si trova z, o -1. */
+    float mazeFloor(float z) {
+        for (int i = -1; i < mazes.size(); i++) {
+            float[] m = i < 0 ? crateMaze : mazes.get(i);
+            if (m == null || z < m[0] - 1.5f || z > m[1] + 4f) continue;
+            int lo = 99; for (int q = Math.max(0, (int) m[0]); q < Math.min(length, (int) m[1]); q++) for (int x = 0; x < W; x++) { int h = height[q * W + x]; if (h >= 0 && h < lo) lo = h; }
+            if (lo < 99) return lo;
+        }
+        return -1f;
+    }
     private static float mazeView(float z, float[] m, float full, float none) {
         if (z < m[0]) return 0f;
         float t = Math.max(0f, Math.min(1f, (none - (z - m[1])) / (none - full)));

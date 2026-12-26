@@ -118,61 +118,6 @@ final class FoeModels3 {
         }
     }
 
-    // ================================================================== topo selvatico
-    private Mesh mouseBody, mouseEyes, mouseTail, mouseFoot;
-
-    private void buildMouse() {
-        final float[] fur = rgb(132, 96, 62), fur2 = rgb(150, 112, 74), belly = rgb(222, 206, 180), pink = rgb(214, 150, 146);
-        MeshBuilder b = new MeshBuilder();
-        FoeModels.Paint coat = twoTone(fur, fur2, belly, 40f);
-        body(b, new float[][] {{0, 0.12f, -0.26f}, {0, 0.15f, -0.2f}, {0, 0.17f, -0.08f}, {0, 0.17f, 0.04f}, {0, 0.17f, 0.14f}, {0, 0.16f, 0.22f}, {0, 0.14f, 0.3f}, {0, 0.12f, 0.36f}, {0, 0.11f, 0.39f}},
-                new float[] {0.02f, 0.11f, 0.14f, 0.14f, 0.12f, 0.09f, 0.06f, 0.03f, 0.008f}, new float[] {0.02f, 0.1f, 0.13f, 0.13f, 0.11f, 0.09f, 0.06f, 0.03f, 0.008f}, 30, 22, coat, 3f, 3f);
-        for (int s = -1; s <= 1; s += 2) {                                 // orecchie grandi, sottili, rosa dentro
-            FoeModels.ballY(b, s * 0.07f, 0.27f, 0.2f, 0.045f, 0.05f, 0.012f, 12, 8, FoeModels.along(pink, fur), 1f, 1f);
-        }
-        b.colorf(0.25f, 0.15f, 0.13f); b.ellipsoid(0, 0.112f, 0.392f, 0.014f, 0.012f, 0.012f, 8, 5);     // naso
-        mouseBody = fin(b, Img.FOE_PENGFUR, 0.05f, 8f);
-        b = new MeshBuilder();
-        for (int s = -1; s <= 1; s += 2) {
-            b.colorf(0.03f, 0.02f, 0.02f); b.ellipsoid(s * 0.052f, 0.19f, 0.29f, 0.02f, 0.022f, 0.018f, 10, 7);
-            b.colorf(0.9f, 0.9f, 0.9f); b.ellipsoid(s * 0.055f, 0.198f, 0.303f, 0.005f, 0.005f, 0.003f, 5, 3);
-            for (int k = -1; k <= 1; k++)                                  // vibrisse
-                FoeModels.tube(b, s * 0.02f, 0.12f, 0.37f, s * 0.13f, 0.12f + k * 0.03f, 0.34f + k * 0.02f, 0.002f, 0.001f, 3, FoeModels.along(rgb(60, 50, 40), rgb(200, 190, 180)));
-        }
-        mouseEyes = fin(b, -1, 0.9f, 80f);
-        b = new MeshBuilder();
-        FoeModels.Paint ring = new FoeModels.Paint() {
-            @Override void col(float t, float an, float x, float y, float z, float[] o) { FoeModels.mix(pink, rgb(180, 120, 116), 0.5f + 0.5f * (float) Math.sin(t * 70f), o); }
-        };
-        FoeModels.tube(b, new float[][] {{0, 0.12f, -0.24f}, {0.03f, 0.08f, -0.36f}, {0.08f, 0.05f, -0.48f}, {0.06f, 0.06f, -0.6f}, {-0.02f, 0.1f, -0.7f}}, new float[] {0.02f, 0.015f, 0.011f, 0.008f, 0.004f}, 6, ring);
-        mouseTail = fin(b, -1, 0.3f, 30f);
-        b = new MeshBuilder();
-        FoeModels.tube(b, 0, 0.06f, 0, 0, 0.0f, 0.03f, 0.022f, 0.016f, 6, FoeModels.along(fur, pink));
-        for (int k = -1; k <= 1; k++) FoeModels.tube(b, 0, 0.005f, 0.03f, k * 0.015f, 0.003f, 0.065f, 0.006f, 0.004f, 4, FoeModels.along(pink, pink));
-        mouseFoot = fin(b, -1, 0.2f, 20f);
-    }
-
-    void drawMouse(Gfx3D g, float[] m, Enemy3 e) {
-        if (mouseBody == null) buildMouse();
-        float run = e.anim * 16f;
-        System.arraycopy(m, 0, a, 0, 16);
-        Mat4.scale(a, 1.35f, 1.35f, 1.35f);
-        Mat4.translate(a, 0, 0.012f * Math.abs((float) Math.sin(run)), 0);   // corsa a balzelli
-        g.draw(mouseBody, a, 1, 1, 1, 1, 0);
-        g.draw(mouseEyes, a, 1, 1, 1, 1, 0.05f);
-        System.arraycopy(a, 0, b2, 0, 16);
-        Mat4.translate(b2, 0, 0.12f, -0.24f);
-        Mat4.rotateY(b2, 0.3f * (float) Math.sin(e.anim * 5f));
-        Mat4.translate(b2, 0, -0.12f, 0.24f);
-        g.draw(mouseTail, b2, 1, 1, 1, 1, 0);
-        float[][] feet = {{0.08f, 0.17f}, {-0.08f, 0.17f}, {0.09f, -0.12f}, {-0.09f, -0.12f}};
-        for (int i = 0; i < 4; i++) {
-            System.arraycopy(a, 0, b2, 0, 16);
-            Mat4.translate(b2, feet[i][0], 0, feet[i][1] + 0.03f * (float) Math.sin(run + (i < 2 ? 0 : 3.1f)));
-            g.draw(mouseFoot, b2, 1, 1, 1, 1, 0);
-        }
-    }
-
     // ================================================================== istrice
     private Mesh porcBody, porcQuills, porcLeg;
 
