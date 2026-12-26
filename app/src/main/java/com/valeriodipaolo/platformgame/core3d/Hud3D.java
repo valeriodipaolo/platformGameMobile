@@ -52,7 +52,7 @@ public final class Hud3D {
             p.rect(px - 0.04f * s, py - 0.04f * s, pip + 0.08f * s, pip + 0.08f * s, 0xB0000000);
             p.rect(px, py, pip, pip, i < w.hp ? 0xFFE53935 : 0xFF4A4A4A);
         }
-        if (w.battery) com.valeriodipaolo.platformgame.core.Charge.draw(p, sw - m, py + pip + 0.24f * s, s, w.charge, w.time, 0.25f - w.chargeT);
+        if (w.drained) com.valeriodipaolo.platformgame.core.Charge.draw(p, sw - m, py + pip + 0.24f * s, s, w.charge, w.time, 0.25f - w.chargeT);
         if (!Float.isNaN(w.fireZ)) {               // il fuoco è alle spalle: bagliore rosso in basso quando si avvicina
             float d = w.pz - w.fireZ;
             if (d < 20f) {

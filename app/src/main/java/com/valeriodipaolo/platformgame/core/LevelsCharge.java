@@ -1,7 +1,7 @@
 package com.valeriodipaolo.platformgame.core;
 
 /**
- * Il capitolo della batteria, i due livelli 2D: "Scarico" (65), pensato da cima a fondo per il solo salto singolo, e "La sorgente" (67), dove l'acqua profonda
+ * I due livelli 2D in coda all'autunno: "Il guado" (65), pensato da cima a fondo per il solo salto singolo, e "La sorgente" (67), dove l'acqua profonda
  * ridà la carica e il resto del livello si fa di nuovo a piena potenza. I tre livelli 3D sono in core3d.LevelCharge.
  */
 final class LevelsCharge {
@@ -14,7 +14,7 @@ final class LevelsCharge {
 
     /** Col salto singolo si sale di quattro righe scarse e si passano quattro colonne di vuoto. Sopra non ci si arriva a forza: ci si rimbalza. */
     private static Level drained() {
-        LevelsB b = new LevelsB(352, 65, 1); Level lv = b.lv; lv.startCharge = 0f; lv.crated = true;
+        LevelsB b = new LevelsB(352, 65, 1); Level lv = b.lv; lv.crated = true;
         b.g(0, 36); b.g(40, 70); b.g(75, 112); b.g(136, 178); b.g(183, 222); b.g(243, 268); b.g(273, 296); b.g(301, 351);
         // per prenderci la mano: gradini, un topo, un mucchio di casse
         b.sh(5, 9, 4); b.row(12, 9, "???"); b.gem(13, 6); b.en(20, Enemy.BEETLE, 17, 25); b.col(28, 2); b.col(29, 2); b.col(32, 3); b.sh(28, 7, 2); b.gem(32, 6);
@@ -45,7 +45,7 @@ final class LevelsCharge {
     private static final int LAKE = 62;
 
     private static Level spring() {
-        LevelsB b = new LevelsB(330, 67, 1); Level lv = b.lv; lv.startCharge = 0f; lv.crated = true;
+        LevelsB b = new LevelsB(330, 67, 1); Level lv = b.lv; lv.crated = true;
         final int L = 46, X = LAKE, X1 = X + L - 1;
         b.g(0, 26); b.g(30, X1 + 24); b.g(X1 + 33, X1 + 66); b.g(X1 + 90, X1 + 128); b.g(X1 + 137, 329);
         // all'inizio come prima: poca roba, e il salto basta appena

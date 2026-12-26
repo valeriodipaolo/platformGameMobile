@@ -185,12 +185,14 @@ public final class Game {
         }
         shards.clear();
         for (float[] c : level.shards) shards.add(new float[] {c[0], c[1]});
+        charge = Charge.start(); drained = charge < 1f; chargeT = 9f;
+        boolean spins = !drained || !level.sparks.isEmpty();         // chi è senza energia e non trova bolle non può girare
         gemTotal = shards.size();
-        charge = level.startCharge < 0f ? 1f : level.startCharge; chargeT = 9f; sparks.clear(); for (float[] q : level.sparks) sparks.add(new float[] {q[0], q[1], -1f});
+        sparks.clear(); if (drained) for (float[] q : level.sparks) sparks.add(new float[] {q[0], q[1], -1f});
         leaves.clear(); rubble = null; cracked = level.cracked;
-        for (float[] m : level.leaves) { leaves.add(new float[] {m[0], m[1], m[2], -1f, 9f}); if (m[2] == 0f) gemTotal++; }
+        for (float[] m : level.leaves) { leaves.add(new float[] {m[0], m[1], m[2], -1f, 9f}); if (m[2] == 0f && spins) gemTotal++; }
         for (int y = 0; y < level.h; y++) {
-            for (int x = 0; x < level.w; x++) if (level.get(x, y) == Level.BONUS || level.get(x, y) == Level.STEEL) gemTotal++;
+            for (int x = 0; x < level.w; x++) if (level.get(x, y) == Level.BONUS || level.get(x, y) == Level.STEEL && spins) gemTotal++;      // senza giravolta le rinforzate non si aprono
         }
         moverPos = new float[level.movers.size() * 2];
         ride = -1;
@@ -498,9 +500,9 @@ public final class Game {
         if (spinActive) {
             spinT += dt;
             spinAngle += SPIN_RATE * dt;
-            if (spinT >= Charge.spinMax(charge, SPIN_MIN, SPIN_MAX) || (spinT >= SPIN_MIN && !spin)) {
+            if (spinT >= SPIN_MAX || (spinT >= SPIN_MIN && !spin)) {
                 spinActive = false;
-                spinCool = Charge.spinPause(charge, SPIN_COOLDOWN);
+                spinCool = SPIN_COOLDOWN;
             }
         } else if (spinCool > 0) {
             spinCool -= dt;
@@ -543,6 +545,9 @@ public final class Game {
         if (p.onGround || inWater) airJumps = 1;
         if (!Charge.doubles(charge)) airJumps = 0;
         if (inWater) {                                          // a nuoto il salto non c'è: si sale con la giravolta
+            boolean out = !level.water((int) Math.floor(p.x + p.w / 2), (int) Math.floor(p.y + 0.15f));
+            if (jump && out) p.vy = -SWIM_LEAP;                          // anche col salto: a testa fuori è il balzo sulla riva, sotto è una bracciata in su
+            else if (jump && p.vy > -SWIM_RISE) p.vy = Math.max(-SWIM_RISE, p.vy - 40f * dt);
             jumpBuffer = coyote = 0;
             swimPhase += dt * (0.8f + 0.9f * Math.abs(p.vx) / SWIM_SPEED + (spinActive ? 0.8f : 0f));   // bracciate più svelte se si va
             if (spinActive) {
@@ -551,7 +556,7 @@ public final class Game {
                 else p.vy = Math.min(p.vy, -SWIM_RISE);
             }
         } else if (jumpBuffer > 0 && coyote > 0) {
-            p.vy = Math.min(p.vy, -JUMP_V * Charge.jump(charge));              // appena lanciati dal fiore a molla il salto non deve frenare la spinta
+            p.vy = Math.min(p.vy, -JUMP_V);              // appena lanciati dal fiore a molla il salto non deve frenare la spinta
             jumpBuffer = coyote = 0;
         } else if (press && !p.onGround && airJumps > 0 && p.vy > -AIR_JUMP_V
                 && !(p.vy > 0 && level.solid((int) Math.floor(p.x + p.w / 2), (int) Math.floor(p.y + p.h + 0.5f)))) {   // salendo più veloci (molla) il doppio salto resta da parte
@@ -1068,6 +1073,7 @@ public final class Game {
 
     /** La batteria (vedi Charge): 1 carica, 0 scarica; quanto fa che è cambiata; le bolle di carica {x, y, istante in cui è stata presa o -1}. */
     public float charge = 1f, chargeT = 9f;
+    public boolean drained;
     public final List<float[]> sparks = new ArrayList<float[]>();
 
     private void stepSparks(float dt) {
@@ -1089,7 +1095,7 @@ public final class Game {
     public int[] cracked;
     public float[] rubble;
 
-    /** Camminandoci dentro le foglie frusciano soltanto; la giravolta, o cadere nel mucchio dall'alto, le fa volare via. */
+    /** Passandoci dentro, anche saltando, le foglie frusciano soltanto; le fa volare via solo la giravolta. */
     private void stepLeaves(float dt) {
         Body p = player;
         if (rubble != null && (rubble[2] += dt) > 1.6f) rubble = null;
@@ -1098,8 +1104,8 @@ public final class Game {
             if (m[3] >= 0f) { m[3] += dt; continue; }
             float reach = spinActive ? 1.35f : 0.95f, foot = p.y + p.h;
             if (state != PLAYING || Math.abs(p.x + p.w / 2 - m[0]) > reach || foot < m[1] - 1.1f || foot > m[1] + 0.3f) continue;
-            if (Math.abs(p.vx) > 0.5f && m[4] > 0.45f) m[4] = 0f;
-            if (!spinActive && p.vy < 9f) continue;
+            if ((Math.abs(p.vx) > 0.5f || Math.abs(p.vy) > 5f) && m[4] > 0.45f) m[4] = 0f;
+            if (!spinActive) continue;
             m[3] = 0f;
             fx(m[0], m[1] - 0.5f, FX_SPIN);
             if (m[2] == 1f) { pops.add(new float[] {m[0] - 0.5f, m[1] - 1.4f, -14f, 0, 1}); gotCoin(); }

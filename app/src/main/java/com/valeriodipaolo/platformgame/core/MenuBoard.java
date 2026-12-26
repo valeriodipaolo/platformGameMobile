@@ -13,7 +13,7 @@ public final class MenuBoard {
         boolean old(int id);
     }
 
-    public static final int NOTHING = 0, LEVEL = 1, VERSION = 2, SKIN = 3, DEBUG = 4;
+    public static final int NOTHING = 0, LEVEL = 1, VERSION = 2, SKIN = 3, DEBUG = 4, ENERGY = 5;
     private static final int PER_ROW = 8;
     private static final int[] TINT = {0xFF66BB6A, 0xFFFF9830, 0xFF4FC3F7, 0xFFF48FB1, 0xFFFF6A3D, 0xFF90B4FF, 0xFFE0B874, 0xFFB0A4E8};
 
@@ -61,6 +61,11 @@ public final class MenuBoard {
         p.text(Skin.NAMES[Skin.hero], left() + skinW() / 2, cy + ch * 0.82f, 0.34f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
         p.rect(dx, cy, skinW(), ch, dbg ? 0xFFFF7043 : 0xFF3A2414);
         p.text(dbg ? "DEBUG ON" : "DEBUG OFF", dx + skinW() / 2, cy + ch * 0.64f, 0.36f * s, Painter.ALIGN_CENTER, dbg ? 0xFF1A0E05 : 0xFFFFCCBC);
+        boolean on = !Charge.off;                                    // con o senza energia, per tutti i livelli
+        float ex = dx - skinW() * 1.12f;
+        p.rect(ex, cy, skinW(), ch, on ? 0xFF1F6B35 : 0xFF7A2A22);
+        p.text("ENERGIA", ex + skinW() / 2, cy + ch * 0.38f, 0.26f * s, Painter.ALIGN_CENTER, on ? 0xFFB9F6CA : 0xFFFFCDC4);
+        p.text(on ? "ON" : "OFF", ex + skinW() / 2, cy + ch * 0.82f, 0.36f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
         float mx = maxScroll();                                      // a destra, dove si è arrivati scorrendo
         if (mx > 0) {
             float a = bar() + gap() * 0.5f, len = h - a - gap() * 0.5f, k = len * (h - bar()) / (h - bar() + mx);
@@ -120,7 +125,8 @@ public final class MenuBoard {
     public int[] at(float px, float py, State st) {
         if (py < bar()) {
             if (px <= left() + skinW() * 1.1f) return new int[] {SKIN, 0};
-            if (px >= w - left() - skinW() * 1.1f) return new int[] {DEBUG, 0};
+            if (px >= w - left() - skinW() * 1.06f) return new int[] {DEBUG, 0};
+            if (px >= w - left() - skinW() * 2.2f) return new int[] {ENERGY, 0};
             return new int[] {NOTHING, 0};
         }
         for (int g = 0, slot = 0; g < Levels.GROUPS.length; slot += Levels.GROUPS[g++].length) {

@@ -234,6 +234,12 @@ final class Crates2D {
         for (int c : new int[] {331, 264, 84, 59}) { int y = 0; while (y < 11 && lv.get(c, y) != Level.STONE) y++; final int a = c, z = c + 5; lv.shards.removeIf(q -> q[0] >= a - 0.5f && q[0] <= z && q[1] < 5f); box(c, y - 1, "???"); if (c != 59) box(c + 1, y - 2, "?"); }
         clear(175, 180); box(175, 6, "????"); wall(186); clear(306, 312);
         clear(251, 255); shelves(250, 2, 6);
+        foeAt(Enemy.HOG, 318, 326, 321, 319, 324); pile(326, R, "??");      // un gradino per la tettoia: ci si sale anche col salto singolo
+        // la strada sopra il torrente: ci si arriva in tre salti sulle casse appese al buco della rampa (o si passa di sotto), e di là si scende allo stesso modo
+        box(204, R, "???"); box(242, R, "???");
+        pile(212, R, "???", " ? "); hog(218, 216, 223); box(219, 5, "????"); foe(219.8f, 6f, Enemy.CHESTNUT, 0, 0); foe(221.8f, 6f, Enemy.CHESTNUT, 0, 0); for (int c = 216; c <= 223; c++) prize(c, R - 1);
+        wall(225); foe(227f, 2.2f, Enemy.OWL, 219, 235);
+        hopper(230, 228, 232); box(233, 5, "???"); box(233, 4, "???"); foe(234f, 6f, Enemy.CHESTNUT, 0, 0); for (int c = 229; c <= 237; c++) prize(c, R - 1);
         // il gettone è dentro un masso crepato: lo spacca il riccio che gli pende sopra, ma bisogna rompere la cassa che lo regge
         foeAt(Enemy.ACORN, 414, 418, 406.5f, 405, 409);
         lv.cracked = new int[] {417, R - 2}; for (int i = 0; i < 4; i++) lv.set(417 + i % 2, R - 2 + i / 2, Level.STONE);

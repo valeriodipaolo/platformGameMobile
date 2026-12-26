@@ -149,6 +149,7 @@ final class Foes2D {
                     if (held) e.held = true; else if (e.held) { e.mode = 2; e.vy = 0; }
                 }
                 if (e.mode == 0 && e == g.coinFoe) return true;      // quello sopra il masso crepato non si stacca da solo: bisogna rompergli la cassa
+                if (e.mode == 0 && foot > under(lv, ecx, e.y0 + 0.9f) + 2f) return true;      // il robot è sotto quel prato, in galleria
                 if (e.mode == 0) { if (dx > -4.2f * K && dx < 0.8f * K && p.y > e.y || dx < 4.2f * K && dx > 0f && p.vx < -1f && p.y > e.y) { e.mode = 1; e.t = 0; } }
                 else if (e.mode == 1) { if (e.t > 0.3f) { e.mode = 2; e.vy = 0; } }
                 else {

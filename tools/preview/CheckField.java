@@ -31,7 +31,7 @@ public class CheckField {
         g.enemies.clear(); g.shards.clear();
         for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) { char c = lv.get(x, y); if (c == Level.CRUMBLE) lv.set(x, y, Level.CLOUD); if (c == Level.BONUS) lv.set(x, y, Level.USED); }   // le casse restano, da aprire o da scavalcare
         float[] coin = g.coin; g.coin = null;
-        float full = 1e9f; if (!g.sparks.isEmpty()) { full = 0f; for (float[] k : g.sparks) full = Math.max(full, k[0]); g.sparks.clear(); }      // l'acqua che ricarica: oltre l'ultima bolla si è di nuovo pieni
+        float full = 1e9f; if (!g.sparks.isEmpty()) { full = 0f; for (float[] k : g.sparks) full = Math.max(full, k[0]); g.sparks.clear(); if (Boolean.getBoolean("dry")) full = 1e9f; }      // l'acqua che ricarica: oltre l'ultima bolla si è di nuovo pieni
         for (int i = 0; i < 20; i++) g.update(1 / 60f);
         ArrayDeque<Object[]> q = new ArrayDeque<Object[]>(); Set<Long> seen = new HashSet<Long>();
         q.add(save(g)); seen.add(key(g, false));
@@ -253,7 +253,9 @@ public class CheckField {
         ok(true, "livello " + id + ": " + n + " nemici in ronda");
     }
 
+    /** -Doff=true: tutto da capo senza energia; -Ddry=true: e senza mai prendere una bolla. */
     public static void main(String[] a) throws Exception {
+        Charge.off = Boolean.getBoolean("off");
         for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1, 13, 29, 60, 61, 62, 63, 3, 15, 31, 65, 67}) { rules(id); camera(id); natural(id); rooms(id); explore(id); }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
         System.exit(bad == 0 ? 0 : 1);

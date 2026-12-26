@@ -427,7 +427,7 @@ public final class Scene3D {
             rockGrid(mb(K_ROCK, zz), java.util.Arrays.copyOfRange(IN, i0, i1 + 1), 0, 0, 0, true);
             orientC = new float[] {cx, cyC - 2f, -1f};
             mossK = moss;
-            rockGrid(mb(K_ROCK, zz), java.util.Arrays.copyOfRange(OUT, i0, i1 + 1), 0, 0, 0, true);
+            if (w.slide == null) rockGrid(mb(K_ROCK, zz), java.util.Arrays.copyOfRange(OUT, i0, i1 + 1), 0, 0, 0, true);      // sottoterra il fuori non c'è
             mossK = 0f;
         }
         // orli delle bocche: dalla volta alla collina, un poco sbrecciati
@@ -451,7 +451,7 @@ public final class Scene3D {
     }
 
     /** Quota dell'intradosso della volta alla x data (per appendere le stalattiti alla roccia). */
-    private float vaultY(float[] c, int s, float wx, float cx, float x, float z) {
+    float vaultY(float[] c, int s, float wx, float cx, float x, float z) {
         float ow = (s < 0 ? c[0] - CAVE_FLOOR - 1.35f : c[1] + CAVE_FLOOR + 1.35f) - s * VAULT_IN;
         float a = Math.abs(ow - cx), dd = Math.min(1f, Math.abs(x - cx) / a);
         float co = (float) Math.pow(dd, 1f / VAULT_PX), si = (float) Math.sqrt(Math.max(0f, 1f - co * co));
@@ -508,7 +508,7 @@ public final class Scene3D {
                 float ow = s < 0 ? left : right;
                 caveVault(w, c, s, tunnel ? 0f : wx, tunnel ? (left + right) * 0.5f : wx, r);
                 // qualche macigno ai piedi della collina, all'esterno, e ai lati delle bocche
-                for (float z = z0 - 0.5f; z < z1 + 0.5f; z += 2.5f + 2.5f * r.nextFloat()) {
+                if (w.slide == null) for (float z = z0 - 0.5f; z < z1 + 0.5f; z += 2.5f + 2.5f * r.nextFloat()) {
                     float x = ow + s * (2.6f + 1.2f * r.nextFloat());
                     rockf(mb(K_ROCK, z), r, x, groundAt(x, z) + 0.1f, z, 0.7f + 0.6f * r.nextFloat(), 0.45f + 0.4f * r.nextFloat(), 0.7f + 0.5f * r.nextFloat(), 0.95f, 8, 5);
                 }
@@ -852,7 +852,7 @@ public final class Scene3D {
 
     private float groundBase(float x, float z) {
         float d = Math.abs(x) - HALF, y = bumpAt(x, z);
-        if (d <= 0) return y;
+        if (d <= 0) return d > -1e-4f ? y + earth.rise(z, 0f) : y;                  // sul filo del sentiero già la quota del pendio, se no il primo palmo di prato è una parete
         if (heaven) return y + Ridge.height(lvl, x, z, d);
         if (dry == 24) {                                                                     // la gola della miniera: pareti a picco
             float rock = 1.0f * ridge(x * 0.85f, z * 0.6f, 51) + 0.45f * ridge(x * 2.1f, z * 1.7f, 53) + 0.18f * ridge(x * 5f, z * 4.3f, 55);   // spuntoni e scaglie di roccia
@@ -866,8 +866,13 @@ public final class Scene3D {
             return y + 0.45f * sm(d / 2f) + sm((d - 1f) / 6f) * (1.2f + 3.6f * vnoise(x * 0.05f + 2, z * 0.05f, 42)) * prof
                     + 0.25f * sm(d / 3f) * (vnoise(x * 0.5f, z * 0.5f, 45) - 0.5f);
         }
-        y += earth.rise(z, d);
-        y += sm(d / SEAM) * (1.2f + 0.7f * vnoise(x * 0.07f + 5, z * 0.07f, 21));
+        return y + earth.rise(z, d) + lumps(x, z, d);
+    }
+
+    /** Le gobbe del prato fuori dal sentiero. */
+    float lumps(float x, float z, float d) {
+        if (d <= 0f) return 0f;
+        float y = sm(d / SEAM) * (1.2f + 0.7f * vnoise(x * 0.07f + 5, z * 0.07f, 21));
         y += sm(d / 7f) * 1.8f * (vnoise(x * 0.11f, z * 0.11f, 22) - 0.45f);
         y += Math.min(1f, d / 1.5f) * 0.16f * (vnoise(x * 0.7f, z * 0.7f, 23) - 0.5f);
         return y;
@@ -1366,7 +1371,7 @@ public final class Scene3D {
         mbs = new MeshBuilder[K_N][nChunks];
         if (w.slide != null) {                       // la crosta che crolla si disegna a parte: il terreno fermo ha già la buca
             standing = w.height.clone();
-            for (int k = w.slide.z0 * W; k < w.slide.s1 * W; k++) w.height[k] = 0;
+            for (int k = w.slide.z0 * W; k < w.slide.z1 * W; k++) w.height[k] = 0;
         }
         earth.prepare(w);
         buildFade(w, z0, z1);
@@ -1396,8 +1401,8 @@ public final class Scene3D {
                 int h = vis(w, x, z);
                 float fx = x - HALF;
                 if (h == World3D.PIT) continue;
+                if (w.earthAt(x, z) && (h > 0 || w.isRamp(x, z))) { earth.cell(w, x, z, h); trailCell(w, x, z, h); continue; }
                 if (w.isRamp(x, z)) { rampCell(w, x, z, fx); continue; }
-                if (h > 0 && w.earthAt(x, z)) { earth.cell(w, x, z, h); trailCell(w, x, z, h); continue; }
                 if (heaven && w.look != null && z >= 0 && z < w.length && w.look[z * W + x] == World3D.LOOK_BRIDGE) continue;       // ponte di corda: Crag.bridges
                 if (h == 0) {
                     boolean cave = w.inCave(fx + 0.5f, z + 0.5f);
@@ -1532,7 +1537,8 @@ public final class Scene3D {
                     boolean grassy = D[k + 1] <= SEAM + 0.01f;
                     boolean cliffy = heaven && grassy && (D[k] > 0.7f && Ridge.cliffK(w, side * HALF, z + 0.5f) > 0.25f || Math.abs(Ridge.height(w, side * (HALF + D[k + 1]), z + 0.5f, D[k + 1]) - Ridge.height(w, side * (HALF + D[k]), z + 0.5f, D[k])) > 1.0f * (D[k + 1] - D[k]));
                     if (w.wood) cliffy = w.flank.slope(side * (HALF + 0.5f * (D[k] + D[k + 1])), z + 0.5f, tint) > 1.0f;
-                    MeshBuilder g = mb((grassy || w.wood) && !cliffy ? K_BANK : K_FOREST, z);             // dove è ripido, roccia pura
+                    boolean scar = !heaven && !w.wood && earth.scar(z, D[k], D[k + 1]);
+                    MeshBuilder g = mb(scar ? K_DIRT : (grassy || w.wood) && !cliffy ? K_BANK : K_FOREST, z);             // dove è ripido, roccia pura
                     if (pitNear && D[k] < 2.4f && grassy) {                 // il burrone entra un po' nel prato: niente parete dritta
                         final float sd = side;
                         final boolean craggy = cliffy;
@@ -1580,7 +1586,8 @@ public final class Scene3D {
                     }
                     for (int q = 0; q < c.length; q++) {
                         float d = c[q][0], x = side * (HALF + d), zz = c[q][1];
-                        if (grassy) {
+                        if (scar) { float dk = 0.95f + 0.25f * (vnoise(zz * 0.8f, d * 3f, 96) - 0.5f); ground(g, x, zz, zz * 0.5f, groundAt(x, zz) * 0.5f + d * 0.2f, dk, dk * 0.9f, dk * 0.8f); }
+                        else if (grassy) {
                             float t = d / SEAM, bs = 0.98f - 0.13f * t;
                             if (w.wood) ground(g, x, zz, x * 0.5f, zz * 0.5f, cliffy ? Wood.ROCK[0] : 1.05f, cliffy ? Wood.ROCK[1] : 1.05f, cliffy ? Wood.ROCK[2] : 1.05f);
                             else if (heaven) ground(g, x, zz, zz * 0.5f, (d * 0.7f - groundAt(x, zz)) * 0.5f, bs, bs, bs);      // fianchi: la trama scende con la roccia, senza stirarsi
@@ -1840,7 +1847,7 @@ public final class Scene3D {
                     lightAt(px, pz, 1f);
                     float ao = h > 0 ? 1f : aoAt(w, px, pz);
                     t.colorf(lt[0] * tint[0] * ao, lt[1] * tint[1] * ao, lt[2] * tint[2] * ao);
-                    t.vert(px, h == 0 ? groundAt(px, pz) + 0.03f : h + 0.05f, pz, 0, 1, 0, c[q][2], pz * 0.5f);
+                    t.vert(px, w.earthAt(x, z) ? (w.isRamp(x, z) ? w.rampY(pz) : h) + bumpAt(px, pz) + 0.03f : h == 0 ? groundAt(px, pz) + 0.03f : h + 0.05f, pz, 0, 1, 0, c[q][2], pz * 0.5f);
                 }
             }
         }
@@ -3400,6 +3407,7 @@ public final class Scene3D {
         if (w.open) base = steadyBase(w);
         else base = base > 98f ? Math.max(0, w.groundY) : Math.max(0f, Math.min(base, w.groundY));
         if (inFork) base = Math.max(0f, w.groundY);                   // nel bivio (scalinate, terrazze): la quota del piano dove sta il robot, senza sbalzi
+        if (w.slide != null && w.slide.phase == Slide.FALLING) base = Math.max(base, Math.min(w.slide.H, w.py));      // nella frana la camera scende con lui, non prima
         // lo sguardo segue il terreno del robot (non la struttura alle spalle); l'occhio invece sale quanto basta perché la
         // linea fino alla testa del robot passi sopra le terrazze rimaste dietro: si guarda giù oltre il bordo, il robot resta visibile
         if (w.open) camY = base; else camY += ((back ? Math.max(base, behind) : base) - camY) * 0.06f;
@@ -3418,7 +3426,6 @@ public final class Scene3D {
                     eye += (Math.min(eye, cap) - eye) * Math.min(1f, caveK * 1.5f);
                 }
         }
-        if (w.slide != null && w.slide.beneath(w)) eye = Math.min(eye, base + Math.max(1.5f, w.slide.near - 1.3f));      // sotto la lastra si guarda da sotto
         if (!camEyeInit) { camEye = eye; camRise = eye - base; camEyeInit = true; }
         if (w.open) { camRise = damp(camRise, eye - base, 1, 0.55f); camEye = base + camRise; }      // l'occhio si muove insieme alla quota di riferimento, non dopo
         else camEye += (eye - camEye) * (eye > camEye ? 0.18f : 0.06f);       // sale in fretta (mai coperto), scende con calma
@@ -4328,9 +4335,9 @@ public final class Scene3D {
 
     /** Casse dell'isola, usate in tutti i livelli: legno, dinamite (al posto della TNT), instabile, molla, ripartenza, rinforzata. */
     private void buildCrates() {
-        crateKinds = new Mesh[7];
-        int[] tex = {Img.R3J_CRATE, Img.R3J_TNT, Img.R3J_NITRO, Img.R3J_BOUNCE, Img.R3J_CHECK, Img.R3J_STEEL, Img.R3J_BAD};
-        for (int k = 0; k < 7; k++) {
+        crateKinds = new Mesh[6];
+        int[] tex = {Img.R3J_CRATE, Img.R3J_TNT, Img.R3J_NITRO, Img.R3J_BOUNCE, Img.R3J_CHECK, Img.R3J_STEEL};
+        for (int k = 0; k < 6; k++) {
             MeshBuilder b = new MeshBuilder();
             b.roundBox(0, 0.5f, 0, 0.94f, 0.94f, 0.94f, 0.07f, 63, 3);
             crateKinds[k] = b.build(tex[k], false, true);
@@ -4545,7 +4552,7 @@ public final class Scene3D {
             Mat4.scale(m, 1f + 0.05f * d, 1f - 0.08f * d * (float) Math.abs(Math.cos(u * 30f)), 1f + 0.05f * d);
             g.draw(crateKinds[kind], m, fl, fl, fl * 1.08f, 1, 0.08f + 0.55f * d * d);
         } else {
-            g.draw(crateKinds[kind], m, 1, 1, 1, 1, kind == World3D.C_CHECK ? 0.25f : kind == World3D.C_BAD ? 0.14f + 0.10f * (float) Math.sin(w.time * 5f + k) * (float) Math.sin(w.time * 13f + k * 2) : 0.08f);
+            g.draw(crateKinds[kind], m, 1, 1, 1, 1, kind == World3D.C_CHECK ? 0.25f : 0.08f);
         }
     }
 

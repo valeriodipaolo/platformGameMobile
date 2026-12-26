@@ -20,7 +20,8 @@ final class Pool {
     boolean swims(float z, float feet) { return covers(z) && feet < top - 0.55f; }
     boolean headOut(float feet) { return feet + World3D.PLAYER_H * 0.75f > top; }
 
-    void reset() { for (float[] s : sparks) s[3] = -1f; wet = false; }
+    /** Le bolle ci sono solo per chi è partito senza energia. */
+    void reset(boolean drained) { for (float[] s : sparks) s[3] = drained ? -1f : -99f; wet = false; }
 
     void step(World3D w) {
         boolean in = swims(w.pz, w.py);
@@ -28,6 +29,7 @@ final class Pool {
         wet = in;
         int n = 0, all = sparks.size();
         for (float[] s : sparks) {
+            if (s[3] == -99f) return;
             if (s[3] >= 0f) { n++; continue; }
             float dx = s[0] - w.px, dy = s[1] - (w.py + 0.6f), dz = s[2] - w.pz;
             if (dx * dx + dz * dz > 0.85f * 0.85f || Math.abs(dy) > 1.1f) continue;

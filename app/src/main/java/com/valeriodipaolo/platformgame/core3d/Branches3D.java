@@ -290,6 +290,23 @@ final class Branches3D {
         return rows;
     }
 
+    /** La volta di roccia sopra tutto il sentiero, dalla riga z0 alla z1; vary = di quanto il soffitto si alza qua e là. */
+    static void vault(World3D w, int z0, int z1, float vary) {
+        float[] roof = w.caveRoof != null ? w.caveRoof : nanRoof(w);
+        float[] raw = new float[z1 - z0];
+        for (int z = z0; z < z1; z++) {
+            int top = 0;
+            for (int d = -3; d <= 3; d++) {
+                int q = Math.max(z0, Math.min(z1 - 1, z + d));
+                for (int l = 0; l < 5; l++) { int h = w.height[q * w.W + l]; if (h != P && h < 3) top = Math.max(top, h); }
+            }
+            raw[z - z0] = top + HEADROOM + vary * (0.5f + 0.5f * (float) Math.sin(z * 0.21f));
+        }
+        smooth(roof, raw, z0, z1);
+        w.caveRoof = roof;
+        w.caves.add(new float[] {-w.HALF, w.HALF, z0 + 0.5f, z1 - 0.5f, 0, -1, z0, z1, 0});
+    }
+
     /** Galleria dalla riga z0: tutto il sentiero sotto una volta di roccia. */
     static void tunnel(World3D w, int z0, String spec) {
         List<int[]> rows = layTunnel(spec);
@@ -312,18 +329,6 @@ final class Branches3D {
             }
             if (best >= 0) gem(w, best, row[best], r + i);
         }
-        float[] roof = w.caveRoof != null ? w.caveRoof : nanRoof(w);
-        float[] raw = new float[z1 - z0];
-        for (int z = z0; z < z1; z++) {
-            int top = 0;
-            for (int d = -3; d <= 3; d++) {
-                int q = Math.max(z0, Math.min(z1 - 1, z + d));
-                for (int l = 0; l < 5; l++) { int h = w.height[q * w.W + l]; if (h != P && h < 3) top = Math.max(top, h); }
-            }
-            raw[z - z0] = top + HEADROOM;
-        }
-        smooth(roof, raw, z0, z1);
-        w.caveRoof = roof;
-        w.caves.add(new float[] {-w.HALF, w.HALF, z0 + 0.5f, z1 - 0.5f, 0, -1, z0, z1, 0});
+        vault(w, z0, z1, 0f);
     }
 }

@@ -54,26 +54,22 @@ public final class World3D {
     // ---- isola tropicale (livelli 35-37)
     /** Tipo di ogni cassa (null = tutte normali, come nei livelli di prima): legno, esplosiva a tempo, instabile, a molla, ripartenza. */
     public byte[] crateKind;
-    public static final byte C_WOOD = 0, C_TNT = 1, C_NITRO = 2, C_BOUNCE = 3, C_CHECK = 4, C_STEEL = 5, C_BAD = 6;
+    public static final byte C_WOOD = 0, C_TNT = 1, C_NITRO = 2, C_BOUNCE = 3, C_CHECK = 4, C_STEEL = 5;
 
-    /** La batteria (vedi core.Charge): 1 carica, 0 scarica; con quanta si comincia, e quanto fa che è cambiata. */
-    public float charge = 1f, startCharge = 1f, chargeT = 9f;
-    /** Questo livello ha a che fare con la batteria: si vede sullo schermo. */
-    public boolean battery;
-    /** La frana, la conca d'acqua, le caselle alte fatte di terra e prato (non di pietra). */
+    /** L'energia (vedi core.Charge): 1 piena, 0 niente; quanto fa che è cambiata; si è cominciato senza. */
+    public float charge = 1f, chargeT = 9f;
+    public boolean drained;
+    /** La frana, le conche d'acqua, le caselle fatte di terra e prato (non di pietra). */
     Slide slide;
-    final List<Integer> bads = new ArrayList<Integer>();
-    private int[] badSpin;
-    private int spinNo = 1;
     public final List<Pool> pools = new ArrayList<Pool>();
     boolean[] earth;
+    /** Quota del sentiero a ogni confine di riga, dove il terreno sale e scende in pendio; null = tutto in piano. */
+    float[] grade;
     boolean earthAt(int x, int z) { return earth != null && x >= 0 && x < W && z >= 0 && z < length && earth[z * W + x]; }
-    /** Scintille di scarica che dalla cassa avariata saltano sul robot {x, y, z, età}. */
-    public final List<float[]> zaps = new ArrayList<float[]>();
     void setCharge(float c) { if (Math.abs(c - charge) > 1e-3f) { charge = c; chargeT = 0f; } }
     void sparkle(float x, float y, float z) { fx(x, y, z, FX_COIN, y - 0.3f); }
     /** Il suolo gli manca sotto i piedi. */
-    void dropFrom(float h) { onGround = false; vy = Math.min(vy, 0f); coyote = jumpBuffer = 0f; airJumps = 0; }
+    void dropFrom() { onGround = false; vy = Math.min(vy, 0f); coyote = jumpBuffer = 0f; airJumps = 0; }
     boolean swimming() { for (Pool p : pools) if (p.swims(pz, py)) return true; return false; }
     /** In acqua. */
     public boolean swim;
@@ -326,7 +322,7 @@ public final class World3D {
         eden = !wood && theme == 12 && !com.valeriodipaolo.platformgame.core.Levels.trial(levelNo);
         open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = eden ? SkyHour.EDEN : wood ? SkyHour.SUMMER : SkyHour.DAY; snow = null;
         belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); crateMaze = null; caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
-        slide = null; bads.clear(); pools.clear(); earth = null; zaps.clear(); startCharge = 1f; battery = false; swim = false;
+        slide = null; pools.clear(); earth = null; grade = null; swim = false;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
         setWidth(levelNo == 26 ? Levels3C.MAZE_W : W5);                 // il labirinto è largo, gli altri livelli hanno cinque corsie
         // le versioni vecchie esistono solo per i livelli non ancora decisi (nel menu dal 35 in poi); rj.old le sceglie negli strumenti di prova
@@ -372,7 +368,6 @@ public final class World3D {
         noSidePaths();
         gemsOffThorns();
         if (crateKind == null) crateKind = new byte[crate.length];      // le casse dell'isola in tutti i livelli: si rompono anche saltandoci sopra
-        badSpin = new int[crate.length]; for (int k : bads) crateKind[k] = C_BAD;
         if (redesigned) Levels3N.finish(this, levelNo);   // versione nuova: casse rinforzate, gettone e tratti speciali li decide il livello
         else {
             reinforce();
@@ -383,10 +378,11 @@ public final class World3D {
         seasonSkins();
         if (coinFoeIdx >= 0 && coinFoeIdx < enemies.size()) coinFoe = enemies.get(coinFoeIdx);
         gemsList.removeIf(g -> g[2] < 1.5f + 0.6f && g[1] < 2.5f);     // niente gemme dietro (o sotto) il punto di partenza: si parte e si va avanti
+        charge = com.valeriodipaolo.platformgame.core.Charge.start(); chargeT = 9f; drained = charge < 1f;
         gemTotal = gemsList.size();
-        for (int k = 0; k < crate.length; k++) if (crate[k] && (k != coinCrate || crateCount(k) > 1) && (crateKind == null || crateKind[k] != C_BOUNCE) && !hazardOnly(k)) gemTotal += crateCount(k) - (k == coinCrate ? 1 : 0);
+        for (int k = 0; k < crate.length; k++) if (crate[k] && !(drained && pools.isEmpty() && crateKind != null && crateKind[k] == C_STEEL) && (k != coinCrate || crateCount(k) > 1) && (crateKind == null || crateKind[k] != C_BOUNCE) && !hazardOnly(k)) gemTotal += crateCount(k) - (k == coinCrate ? 1 : 0);
         cpCrate = null; saveCrates();
-        charge = startCharge; chargeT = 9f; for (Pool p : pools) p.reset(); if (slide != null) slide.reset(this);
+        for (Pool p : pools) p.reset(charge < 1f); if (slide != null) slide.reset();
         if (crateKind != null) crateT = new float[crate.length];
         coinOwned = gemOwned = false;
         pops.clear();
@@ -541,7 +537,7 @@ public final class World3D {
         if (sealed && zi == flagZ && (gateOpen < 0.6f || xi == 0 || xi == W - 1)) return 99;      // portone chiuso e pilastri: muro altissimo
         if (zi >= length) return 0;
         int h = height[zi * W + xi];
-        if (slide != null && slide.phase < Slide.FALLING && zi >= slide.z0 && zi < slide.z1) return slide.H;      // le casse in fondo alla buca non ci sono ancora per nessuno
+        if (slide != null && slide.phase < Slide.FALLING && zi >= slide.z0 && zi < slide.z1) return slide.H;
         if (crateN != null && crate[zi * W + xi]) return crateBase(zi * W + xi) + crateCount(zi * W + xi);
         if (h == 0 && crate[zi * W + xi]) return 1;
         if (h == PIT && raftIdx != null && raftIdx[zi * W + xi] >= 0 && raftSink(rafts.get(raftIdx[zi * W + xi]), time) < 0.5f) return 0;
@@ -614,6 +610,7 @@ public final class World3D {
 
     /** Quota della rampa al punto z (fuori dalla rampa: la quota del suo estremo più vicino). */
     public float rampY(float z) {
+        if (grade != null) { float q = Math.max(0f, Math.min(grade.length - 1.001f, z)); int i = (int) q; return grade[i] + (grade[i + 1] - grade[i]) * (q - i); }
         float u = (z - rampZ0) / (rampZ1 - rampZ0);
         return rampH0 + (rampH1 - rampH0) * Math.max(0f, Math.min(1f, u));
     }
@@ -638,6 +635,7 @@ public final class World3D {
 
     /** È una casella di rampa? */
     public boolean isRamp(int cx, int cz) {
+        if (grade != null) return cz >= 0 && cz < length && Math.abs(grade[cz + 1] - grade[cz]) > 1e-4f && earthAt(cx, cz) && !(slide != null && slide.hollow(cz));
         return rampCell != null && cx >= 0 && cx < W && cz >= 0 && cz < length && rampCell[cz * W + cx];
     }
 
@@ -663,7 +661,6 @@ public final class World3D {
             }
         }
         if (open) best = Math.max(best, outside(x, z, feet + 0.6f));
-        if (slide != null && slide.over(z)) { float h = slide.top(z); if (h > best && h <= feet + 0.6f) best = h; }
         return best == PIT ? -1000f : best;
     }
 
@@ -837,7 +834,6 @@ public final class World3D {
             }
         }
         if (open && Math.abs(x) > HALF) best = Math.max(best, outside(x, z, 1e6f));
-        if (slide != null && slide.over(z)) { float h = slide.top(z); if (h <= py + 1.2f || slide.phase == Slide.IDLE) best = Math.max(best, h); }
         return best == PIT ? -1000f : best;
     }
 
@@ -851,10 +847,9 @@ public final class World3D {
 
     private boolean blocked(float x, float z, float feet) {
         final float R = R_WALL;
-        if (slide != null && slide.blocks(this, z, feet, R)) return true;
+        if (slide != null && slide.blocks(this, z, R)) return true;
         for (int cz = zi(z - R); cz <= zi(z + R); cz++) {
             for (int cx = xi(x - R); cx <= xi(x + R); cx++) {
-                if (slide != null && cz == slide.z1 && feet > slide.top(cz + 0.5f) - 0.3f) continue;      // sulla lastra: le casse sono sotto
                 if (open && (cx < 0 || cx >= W)) continue;          // oltre il bordo non c'è un muro: ci pensa walled
                 int h = cell(cx, cz);
                 if (h == PIT) continue;
@@ -960,7 +955,6 @@ public final class World3D {
             if (slide != null) slide.step(this, dt);
             for (Pool p : pools) p.step(this);
             chargeT += dt;
-            for (int i = zaps.size() - 1; i >= 0; i--) if ((zaps.get(i)[3] += dt) > 0.4f) zaps.remove(i);
             stepFire(dt);
             if (!debris.isEmpty() || shake > 0) stepDebris(dt);
             stepIsland(dt);
@@ -1009,7 +1003,7 @@ public final class World3D {
 
     /** Le esplosive (dinamite) sono solo ostacoli, in tutti i livelli: farle scoppiare non dà gemme e non contano nel totale. */
     private boolean hazardOnly(int k) {
-        return crateKind != null && (crateKind[k] == C_TNT || crateKind[k] == C_NITRO || crateKind[k] == C_BAD);
+        return crateKind != null && (crateKind[k] == C_TNT || crateKind[k] == C_NITRO);
     }
 
     /** Una cassa di legno ogni tre diventa rinforzata: ci si sale sopra senza romperla, la apre solo la giravolta. */
@@ -1257,9 +1251,9 @@ public final class World3D {
         if (spinActive) {
             spinT += dt;
             spinAngle += SPIN_RATE * dt;
-            if (spinT >= com.valeriodipaolo.platformgame.core.Charge.spinMax(charge, SPIN_MIN, SPIN_MAX) || (spinT >= SPIN_MIN && !spin)) {
+            if (spinT >= SPIN_MAX || (spinT >= SPIN_MIN && !spin)) {
                 spinActive = false;
-                spinCool = com.valeriodipaolo.platformgame.core.Charge.spinPause(charge, SPIN_COOLDOWN);
+                spinCool = SPIN_COOLDOWN;
             }
         } else if (spinCool > 0) {
             spinCool -= dt;
@@ -1267,7 +1261,7 @@ public final class World3D {
             spinCool = 0.35f; chargeT = 0f;
             fx(px, py + 0.6f, pz, FX_DUD, py);
         } else if (spin && !spinWas) {
-            spinActive = true; spinNo++;
+            spinActive = true;
             spinT = 0;
             spinAngle = 0;
         }
@@ -1324,9 +1318,9 @@ public final class World3D {
         float pad = wood && cart && springBoost <= 0 ? padAhead(9.5f) : 99f;
         if (swim) {                                       // a bracciate: il salto spinge in su, e con la testa fuori è il balzo che porta a riva
             Pool q = null; for (Pool p : pools) if (p.covers(pz)) q = p;
-            if (jumpBuffer > 0 && q.headOut(py)) { vy = JUMP_V * 0.98f; jumpBuffer = coyote = 0; airJumps = 0; onGround = false; }
+            if ((jumpBuffer > 0 || jump) && q.headOut(py)) { vy = JUMP_V * 0.98f; jumpBuffer = coyote = 0; airJumps = 0; onGround = false; }
         } else if (jumpBuffer > 0 && coyote > 0) {
-            vy = (inQuick ? JUMP_V * 0.72f : JUMP_V) * com.valeriodipaolo.platformgame.core.Charge.jump(charge);
+            vy = inQuick ? JUMP_V * 0.72f : JUMP_V;
             if (pad < 99f) vy = Math.min(vy, 0.46f * GRAVITY_HOLD * Math.max(0f, pad - 0.2f) / cartSpeed(pz));
             jumpBuffer = coyote = 0;
             onGround = false;
@@ -1457,7 +1451,7 @@ public final class World3D {
     /** Ultimo punto di prato sicuro: niente vuoto né ostacoli nelle caselle attorno. */
     private void updateCheckpoint() {
         if (pz < cpZ + 2f) return;
-        if (slide != null && (slide.phase == Slide.TREMOR || slide.phase == Slide.IDLE && pz > slide.z0 - 1f || slide.over(pz))) return;
+        if (slide != null && (slide.phase == Slide.TREMOR || slide.phase == Slide.IDLE && pz > slide.z0 - 1f)) return;
         int here = open || earth != null ? cell(xi(px), zi(pz)) : 0;            // in cielo anche i ripiani alti sono punti di ripartenza, se sono in piano
         if (here >= 90 || here == PIT || here != Math.round(py)) return;
         for (int cz = zi(pz) - 1; cz <= zi(pz) + 1; cz++) {
@@ -2502,7 +2496,7 @@ public final class World3D {
     float mazeView(float z) {
         float k = 0f;
         for (float[] m : mazes) k = Math.max(k, mazeView(z, m, 2.6f, 6.2f));
-        if (slide != null && slide.phase >= Slide.FALLING && !slide.beneath(this) && z > slide.z0 - 1f && z < slide.s1) k = Math.max(k, 0.42f * Math.min(1f, (slide.s1 - z) / 4f));
+        if (slide != null && slide.phase >= Slide.FALLING && z > slide.z0 - 1f && z < slide.z1 + 2f) k = Math.max(k, 0.4f * Math.min(1f, (slide.z1 + 2f - z) / 5f));
         for (Pool p : pools) if (p.covers(z)) k = Math.max(k, 0.3f);
         return crateMaze == null ? k : Math.max(k, 0.55f * mazeView(z, crateMaze, 1.6f, 5.2f));
     }
@@ -2635,7 +2629,7 @@ public final class World3D {
             coinFoe = null;
         } else if (coinFoe != null && coinFoe.dead) coinFoe = null;
         if (spinActive) {                             // la giravolta rompe le casse vicine
-            float m = R + SPIN_REACH * (0.35f + 0.65f * charge);           // scarico gira meno largo
+            float m = R + SPIN_REACH;
             for (int cz = zi(pz - m); cz <= zi(pz + m); cz++) {
                 for (int cx = xi(px - m); cx <= xi(px + m); cx++) {
                     if (cx < 0 || cx >= W || cz < 0 || cz >= length) continue;
@@ -2643,7 +2637,6 @@ public final class World3D {
                     if (crate[k] && crateN != null) {                       // pila: la giravolta apre una cassa alla volta, da terra, e quelle sopra scendono
                         int b = crateBase(k);
                         if (py > b + crateCount(k) + 0.2f || py + PLAYER_H < b || crateDrop[k] > 0.35f) continue;
-                        if (crateKind[k] == C_BAD) { if (badSpin[k] == spinNo) continue; badSpin[k] = spinNo; }      // le avariate reggono di più: una per colonna a ogni giravolta
                         fx(k % W - HALF + 0.5f, b + 0.7f, k / W + 0.5f, FX_SPIN, b);
                         breakCrate(k);
                         continue;
@@ -2679,15 +2672,6 @@ public final class World3D {
     public static final float WRECK_LIFE = 0.9f;
 
     void breakCrate(int k) {
-        if (crateKind != null && crateKind[k] == C_BAD) {              // avariata: niente gemma, gli porta via un po' di carica
-            float x = k % W - HALF + 0.5f, z = k / W + 0.5f, y = crateBase(k) + 0.6f;
-            wrecks.add(new float[] {x, crateBase(k) + crateCount(k) - 0.5f, z, 0f, 0f, height[k], k * 7 + crateCount(k)});
-            if (wrecks.size() > 8) wrecks.remove(0);
-            if (crateN[k] > 1) { crateN[k]--; crateDrop[k] = 1f; } else crate[k] = false;
-            zaps.add(new float[] {x, y, z, 0f});
-            score += 50;
-            return;
-        }
         wrecks.add(new float[] {k % W - HALF + 0.5f, crateBase(k) + crateCount(k) - 0.5f, k / W + 0.5f, 0f, crateKind != null && crateKind[k] == C_STEEL ? 1f : 0f, height[k] == PIT ? -99f : height[k], k * 7 + crateCount(k)});
         if (wrecks.size() > 8) wrecks.remove(0);
         float cx = k % W - HALF + 0.5f, cz = k / W + 0.5f, up = crateBase(k) + 0.8f;
@@ -2755,7 +2739,7 @@ public final class World3D {
     private void restoreCrates() {
         if (crateN == null || cpCrate == null) return;
         for (int k = 0; k < crate.length; k++) {
-            if (!cpCrate[k] || k == coinCrate && coinOwned && !crate[k] || crateKind != null && crateKind[k] == C_BAD) continue;
+            if (!cpCrate[k] || k == coinCrate && coinOwned && !crate[k]) continue;
             int was = crateCount(k); crate[k] = true; crateN[k] = cpN[k];
             gems -= crateCount(k) - was;
         }
@@ -2768,7 +2752,6 @@ public final class World3D {
         for (int cz = zi(pz - R); cz <= zi(pz + R); cz++) for (int cx = xi(px - R); cx <= xi(px + R); cx++) {
             if (cx < 0 || cx >= W || cz < 0 || cz >= length) continue;
             int k = cz * W + cx;
-            if (slide != null && cz == slide.z1) continue;                 // sotto la lastra
             if (!crate[k] || (crateN != null ? Math.abs(crateBase(k) + crateCount(k) - py) > 0.05f : height[k] != 0)) continue;
             float d = Math.abs(cx - HALF + 0.5f - px) + Math.abs(cz + 0.5f - pz);
             if (d < bd) { bd = d; best = k; }

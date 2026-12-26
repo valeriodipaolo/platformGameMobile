@@ -130,11 +130,9 @@ public final class Img {
             FX_LEAVES = O2_LOG + 16, FX_LEAF = FX_LEAVES + 1, FX_BOULDER = FX_LEAVES + 4,
             /** Paesaggi dei temi nel menu (tools/gen_menu_temi.py), nell'ordine di Levels.GROUPS. */
             MENU = FX_LEAVES + 5,
-            /** Cassa avariata, 3D e 2D (tools/gen_casse_avariate.py). */
-            R3J_BAD = MENU + 8, CRATE_BAD = MENU + 9,
             /** Bolla di carica dei livelli con l'acqua (tools/gen_segreti_autunno.py). */
-            FX_CHARGE = MENU + 10,
-            COUNT = MENU + 11;
+            FX_CHARGE = MENU + 8,
+            COUNT = MENU + 9;
 
     private static final int[] T2_OF = {HV_SKY, HV_MOUNTAINS, HV_HILLS, HV_FRINGE, HV_BRICK, HV_STONE, HV_SPRING, HV_CRUMBLE, HV_BOLT, HV_STORM, HV_STORM_C, HV_SEA};
 
@@ -253,6 +251,6 @@ public final class Img {
         "o2_log", "o2_logend", "o2_board", "o2_post", "o2_rock_a", "o2_rock_b", "o2_rock_c", "o2_rock_d", "o2_raft", "o2_cliff", "o2_crown_a", "o2_crown_b", "o2_trunk", "crate_bit_0", "crate_bit_1", "crate_bit_2",
         "fx_leaves", "fx_leaf_0", "fx_leaf_1", "fx_leaf_2", "fx_boulder",
         "menu_0", "menu_1", "menu_2", "menu_3", "menu_4", "menu_5", "menu_6", "menu_7",
-        "r3j_bad", "crate2d_bad", "fx_charge"
+        "fx_charge"
     };
 }

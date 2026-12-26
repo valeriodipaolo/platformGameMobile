@@ -26,7 +26,7 @@ public final class Levels {
             // e i loro compagni 2D rifatti (id 60-62), più quello fatto di casse (63)
             "Le colline", "Lungo il fiume", "Fra le querce", "Casse sul lago",
             // il capitolo della batteria, in coda all'autunno: la frana, due livelli col solo salto singolo, due con l'acqua che ricarica (id 64-68)
-            "La frana (3D)", "Scarico", "In riserva (3D)", "La sorgente", "Il bacino (3D)"};
+            "La frana (3D)", "Il guado", "I due colli (3D)", "La sorgente", "Il bacino (3D)"};
 
     /** "LIVELLO 7 · Querceto": numero nell'ordine di gioco e nome. */
     public static String title(int id) { return "LIVELLO " + (slot(id) + 1) + "  \u00B7  " + NAMES[id].replace(" (3D)", ""); }

@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.OverScroller;
 
+import com.valeriodipaolo.platformgame.core.Charge;
 import com.valeriodipaolo.platformgame.core.Debug;
 import com.valeriodipaolo.platformgame.core.Levels;
 import com.valeriodipaolo.platformgame.core.MenuBoard;
@@ -43,6 +44,7 @@ final class MenuView extends View {
         this.listener = listener;
         prefs = ctx.getSharedPreferences("platformgame", Context.MODE_PRIVATE);
         Debug.on = prefs.getBoolean("debug", false);
+        Charge.off = prefs.getBoolean("energy_off", false);
         Skin.hero = Math.max(0, Math.min(Skin.COUNT - 1, prefs.getInt("skin", 0)));
         painter = new AndroidPainter(ctx);
         fling = new OverScroller(ctx);
@@ -117,6 +119,10 @@ final class MenuView extends View {
             case MenuBoard.DEBUG:
                 Debug.on = !Debug.on;
                 prefs.edit().putBoolean("debug", Debug.on).apply();
+                break;
+            case MenuBoard.ENERGY:
+                Charge.off = !Charge.off;
+                prefs.edit().putBoolean("energy_off", Charge.off).apply();
                 break;
             case MenuBoard.SKIN:
                 Skin.hero = (Skin.hero + 1) % Skin.COUNT;

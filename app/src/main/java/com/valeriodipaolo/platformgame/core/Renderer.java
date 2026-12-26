@@ -495,7 +495,7 @@ public final class Renderer {
             p.rect(px - 0.04f * s, py - 0.04f * s, pip + 0.08f * s, pip + 0.08f * s, 0xB0000000);
             p.rect(px, py, pip, pip, i < g.hp ? 0xFFE53935 : 0xFF4A4A4A);
         }
-        if (lv.startCharge >= 0f) Charge.draw(p, sw - m, py + pip + 0.24f * s, s, g.charge, g.time, 0.25f - g.chargeT);
+        if (g.drained) Charge.draw(p, sw - m, py + pip + 0.24f * s, s, g.charge, g.time, 0.25f - g.chargeT);
         if (g.toast != null && g.toastTime > 0) {
             int a = (int) (255 * Math.min(1f, g.toastTime * 2.5f));
             p.text(g.toast, sw / 2, 2.6f * s, 0.7f * s, Painter.ALIGN_CENTER, (a << 24) | 0xFFE082);
