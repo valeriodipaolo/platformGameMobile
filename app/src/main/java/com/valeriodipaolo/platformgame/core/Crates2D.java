@@ -217,13 +217,13 @@ final class Crates2D {
     /** 14 · Prato d'autunno: si ricomincia piano. Topi e ricci in basso, casse in alto; un ponte solo sul vuoto. Il gettone è lassù, nel buio della grotta. */
     private void leaves() {
         noBricks();
-        int g = open(222, BRIDGE, 24); wide(g); hopper(g + BRIDGE + 5, g + BRIDGE + 3, g + BRIDGE + 8); wall(g + BRIDGE + 13); beetle(g + BRIDGE + 19, g + BRIDGE + 16, g + BRIDGE + 22);
+        final int M = Sections2D.BURROW_MORE;
+        int g = open(222 + M, BRIDGE, 24); wide(g); hopper(g + BRIDGE + 5, g + BRIDGE + 3, g + BRIDGE + 8); wall(g + BRIDGE + 13); beetle(g + BRIDGE + 19, g + BRIDGE + 16, g + BRIDGE + 22);
         clear(126, 131); hollow(125); foeAt(Enemy.BEETLE, 132, 134, 135, 134, 136); foeAt(Enemy.BEETLE, 135, 135, 142, 140, 146);
         clear(70, 90); shelves(68, 3, 6); box(88, 4, "???"); prize(87.2f, 3.4f);
         clear(12, 16); pile(12, R, "???", " ? ");
-        pile(186, 22, "??", "??");
         // il gettone è in un mucchio di foglie: quello all'ombra delle mensole, che chi corre in alto si lascia sotto
-        lv.coin = null; for (int[] m : new int[][] {{29, 0}, {78, 1}, {123, 0}, {214, 0}, {268, 0}}) lv.leaves.add(new float[] {m[0], R, m[1]});
+        lv.coin = null; for (int[] m : new int[][] {{29, 0}, {78, 1}, {123, 0}, {214 + M, 0}, {268 + M, 0}}) lv.leaves.add(new float[] {m[0], R, m[1]}); lv.leaves.add(new float[] {185f, 22f, 0}); lv.leaves.add(new float[] {229f, 22f, 0});
     }
 
     /** 16 · Castagne e gufi: sotto le tettoie cadono i ricci, sopra si corre sulle casse. Due passaggi sul vuoto, larghi. */
@@ -239,11 +239,13 @@ final class Crates2D {
         box(204, R, "???"); box(242, R, "???");
         pile(212, R, "???", " ? "); hog(218, 216, 223); box(219, 5, "????"); foe(219.8f, 6f, Enemy.CHESTNUT, 0, 0); foe(221.8f, 6f, Enemy.CHESTNUT, 0, 0); for (int c = 216; c <= 223; c++) prize(c, R - 1);
         wall(225); foe(227f, 2.2f, Enemy.OWL, 219, 235);
-        hopper(230, 228, 232); box(233, 5, "???"); box(233, 4, "???"); foe(234f, 6f, Enemy.CHESTNUT, 0, 0); for (int c = 229; c <= 237; c++) prize(c, R - 1);
-        // il gettone è dentro un masso crepato: lo spacca il riccio che gli pende sopra, ma bisogna rompere la cassa che lo regge
+        hopper(230, 228, 231); box(232, 5, "???"); foe(233f, 6f, Enemy.CHESTNUT, 0, 0); for (int c = 229; c <= 235; c++) prize(c, R - 1);
+        // il gettone è dentro un masso crepato, in fondo alla strada di sopra che chi scende nel torrente non vede nemmeno. Lo spacca il riccio appeso lassù in alto, sotto
+        // due casse da cui non passa nessuno: bisogna capirlo, e salire apposta a romperle rimbalzando sulla mensola
+        lv.cracked = new int[] {237, R - 2}; for (int i = 0; i < 4; i++) lv.set(237 + i % 2, R - 2 + i / 2, Level.STONE);
+        box(237, 1, "??"); lv.coin = null; lv.coinCrate = null; lv.coinFoe = lv.enemies.size(); foe(237.45f, 2f, Enemy.CHESTNUT, 0, 0);
         foeAt(Enemy.ACORN, 414, 418, 406.5f, 405, 409);
-        lv.cracked = new int[] {417, R - 2}; for (int i = 0; i < 4; i++) lv.set(417 + i % 2, R - 2 + i / 2, Level.STONE);
-        box(415, 4, "?????"); lv.coin = null; lv.coinCrate = null; lv.coinFoe = lv.enemies.size(); foe(417.45f, 5f, Enemy.CHESTNUT, 0, 0);
+        box(415, 4, "?????"); foe(417.45f, 5f, Enemy.CHESTNUT, 0, 0);
     }
 
     /** Ogni riccio di castagno sta attaccato a qualcosa: al blocco poco sopra, o a tre casse messe lì per reggerlo. */

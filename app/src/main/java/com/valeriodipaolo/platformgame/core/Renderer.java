@@ -3,7 +3,7 @@ package com.valeriodipaolo.platformgame.core;
 /** Disegna una scena completa del gioco su un Painter. */
 public final class Renderer {
     /** Immagine del pendio (tools/gen_slopes.py): sporge sopra la casella per i ciuffi e sotto per la fascia d'erba dell'angolo basso. */
-    private static final float SLOPE_TOP = 28f / 96f + 1f, SLOPE_BOT = 33f / 96f;
+    static final float SLOPE_TOP = 28f / 96f + 1f, SLOPE_BOT = 33f / 96f;
     /** Personaggio scelto nel menu (0..4): sceglie la serie di sprite del protagonista. */
     /** Cadenza della corsa (passi per metro), la stessa del modello 3D. */
     public static final float RUN_CADENCE = 0.8f;
@@ -65,7 +65,8 @@ public final class Renderer {
         final Painter screen = p;
         if (g.camY > 0.001f) p = new Shifted(screen, -g.camY * s);
         // ---- grotta: parete di fondo scura sotto la superficie, solo dove c'è il sottosuolo
-        if (lv.underX1 >= lv.underX0) {                 // anche dalla superficie: nel pozzo d'ingresso si vede il buio della grotta, non il cielo
+        if (lv.deep) Under2D.behind(g, p, s);
+        else if (lv.underX1 >= lv.underX0) {                 // anche dalla superficie: nel pozzo d'ingresso si vede il buio della grotta, non il cielo
             int top = lv.underOpen ? lv.surfaceH : lv.surfaceH - 2;      // lago e crepaccio sono aperti: sopra la superficie il cielo
             float gx0 = (lv.underX0 - cam) * s, gx1 = (lv.underX1 + 1 - cam) * s, gy0 = top * s, gh = (lv.h - top) * s;
             float tw = gh * 2f;
@@ -115,11 +116,13 @@ public final class Renderer {
                     continue;
                 }
                 if (classic && (c == Level.CLOUD || c == Level.STONE)) continue;        // tronchi, assi e roccia: Classic2D
+                if (c == Level.MUSH || lv.deep && c == Level.CLOUD) continue;              // funghi e radici: Under2D
                 if (c == Level.CLOUD) {                                                   // nuvola: un batuffolo, più largo della casella
                     float x0 = (tx - cam - 0.12f) * s, y0 = (ty - 0.15f) * s;
                     p.image(Img.HV_GRASS, x0, y0, 1.24f * s, 0.75f * s, (tx & 1) == 1, 1);
                     continue;
                 }
+                if (lv.deep && ty >= lv.surfaceH && (c == Level.ROCK || c == Level.GROUND && (lv.get(tx, ty - 1) == Level.GROUND || lv.slope(tx, ty - 1)))) { Under2D.tile(p, tx, ty, Math.round((tx - cam) * s), Math.round(ty * s), Math.round((tx + 1 - cam) * s), Math.round((ty + 1) * s)); continue; }
                 if (c == Level.SLOPE_UP || c == Level.SLOPE_DN) continue;                // i pendii si disegnano dopo (vedi sotto)
                 int img;
                 boolean softEdge = false;
@@ -190,10 +193,12 @@ public final class Renderer {
                 char c = lv.get(tx, ty);
                 if (c != Level.SLOPE_UP && c != Level.SLOPE_DN) continue;
                 float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s), y1 = Math.round((ty + 1) * s);
+                if (lv.deep && ty >= lv.surfaceH - 1) { Under2D.slope(p, tx, ty, c == Level.SLOPE_DN, x0, Math.round(ty * s), x1, y1); continue; }
                 p.image(tall ? Img.SK_SLOPE : Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - SLOPE_TOP * s, x1 - x0, (SLOPE_TOP + SLOPE_BOT) * s, c == Level.SLOPE_DN, 1);
             }
         }
 
+        if (lv.deep) Under2D.edges(g, p, s);
         if (tall) Sky2D.front(g, p, s);
         if (tall) Sky2D.veil(g, p, g.camY * s, sw, sh, 0.74f);
         // ---- braci che salgono nel livello dell'incendio
@@ -256,12 +261,14 @@ public final class Renderer {
             if (tall && Sky2D.foe(g, p, s, e)) continue;
             float x = (e.x + e.w / 2 - cam) * s;
             if (x < -2 * s || x > sw + 2 * s) continue;
+            if (lv.deep && e.type == Enemy.CROW && e.y > lv.surfaceH) p.image(Img.HV_SPARK, x - 1.3f * s, (e.y + e.h / 2 - 1.3f) * s, 2.6f * s, 2.6f * s, false, 0.34f);      // un alone, se no nel buio non si vede
             int fr = (int) (e.anim * (e.type == Enemy.CROW ? 9f : e.type == Enemy.WHIRL ? 12f : 7f)) % 2;
             int img;
             float w = 1.083f * s, h = 0.875f * s;
             switch (e.type) {
                 case Enemy.HOG: img = sk + 3 + fr; w = 1.25f * s; h = 0.85f * s; break;
-                case Enemy.CROW: img = sk + 5 + fr; w = 1.25f * s; h = 1.0f * s; break;
+                case Enemy.CROW: img = (lv.deep && e.y > lv.surfaceH ? Img.S2 + 30 : sk) + 5 + fr;      // sottoterra è un pipistrello
+                    w = 1.25f * s; h = 1.0f * s; break;
                 case Enemy.STORM:
                     img = Game.stormPhase(e.hop) > 0 && e.flatTime <= 0 ? Img.HV_STORM_C : Img.HV_STORM;
                     w = 1.7f * s; h = 1.36f * s;
@@ -440,6 +447,7 @@ public final class Renderer {
         }
         if (!g.swimming) drawWater(g, p, s, cam, th);
         if (classic) Classic2D.front(g, p, s);
+        if (lv.deep) Under2D.front(g, p, s);
         if (g.spinning()) {                         // dieci anelli tenui, stessa estensione di prima
             float k = 1.9f * s * (1f + 0.1f * (float) Math.sin(g.time * 45f));
             p.image(Img.SPIN_FX, cx - k / 2, by - 0.55f * s - k / 2, k, k, false, 0.8f);
@@ -660,7 +668,7 @@ public final class Renderer {
         }
     }
 
-    private static float hr(int a, int b) {
+    static float hr(int a, int b) {
         int h = a * 374761393 + b * 668265263;
         h = (h ^ (h >>> 13)) * 1274126177;
         return ((h ^ (h >>> 16)) & 0xffff) / 65536f;

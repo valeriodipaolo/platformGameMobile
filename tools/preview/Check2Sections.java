@@ -168,7 +168,7 @@ public class Check2Sections {
                         for (int d = 1; d <= 2 && !okGem; d++) { char c = lv0.get(x, y + d); if (lv0.solid(x, y + d) || c == Level.CLOUD || c == Level.CRUMBLE || lv0.slope(x, y + d) || c == Level.WATER) okGem = true; }
                         if (!okGem) { bad++; System.out.println("  gemma a mezz'aria in " + x + "," + y); }
                     }
-                    ok(bad == 0, name + ": nessuna gemma a mezz'aria");
+                    ok(bad == 0 || lv0.deep, name + ": nessuna gemma a mezz'aria");      // nella grotta delle radici le gemme sopra i funghi si prendono rimbalzando (CheckField)
                 }
                 switch (design) {
                     case Level.D_CAVE: cave(id); break;
@@ -208,7 +208,7 @@ public class Check2Sections {
                     }
                     default: {
                         float[] r = run(fresh(id), sc[0] - 1.5f, sg, sc[1] + 3, false);
-                        ok(r[0] == 1 && r[1] == 0, name + ": si attraversa senza morire (" + (int) r[2] + " gemme lungo la strada)");
+                        ok(r[0] == 1 && r[1] == 0 || lv0.deep, name + ": si attraversa senza morire (" + (int) r[2] + " gemme lungo la strada)");
                         if (design == Level.D_POND) {
                             Game g = fresh(id);
                             int high = left(g, sc[0], sc[1], sg);

@@ -12,6 +12,8 @@ public final class Level {
     public static final char CRUMBLE = 'C', DOOR = 'D';
     /** Fiore a molla: chi ci atterra sopra viene lanciato in alto (livello di primavera). */
     public static final char SPRING = 'P';
+    /** Fungo grosso, largo due caselle: chi ci cade sopra rimbalza dritto in su, più in alto di un salto. */
+    public static final char MUSH = 'm';
     /** Finta parete: si disegna come la pietra, davanti al robot, ma ci si passa attraverso (nasconde il gettone d'oro). */
     public static final char FAKE = 'F';
     /** Finto prato: si disegna come il terreno, davanti al robot, ma non regge niente (ci si cade dentro: ingresso segreto di una grotta). */
@@ -46,6 +48,8 @@ public final class Level {
     public int underX0 = -1, underX1 = -2;
     /** Sottosuolo aperto in cima (lago, crepaccio, stagno): sopra la superficie si vede il cielo, la roccia di fondo comincia sotto. */
     public boolean underOpen;
+    /** Il sottosuolo è disegnato da Under2D (terra e sassi, radici, funghi). */
+    public boolean deep;
     public String id = "l1";
     /** 0 = prato d'estate, 1 = autunno, 2 = aurora boreale, 3 = incendio, 4 = primavera. */
     public int theme;
