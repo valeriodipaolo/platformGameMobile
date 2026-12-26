@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
     /** Si parte dalla posizione nell'ordine di gioco (core.Levels). Finito un livello si passa al successivo; dopo l'ultimo si torna al menu. */
     private void startLevel(final int slot) {
         final int level = com.valeriodipaolo.platformgame.core.Levels.ORDER[slot];
+        getSharedPreferences("platformgame", MODE_PRIVATE).edit().putInt("last_level", level).apply();
         CrashLog.where = "livello " + (slot + 1) + " (id " + level + "), appena iniziato";
         Runnable next = new Runnable() {
             @Override

@@ -1,15 +1,22 @@
 package com.valeriodipaolo.platformgame;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewConfiguration;
+import android.widget.OverScroller;
 
-import com.valeriodipaolo.platformgame.core.Img;
+import com.valeriodipaolo.platformgame.core.Debug;
 import com.valeriodipaolo.platformgame.core.Levels;
-import com.valeriodipaolo.platformgame.core.Painter;
+import com.valeriodipaolo.platformgame.core.MenuBoard;
+import com.valeriodipaolo.platformgame.core.Skin;
+import com.valeriodipaolo.platformgame.core3d.Levels3N;
+import com.valeriodipaolo.platformgame.core3d.World3D;
 
-/** Schermata iniziale: scelta del livello. */
+/** Schermata iniziale: scelta del livello. Posizioni e disegno sono in core.MenuBoard, qui il tocco e lo scorrimento. */
 final class MenuView extends View {
     interface Listener {
         void onLevel(int level);
@@ -17,117 +24,107 @@ final class MenuView extends View {
 
     private final AndroidPainter painter;
     private final Listener listener;
-    private final android.content.SharedPreferences prefs;
+    private final SharedPreferences prefs;
+    private final MenuBoard board = new MenuBoard();
+    private final OverScroller fling;
+    private final int slop;
+    private VelocityTracker speed;
+    private float downY, lastY;
+    private boolean dragging;
 
+    private final MenuBoard.State state = new MenuBoard.State() {
+        @Override public boolean has(String key) { return prefs.getBoolean(key, false); }
+        @Override public boolean two(int id) { return Levels3N.choice(id); }
+        @Override public boolean old(int id) { return prefs.getBoolean(World3D.oldKey(id), false); }
+    };
 
     MenuView(Context ctx, Listener listener) {
         super(ctx);
         this.listener = listener;
         prefs = ctx.getSharedPreferences("platformgame", Context.MODE_PRIVATE);
-        com.valeriodipaolo.platformgame.core.Debug.on = prefs.getBoolean("debug", false);
-        com.valeriodipaolo.platformgame.core.Skin.hero = Math.max(0, Math.min(com.valeriodipaolo.platformgame.core.Skin.COUNT - 1, prefs.getInt("skin", 0)));
+        Debug.on = prefs.getBoolean("debug", false);
+        Skin.hero = Math.max(0, Math.min(Skin.COUNT - 1, prefs.getInt("skin", 0)));
         painter = new AndroidPainter(ctx);
+        fling = new OverScroller(ctx);
+        slop = ViewConfiguration.get(ctx).getScaledTouchSlop();
     }
 
-    private static final int LEVELS = Levels.ORDER.length, PER_ROW = 16;
+    @Override
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
+        board.w = w;
+        board.h = h;
+        int last = prefs.getInt("last_level", 0);                       // si riapre sul tema dell'ultimo livello giocato
+        for (int i = 0; i < Levels.ORDER.length; i++) if (Levels.ORDER[i] == last) board.show(i);
+        board.clamp();
+    }
 
-    private float btnW() { return getWidth() * 0.0555f; }
-    private float btnH() { return getHeight() * 0.15f; }
-    private float btnY(int i) { return getHeight() * (0.15f + 0.165f * (i / PER_ROW)); }
-    private float btnX(int i) { return getWidth() * 0.5f + (i % PER_ROW - PER_ROW / 2f) * (btnW() + getWidth() * 0.0055f) + getWidth() * 0.003f; }
-
-    /** In basso: aspetto del protagonista e debug. */
-    private float heroW() { return getHeight() * 0.11f; }
-    private float heroY() { return getHeight() * 0.87f; }
-    private float barY() { return getHeight() * 0.885f; }
-
-    /**
-     * Selettore dell'aspetto del protagonista, in basso a sinistra (con o senza zaino, per tutti i livelli; un tocco = il successivo).
-     */
-    private float gaitW() { return getWidth() * 0.09f; }
-    private float gaitX(int i) { return getWidth() * 0.03f + i * (gaitW() + getWidth() * 0.007f); }
-    private float gaitY(int i) { return barY(); }
-
-    /** Selettore di debug, in basso a destra: gemme saltate, gettone saltato e bagliore sul gettone. */
-    private float dbgW() { return getWidth() * 0.1f; }
-    private float dbgX() { return getWidth() * 0.97f - dbgW(); }
-
-    /** Versione vecchia scelta per il livello (solo per i livelli 3D riprogettati, vedi Levels3N). */
-    private boolean isOld(int id) { return prefs.getBoolean(com.valeriodipaolo.platformgame.core3d.World3D.oldKey(id), false); }
-
-    /** Inizio della targhetta NUOVO/VECCHIO, in frazione dell'altezza del pulsante. */
-    private static float badgeTop() { return 0.76f; }
+    @Override
+    public void computeScroll() {
+        if (fling.computeScrollOffset()) {
+            board.scroll = fling.getCurrY();
+            board.clamp();
+            postInvalidateOnAnimation();
+        }
+    }
 
     @Override
     protected void onDraw(Canvas canvas) {
-        float w = getWidth(), h = getHeight(), s = h / 12f;
         painter.begin(canvas);
-        float sw = Math.max(w, h * painter.aspect(Img.SKY));
-        painter.image(Img.SKY, (w - sw) / 2, 0, sw, sw / painter.aspect(Img.SKY), false, 1);
-        float mh = h * 0.55f, mw = mh * painter.aspect(Img.MOUNTAINS);
-        for (float x = (w - mw) / 2 - mw; x < w; x += mw) painter.image(Img.MOUNTAINS, x, h - mh, mw + 1, mh, false, 1);
-        painter.rect(0, 0, w, h, 0x55000000);
-        painter.text("ROBO JUMP", w / 2, 1.25f * s, 1.0f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
-        String[] subById = Levels.NAMES;
-        for (int i = 0; i < LEVELS; i++) {
-            float x = btnX(i), y = btnY(i);
-            boolean red = Levels.trial(Levels.ORDER[i]), green = !red && !Levels.seasonal(Levels.ORDER[i]);          // in coda: verdi i mondi senza stagione, rosse le prove
-            painter.rect(x, y, btnW(), btnH(), green ? 0xCC14482A : 0xCC14324A);
-            painter.rect(x, y, btnW(), 0.08f * s, red ? 0xFFE53935 : green ? 0xFF66BB6A : 0xFF4FC3F7);
-            String key = "l" + Levels.ORDER[i];                         // gemma e gettone recuperati: icone piene, altrimenti appena accennate
-            float ic = 0.34f * s, iy = y + 0.12f * s, cx = x + btnW() / 2;
-            painter.image(Img.GEM_FULL, cx - ic - 0.04f * s, iy, ic, ic, false, prefs.getBoolean(key + "_gem", false) ? 1f : 0.18f);
-            painter.image(Img.COIN, cx + 0.04f * s, iy, ic, ic, false, prefs.getBoolean(key + "_coin", false) ? 1f : 0.18f);
-            int id = Levels.ORDER[i];
-            boolean two = com.valeriodipaolo.platformgame.core3d.Levels3N.choice(id);
-            painter.text("LIVELLO " + (i + 1), x + btnW() / 2, y + btnH() * (two ? 0.5f : 0.58f), 0.22f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
-            painter.text(subById[id], x + btnW() / 2, y + btnH() * (two ? 0.68f : 0.8f), 0.14f * s, Painter.ALIGN_CENTER, red ? 0xFFFF8A80 : green ? 0xFFC8E6C9 : 0xFFB3E5FC);
-            if (two) {                                                  // selettore della versione: tocco sulla targhetta = cambia, non avvia
-                boolean old = isOld(id);
-                float by = y + btnH() * badgeTop(), bh = btnH() * (0.97f - badgeTop());
-                painter.rect(x + btnW() * 0.06f, by, btnW() * 0.88f, bh, old ? 0xFF6D6D6D : 0xFF43A047);
-                painter.text(old ? "VECCHIO" : "NUOVO", x + btnW() / 2, by + bh * 0.74f, 0.17f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
-            }
-        }
-        boolean dbg = com.valeriodipaolo.platformgame.core.Debug.on;
-        painter.rect(dbgX(), barY(), dbgW(), heroW() * 0.7f, dbg ? 0xFFFF7043 : 0xCC3A2414);
-        painter.text(dbg ? "DEBUG ON" : "DEBUG OFF", dbgX() + dbgW() / 2, barY() + heroW() * 0.47f, 0.3f * s, Painter.ALIGN_CENTER, dbg ? 0xFF1A0E05 : 0xFFFFCCBC);
-        {
-            float gy = gaitY(0);
-            painter.rect(gaitX(0), gy, gaitW(), heroW() * 0.7f, 0xCC2E2A50);
-            painter.text("ASPETTO", gaitX(0) + gaitW() / 2, gy + heroW() * 0.28f, 0.22f * s, Painter.ALIGN_CENTER, 0xFFB39DDB);
-            painter.text(com.valeriodipaolo.platformgame.core.Skin.NAMES[com.valeriodipaolo.platformgame.core.Skin.hero], gaitX(0) + gaitW() / 2, gy + heroW() * 0.58f, 0.27f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
-        }
+        board.draw(painter, state);
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-            if (e.getX() >= dbgX() && e.getX() <= dbgX() + dbgW() && e.getY() >= barY() - heroW() * 0.1f && e.getY() <= barY() + heroW() * 0.8f) {
-                boolean v = !com.valeriodipaolo.platformgame.core.Debug.on;
-                com.valeriodipaolo.platformgame.core.Debug.on = v;
-                prefs.edit().putBoolean("debug", v).apply();
-                invalidate();
-                return true;
-            }
-            if (e.getX() >= gaitX(0) && e.getX() <= gaitX(0) + gaitW() && e.getY() >= barY() - heroW() * 0.1f && e.getY() <= barY() + heroW() * 0.8f) {
-                com.valeriodipaolo.platformgame.core.Skin.hero = (com.valeriodipaolo.platformgame.core.Skin.hero + 1) % com.valeriodipaolo.platformgame.core.Skin.COUNT;
-                prefs.edit().putInt("skin", com.valeriodipaolo.platformgame.core.Skin.hero).apply();
-                invalidate();
-                return true;
-            }
-            for (int i = 0; i < LEVELS; i++) {
-                if (e.getX() >= btnX(i) && e.getX() <= btnX(i) + btnW() && e.getY() >= btnY(i) && e.getY() <= btnY(i) + btnH()) {
-                    int id = Levels.ORDER[i];
-                    if (com.valeriodipaolo.platformgame.core3d.Levels3N.choice(id) && e.getY() >= btnY(i) + btnH() * (badgeTop() - 0.06f)) {
-                        prefs.edit().putBoolean(com.valeriodipaolo.platformgame.core3d.World3D.oldKey(id), !isOld(id)).apply();
-                        invalidate();
-                        return true;
-                    }
-                    listener.onLevel(i);
-                }
-            }
+        if (speed == null) speed = VelocityTracker.obtain();
+        speed.addMovement(e);
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                dragging = !fling.isFinished();                          // toccare mentre scorre lo ferma, non apre un livello
+                fling.forceFinished(true);
+                downY = lastY = e.getY();
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if (!dragging && Math.abs(e.getY() - downY) > slop) { dragging = true; lastY = e.getY(); }
+                if (dragging) { board.scroll += lastY - e.getY(); board.clamp(); lastY = e.getY(); invalidate(); }
+                break;
+            case MotionEvent.ACTION_UP:
+                if (dragging) {
+                    speed.computeCurrentVelocity(1000);
+                    fling.fling(0, Math.round(board.scroll), 0, -Math.round(speed.getYVelocity()), 0, 0, 0, Math.round(board.maxScroll()));
+                    postInvalidateOnAnimation();
+                } else tap(e.getX(), e.getY());
+                speed.recycle();
+                speed = null;
+                break;
+            case MotionEvent.ACTION_CANCEL:
+                speed.recycle();
+                speed = null;
+                break;
+            default: break;
         }
         return true;
+    }
+
+    private void tap(float x, float y) {
+        int[] hit = board.at(x, y, state);
+        int id = Levels.ORDER[hit[1]];
+        switch (hit[0]) {
+            case MenuBoard.DEBUG:
+                Debug.on = !Debug.on;
+                prefs.edit().putBoolean("debug", Debug.on).apply();
+                break;
+            case MenuBoard.SKIN:
+                Skin.hero = (Skin.hero + 1) % Skin.COUNT;
+                prefs.edit().putInt("skin", Skin.hero).apply();
+                break;
+            case MenuBoard.VERSION:
+                prefs.edit().putBoolean(World3D.oldKey(id), !state.old(id)).apply();
+                break;
+            case MenuBoard.LEVEL:
+                listener.onLevel(hit[1]);
+                return;
+            default: return;
+        }
+        invalidate();
     }
 }

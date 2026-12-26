@@ -4990,7 +4990,7 @@ public final class Scene3D {
             final boolean[] set = new boolean[nChunks];
             for (int c = 0; c < nChunks; c++) set[c] = freed[c] && zBase + (c + 1) * CH > ref - RESTORE_UPTO;
             final int level = w.levelNo, len = w.length;
-            final boolean oldVersion = com.valeriodipaolo.platformgame.core.Levels.crated(level) ? !w.crated() : !w.redesigned;                  // la copia deve essere la stessa versione (nuova o vecchia) del livello in gioco
+            final boolean oldVersion = !w.redesigned;                  // la copia deve essere la stessa versione (nuova o vecchia) del livello in gioco
             restoreFor = len;
             restoreFailed = false;
             Thread t = new Thread(new Runnable() {

@@ -41,15 +41,15 @@ public final class Levels3N {
         return id <= 34 && id % 2 == 0 || id >= 50;
     }
 
-    /** Nel menu c'è il selettore NUOVO/VECCHIO: i livelli non ancora decisi e l'estate rifatta. */
-    public static boolean choice(int id) { return has(id) && !decided(id) || com.valeriodipaolo.platformgame.core.Levels.crated(id); }
+    /** Nel menu c'è il selettore NUOVO/VECCHIO: i livelli non ancora decisi. */
+    public static boolean choice(int id) { return has(id) && !decided(id); }
 
     /** Livelli del cielo in cui si esce dal sentiero (World3D.open). */
     static boolean openSides(int id) { return id >= 50 || id == 12 || id == 24 || id == 34 || id == 43; }
 
     /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */
     public static int[][] challengeZones(int id) {
-        boolean crates = com.valeriodipaolo.platformgame.core.Levels.crates(id, null);
+        boolean crates = com.valeriodipaolo.platformgame.core.Levels.crates(id);
         switch (id) {
             case 14: return crates ? new int[][] {{86, 119}, {144, 162}} : new int[][] {{70, 103}, {128, 146}};
             case 58: return new int[][] {{93, 121}, {148, 160}, {235, 246}};      // zattere, mulino, montacarichi (le prova CheckSky)

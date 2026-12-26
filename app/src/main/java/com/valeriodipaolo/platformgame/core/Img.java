@@ -128,7 +128,9 @@ public final class Img {
             O2_CROWN = O2_LOG + 10, O2_TRUNK = O2_LOG + 12, CRATE_BIT = O2_LOG + 13,
             /** Segreti dell'autunno (tools/gen_segreti_autunno.py): mucchio di foglie, tre foglie sciolte, masso crepato. */
             FX_LEAVES = O2_LOG + 16, FX_LEAF = FX_LEAVES + 1, FX_BOULDER = FX_LEAVES + 4,
-            COUNT = FX_LEAVES + 5;
+            /** Paesaggi dei temi nel menu (tools/gen_menu_temi.py), nell'ordine di Levels.GROUPS. */
+            MENU = FX_LEAVES + 5,
+            COUNT = MENU + 8;
 
     private static final int[] T2_OF = {HV_SKY, HV_MOUNTAINS, HV_HILLS, HV_FRINGE, HV_BRICK, HV_STONE, HV_SPRING, HV_CRUMBLE, HV_BOLT, HV_STORM, HV_STORM_C, HV_SEA};
 
@@ -245,6 +247,7 @@ public final class Img {
         "fx_splash",
         "fx_log", "fx_bell", "fx_angel_0", "fx_angel_1", "fx_angel_2", "fx_rose", "fx_trap", "fx_burst", "fx_rope", "fx_stem",
         "o2_log", "o2_logend", "o2_board", "o2_post", "o2_rock_a", "o2_rock_b", "o2_rock_c", "o2_rock_d", "o2_raft", "o2_cliff", "o2_crown_a", "o2_crown_b", "o2_trunk", "crate_bit_0", "crate_bit_1", "crate_bit_2",
-        "fx_leaves", "fx_leaf_0", "fx_leaf_1", "fx_leaf_2", "fx_boulder"
+        "fx_leaves", "fx_leaf_0", "fx_leaf_1", "fx_leaf_2", "fx_boulder",
+        "menu_0", "menu_1", "menu_2", "menu_3", "menu_4", "menu_5", "menu_6", "menu_7"
     };
 }

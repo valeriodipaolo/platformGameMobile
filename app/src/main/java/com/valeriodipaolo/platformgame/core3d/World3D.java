@@ -274,11 +274,10 @@ public final class World3D {
     /** Chiave salvata "l<id>_old": per quel livello si gioca la versione vecchia (vedi Levels3N). */
     public static final String OLD_KEY_PREFIX = "old_l";
 
-    /** Per l'estate con le casse la scelta ha una chiave sua: quelle salvate per i confronti di prima non contano. */
-    public static String oldKey(int id) { return com.valeriodipaolo.platformgame.core.Levels.crated(id) ? com.valeriodipaolo.platformgame.core.Levels.oldKey(id) : OLD_KEY_PREFIX + id; }
+    public static String oldKey(int id) { return OLD_KEY_PREFIX + id; }
 
     /** Estate con le casse: si gioca la versione nuova. */
-    boolean crated() { return com.valeriodipaolo.platformgame.core.Levels.crates(levelNo, save); }
+    boolean crated() { return com.valeriodipaolo.platformgame.core.Levels.crates(levelNo); }
 
     private boolean oldVersion() { return save.has(oldKey(levelNo)) || Boolean.getBoolean("rj.old"); }
 
