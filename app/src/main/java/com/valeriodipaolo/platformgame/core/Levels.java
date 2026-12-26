@@ -63,7 +63,7 @@ public final class Levels {
     /** Per gli strumenti da PC: rj.old = tutte le versioni vecchie, rj.nocrates = solo l'estate senza casse. */
     static final boolean PLAIN = Boolean.getBoolean("rj.old") || Boolean.getBoolean("rj.nocrates");
     /** Livelli rifatti ancora da scegliere: nel menu hanno il selettore NUOVO/VECCHIO. */
-    public static boolean choice(int id) { return id == 9 || id == 25 || id == 21 || id == 10 || id == 22 || id == 30 || id == 7 || id == 19 || id == 8 || id == 32; }
+    public static boolean choice(int id) { return id == 9 || id == 25 || id == 21 || id == 10 || id == 22 || id == 30 || id == 7 || id == 19 || id == 8 || id == 32 || id == 11 || id == 23 || id == 33 || id == 12 || id == 24 || id == 34; }
     /** Per quali di questi si è scelta la versione vecchia (la riempie il menu dalle preferenze). */
     public static final boolean[] OLD = new boolean[80];
     /** Di quel livello si gioca la versione con le casse? */

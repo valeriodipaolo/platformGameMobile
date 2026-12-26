@@ -149,6 +149,7 @@ public final class Levels3N {
                 break;
             case 12:
                 LevelEden.finish(w);
+                if (w.crated()) { Crates3D.eden(w); Crates3D.finish(w); }
                 break;
             case 50:
                 w.coin = new float[] {-17.6f, 1.2f, 391.6f};     // il posto vero lo dà LevelSky.finish (SECRET)
@@ -168,6 +169,7 @@ public final class Levels3N {
                 break;
             case 24:
                 LevelFair.finish(w);
+                if (w.crated()) { Crates3D.fair(w); Crates3D.finish(w); }
                 break;
             case 52:
                 LevelNight.finish(w);
@@ -194,6 +196,7 @@ public final class Levels3N {
             case 43: LevelChase.finish(w); break;
             case 34:
                 LevelSummit.finish(w);
+                if (w.crated()) { Crates3D.summit(w); Crates3D.finish(w); }
                 break;
             case 54:
                 LevelPeak.finish(w);

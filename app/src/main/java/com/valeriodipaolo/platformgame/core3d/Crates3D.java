@@ -415,5 +415,27 @@ final class Crates3D {
         tower(w, 0, 104, 2); tower(w, 4, 104, 2); low(w, 1, 3, 41); pyramid(w, 12);
     }
 
+    // ------------------------------------------------------------------ cielo: le strade restano quelle; poche casse, dove c'è da saltare o da riprendere fiato
+
+    /** 47 · Sulle nuvole. */
+    static void eden(World3D w) {
+        start(w); clear(w, 315, 390, 396);
+        tower(w, 0, 396, 2); tower(w, 4, 396, 2); pyramid(w, 390); hung(w, 1, 353); hung(w, 3, 345); hung(w, 2, 336); pyramid(w, 312);
+        low(w, 1, 3, 226); low(w, 1, 3, 192); hung(w, 1, 175); hung(w, 4, 155); hung(w, 1, 145); hung(w, 3, 135); hung(w, 1, 129); hung(w, 1, 115); pyramid(w, 105);
+        low(w, 1, 3, 92); low(w, 1, 3, 57); tower(w, 0, 45, 2); tower(w, 4, 45, 2); low(w, 1, 3, 20);
+    }
+    /** 49 · Cielo alto. */
+    static void fair(World3D w) {
+        start(w); clear(w, 159, 177, 322, 396, 402);
+        pyramid(w, 402); tower(w, 0, 396, 2); tower(w, 4, 396, 2); low(w, 1, 3, 357); tower(w, 1, 332, 2); tower(w, 3, 332, 2); barricade(w, 303);
+        low(w, 1, 3, 249); low(w, 1, 3, 177); tower(w, 0, 159, 2); tower(w, 4, 159, 2); low(w, 1, 3, 108); low(w, 1, 3, 94); low(w, 1, 3, 58); barricade(w, 27); low(w, 1, 3, 7);
+    }
+    /** 51 · La vetta. */
+    static void summit(World3D w) {
+        start(w);
+        low(w, 1, 3, 400); tower(w, 0, 291, 2); tower(w, 4, 291, 2); hung(w, 2, 246); low(w, 1, 3, 241); hung(w, 1, 227); hung(w, 4, 221); hung(w, 0, 215);
+        barricade(w, 204); low(w, 1, 3, 154); low(w, 1, 3, 95); low(w, 1, 3, 72); low(w, 1, 3, 48); pyramid(w, 20);
+    }
+
     static void beetle(World3D w, float x, float z, boolean along, float lo, float hi) { add(w, Enemy3.BEETLE, x, z, along, lo, hi, 0); }
 }

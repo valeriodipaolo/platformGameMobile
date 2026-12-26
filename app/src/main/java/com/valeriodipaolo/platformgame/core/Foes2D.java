@@ -269,7 +269,8 @@ final class Foes2D {
                 }
                 e.x += e.lo * dt; e.y += e.hi * dt;
                 boolean crash = !Float.isNaN(e.spotX) ? e.y + e.h >= e.spotY : e.y > 0.5f && under(lv, e.x + e.w / 2, e.y) <= e.y + e.h;
-                if (crash) { e.mode = 1; e.t = 0; if (!Float.isNaN(e.spotX)) e.y = e.spotY - e.h; else e.y = under(lv, e.x + e.w / 2, e.y) - e.h; }
+                if (crash) { if (Levels2N.has(g.levelNo) && Levels.crates(g.levelNo)) { int sy = (int) under(lv, e.x + e.w / 2, e.y); for (int k = -1; k <= 1; k++) g.crash((int) Math.floor(e.x + e.w / 2) + k, sy, true); }      // la stella sfonda quello su cui cade, ferro compreso
+                    e.mode = 1; e.t = 0; if (!Float.isNaN(e.spotX)) e.y = e.spotY - e.h; else e.y = under(lv, e.x + e.w / 2, e.y) - e.h; }
                 else if (e.y > lv.h + 1) { e.x = e.x0; e.y = e.y0; }
                 return true;
             }

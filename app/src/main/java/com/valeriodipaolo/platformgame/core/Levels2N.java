@@ -7,7 +7,7 @@ package com.valeriodipaolo.platformgame.core;
  */
 final class Levels2N {
     private Levels2N() {}
-    static boolean has(int id) { return id == 5 || id == 17 || id == 27 || id == 9 || id == 25 || id == 21 || id == 7 || id == 19; }
+    static boolean has(int id) { return id == 5 || id == 17 || id == 27 || id == 9 || id == 25 || id == 21 || id == 7 || id == 19 || id == 11 || id == 23 || id == 33; }
 
     static Level build(int id) {
         switch (id) {
@@ -18,7 +18,10 @@ final class Levels2N {
             case 25: return flowers();
             case 21: return frogs();
             case 7: return shelter();
-            default: return embers();
+            case 19: return embers();
+            case 11: return layers();
+            case 23: return stars();
+            default: return stairway();
         }
     }
 
@@ -271,6 +274,86 @@ final class Levels2N {
         for (int i = 0; i < 3; i++) { lv.set(x1 + 3 + i, f - 3, Level.STONE); lv.set(x0 - 3 + i, f - 6, Level.STONE); } lv.set(x1, f - 9, Level.STONE);
         lv.coin = new float[] {x0 - 6, f - 1}; for (int i = 0; i < 4; i++) lv.shards.add(new float[] {x0 - 2 + 2 * i, f - 1}); lv.shards.add(new float[] {x1 + 4, f - 4}); lv.shards.add(new float[] {x0 - 2, f - 7});
         lv.sections.add(new int[] {lv.underX0, lv.underX1, Level.SEC_FIXED, Level.D_CAVE});
+    }
+
+    // ================================================================== cielo
+
+    /** Nuvolette: da sotto ci si passa attraverso, da sopra reggono. */
+    private static void puff(LevelsB b, int x, int y, int n) { for (int i = 0; i < n; i++) b.lv.set(x + i, y, Level.CLOUD); }
+
+    /** Il cielo: a strati. Le nuvole si attraversano saltando da sotto; ogni strato ha le sue casse, e più in alto si va meno si rischia di sotto. Il gettone ce l'ha la rondine che vola più in alto di tutte. */
+    private static Level layers() {
+        LevelsB b = start(372, 11, 5); Level lv = b.lv;
+        b.g(0, 34); b.g(50, 92); b.g(112, 150); b.g(155, 196); b.g(222, 262); b.g(286, 324); b.g(329, 371);
+        // la prima nuvola: sopra la testa, sul prato
+        b.sh(5, 9, 4); puff(b, 13, 7, 6); pile(b, 15, 7, "??"); b.sh(13, 9, 6); b.whirl(25, 21, 31); b.sh(22, 9, 7);
+        // il primo vuoto: nuvole a filo, larghe
+        puff(b, 36, G, 4); puff(b, 42, G, 4); hang(b, 47, "??"); b.sh(37, 9, 2); b.sh(43, 9, 2);
+        // due strati: sotto il mulinello, sopra le casse
+        b.sh(53, 9, 3); b.whirl(66, 59, 74); b.sh(60, 9, 12); puff(b, 59, 6, 7); pile(b, 61, 6, "???"); puff(b, 69, 6, 7); pile(b, 71, 6, "???", " ? "); b.hill(79, 88, 3); b.sh(81, 5, 6); b.en(84, Enemy.BEETLE, 81, 87);
+        // il vuoto largo, a due piani: si sceglie, e chi cade da quello alto trova quello basso
+        puff(b, 94, G, 4); hang(b, 100, "???"); puff(b, 105, G, 4); puff(b, 97, 6, 3); b.row(102, 5, "???"); puff(b, 107, 6, 3); b.sh(95, 9, 2); b.sh(106, 9, 2); b.crow(101, 7.5f, 95, 108);
+        // la scala di nuvole: tre strati, in cima le casse, e lassù le rondini. Una non è come le altre
+        b.sh(115, 9, 3); puff(b, 121, 7, 4); puff(b, 127, 4, 5); b.row(134, 3, "????"); puff(b, 140, 6, 4); b.sh(122, 6, 2); b.sh(128, 3, 3); b.sh(124, 9, 9); b.en(134, 9, Enemy.WHIRL, 126, 142); lv.coinFoe = lv.enemies.size(); b.crow(136, 0.6f, 130, 142); b.sh(144, 9, 4); b.arc(151, 4);
+        // il temporale: sotto la nuvola nera non ci si ferma, gli strati alti fanno da tetto
+        b.sh(158, 9, 3); b.storm(172, 2.0f, 164, 182); puff(b, 164, 6, 5); puff(b, 172, 6, 5); puff(b, 180, 6, 5); b.sh(164, 9, 5); b.sh(172, 9, 5); b.sh(180, 9, 5); pile(b, 189, G, "??", "??", "??"); b.sh(192, 9, 3);
+        // la traversata: su e giù fra due strati
+        hang(b, 198, "???"); puff(b, 203, 8, 3); b.row(207, 5, "???"); puff(b, 212, 8, 3); hang(b, 217, "????"); b.sh(203, 7, 3); b.sh(212, 7, 3); b.crow(209, 7.5f, 201, 217);
+        b.sh(225, 9, 3); b.plat(231, 6, 14); pile(b, 233, 6, "??"); pile(b, 240, 6, "??", "??"); b.en(237, 5, Enemy.BEETLE, 235, 239); b.en(238, 9, Enemy.WHIRL, 231, 245); b.sh(231, 9, 14); puff(b, 236, 3, 4); b.sh(236, 2, 4); b.sh(250, 9, 4); b.en(256, Enemy.BEETLE, 252, 260);
+        // l'arcipelago: tre strati di nuvole, casse in mezzo
+        puff(b, 264, G, 3); b.row(268, 8, "???"); puff(b, 273, 6, 4); hang(b, 274, "???"); b.row(279, 8, "???"); puff(b, 283, G, 2); b.sh(273, 5, 4); b.crow(270, 3.5f, 264, 282);
+        b.sh(289, 9, 3); puff(b, 295, 7, 4); puff(b, 300, 4, 4); puff(b, 306, 7, 4); pile(b, 301, 4, "??"); b.whirl(303, 296, 311); b.sh(296, 6, 2); b.sh(307, 6, 2); b.sh(295, 9, 15); b.sh(316, 9, 4); b.arc(325, 4);
+        // l'ultimo prato
+        b.sh(332, 9, 3); b.storm(343, 2.0f, 337, 350); puff(b, 338, 6, 6); puff(b, 346, 6, 6); b.sh(338, 9, 6); b.sh(346, 9, 6); pile(b, 355, G, "???", "???", " ? "); b.sh(359, 9, 2);
+        return end(b, 363);
+    }
+
+    /** Stelle e soli: le stelle cadono sempre sulla stessa scia, e dove cadono sfondano le casse, anche le rinforzate. I soli girano attorno alle pile. Sotto il volo del trampolino c'è un'isola che si vede appena. */
+    private static Level stars() {
+        LevelsB b = start(388, 23, 5); Level lv = b.lv;
+        b.g(0, 40); b.g(44, 88); b.g(106, 148); b.g(181, 226); b.g(231, 270); b.g(288, 334); b.g(352, 387);
+        // la stella che apre la pila: la si guarda, poi si passa
+        b.sh(5, 9, 4); pile(b, 19, G, "RR", "??"); b.star(28, -2.5f); b.sh(24, 9, 5); pile(b, 32, G, "??"); b.sh(36, 9, 3); b.arc(41, 3);
+        // il primo sole: gira attorno a una pila
+        b.sh(47, 9, 3); pile(b, 57, G, "??", "??", "??"); b.sun(57.6f, 4.8f, 2.0f, 2.0f); b.sh(63, 9, 4); b.row(70, 5, "???"); b.en(72, Enemy.BEETLE, 68, 77); b.sh(68, 9, 8); b.star(88, -2f); pile(b, 80, G, "??", "??"); b.sh(84, 9, 3);
+        // sul vuoto: casse, e la stella che ne prende una
+        hang(b, 90, "???"); hang(b, 95, "????"); hang(b, 101, "???"); b.star(104, -2.5f);
+        b.sh(109, 9, 3); b.plat(116, 6, 14); pile(b, 118, 6, "??"); b.sun(123, 3.6f, 1.8f, 2.2f); pile(b, 126, 6, "???"); b.sh(116, 9, 14); b.en(123, 9, Enemy.WHIRL, 116, 129); pile(b, 136, G, "???", " ? "); b.sh(140, 9, 4);
+        // il volo: col trampolino si passa sopra; ma in mezzo, in basso, c'è un'isola con una pila. Ci si arriva solo di cassa in cassa
+        b.pad(148); b.flight(148); b.cr(158, 7, 4); b.g(162, 167); pile(b, 164, G, "??", "??"); lv.coinCrate = new int[] {165, 9}; hang(b, 150, "???"); hang(b, 156, "????"); b.cr(166, 5, 3); b.cr(171, 6, 3); b.cr(176, 8, 3); b.gem(159, 5); b.gem(167, 3); b.gem(172, 4); b.gem(177, 6);
+        // il campo delle stelle: tre scie, tre pile di ferro
+        b.sh(184, 9, 3); pile(b, 193, G, "RR", "RR"); b.star(202, -2.5f); pile(b, 204, G, "RR", "RR"); b.star(213, -1f); b.sh(197, 9, 5); b.sh(208, 9, 5); pile(b, 217, G, "??", "??"); b.sh(221, 9, 4); b.arc(227, 4);
+        b.sh(234, 9, 3); b.hill(240, 252, 4); b.sh(242, 4, 8); b.sun(246, 3.2f, 1.8f, -2.0f); b.row(256, 5, "????"); b.en(258, 9, Enemy.WHIRL, 254, 266); b.sh(256, 9, 9);
+        hang(b, 272, "???"); b.plat(277, G, 2); hang(b, 281, "???"); b.star(284, -2.5f); hang(b, 286, "?"); b.sh(277, 9, 2);
+        // due soli, uno per verso
+        b.sh(291, 9, 3); pile(b, 300, G, "??", "??", "??"); b.sun(300.6f, 4.8f, 2.0f, 2.1f); pile(b, 310, G, "??", "??", "??"); b.sun(310.6f, 4.8f, 2.0f, -2.1f); b.sh(304, 9, 4); b.sh(315, 9, 5); b.en(324, Enemy.BEETLE, 320, 330); b.row(323, 5, "???"); b.sh(322, 9, 7);
+        // l'ultimo cielo
+        hang(b, 336, "???"); b.cr(341, 8, 3); hang(b, 346, "????"); b.star(350, -2f); b.gem(342, 6);
+        b.sh(355, 9, 3); b.sun(364, 4.0f, 1.6f, 2.2f); b.row(362, 6, "?????"); b.sh(361, 9, 7); b.whirl(370, 367, 376); b.sh(371, 9, 4);
+        return end(b, 379);
+    }
+
+    /** Scala celeste: si sale. Ogni salita è più alta della precedente e finisce su un terrazzo di marmo; si scende rimbalzando sulle casse. Sopra il terrazzo più alto c'è un gradino che non porta da nessuna parte. */
+    private static Level stairway() {
+        LevelsB b = start(388, 33, 5); Level lv = b.lv;
+        b.g(0, 32); b.g(62, 100); b.g(136, 172); b.g(212, 250); b.g(296, 330); b.g(346, 387);
+        // la prima scala: tre gradini larghi sul prato, poi il vuoto a scendere
+        b.sh(5, 9, 4); b.plat(12, 8, 3); b.plat(17, 6, 3); b.plat(22, 4, 5); b.sh(12, 7, 3); b.sh(17, 5, 3); pile(b, 23, 4, "???"); b.en(20, 9, Enemy.WHIRL, 14, 28); b.sh(15, 9, 11);
+        hang(b, 34, "???"); b.plat(39, 8, 3); b.plat(44, 6, 5); pile(b, 45, 6, "???"); b.row(51, 7, "???"); hang(b, 56, "????"); b.sh(39, 7, 3); b.crow(48, 2.6f, 41, 55);
+        // nuvole che cedono: di corsa fino al terrazzo
+        b.sh(65, 9, 3); b.cr(71, 7, 3); b.cr(76, 5, 3); b.plat(81, 3, 6); pile(b, 83, 3, "??"); b.cr(89, 6, 3); b.gem(72, 5); b.gem(77, 3); b.gem(90, 4); b.en(79, 9, Enemy.BEETLE, 72, 88); b.sh(70, 9, 20); b.sh(95, 9, 3);
+        // la salita sul vuoto: casse e marmo, un gradino per volta
+        hang(b, 102, "???"); b.plat(107, 8, 2); b.row(111, 6, "???"); b.plat(116, 4, 6); b.sun(118.5f, 1.4f, 1.6f, 2.0f); b.row(124, 6, "???"); b.plat(129, 8, 2); hang(b, 133, "??"); b.sh(107, 7, 2); b.sh(116, 3, 6); b.sh(129, 7, 2);
+        b.sh(139, 9, 3); b.pad(144); b.plat(150, 3, 10); pile(b, 152, 3, "??"); pile(b, 156, 3, "???"); b.en(154, 9, Enemy.WHIRL, 146, 164); b.sh(147, 9, 14); b.storm(158, 7.0f, 150, 166); b.sh(166, 9, 4);
+        // il doppio terrazzo: in cima un gradino in più, fra le nuvole
+        hang(b, 174, "???"); b.cr(179, 8, 3); b.plat(184, 6, 4); b.row(190, 4, "???"); b.plat(195, 3, 5); b.row(196, 0, "?"); lv.coinCrate = new int[] {196, 0}; b.cr(202, 6, 3); hang(b, 207, "???"); b.gem(180, 6); b.sh(184, 5, 4); b.sh(195, 2, 5); b.gem(203, 4); b.crow(193, 6.5f, 186, 201);
+        b.sh(215, 9, 3); b.up(221, 4); b.plat(225, 6, 6); b.down(231, 4); pile(b, 226, 6, "???", " ? "); b.sun(234, 3.6f, 1.6f, -2.0f); b.sh(238, 9, 4); b.en(244, Enemy.BEETLE, 239, 248);
+        // la grande scala: dal vuoto fino in alto, e giù di cassa in cassa
+        hang(b, 252, "???"); b.plat(257, 8, 3); b.cr(262, 6, 3); b.row(267, 4, "???"); b.plat(272, 3, 6); b.row(280, 5, "???"); b.cr(285, 7, 3); hang(b, 290, "????"); b.star(279, -2.5f); b.sh(257, 7, 3); b.gem(263, 4); b.sh(272, 2, 6); b.gem(286, 5);
+        b.sh(299, 9, 3); b.plat(305, 6, 5); b.row(312, 4, "????"); b.plat(318, 6, 5); b.en(313, 9, Enemy.WHIRL, 305, 322); b.sh(305, 9, 18); b.sh(305, 5, 5); b.sh(318, 5, 5);
+        hang(b, 332, "???"); b.cr(337, 8, 3); hang(b, 342, "???"); b.gem(338, 6);
+        b.sh(349, 9, 3); b.plat(355, 8, 3); b.plat(360, 6, 3); b.plat(365, 4, 5); pile(b, 366, 4, "???", " ? "); b.sh(355, 7, 3); b.sh(360, 5, 3); b.sh(358, 9, 11); b.en(362, 9, Enemy.WHIRL, 356, 370); b.sh(373, 9, 3);
+        return end(b, 379);
     }
 
     /** In fondo al pozzo, a destra, la parete è finta: dietro c'è il gettone. */
