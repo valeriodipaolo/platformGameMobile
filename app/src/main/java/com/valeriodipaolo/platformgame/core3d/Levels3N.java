@@ -88,7 +88,7 @@ public final class Levels3N {
             case 6: base(w, 326); lagoGelato(w); if (w.crated()) Crates3D.frozenLake(w); break;
             case 8: base(w, 390); boscoInFiamme(w); if (w.crated()) Crates3D.wildfire(w); break;
             // il 22: il vecchio è nettamente migliore (parere di Valerio); resta il vecchio, con le gemme portate a cento
-            case 10: LevelTen.build(w); LevelFix.apply(w); if (w.crated()) Crates3D.bees(w); break;
+            case 10: LevelTen.build(w); LevelFix.apply(w); break;
             case 12: base(w, LevelEden.rows()); LevelEden.build(w); break;
             case 50: base(w, LevelSky.rows()); LevelSky.build(w); break;
             case 14: base(w, 254); radure(w); if (w.crated()) Crates3D.glades1(w); break;
@@ -145,7 +145,7 @@ public final class Levels3N {
                 if (!w.crated()) w.reinforceLikeOld();
                 Coins3D.place(w);                                // gettone e percorso del vecchio
                 Branches3D.apply(w);
-                if (w.crated()) Crates3D.finish(w);
+                if (w.crated()) { Crates3D.bees(w); Crates3D.finish(w); }      // dopo il gettone e le colonne, che hanno righe fisse
                 break;
             case 12:
                 LevelEden.finish(w);

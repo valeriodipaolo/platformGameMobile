@@ -359,13 +359,17 @@ final class Crates3D {
 
     // ------------------------------------------------------------------ primavera
 
-    /** 34 · Primavera e api: i voli. In mezzo ai fiumi adesso c'è legno: chi sbaglia il volo ha dove posarsi, e una volta si passa senza fiore. */
+    /**
+     * Dove si è inseguiti (sciame, fuoco) niente stanze da smontare con calma: casse singole in fila sulla corsia, una ogni quattro righe, che si prendono rimbalzando
+     * in avanti senza fermarsi (regola di Valerio; la prova CheckChase).
+     */
+    static void file(World3D w, int x, int z, int n) { for (int i = 0; i < n; i++) low(w, x, x, z + 4 * i); }
+    /** 34 · Primavera e api: i voli. In mezzo ai fiumi adesso c'è legno: chi sbaglia il volo ha dove posarsi. La stanza sull'acqua viene prima del nido: dopo c'è lo sciame, e si corre. */
     static void bees(World3D w) {
         start(w); clear(w, 9, 69, 188, 238, 291);
-        low(w, 1, 3, 337); hung(w, 0, 326); hung(w, 4, 328); tower(w, 0, 291, 2); tower(w, 4, 291, 2);
-        steps(w, 273, 3, 1, 3, 2, 1); pyramid(w, 238); hung(w, 2, 219);
-        insert(w, 187, 18); pit(w, 189, 202, 0, 4); zigzag(w, 189, -1, 0, 1); tower(w, 1, 206, 2); tower(w, 3, 206, 2);
-        slalom(w, 168, 2); hung(w, 0, 152); hung(w, 4, 154); tower(w, 0, 140, 2); tower(w, 4, 140, 2); low(w, 1, 3, 130);
+        file(w, 2, 335, 1); file(w, 2, 284, 3); file(w, 2, 238, 1); file(w, 2, 227, 2); file(w, 2, 188, 3);
+        insert(w, 164, 18); pit(w, 166, 179, 0, 4); zigzag(w, 166, -1, 0, 1);
+        tower(w, 1, 162, 2); tower(w, 3, 162, 2); hung(w, 0, 152); hung(w, 4, 154); tower(w, 0, 140, 2); tower(w, 4, 140, 2); low(w, 1, 3, 130);
         low(w, 1, 3, 83); tower(w, 1, 69, 2); tower(w, 3, 69, 2); hung(w, 2, 57); low(w, 1, 3, 23); pyramid(w, 9);
     }
     /** 36 · Giardino: piante e rane. Le casse stanno accanto ai sentieri, fuori dalla portata delle piante: è di lì che si gira al largo. */
@@ -398,16 +402,16 @@ final class Crates3D {
     /** 41 · Bosco in fiamme: ogni ostacolo ha il suo ritmo. Le casse stanno dove il fuoco dà respiro; una barricata chiude la radura, e tutti la aprono nel mezzo. */
     static void wildfire(World3D w) {
         start(w); clear(w, 90, 196);
-        low(w, 1, 3, 375); hung(w, 4, 370); hung(w, 0, 365); low(w, 1, 3, 312); pyramid(w, 288); hung(w, 0, 276); hung(w, 4, 267); barricade(w, 253); low(w, 1, 3, 227);
-        hung(w, 4, 217); hung(w, 0, 212); tower(w, 0, 196, 2); tower(w, 4, 196, 2);
-        insert(w, 187, 14); pit(w, 189, 195, 0, 4); steps(w, 189, 2, 1, 3, 2, 1);
+        file(w, 2, 376, 2); hung(w, 0, 365); file(w, 2, 312, 1); file(w, 2, 287, 1); hung(w, 4, 267); file(w, 2, 251, 1); file(w, 2, 227, 1);
+        hung(w, 0, 212); tower(w, 0, 196, 2); tower(w, 4, 196, 2);
+        insert(w, 191, 14); pit(w, 193, 199, 0, 4); steps(w, 193, 2, 1, 3, 2, 1);          // qui il fuoco si è fermato
         low(w, 1, 3, 149); barricade(w, 102); w.coinCrate = 102 * W + 4;          // sotto, nell'angolo della barricata
         tower(w, 4, 90, 2); low(w, 2, 2, 90); low(w, 1, 3, 83); low(w, 1, 3, 34); pyramid(w, 11);
     }
     /** 44 · Fuga dal rogo: più strade e il fuoco dietro. Dove il fuoco si ferma c'è una distesa di casse: una su venti ha il gettone, e per trovarla bisogna fermarsi. */
     static void escape(World3D w) {
         start(w); clear(w, 104, 162, 238);
-        low(w, 1, 3, 380); tower(w, 0, 365, 2); tower(w, 4, 365, 2); barricade(w, 348); hung(w, 0, 341); hung(w, 4, 332); hung(w, 0, 324); pyramid(w, 310); low(w, 1, 3, 280);
+        file(w, 2, 381, 1); file(w, 2, 365, 1); file(w, 2, 348, 1); hung(w, 4, 332); file(w, 2, 309, 1); file(w, 2, 279, 1);
         insert(w, 241, 8); box(w, 0, 4, 242, 245, World3D.GROUND, 1); w.coinCrate = 244 * W + 1;
         tower(w, 0, 238, 2); tower(w, 4, 238, 2); low(w, 1, 3, 205); hung(w, 0, 170); hung(w, 4, 160); low(w, 0, 0, 162);
         hung(w, 4, 131); hung(w, 0, 125); hung(w, 4, 119);

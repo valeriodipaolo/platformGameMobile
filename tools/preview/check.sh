@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 OUT=build/preview
 mkdir -p "$OUT/classes"
 javac -nowarn -d "$OUT/classes" app/src/main/java/com/valeriodipaolo/platformgame/core/*.java \
-    app/src/main/java/com/valeriodipaolo/platformgame/core3d/*.java tools/preview/Check.java tools/preview/Check3.java tools/preview/CheckFire.java tools/preview/CheckSpring.java tools/preview/CheckB.java tools/preview/Check3B.java tools/preview/CheckGate.java tools/preview/CheckIsland.java tools/preview/CheckBranch.java tools/preview/Check2Sections.java tools/preview/CheckRelief.java tools/preview/CheckDesign.java tools/preview/CheckTap.java tools/preview/CheckDrawn.java tools/preview/CheckBuried.java tools/preview/CheckRogo.java tools/preview/CheckSky.java tools/preview/CheckBody.java tools/preview/CheckFrame.java tools/preview/Check2DSky.java tools/preview/CheckRun.java tools/preview/CheckField.java tools/preview/CheckFoes.java tools/preview/CheckHung.java tools/preview/CheckCrates.java
+    app/src/main/java/com/valeriodipaolo/platformgame/core3d/*.java tools/preview/Check.java tools/preview/Check3.java tools/preview/CheckFire.java tools/preview/CheckSpring.java tools/preview/CheckB.java tools/preview/Check3B.java tools/preview/CheckGate.java tools/preview/CheckIsland.java tools/preview/CheckBranch.java tools/preview/Check2Sections.java tools/preview/CheckRelief.java tools/preview/CheckDesign.java tools/preview/CheckTap.java tools/preview/CheckDrawn.java tools/preview/CheckBuried.java tools/preview/CheckRogo.java tools/preview/CheckSky.java tools/preview/CheckBody.java tools/preview/CheckFrame.java tools/preview/Check2DSky.java tools/preview/CheckRun.java tools/preview/CheckField.java tools/preview/CheckFoes.java tools/preview/CheckHung.java tools/preview/CheckChase.java tools/preview/CheckCrates.java
 java -Drj.old=true -cp "$OUT/classes" Check       # i livelli 2D di prima; l'estate rifatta la prova CheckField
 java -Drj.nocrates=true -cp "$OUT/classes" Check3      # il robot automatico non sa rimbalzare sulle casse: quelle le prova CheckCrates
 java -Drj.nocrates=true -cp "$OUT/classes" CheckFire
@@ -30,6 +30,7 @@ java -cp "$OUT/classes" Check2DSky
 java -cp "$OUT/classes" CheckField
 java -cp "$OUT/classes" com.valeriodipaolo.platformgame.core3d.CheckCharge   # la frana, i livelli da scarico, l'acqua che ricarica
 java -cp "$OUT/classes" com.valeriodipaolo.platformgame.core.CheckBurr   # ricci appesi alle casse
+java -cp "$OUT/classes" CheckChase         # inseguiti: le casse si prendono senza fermarsi
 java -cp "$OUT/classes" CheckHung          # casse sospese: solo col salto
 java -cp "$OUT/classes" CheckFoes          # nemici 2D e 3D: stesse specie, stessi colpi
 java -cp "$OUT/classes" CheckCrates        # estate con le casse, 3D: le stanze si attraversano, cadendo tornano
