@@ -1845,7 +1845,8 @@ public final class World3D {
             if (e.hitT > 0) e.hitT -= dt;
             float ax = Math.abs(e.x - px), az = Math.abs(e.z - pz);
             boolean big = e.skin == Enemy3.SKIN_TORTOISE;                // la tartaruga è grossa: più alta, e più facile da prendere dall'alto
-            boolean vertical = py < e.y + (big ? 0.9f : 0.6f) && py + PLAYER_H > e.y;
+            float tall = big ? 0.9f : e.type == Enemy3.PENGUIN || e.skin == Enemy3.SKIN_PENGUIN ? 0.95f : e.skin == Enemy3.SKIN_ICE || e.skin == Enemy3.SKIN_HARE ? 0.75f : 0.6f;      // le bestie grandi si toccano da più in alto
+            boolean vertical = py < e.y + tall && py + PLAYER_H > e.y;
             boolean spinNear = spinActive && ax < 0.75f + SPIN_REACH && az < 0.75f + SPIN_REACH && vertical;
             if (spinNear && snail && e.mode == 0 && !(vy < 0 && py > e.y + 0.25f)) {      // la giravolta contro il guscio non fa male né a lei né al robot
                 if (e.dudT <= 0) {                                    // e lo fa vedere: colpo a vuoto, il robot rimbalza indietro dal guscio

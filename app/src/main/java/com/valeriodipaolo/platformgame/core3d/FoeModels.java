@@ -844,10 +844,10 @@ public final class FoeModels {
         e.skin = 0;
         switch (skin) {
             case Enemy3.SKIN_FROG: e.type = Enemy3.FROG; e.mode = e.y > e.baseY + 0.05f ? 1 : 0; more.draw(g, m, e); break;
-            case Enemy3.SKIN_HARE: more.drawHare(g, m, e); break;
+            case Enemy3.SKIN_HARE: arctic.hare(g, m, e); break;
             case Enemy3.SKIN_EMBER: fire().drawEmber(g, m, e); break;
-            case Enemy3.SKIN_PENGUIN: e.type = Enemy3.PENGUIN; e.mode = 0; more.draw(g, m, e); break;
-            case Enemy3.SKIN_ICE: hr = 0.72f; hg = 0.92f; hb = 1.45f; he = 0.3f; drawHog(g, m, e); hr = hg = hb = 1; he = 0; break;   // brina luccicante
+            case Enemy3.SKIN_PENGUIN: arctic.penguin(g, m, e, true); break;
+            case Enemy3.SKIN_ICE: arctic.hog(g, m, e); break;
             case Enemy3.SKIN_HOPPER: s3().drawHopper(g, m, e); break;
             case Enemy3.SKIN_PORCUPINE: s3().drawPorcupine(g, m, e); break;
             case Enemy3.SKIN_CATERPILLAR: s3().drawCaterpillar(g, m, e); break;
@@ -855,7 +855,7 @@ public final class FoeModels {
             case Enemy3.SKIN_TORTOISE: e.mode = mode; s3().drawTortoise(g, m, e); break;
             case Enemy3.SKIN_WASP: s3().drawWasp(g, m, e); break;
             case Enemy3.SKIN_SWALLOW: s3().drawBird(g, m, e, 0); break;
-            case Enemy3.SKIN_MAGPIE: s3().drawBird(g, m, e, 1); break;
+            case Enemy3.SKIN_MAGPIE: arctic.magpie(g, m, e); break;
             case Enemy3.SKIN_HAWK: s3().drawBird(g, m, e, 2); break;
             case Enemy3.SKIN_MAGMA: fire().drawHog(g, m, e); break;
             default: break;
@@ -871,6 +871,8 @@ public final class FoeModels {
 
     /** Gli animali del bosco d'autunno. */
     final Critters critters = new Critters();
+    /** E quelli dell'inverno. */
+    final Arctic arctic = new Arctic();
 
     /** Tinta ed emissione applicate al riccio (riccio di ghiaccio, riccio di lava). */
     private float hr = 1, hg = 1, hb = 1, he = 0;
@@ -881,6 +883,7 @@ public final class FoeModels {
         if (e.skin != 0) { if (island == null) island = new FoeIsland(); island.draw(g, m, e); return; }
         switch (e.type) {
             case Enemy3.HOG: drawHog(g, m, e); break;
+            case Enemy3.PENGUIN: arctic.penguin(g, m, e, false); break;
             case Enemy3.CROW: {                                // cornacchia nera, come gli altri uccelli realistici
                 System.arraycopy(m, 0, c2, 0, 16);
                 Mat4.translate(c2, 0, -0.18f, 0);

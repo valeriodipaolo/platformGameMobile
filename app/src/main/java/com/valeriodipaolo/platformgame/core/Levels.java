@@ -40,7 +40,7 @@ public final class Levels {
     public static final int[][] GROUPS = {
             {1, 2, 13, 14, 29, 41, 60, 57, 61, 58, 62, 59, 63},
             {3, 4, 15, 16, 31, 26, 64, 65, 66, 67, 68},
-            {5, 6, 17, 18, 27, 28, 42, 44},
+            {5, 6, 17, 18, 27, 28, 44, 42},
             {9, 10, 25, 22, 21, 30, 46},
             {7, 8, 19, 20, 32, 45},
             {11, 12, 23, 24, 33, 34, 43, 48},
@@ -53,17 +53,17 @@ public final class Levels {
         for (int[] g : GROUPS) for (int id : g) ORDER[n++] = id;
     }
 
-    /** Livelli d'estate e d'autunno rifatti con le casse da attraversare saltando (vedi Crates2D e Crates3D): Valerio ha scelto i nuovi, dei vecchi non c'è più traccia nel menu. */
+    /** Livelli d'estate, d'autunno e d'inverno rifatti con le casse da attraversare saltando (vedi Crates2D e Crates3D): Valerio ha scelto i nuovi, dei vecchi non c'è più traccia nel menu. */
     public static boolean crated(int id) {
         return id == 1 || id == 2 || id == 13 || id == 14 || id == 29 || id == 57 || id == 58 || id >= 60 && id <= 62
-                || id == 3 || id == 4 || id == 15 || id == 16 || id == 31 || id == 26;
+                || id == 3 || id == 4 || id == 15 || id == 16 || id == 31 || id == 26
+                || id == 5 || id == 6 || id == 17 || id == 18 || id == 27 || id == 28;
     }
 
     /** Per gli strumenti da PC: rj.old = tutte le versioni vecchie, rj.nocrates = solo l'estate senza casse. */
     static final boolean PLAIN = Boolean.getBoolean("rj.old") || Boolean.getBoolean("rj.nocrates");
     /** Livelli rifatti ancora da scegliere: nel menu hanno il selettore NUOVO/VECCHIO. */
-    public static boolean choice(int id) { return id == 5 || id == 17 || id == 27 || id == 6 || id == 18 || id == 28
-            || id == 9 || id == 25 || id == 21 || id == 10 || id == 22 || id == 30 || id == 7 || id == 19; }
+    public static boolean choice(int id) { return id == 9 || id == 25 || id == 21 || id == 10 || id == 22 || id == 30 || id == 7 || id == 19 || id == 8 || id == 32; }
     /** Per quali di questi si è scelta la versione vecchia (la riempie il menu dalle preferenze). */
     public static final boolean[] OLD = new boolean[80];
     /** Di quel livello si gioca la versione con le casse? */

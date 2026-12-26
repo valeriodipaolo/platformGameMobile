@@ -393,5 +393,27 @@ final class Crates3D {
         over(w, 1, 3, 65, 66); over(w, 1, 3, 61, 62); over(w, 1, 3, 57, 58); over(w, 2, 4, 45, 46); over(w, 0, 0, 37, 38); over(w, 3, 4, 22, 23); over(w, 0, 1, 18, 19); low(w, 1, 3, 9);
     }
 
+    // ------------------------------------------------------------------ fuoco
+
+    /** 41 · Bosco in fiamme: ogni ostacolo ha il suo ritmo. Le casse stanno dove il fuoco dà respiro; una barricata chiude la radura, e tutti la aprono nel mezzo. */
+    static void wildfire(World3D w) {
+        start(w); clear(w, 90, 196);
+        low(w, 1, 3, 375); hung(w, 4, 370); hung(w, 0, 365); low(w, 1, 3, 312); pyramid(w, 288); hung(w, 0, 276); hung(w, 4, 267); barricade(w, 253); low(w, 1, 3, 227);
+        hung(w, 4, 217); hung(w, 0, 212); tower(w, 0, 196, 2); tower(w, 4, 196, 2);
+        insert(w, 187, 14); pit(w, 189, 195, 0, 4); steps(w, 189, 2, 1, 3, 2, 1);
+        low(w, 1, 3, 149); barricade(w, 102); w.coinCrate = 102 * W + 4;          // sotto, nell'angolo della barricata
+        tower(w, 4, 90, 2); low(w, 2, 2, 90); low(w, 1, 3, 83); low(w, 1, 3, 34); pyramid(w, 11);
+    }
+    /** 44 · Fuga dal rogo: più strade e il fuoco dietro. Dove il fuoco si ferma c'è una distesa di casse: una su venti ha il gettone, e per trovarla bisogna fermarsi. */
+    static void escape(World3D w) {
+        start(w); clear(w, 104, 162, 238);
+        low(w, 1, 3, 380); tower(w, 0, 365, 2); tower(w, 4, 365, 2); barricade(w, 348); hung(w, 0, 341); hung(w, 4, 332); hung(w, 0, 324); pyramid(w, 310); low(w, 1, 3, 280);
+        insert(w, 241, 8); box(w, 0, 4, 242, 245, World3D.GROUND, 1); w.coinCrate = 244 * W + 1;
+        tower(w, 0, 238, 2); tower(w, 4, 238, 2); low(w, 1, 3, 205); hung(w, 0, 170); hung(w, 4, 160); low(w, 0, 0, 162);
+        hung(w, 4, 131); hung(w, 0, 125); hung(w, 4, 119);
+        insert(w, 106, 14); pit(w, 108, 114, 0, 4); steps(w, 108, 2, 1, 3, 2, 1); low(w, 1, 3, 120); hog(w, 0, 124.5f, false, -2f, 2f);
+        tower(w, 0, 104, 2); tower(w, 4, 104, 2); low(w, 1, 3, 41); pyramid(w, 12);
+    }
+
     static void beetle(World3D w, float x, float z, boolean along, float lo, float hi) { add(w, Enemy3.BEETLE, x, z, along, lo, hi, 0); }
 }

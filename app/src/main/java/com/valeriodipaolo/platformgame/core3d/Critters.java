@@ -10,19 +10,19 @@ final class Critters {
     /** Il pelo si disegna solo su chi è vicino. */
     boolean near = true;
 
-    private static float[] rgb(int r, int g, int b) { return new float[] {r / 255f, g / 255f, b / 255f}; }
-    private static float sm(float t) { return FoeModels.sm(t); }
-    private static float ns(float x, float y, float z, int seed) { return MeshBuilder.noise3(x, y, z, seed); }
-    private static void mix(float[] o, float[] c, float t) { for (int k = 0; k < 3; k++) o[k] += (c[k] - o[k]) * t; }
-    private static void set(float[] o, float[] c) { o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; }
-    private static void tint(float[] o, float k) { o[0] *= k; o[1] *= k; o[2] *= k; }
-    private static Mesh fin(MeshBuilder b, float spec, float shine) { Mesh m = b.build(-1, false, true); m.spec = spec; m.shine = shine; return m; }
+    static float[] rgb(int r, int g, int b) { return new float[] {r / 255f, g / 255f, b / 255f}; }
+    static float sm(float t) { return FoeModels.sm(t); }
+    static float ns(float x, float y, float z, int seed) { return MeshBuilder.noise3(x, y, z, seed); }
+    static void mix(float[] o, float[] c, float t) { for (int k = 0; k < 3; k++) o[k] += (c[k] - o[k]) * t; }
+    static void set(float[] o, float[] c) { o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; }
+    static void tint(float[] o, float k) { o[0] *= k; o[1] *= k; o[2] *= k; }
+    static Mesh fin(MeshBuilder b, float spec, float shine) { Mesh m = b.build(-1, false, true); m.spec = spec; m.shine = shine; return m; }
     /** Distanza dal segmento a-b nel piano yz. */
     private static float seg(float y, float z, float ay, float az, float by, float bz) {
         float dy = by - ay, dz = bz - az, t = Math.max(0f, Math.min(1f, ((y - ay) * dy + (z - az) * dz) / (dy * dy + dz * dz))); return (float) Math.hypot(y - ay - dy * t, z - az - dz * t);
     }
     /** Occhio lucido con il suo riflesso. */
-    private static void eye(MeshBuilder b, float x, float y, float z, float r, float[] iris) {
+    static void eye(MeshBuilder b, float x, float y, float z, float r, float[] iris) {
         for (int s = -1; s <= 1; s += 2) {
             if (iris == null) { b.colorf(0.035f, 0.022f, 0.018f); b.ellipsoid(s * x, y, z, r * 0.8f, r, r * 0.95f, 14, 10); }
             else {
@@ -190,7 +190,7 @@ final class Critters {
      * Una penna: dalla radice p lungo dir, larga w, con la punta tonda e il rachide un po' in rilievo. up = da che parte guarda la pagina; bars = quante barre
      * scure, k = tono. I bordi sono più chiari, così ognuna si stacca da quella sotto.
      */
-    private static void feather(MeshBuilder b, float[] p, float[] dir, float[] up, float len, float w, float droop, int bars, float[] base, float[] dark, float k) {
+    static void feather(MeshBuilder b, float[] p, float[] dir, float[] up, float len, float w, float droop, int bars, float[] base, float[] dark, float k) {
         float dl = (float) Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]); float dx = dir[0] / dl, dy = dir[1] / dl, dz = dir[2] / dl;
         float sx = dy * up[2] - dz * up[1], sy = dz * up[0] - dx * up[2], sz = dx * up[1] - dy * up[0], sl = (float) Math.sqrt(sx * sx + sy * sy + sz * sz); sx /= sl; sy /= sl; sz /= sl;
         float ux = sy * dz - sz * dy, uy = sz * dx - sx * dz, uz = sx * dy - sy * dx;

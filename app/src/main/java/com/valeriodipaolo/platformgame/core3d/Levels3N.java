@@ -86,7 +86,7 @@ public final class Levels3N {
             case 2: LevelTwoN.build(w); if (w.crated()) Crates3D.wood1(w); break;
             case 4: base(w, 302); burroni(w); if (w.crated()) Crates3D.chasms(w); break;
             case 6: base(w, 326); lagoGelato(w); if (w.crated()) Crates3D.frozenLake(w); break;
-            case 8: base(w, 390); boscoInFiamme(w); break;
+            case 8: base(w, 390); boscoInFiamme(w); if (w.crated()) Crates3D.wildfire(w); break;
             // il 22: il vecchio è nettamente migliore (parere di Valerio); resta il vecchio, con le gemme portate a cento
             case 10: LevelTen.build(w); LevelFix.apply(w); if (w.crated()) Crates3D.bees(w); break;
             case 12: base(w, LevelEden.rows()); LevelEden.build(w); break;
@@ -102,7 +102,7 @@ public final class Levels3N {
             case 26: labirinto(w); if (w.crated()) Crates3D.maze(w); break;
             case 28: base(w, 342); arcipelago(w); if (w.crated()) Crates3D.isles(w); break;
             case 30: base(w, 380); rovi(w); if (w.crated()) Crates3D.brambles(w); break;
-            case 32: base(w, 404); fugaDalRogo(w); break;
+            case 32: base(w, 404); fugaDalRogo(w); if (w.crated()) Crates3D.escape(w); break;
             case 34: base(w, LevelSummit.rows()); LevelSummit.build(w); break;
             case 54: base(w, LevelPeak.rows()); LevelPeak.build(w); break;
             case 55: base(w, LevelRun.rows()); LevelRun.build(w); break;
@@ -137,6 +137,7 @@ public final class Levels3N {
                 steel(w, 4, 64);
                 break;
             case 8:
+                if (w.crated()) { Crates3D.finish(w); break; }
                 steel(w, 3, 120);
                 w.coin = new float[] {-1.5f, 5.9f, 95.5f};       // in cima alla torre di massi nella radura, tra i getti di fiamma
                 break;
@@ -184,6 +185,7 @@ public final class Levels3N {
                 w.coin = null;                                   // dentro la pianta carnivora sul pilastro isolato nel delta: esce quando la si schiaccia (vedi sotto)
                 break;
             case 32:
+                if (w.crated()) { Crates3D.finish(w); break; }
                 steel(w, 0, 162);
                 w.coinCrate = 162 * w.W + 0;                     // cassa rinforzata sull'isolotto: fermarsi a girarla costa tempo col fuoco dietro
                 steel(w, 4, 104);
@@ -490,14 +492,14 @@ public final class Levels3N {
         for (int z = 240; z <= 242; z++) set(w, 1, z, 0);
         for (int z = 245; z <= 247; z++) set(w, 2, z, 0);
         gem(w, -1, 0.7f, 241.5f); gem(w, 0, 0.7f, 246.5f); crow(w, -0.5f, 244, true, 240.5f, 247.5f, 2.2f);
-        // 10. il pupazzo sul ponte: un ponte stretto sul crepaccio e, in fondo, un pupazzo che tira palle di neve lungo il ponte
-        pit(w, 254, 266, 0, 1); pit(w, 254, 266, 3, 4); snowman(w, 2, 270); gemLine(w, 0, 254, 260);
+        // 10. il ponte stretto: un ponte stretto sul crepaccio e, in fondo, un pinguino di guardia (il pupazzo si incontra dal livello 27)
+        pit(w, 254, 266, 0, 1); pit(w, 254, 266, 3, 4); add(w, Enemy3.BEETLE, 0, 270, false, -2f, 2f, 0); gemLine(w, 0, 254, 260);
         // i lastroni alla deriva: isolotti stretti sfalsati, la lepre su quello lungo, la gazza sopra l'ultimo salto
         pit(w, 276, 298, 0, 4); island(w, 276, 279, 1, 2); island(w, 283, 289, 2, 4); island(w, 293, 295, 1, 2); island(w, 298, 298, 1, 3);
         add(w, Enemy3.BEETLE, 1f, 286, false, 0f, 2f, 0); crow(w, -0.5f, 296.5f, true, 293f, 300f, 2.2f);
         gem(w, -0.5f, 0.7f, 277.5f); gem(w, 1, 0.7f, 285.5f); gem(w, -0.5f, 0.7f, 294.5f);
-        // il finale: due pupazzi ai lati del sentiero tra due muretti di ghiaccio, poi il portone
-        for (int x = 0; x < W; x++) if (x != 2) set(w, x, 302, 2); snowman(w, 0, 305); snowman(w, 4, 308);
+        // il finale: la lepre e il riccio tra due muretti di ghiaccio, poi il portone
+        for (int x = 0; x < W; x++) if (x != 2) set(w, x, 302, 2); acorn(w, 0, 305); hog(w, 0, 308, false, -2f, 2f);
         for (int x = 0; x < W; x++) if (x != 2) set(w, x, 311, 2); gem(w, 0, 0.7f, 302.5f); gem(w, 0, 0.7f, 311.5f); gemLine(w, 0, 313, 316);
         w.flagZ = 320;
     }

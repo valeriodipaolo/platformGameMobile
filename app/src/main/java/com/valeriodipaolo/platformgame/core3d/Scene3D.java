@@ -3693,7 +3693,7 @@ public final class Scene3D {
             else if (e.type == Enemy3.ANGEL) { float k = Math.min(1f, (40f - (e.z - w.pz)) / 6f); if (k > 0.05f) { Mat4.scale(m, k, k, k); cherub.angel(g, m, e); } }      // da lontano è un puntino: compare crescendo
             else if (e.type == Enemy3.BELL && w.wood) wood.swing(g, w, e);
             else if (e.type == Enemy3.BELL) cherub.bell(g, w, e, bumpAt(0, e.z));
-            else if (e.type != Enemy3.WHIRL || !w.open) { foes.critters.near = Math.abs(e.z - w.pz) < 12f; foes.draw(g, m, e); }
+            else if (e.type != Enemy3.WHIRL || !w.open) { foes.critters.near = foes.arctic.near = Math.abs(e.z - w.pz) < 12f; foes.draw(g, m, e); }
         }
 
         for (Enemy3 e : w.enemies) {                                   // le liane dei ricci restano anche dopo la caduta

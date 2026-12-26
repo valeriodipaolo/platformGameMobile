@@ -278,7 +278,7 @@ final class FoeModels2 {
             FoeModels.ballY(b, (float) Math.cos(an) * 0.5f, 0.04f, (float) Math.sin(an) * 0.5f, 0.09f, 0.06f, 0.08f, 8, 5, snowP, 0, 0);
         }
         b.rough(mp, 0.02f, 9f, 47, false);
-        snowBody = fin(b, 0.06f, 6f);
+        snowBody = Arctic.snowBalls();
         b = new MeshBuilder();
         b.colorf(0.08f, 0.08f, 0.08f);
         for (int sd = -1; sd <= 1; sd += 2) {                             // occhi di carbone
@@ -668,6 +668,7 @@ final class FoeModels2 {
             case Enemy3.SNOWMAN: {
                 System.arraycopy(m, 0, a, 0, 16);
                 boolean wind = e.mode == 1;
+                Mat4.scale(a, 1.38f, 1.28f, 1.38f);
                 if (wind) Mat4.rotateZ(a, 0.03f * (float) Math.sin(an * 30f));
                 g.draw(snowBody, a, 1.0f, 0.99f, 0.95f, 1, 0.15f);               // neve bianca anche sotto la luce azzurra dell'aurora
                 g.draw(snowBits, a, 1, 1, 1, 1, 0);
