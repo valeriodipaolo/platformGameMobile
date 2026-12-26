@@ -87,22 +87,27 @@ final class MenuView extends View {
                 if (!dragging && Math.abs(e.getY() - downY) > slop) { dragging = true; lastY = e.getY(); }
                 if (dragging) { board.scroll += lastY - e.getY(); board.clamp(); lastY = e.getY(); invalidate(); }
                 break;
-            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_UP: {
+                speed.computeCurrentVelocity(1000);
+                int v = -Math.round(speed.getYVelocity());
+                release();                                               // prima del tocco: aprire un livello toglie questa vista, e Android le manda subito un ACTION_CANCEL
                 if (dragging) {
-                    speed.computeCurrentVelocity(1000);
-                    fling.fling(0, Math.round(board.scroll), 0, -Math.round(speed.getYVelocity()), 0, 0, 0, Math.round(board.maxScroll()));
+                    fling.fling(0, Math.round(board.scroll), 0, v, 0, 0, 0, Math.round(board.maxScroll()));
                     postInvalidateOnAnimation();
                 } else tap(e.getX(), e.getY());
-                speed.recycle();
-                speed = null;
                 break;
+            }
             case MotionEvent.ACTION_CANCEL:
-                speed.recycle();
-                speed = null;
+                release();
                 break;
             default: break;
         }
         return true;
+    }
+
+    private void release() {
+        if (speed != null) speed.recycle();
+        speed = null;
     }
 
     private void tap(float x, float y) {
