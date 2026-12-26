@@ -584,7 +584,7 @@ final class Wood {
             if (dp[i][j] < -0.6f && dp[i + 1][j] < -0.6f && dp[i][j + s1] < -0.6f && dp[i + 1][j + s1] < -0.6f) continue;      // sotto terra
             for (int[] c : new int[][] {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}}) {
                 float q = Math.max(0f, Math.min(1f, dp[i + c[0]][j + c[1] * s1] / 3.0f));
-                b.colorf(q, 0, 0); b.vert(X[i + c[0]] + s.turnAt(za + j + c[1] * s1), LAKE, za + j + c[1] * s1, 0, 1, 0, 0, 0);
+                b.colorf(q, 0, 0); float vz = za + j + c[1] * s1; s.swing(X[i + c[0]], vz, s.sw); b.vert(X[i + c[0]] + s.turnAt(vz) + s.sw[0], LAKE, vz + s.sw[1], 0, 1, 0, 0, 0);
             }
         }
         b.colorf(1, 0, 0);

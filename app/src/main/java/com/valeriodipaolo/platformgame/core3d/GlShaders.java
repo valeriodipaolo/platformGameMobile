@@ -48,7 +48,9 @@ public final class GlShaders {
             + "uniform float uSlide;\n"
             + "varying highp float vWY;\n"
             + "varying highp vec2 vWP;\n"
-            + "uniform vec3 uHillK;\n"                    // z0, campioni per metro
+            + "uniform vec4 uZClip;\n"                    // il +z del mondo in coordinate di clip
+            + "uniform float uSlideZ;\n"
+            + "uniform vec3 uHillK;\n"                    // z0, campioni per metro, curva vera (1) o solo scorrimento di lato (0)
             + "uniform vec4 uMy;\n"                       // righe y e z della matrice del modello
             + "uniform vec4 uMz;\n"
             + "uniform vec4 uUpClip;\n"                   // l'alto del mondo in coordinate di clip e di vista
@@ -77,8 +79,8 @@ public final class GlShaders {
             + "  vec3 nv = (uMV * vec4(aNormal, 0.0)).xyz;\n"
             + "  vec4 clip = uMVP * vec4(p, 1.0);\n"
             + "  if (uBend > 1.5) {\n"                                      // mesh rigida (il robot): alzata tutta intera
-            + "    vp.xyz += uUpVv * uLift + uSideVv * uSlide;\n"
-            + "    clip += uUpClip * uLift + uSideClip * uSlide;\n"
+            + "    vp.xyz += uUpVv * uLift + uSideVv * uSlide + uZV * uSlideZ;\n"
+            + "    clip += uUpClip * uLift + uSideClip * uSlide + uZClip * uSlideZ;\n"
             + "  } else if (uBend > 0.5) {\n"
             + "    float s = (dot(uMz, vec4(p, 1.0)) - uHillK.x) * uHillK.y;\n"
             + "    float fi = floor(s), t = s - fi;\n"
@@ -92,9 +94,20 @@ public final class GlShaders {
             + "    a = ts(i - 1); b = ts(i); c = ts(i + 1); d = ts(i + 2);\n"
             + "    h = b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a)));\n"
             + "    dh = 0.5 * (c - a + t * (2.0 * (2.0 * a - 5.0 * b + 4.0 * c - d) + 3.0 * t * (3.0 * (b - c) + d - a))) * uHillK.y;\n"
-            + "    vp.xyz += uSideVv * h;\n"
-            + "    clip += uSideClip * h;\n"
-            + "    nv -= uZV * (dh * dot(uMx.xyz, aNormal));\n"
+            // curva vera: le righe del sentiero girano con lui e restano perpendicolari (prima scorrevano solo di lato, e le casse in curva diventavano rombi)
+            + "    if (uHillK.z > 0.5) {\n"
+            + "      float wx = dot(uMx, vec4(p, 1.0)), ax = abs(wx), xe = sign(wx) * (min(ax, 3.0) + 5.0 * (1.0 - exp(-max(ax - 3.0, 0.0) / 5.0)));\n"
+            + "      float co = inversesqrt(1.0 + dh * dh), si = dh * co, dz = -xe * si;\n"
+            + "      h += xe * (co - 1.0);\n"
+            + "      vp.xyz += uSideVv * h + uZV * dz;\n"
+            + "      clip += uSideClip * h + uZClip * dz;\n"
+            + "      float nx = dot(uMx.xyz, aNormal), nz = dot(uMz.xyz, aNormal);\n"
+            + "      nv += uSideVv * (nx * (co - 1.0) + nz * si) + uZV * (nz * (co - 1.0) - nx * si);\n"
+            + "    } else {\n"
+            + "      vp.xyz += uSideVv * h;\n"
+            + "      clip += uSideClip * h;\n"
+            + "      nv -= uZV * (dh * dot(uMx.xyz, aNormal));\n"
+            + "    }\n"
             + "  }\n"
             + "  vP = vp.xyz;\n"
             + "  vN = nv;\n"

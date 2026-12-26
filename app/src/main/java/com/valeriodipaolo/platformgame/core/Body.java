@@ -65,9 +65,11 @@ public class Body {
             int ty = (int) Math.floor(y + h - EPS);
             for (int tx = x0; tx <= x1; tx++) {
                 if (slopeGoverns(lv, tx, ty)) continue;
+                // per i nemici il finto prato è prato: dentro la finta parete ci vanno e tornano, e così la indicano a chi gioca
                 // la finta parete regge chi ci arriva da sopra (sembra pietra), ma di lato ci si passa
                 char ct = lv.get(tx, ty);
-                if (lv.solid(tx, ty) || ((ct == Level.FAKE || ct == Level.CLOUD) && prevBottom <= ty + 0.02f)) { y = ty - h; vy = 0; onGround = true; break; }
+                if (lv.solid(tx, ty) || ((ct == Level.FAKE && !(this instanceof Enemy && lv.get(tx, ty - 1) == Level.FAKE) || ct == Level.CLOUD) && prevBottom <= ty + 0.02f)
+                        || ct == Level.FAKE_GROUND && this instanceof Enemy) { y = ty - h; vy = 0; onGround = true; break; }
             }
         }
         if (vy >= 0) slope(lv, wasGround);

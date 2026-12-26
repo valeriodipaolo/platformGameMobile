@@ -1073,7 +1073,7 @@ public final class Scene3D {
 
     // ---- dossi del terreno: il livello sale e scende su colline dolci. Solo grafica (il gioco resta in piano): la scena intera,
     //      robot, nemici e camera compresi, si alza della stessa quota h(z), così tutto resta coerente.
-    private final float[] hill = new float[256];        // 0-127 i dossi, 128-255 le curve (stesso passo lungo z)
+    private final float[] hill = new float[257];        // 0-127 i dossi, 128-255 le curve (stesso passo lungo z), 256: curva vera
     private float hillZ0, hillK;
     private boolean hillsOn;
 
@@ -1123,6 +1123,7 @@ public final class Scene3D {
             hill[i] = v + amp * 0.13f * und * sm((zi - 6f) / 20f);
         }
         java.util.Arrays.fill(hill, 128, 256, 0f);
+        hill[256] = w.wood ? 1f : 0f;
         if (heaven) buildTurns(w);
         if (hillsOn && !w.wood) clearHazards(w);                   // nel bosco sul lago la quota è quella scritta nel livello: da lì si calcola anche il pelo dell'acqua
     }
@@ -1163,6 +1164,18 @@ public final class Scene3D {
         for (int k = 1; k < n.length; k++) if (z < n[k][0]) return n[k - 1][1] + (n[k][1] - n[k - 1][1]) * sm((z - n[k - 1][0]) / Math.max(0.01f, n[k][0] - n[k - 1][0]));
         return n[n.length - 1][1];
     }
+
+    /**
+     * Curva vera (estate sul lago): un punto a x dal centro del sentiero gira con la sezione, che resta perpendicolare alla strada. out = di quanto si sposta
+     * in x (oltre alle curve) e in z. Lo stesso conto dello shader: oltre i tre metri dal centro l'effetto si ferma piano, sennò il terreno si ripiegherebbe.
+     */
+    void swing(float x, float z, float[] out) {
+        out[0] = out[1] = 0f;
+        if (hill[256] < 0.5f) return;
+        float s = turnAt(z + 0.5f) - turnAt(z - 0.5f), ax = Math.abs(x), xe = Math.signum(x) * (Math.min(ax, 3f) + 5f * (1f - (float) Math.exp(-Math.max(ax - 3f, 0f) / 5f))), co = 1f / (float) Math.sqrt(1f + s * s);
+        out[0] = xe * (co - 1f); out[1] = -xe * s * co;
+    }
+    final float[] sw = new float[2];
 
     /** Scarto di lato delle curve in z. */
     public float turnAt(float z) {
@@ -3420,8 +3433,9 @@ public final class Scene3D {
                 seeHero(w, at, here, top, eyeZ);
                 ex += eyeAdj[0]; top += eyeAdj[1]; eyeZ += eyeAdj[2];
             }
-            Mat4.lookAt(view, ex + shx + here + turnK * (eyeZ - at), top + shk + bendAt(eyeZ), eyeZ,
-                    camX * 0.95f + here + turnK * (lookZ - at), camY + CAM_LOOKY[cp] + lift + bendAt(lookZ), lookZ);
+            float sk = hill[256] * turnK / (float) Math.sqrt(1f + turnK * turnK);       // curva vera: chi sta di lato gira col sentiero, e la camera con lui
+            Mat4.lookAt(view, ex + shx + here + turnK * (eyeZ - at), top + shk + bendAt(eyeZ), eyeZ - sk * ex,
+                    camX * 0.95f + here + turnK * (lookZ - at), camY + CAM_LOOKY[cp] + lift + bendAt(lookZ), lookZ - sk * camX * 0.95f);
         }
         ski = Levels3W.isSki(w.levelNo);
         if (ski) {                                                    // discesa: il mondo si inclina attorno al robot, davanti la pista scende
@@ -3739,6 +3753,7 @@ public final class Scene3D {
             Mat4.scale(m, k, 1, k);
             g.draw(ring, m, 1, 1, 1, f * 0.9f, 1);
         }
+        drawWrecks(w, g);
         drawHits(w, g);                                // per ultimi: la scintilla della giravolta va sopra a tutto
         g.end();
     }
@@ -4522,6 +4537,40 @@ public final class Scene3D {
         }
     }
 
+    private Mesh[] splint;
+
+    /** La cassa in pezzi, con lo stesso volo del 2D: nove assi che schizzano via girando, ricadono e, se c'è terra sotto, ci restano un attimo. */
+    private void drawWrecks(World3D w, Gfx3D g) {
+        if (w.wrecks.isEmpty()) return;
+        if (splint == null) {
+            splint = new Mesh[3];
+            for (int i = 0; i < 3; i++) {
+                MeshBuilder b = new MeshBuilder();
+                if (i == 0) b.colorf(0.60f, 0.35f, 0.15f); else if (i == 1) b.colorf(0.46f, 0.25f, 0.10f); else b.colorf(0.62f, 0.65f, 0.70f);
+                b.box(0, 0, 0, i == 2 ? 0.55f : 0.70f, 0.055f, i == 2 ? 0.12f : 0.20f);
+                splint[i] = b.build(-1, false, true);
+                splint[i].castShadow = false;
+            }
+        }
+        for (float[] q : w.wrecks) {
+            float t = q[3], end = Math.min(1f, (World3D.WRECK_LIFE - t) / 0.22f); int seed = (int) q[6];
+            for (int i = 0; i < 9; i++) {
+                float r1 = rnd01(seed, i), r2 = rnd01(seed + 9, i), r3 = rnd01(seed + 23, i), a = i * 0.698f + r1 * 0.6f, ox = (float) Math.cos(a) * 0.3f, oz = (float) Math.sin(a) * 0.3f, oy = (i % 3 - 1) * 0.3f, sp = 1.1f + 1.9f * r1;
+                float up = 2.2f + 3.6f * r2, tt = t, floor = q[5] + 0.05f, y0 = q[1] + oy;
+                if (q[5] > -50f) { float hit = (up + (float) Math.sqrt(Math.max(0f, up * up + 4f * 9f * (y0 - floor)))) / 18f; tt = Math.min(t, Math.max(0f, hit)); }      // a terra si ferma, sdraiata
+                Mat4.setIdentity(m);
+                Mat4.translate(m, q[0] + ox + ox / 0.3f * sp * tt, y0 + up * tt - 9f * tt * tt, q[2] + oz + oz / 0.3f * sp * tt);
+                boolean down = tt < t; float turn = (r2 - 0.5f) * 22f * tt + r1 * 6f;
+                Mat4.rotateY(m, turn * 0.6f + r3 * 6f);
+                if (!down) { Mat4.rotateX(m, turn); Mat4.rotateZ(m, turn * 0.7f + r3); }
+                float k = (0.95f + 0.35f * r3) * (0.25f + 0.75f * end);
+                Mat4.scale(m, k, k, k);
+                g.draw(splint[q[4] > 0 && i % 3 == 1 ? 2 : i & 1], m, 1, 1, 1, 1, 0.05f);
+            }
+        }
+    }
+    private static float rnd01(int a, int b) { int h = a * 374761393 + b * 668265263; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) & 0xffff) / 65536f; }
+
     /** Quota della trave dei pestelli della riga z: subito sopra la corsa del più alto (in alto il blocco arriva a 3,1 + 1,6). */
     private static float crusherBeamY(World3D w, float z) {
         float f = 0;
@@ -4862,7 +4911,7 @@ public final class Scene3D {
         Mat4.rotateY(b, w.yaw + (w.spinning() ? w.spinAngle : 0) + (float) Math.atan(turnAt(w.pz + 0.5f) - turnAt(w.pz - 0.5f)) * (float) Math.cos(w.yaw));   // in curva guarda lungo il sentiero
         if (w.state == World3D.DYING) Mat4.rotateX(b, -w.stateTime * 5f);
         hero.still = riding;                          // nel carrello sta fermo, non corre
-        noBend.g = g; noBend.lift = lift; noBend.slide = turnAt(w.pz);                 // il carrello segue i dossi vertice per vertice, il robot tutto intero
+        noBend.g = g; noBend.lift = lift; swing(w.px, w.pz, sw); noBend.slide = turnAt(w.pz) + sw[0]; noBend.slideZ = sw[1];                 // il carrello segue i dossi vertice per vertice, il robot tutto intero
         hero.draw(noBend, b, w);
     }
 
@@ -4991,10 +5040,10 @@ public final class Scene3D {
     /** Inoltra il disegno con le mesh segnate come da non piegare sui dossi: le si alza tutte intere della quota data. */
     private static final class NoBend implements Gfx3D {
         Gfx3D g;
-        float lift, slide;
+        float lift, slide, slideZ;
         @Override public void begin(float[] v, float[] p, float r, float gg, float b, float s, float e, float m) { g.begin(v, p, r, gg, b, s, e, m); }
         @Override public void backdrop(Mesh m) { g.backdrop(m); }
-        @Override public void draw(Mesh m, float[] model, float r, float gg, float b, float a, float em) { if (m != null) { m.noBend = true; m.lift = lift; m.slide = slide; } g.draw(m, model, r, gg, b, a, em); }
+        @Override public void draw(Mesh m, float[] model, float r, float gg, float b, float a, float em) { if (m != null) { m.noBend = true; m.lift = lift; m.slide = slide; m.slideZ = slideZ; } g.draw(m, model, r, gg, b, a, em); }
         @Override public void time(float t) { g.time(t); }
         @Override public void grade(float r, float gg, float b) { g.grade(r, gg, b); }
         @Override public void bend(float[] hill, float z0, float k) { g.bend(hill, z0, k); }

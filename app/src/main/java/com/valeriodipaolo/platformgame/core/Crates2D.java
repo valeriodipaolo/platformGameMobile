@@ -106,6 +106,13 @@ final class Crates2D {
     void pillars(int g) { for (int k = 0; k < 3; k++) { for (int y = R - 3; y < R; y++) box(g + 3 + 6 * k, y, "??"); gem(g + 3.5f + 6 * k, R - 5.7f); gem(g + 3.5f + 6 * k, R - 7.1f); } }
     /** La catasta appesa sul prato: la rinforzata è il gradino da cui la si demolisce. */
     void hangLow(int g) { box(g + 2, R - 1, "??"); box(g + 8, R - 1, "RR"); for (int y = R - 8; y < R - 5; y++) box(g + 8, y, "??"); box(g + 14, R - 1, "??"); gem(g + 5.6f, R - 4.8f); gem(g + 11.8f, R - 4.8f); }
+    /** La catasta sul prato: due strati, dieci caselle. */
+    void heap(int g) { box(g, R - 2, "??????????"); box(g, R - 1, "??????????"); for (int k = 0; k < 5; k++) gem(g + 0.5f + 2 * k, R - 5.4f); }
+    /** Il bivio sul prato: sotto coppie, sopra mensole di tre. */
+    void forkLow(int g) {
+        for (int k = 0; k < 6; k++) { box(g + 2 + 5 * k, R - 1, "??"); if (k > 0) gem(g + 5 * k, R - 3.2f); }
+        for (int k = 0; k < 4; k++) { box(g + 6 + 6 * k, R - 7, "???"); gem(g + 10 + 6 * k, R - 10.2f); }
+    }
     /** La fila alta sopra il prato: chi cade ritrova l'erba e può riprovare dalla scalinata. */
     void highLow(int g) {
         box(g + 2, R - 1, "??"); box(g + 7, R - 3, "???"); box(g + 12, R - 5, "???"); box(g + 17, R - 4, "RRR"); box(g + 22, R - 7, "???"); box(g + 28, R - 8, "???"); box(g + 34, R - 7, "???"); box(g + 40, R - 5, "???");

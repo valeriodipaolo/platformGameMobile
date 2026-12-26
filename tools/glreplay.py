@@ -131,7 +131,7 @@ class Replay:
         self.prog = prog
         gl.glUseProgram(prog)
         self.u = {}
-        for n in "uMVP uMV uTint uFog uTime uTex uFogColor uLightV uUpV uSpec uOpaque uCut uEmissive uAlpha uGrade uLightMVP uShadow uShadowOn uNorm uNM uBend uHill uHillK uMy uMz uUpClip uUpVv uZV uTurn uMx uSideClip uSideVv uSlide uFire uFireOn uClock uMood uPeek uSnow".split():
+        for n in "uMVP uMV uTint uFog uTime uTex uFogColor uLightV uUpV uSpec uOpaque uCut uEmissive uAlpha uGrade uLightMVP uShadow uShadowOn uNorm uNM uBend uHill uHillK uMy uMz uUpClip uUpVv uZV uTurn uMx uSideClip uSideVv uSlide uFire uFireOn uClock uMood uPeek uSnow uZClip uSlideZ".split():
             self.u[n] = gl.glGetUniformLocation(prog, n.encode())
         self.a = dict(ATTR)
         self.meshes, self.tex = {}, {}
@@ -199,14 +199,16 @@ class Replay:
             up = self.vp[:, 1]
             gl.glUniform4f(u["uUpClip"], *[ctypes.c_float(float(x)) for x in up])
             hl = getattr(self, "hill", None)
-            arr = np.ascontiguousarray(np.array(hl[2] if hl else [0.0] * 256, np.float32))
+            arr = np.ascontiguousarray(np.array(hl[2][:256] if hl else [0.0] * 256, np.float32))
             gl.glUniform4fv(u["uHill"], 32, arr.ctypes.data_as(vp_))
             if u["uTurn"] >= 0:
                 turn = np.ascontiguousarray(arr[128:])
                 gl.glUniform4fv(u["uTurn"], 32, turn.ctypes.data_as(vp_))
                 gl.glUniform4f(u["uSideClip"], *[ctypes.c_float(float(x)) for x in self.vp[:, 0]])
                 gl.glUniform3f(u["uSideVv"], ctypes.c_float(v[0]), ctypes.c_float(v[1]), ctypes.c_float(v[2]))
-            gl.glUniform3f(u["uHillK"], ctypes.c_float(hl[0] if hl else 0), ctypes.c_float(hl[1] if hl else 0), ctypes.c_float(0))
+            gl.glUniform3f(u["uHillK"], ctypes.c_float(hl[0] if hl else 0), ctypes.c_float(hl[1] if hl else 0), ctypes.c_float(hl[2][256] if hl else 0))
+            if u["uZClip"] >= 0:
+                gl.glUniform4f(u["uZClip"], *[ctypes.c_float(float(x)) for x in self.vp[:, 2]])
         gl.glUniform3f(u["uFogColor"], *[ctypes.c_float(x) for x in fog[:3]])
         gl.glUniform3f(u["uGrade"], ctypes.c_float(1), ctypes.c_float(1), ctypes.c_float(1))
         gl.glUniform1i(u["uTex"], 0)
@@ -500,7 +502,7 @@ def main():
             rp.fires = list(r.f(16))
         elif op == 10:
             z0, k = r.f(), r.f()
-            vals = r.f(256)
+            vals = r.f(257)
             rp.hill = (z0, k, list(vals))
             lm = r.f(16)
             if live:

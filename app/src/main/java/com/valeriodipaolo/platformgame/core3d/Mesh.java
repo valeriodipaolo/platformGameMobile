@@ -33,7 +33,7 @@ public final class Mesh {
     /** Quanta neve ci sta sopra, 0..1: la mette lo shader sulle facce rivolte in alto (livello della vetta). */
     public float snow;
     /** Come lift, ma di lato: lo spostamento delle curve. */
-    public float slide;
+    public float slide, slideZ;
     /** Per le mesh noBend sui livelli coi dossi: di quanto alzarle tutte intere (solo nel disegno, non nell'ombra: come i dossi). */
     public float lift;
     /** Getta un'ombra vera (il terreno, l'erba e i fiori no: non servono e costano). */

@@ -48,7 +48,7 @@ final class Foes2D {
         int tx = (int) Math.floor(x);
         for (int ty = Math.max(0, (int) Math.floor(y)); ty < lv.h; ty++) {
             if (lv.slope(tx, ty)) return lv.slopeTop(tx, ty, x);
-            if (lv.solid(tx, ty) || lv.get(tx, ty) == Level.CLOUD) return ty;
+            if (lv.solid(tx, ty) || lv.get(tx, ty) == Level.CLOUD || lv.get(tx, ty) == Level.FAKE_GROUND) return ty;
         }
         return 1000f;
     }

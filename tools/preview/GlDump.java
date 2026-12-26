@@ -81,7 +81,7 @@ public class GlDump implements Gfx3D {
         if (ONLY_SOLID != null && !GlShaders.isSolid(m)) return;
         if (m == null || m.count == 0) return;
         int id = mesh(m);
-        if (m.noBend && (m.lift != 0f || m.slide != 0f)) { model = model.clone(); model[13] += m.lift; model[12] += m.slide; }   // anteprima: il robot alzato sui dossi (anche nell'ombra)
+        if (m.noBend && (m.lift != 0f || m.slide != 0f)) { model = model.clone(); model[13] += m.lift; model[12] += m.slide; model[14] += m.slideZ; }   // anteprima: il robot alzato sui dossi (anche nell'ombra)
         try { out.writeByte(4); out.writeInt(id); floats(model); out.writeFloat(r); out.writeFloat(g); out.writeFloat(b); out.writeFloat(a); out.writeFloat(em); }
         catch (IOException e) { throw new RuntimeException(e); }
     }
@@ -93,7 +93,7 @@ public class GlDump implements Gfx3D {
     }
 
     @Override public void bend(float[] h, float z0, float k) {
-        try { out.writeByte(10); out.writeFloat(z0); out.writeFloat(k); for (int i = 0; i < 256; i++) out.writeFloat(h[i]);
+        try { out.writeByte(10); out.writeFloat(z0); out.writeFloat(k); for (int i = 0; i < 257; i++) out.writeFloat(i < h.length ? h[i] : 0f);
               float[] v = VIEW, l = new float[16]; float ez = -(v[8] * v[12] + v[9] * v[13] + v[10] * v[14]); int q = Math.max(0, Math.min(127, Math.round((ez - z0) * k)));
               GlShaders.lightMatrix(v, l, h[128 + q], h[q]); floats(l); } catch (IOException e) { throw new RuntimeException(e); }
     }

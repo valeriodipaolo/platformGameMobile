@@ -65,7 +65,7 @@ final class Atmos {
         mood[22] = 1f; mood[23] = 1e6f;
         if (s.lvl.open) {                                                // dove sta il robot visto dalla camera: la roccia davanti a lui si apre
             float[] v = s.view;
-            float x = w.px + s.turnAt(w.pz), y = w.py + 0.75f + s.bendAt(w.pz), z = w.pz;
+            float x = w.px + s.turnAt(w.pz), y = w.py + 0.75f + s.bendAt(w.pz), z = w.pz; s.swing(w.px, w.pz, s.sw); x += s.sw[0]; z += s.sw[1];
             for (int k = 0; k < 3; k++) mood[20 + k] = v[k] * x + v[4 + k] * y + v[8 + k] * z + v[12 + k];
             for (int i = 0; i < 4; i++) for (int k = 0; k < 3; k++) mood[24 + i * 4 + k] = 0f;
             s.skyFx.shades(w, mood, v);

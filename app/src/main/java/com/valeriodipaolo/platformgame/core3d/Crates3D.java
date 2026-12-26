@@ -128,6 +128,13 @@ final class Crates3D {
     static void chain(World3D w, int z, int... at) {
         for (int i = 0; i < at.length; i++) { int q = z + 4 * i, a = at[i] < 0 ? 0 : at[i] > 0 ? 3 : 1, b = at[i] < 0 ? 1 : at[i] > 0 ? 4 : 3; box(w, a, b, q, q, World3D.GROUND, 1); if (i > 0) one(w, at[i - 1] * 1.5f, q - 3.5f, at[i] * 1.5f, q + 0.5f, 1f); }
     }
+    /** Una distesa di casse sul prato, da riga a riga: ci si rimbalza sopra finché ce n'è, di lato si passa a piedi. */
+    static void field(World3D w, int z, int len) { box(w, 1, 3, z, z + len - 1, World3D.GROUND, 1); for (int i = 1; i < len; i += 2) gem(w, i / 2 % 2 == 0 ? -1 : 1, 3.0f, z + i + 0.5f); }
+    /** Il bivio sul prato: a sinistra casse basse, a destra pile sempre più alte. */
+    static void choice(World3D w, int z) {
+        for (int i = 0; i < 3; i++) { int q = z + 4 * i; box(w, 0, 1, q, q, World3D.GROUND, 1); box(w, 3, 4, q, q, World3D.GROUND, i + 1); if (i > 0) { one(w, -1.5f, q - 3.5f, -1.5f, q + 0.5f, 1f); one(w, 1.5f, q - 3.5f, 1.5f, q + 0.5f, i + 1f); } }
+        gem(w, 1.5f, 5.0f, z + 8.5f);
+    }
     /** L'arco sul prato: pile di 1, 2, 3, 2, 1. Di lato si passa a piedi. */
     static void mound(World3D w, int z) {
         for (int i = 0; i < 5; i++) { int n = 3 - Math.abs(2 - i); box(w, 1, 3, z + 4 * i, z + 4 * i, World3D.GROUND, n); if (i > 0) one(w, 0, z + 4 * i - 3.5f, 0, z + 4 * i + 0.5f, 3 - Math.abs(2 - i)); }
@@ -138,24 +145,24 @@ final class Crates3D {
         for (int i = 0; i < 3; i++) { int a = i % 2 == 0 ? 0 : 3; box(w, a, a + 1, z + 6 * i, z + 6 * i + 1, World3D.GROUND, 3); gem(w, a - 1.5f, 4.7f, z + 6 * i + 1f); gem(w, a - 1.5f, 5.4f, z + 6 * i + 1f); }
     }
 
-    // ------------------------------------------------------------------ livello 2 · Bosco. Sul vuoto due volte sole, e sono le più facili del gioco
+    // ------------------------------------------------------------------ livello 2 · Bosco. Tutte le casse stanno sul prato: qui si impara soltanto a rimbalzare
 
     /** Righe aggiunte prima del bivio (l'inizio) e in tutto. */
     static final int S2 = 48, S14 = 16;
 
-    /** Prima metà: le torri nella radura, le file sull'erba, il fosso di prima con le casse in mezzo, la piramide, e l'arco sul prato. */
+    /** Prima metà: le torri nella radura, le file sull'erba, la piramide, e l'arco sul prato. */
     static void wood1(World3D w) {
         start(w);
         insert(w, 89, 32); mound(w, 95);
         w.crate[78 * W + 2] = false; pyramid(w, 77); beetle(w, 0, 81.0f, false, -2f, 2f);
-        sweep(w, 59, 64); insert(w, 63, 16); ground(w, 58, 80); chain(w, 63, 0, 0); pit(w, 74, 77, 0, 4); box(w, 0, 4, 75, 76, -1, 1); arc(w, 0, 74, 77); route(w, 0, 0, 76, 0);
+        sweep(w, 59, 64); insert(w, 63, 16); ground(w, 58, 80); chain(w, 63, 0, 0, 0, 0);
         w.crate[45 * W + 1] = false; w.crate[47 * W + 3] = false; tower(w, 1, 45, 2); tower(w, 3, 47, 3);
     }
-    /** Seconda metà: lo zigzag sull'erba, poi il tavolato. */
+    /** Seconda metà: lo zigzag sull'erba, poi una distesa di casse. */
     static void wood2(World3D w) {
         int z = 131 + S2 + 4; insert(w, z - 3, 49);
         chain(w, z + 2, 0, -1, 0, 1); snail(w, 1, z + 24, z + 20, z + 26);
-        pit(w, z + 30, z + 39, 0, 4); deck(w, z + 30, 10, 0, 4, 1);
+        field(w, z + 30, 8);
         finish(w);
     }
 
@@ -170,44 +177,34 @@ final class Crates3D {
         box(w, 0, 0, 36, 36, World3D.GROUND, 2); box(w, 4, 4, 36, 36, World3D.GROUND, 2); gem(w, -2, 3.6f, 36.5f); gem(w, 2, 3.6f, 36.5f);
     }
     static void glades2(World3D w) {
-        // il bivio: metà sul prato, poi tre gradini larghi quanto la strada
+        // il bivio: sul prato, poi l'arco
         int f = 240 + S14; insert(w, f, 34); int p = f + 2;
-        box(w, 0, 1, p, p, World3D.GROUND, 1); box(w, 0, 1, p + 4, p + 4, World3D.GROUND, 1); box(w, 3, 4, p, p, World3D.GROUND, 1); box(w, 3, 4, p + 4, p + 4, World3D.GROUND, 2);
-        one(w, -1.5f, p + 0.5f, -1.5f, p + 4.5f, 1f); one(w, 1.5f, p + 0.5f, 1.5f, p + 4.5f, 2f); gem(w, 1.5f, 4.4f, p + 5f);
-        pit(w, p + 11, p + 23, 0, 4); steps(w, p + 11, 3, 0, 4, 3, 1);
+        choice(w, p); mound(w, p + 13);
         int a = 194 + S14; box(w, 0, 0, a, a, World3D.GROUND, 2); box(w, 2, 2, a, a, World3D.GROUND, 3); box(w, 4, 4, a, a, World3D.GROUND, 2); gem(w, -2, 3.6f, a + 0.5f); gem(w, 0, 4.6f, a + 0.5f); gem(w, 2, 3.6f, a + 0.5f);
         int c = 168 + S14; insert(w, c, 26); pillars(w, c + 2); beetle(w, 0, c + 11.5f, false, -2f, 2f); beetle(w, 0, c + 22.5f, false, -2f, 2f);
         finish(w);
     }
 
-    // ------------------------------------------------------------------ livello 8 · Il lago: si passa sull'acqua due volte, con le casse larghe
+    // ------------------------------------------------------------------ livello 8 · Il lago: la prima volta che le casse stanno sull'acqua. Una sola, larga quanto la strada
 
     static void lake(World3D w) {
         start(w);
-        steps(w, LevelLake.at(4) - 23, 4, 0, 4, 3, 1);
+        int p = LevelLake.at(4) - 23; chain(w, p, 0); steps(w, p + 7, 1, 0, 4, 3, 1); chain(w, p + 15, 1, -1);
         int s = LevelLake.at(6) - 8; stairs(w, s + 1); snail(w, 0, s + 4, s, s + 6);
-        deck(w, LevelLake.at(8) - 18, 14, 1, 3, 2);
+        field(w, LevelLake.at(8) - 18, 6); tower(w, 0, LevelLake.at(8) - 8, 2); tower(w, 2, LevelLake.at(8) - 6, 3); tower(w, 4, LevelLake.at(8) - 8, 2);
         mound(w, LevelLake.at(13) - 24); beetle(w, 0, LevelLake.at(13) - 3.5f, false, -2f, 2f);
         int v = LevelLake.at(13); w.crate[(v + 7) * W + 2] = false; pyramid(w, v + 7); tower(w, 0, v + 15, 3); tower(w, 4, v + 15, 3); beetle(w, 0, v + 11.5f, false, -2f, 2f);
     }
 
-    // ------------------------------------------------------------------ livello 10 · Radure sull'acqua: tre passaggi, mai più larghi di due righe
+    // ------------------------------------------------------------------ livello 10 · Radure sull'acqua: un passaggio solo, due casse larghe
 
     static void glades(World3D w) {
         start(w);
-        steps(w, LevelGlades.at(2) - 23, 4, 1, 3, 3, 1);
+        chain(w, LevelGlades.at(2) - 20, 0, 1, 0, -1, 0);
         int p = LevelGlades.at(6) - 24; pillars(w, p + 2); int c = LevelGlades.at(5) + 17; tower(w, 0, c, 3); tower(w, 4, c, 3); snail(w, 2, p + 18, p + 16, p + 22);
         int s = LevelGlades.at(10) - 9; stairs(w, s + 2); beetle(w, 0, s + 6.5f, false, -2f, 2f);
-        // il bivio: in mezzo c'è un isolotto, e la strada bassa è larga
-        p = LevelGlades.at(12) - 31;
-        for (int k = 0; k < 2; k++) {
-            int q = p + 16 * k; float a = q + 3, b = q + 6.5f;
-            box(w, 1, 3, q + 2, q + 3, -1, 1); box(w, 0, 2, q + 5, q + 7, -1, 1); box(w, 3, 4, q + 6, q + 7, 0, 1); if (k == 0) { box(w, 0, 2, q + 9, q + 10, -1, 1); box(w, 3, 4, q + 10, q + 10, 0, 1); }
-            one(w, 0, a - 4, 0, a, 0); one(w, 0, a, -1, b, 0); one(w, 0, a, 1.5f, b, 1f); gem(w, 1.5f, 3.4f, q + 7f);
-            if (k == 0) { route(w, 0, 0, a, 0, -1, b, 0, -1, q + 10f, 0); route(w, 1, 0, a, 0, 1.5f, q + 7f, 1, 1.5f, q + 10.5f, 1); } else { route(w, 0, 0, a, 0, -1, b, 0); route(w, 1, 0, a, 0, 1.5f, q + 7f, 1); }
-        }
-        beetle(w, 0, p + 29.5f, false, -2f, 2f);
-        deck(w, LevelGlades.at(13) - 18, 12, 1, 3, 2); beetle(w, 0, LevelGlades.at(13) - 2.5f, false, -2f, 2f);
+        p = LevelGlades.at(12) - 31; steps(w, p + 5, 2, 0, 4, 3, 1); choice(w, p + 17); beetle(w, 0, p + 28.5f, false, -2f, 2f);
+        field(w, LevelGlades.at(13) - 16, 8); beetle(w, 0, LevelGlades.at(13) - 2.5f, false, -2f, 2f);
     }
 
     static void beetle(World3D w, float x, float z, boolean along, float lo, float hi) { add(w, Enemy3.BEETLE, x, z, along, lo, hi, 0); }

@@ -295,7 +295,7 @@ public final class World3D {
         gems = 0;
         lives = START_LIVES;
         sealed = false;
-        crateKind = null; crateT = null; crateN = null; crateB = null; crateDrop = null; crateRoutes.clear(); booms.clear(); petals.clear(); shots.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; raftSides = null; camBackUntil = -1f;
+        crateKind = null; crateT = null; crateN = null; crateB = null; crateDrop = null; crateRoutes.clear(); wrecks.clear(); booms.clear(); petals.clear(); shots.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; raftSides = null; camBackUntil = -1f;
         firm = false;
         wood = Wood.has(levelNo);
         theme = wood ? 12 : baseTheme;
@@ -2598,7 +2598,13 @@ public final class World3D {
     }
 
     /** Cassa rotta (salto o giravolta): gemma, punti, e se è di ripartenza si riparte da qui. */
+    /** Le casse rotte, come nel 2D: le assi schizzano via e cadono. {x, y, z del centro, età, rinforzata?, quota su cui si fermano, seme}. */
+    public final List<float[]> wrecks = new ArrayList<float[]>();
+    public static final float WRECK_LIFE = 0.9f;
+
     private void breakCrate(int k) {
+        wrecks.add(new float[] {k % W - HALF + 0.5f, crateBase(k) + crateCount(k) - 0.5f, k / W + 0.5f, 0f, crateKind != null && crateKind[k] == C_STEEL ? 1f : 0f, height[k] == PIT ? -99f : height[k], k * 7 + crateCount(k)});
+        if (wrecks.size() > 8) wrecks.remove(0);
         float cx = k % W - HALF + 0.5f, cz = k / W + 0.5f, up = crateBase(k) + 0.8f;
         if (crateN != null && crateN[k] > 1) { crateN[k]--; crateDrop[k] = 1f; }
         else {
@@ -2719,6 +2725,7 @@ public final class World3D {
                 if (dx * dx + dz * dz < r * r && py < bm[3] + 0.5f) hurtFrom(bm[0], bm[3] + 0.2f, bm[1]);
             }
         }
+        for (int i = wrecks.size() - 1; i >= 0; i--) if ((wrecks.get(i)[3] += dt) > WRECK_LIFE) wrecks.remove(i);
         if (crateDrop != null) { int a = Math.max(0, zi(pz) - 30) * W, b = Math.min(length, zi(pz) + 30) * W; for (int k = a; k < b; k++) if (crateDrop[k] > 0f) crateDrop[k] = Math.max(0f, crateDrop[k] - 8f * dt); }
         if (crateKind != null) {
             boolean cart = inCart();
