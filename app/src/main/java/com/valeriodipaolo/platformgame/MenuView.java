@@ -35,8 +35,8 @@ final class MenuView extends View {
 
     private final MenuBoard.State state = new MenuBoard.State() {
         @Override public boolean has(String key) { return prefs.getBoolean(key, false); }
-        @Override public boolean two(int id) { return Levels3N.choice(id); }
-        @Override public boolean old(int id) { return prefs.getBoolean(World3D.oldKey(id), false); }
+        @Override public boolean two(int id) { return Levels.choice(id); }
+        @Override public boolean old(int id) { return Levels.OLD[id]; }
     };
 
     MenuView(Context ctx, Listener listener) {
@@ -45,6 +45,7 @@ final class MenuView extends View {
         prefs = ctx.getSharedPreferences("platformgame", Context.MODE_PRIVATE);
         Debug.on = prefs.getBoolean("debug", false);
         Charge.off = prefs.getBoolean("energy_off", false);
+        for (int id = 1; id < Levels.OLD.length; id++) Levels.OLD[id] = prefs.getBoolean("old3_l" + id, false);
         Skin.hero = Math.max(0, Math.min(Skin.COUNT - 1, prefs.getInt("skin", 0)));
         painter = new AndroidPainter(ctx);
         fling = new OverScroller(ctx);
@@ -129,7 +130,8 @@ final class MenuView extends View {
                 prefs.edit().putInt("skin", Skin.hero).apply();
                 break;
             case MenuBoard.VERSION:
-                prefs.edit().putBoolean(World3D.oldKey(id), !state.old(id)).apply();
+                Levels.OLD[id] = !Levels.OLD[id];
+                prefs.edit().putBoolean("old3_l" + id, Levels.OLD[id]).apply();
                 break;
             case MenuBoard.LEVEL:
                 listener.onLevel(hit[1]);

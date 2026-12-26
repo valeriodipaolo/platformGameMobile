@@ -1507,6 +1507,13 @@ public final class World3D {
     /** Tra il pinguino e il robot (lungo z) c'è terreno continuo e almeno un metro e mezzo di pista? */
     private boolean slideClear(Enemy3 e, float dzp) {
         float d = Math.signum(dzp), len = Math.abs(dzp);
+        if (crated()) {                                      // lanciato, le casse le sfonda: contano solo il ghiaccio e il vuoto
+            for (float s = 0.5f; s < Math.max(1.5f, len); s += 0.5f) {
+                int cx = xi(e.x), cz = zi(e.z + d * s);
+                if (cz < 0 || cz >= length || height[cz * W + cx] == PIT || Math.abs(height[cz * W + cx] - e.y) > 0.3f) return false;
+            }
+            return true;
+        }
         if (enemyBlocked(e, e.x, e.z + d * 1.5f)) return false;
         for (float s = 0.5f; s < len; s += 0.5f) {
             int h = cell(xi(e.x), zi(e.z + d * s));
@@ -2208,6 +2215,12 @@ public final class World3D {
                 }
                 if (e.mode == 1) {                             // scivolata lunga e dritta, anche oltre la sua ronda: si ferma solo contro un ostacolo
                     float nz = e.z + e.dir * ENEMY_SPEED * 4.6f * dt;
+                    if (crated()) for (int cx = xi(e.x - ENEMY_R); cx <= xi(e.x + ENEMY_R); cx++) {        // le casse che ha davanti, fino a due di pila, vanno in pezzi
+                        int cz = zi(nz + e.dir * ENEMY_R);
+                        if (cx < 0 || cx >= W || cz < 0 || cz >= length) continue;
+                        int k = cz * W + cx;
+                        if (height[k] != PIT && Math.abs(height[k] - e.y) < 0.3f) for (int q = 0; q < 2 && crate[k] && k != coinCrate; q++) breakCrate(k);
+                    }
                     if (e.t > 2.2f || enemyBlocked(e, e.x, nz) || nz < 0.5f || nz > length - 0.5f) { e.mode = 2; e.t = 0; }
                     else e.z = nz;
                 } else if (e.t > 0.7f) {                       // rialzato: torna alla sua ronda camminando
@@ -2472,7 +2485,10 @@ public final class World3D {
             float top = topAt(s[0], s[2]);
             boolean hit = state == PLAYING && Math.abs(s[0] - px) < 0.55f && Math.abs(s[2] - pz) < 0.55f && s[1] > py - 0.15f && s[1] < py + PLAYER_H + 0.15f;
             if (hit) hurtFrom(s[0], s[1], s[2]);
-            if (hit || s[1] < Math.max(0, top) - 0.1f || Math.abs(s[2] - pz) > 30f) shots.remove(i);
+            int cx = xi(s[0]), cz = zi(s[2]);
+            boolean box = s[6] == 0 && s[1] < top && crated() && cx >= 0 && cx < W && cz >= 0 && cz < length && crate[cz * W + cx];
+            if (box && cz * W + cx != coinCrate && (crateKind == null || crateKind[cz * W + cx] != C_STEEL)) breakCrate(cz * W + cx);      // la palla di neve si spende sulla cassa, e la cassa pure
+            if (hit || box || s[1] < Math.max(0, top) - 0.1f || Math.abs(s[2] - pz) > 30f) shots.remove(i);
         }
     }
 

@@ -55,6 +55,7 @@ final class Crates3D {
         for (Enemy3 e : w.enemies) if (e.z >= z) { e.z += n; if (e.alongZ) { e.lo += n; e.hi += n; } }
         for (int[] s : w.steels) if (s[2] >= z) { s[2] += n; s[3] += n; }
         for (float[] r : w.crateRoutes) for (int i = 2; i < r.length; i += 3) if (r[i] >= z) r[i] += n;
+        for (float[] s : w.springs) if (s[1] >= z) s[1] += n;
         if (w.coin != null && w.coin[2] >= z) w.coin[2] += n;
         if (w.coinCrate >= a) w.coinCrate += d;
     }
@@ -285,6 +286,48 @@ final class Crates3D {
         for (int x = 4; x <= 8; x++) box(w, x, x, 75, 75, World3D.GROUND, x == 6 ? 2 : 1);
     }
     private static void snailAt(World3D w, int x, float z, float lo, float hi) { Levels3C.snailW(w, x, (int) z, (int) lo, (int) hi); }
+
+    // ------------------------------------------------------------------ inverno
+
+    /** Toglie le casse che c'erano nelle righe date: al loro posto ne arrivano altre. */
+    static void clear(World3D w, int... rows) { for (int z : rows) for (int x = 0; x < W; x++) w.crate[z * W + x] = false; }
+    /** Una cassa per terra, o una fila bassa. */
+    static void low(World3D w, int x0, int x1, int z) { box(w, x0, x1, z, z, World3D.GROUND, 1); }
+
+    /** 26 · Lago gelato: i lastroni. Le casse galleggiano accanto al ghiaccio e allargano gli approdi; sotto una sola ce n'è un'altra, e lì c'è il gettone. */
+    static void frozenLake(World3D w) {
+        start(w); clear(w, 64, 130, 140, 156);
+        low(w, 1, 3, 308 - 1);
+        hung(w, 1, 285); low(w, 2, 2, 264); hung(w, 3, 261); hung(w, 1, 257);
+        hung(w, 2, 241);
+        box(w, 4, 4, 190, 190, -2, 2); w.coinCrate = 190 * W + 4;          // due, una sopra l'altra: da sopra pare una cassa come le altre
+        hung(w, 1, 175); barricade(w, 156);
+        insert(w, 148, 14); pit(w, 150, 156, 0, 4); steps(w, 150, 2, 1, 3, 2, 1);
+        low(w, 0, 0, 140); pyramid(w, 131); low(w, 1, 3, 104);
+        hung(w, 1, 94); hung(w, 3, 84); hung(w, 3, 73);
+        tower(w, 0, 64, 2); tower(w, 4, 64, 2); hung(w, 3, 48); hung(w, 1, 33); low(w, 1, 3, 27);
+    }
+    /** 28 · Ghiaccio: le traiettorie. Le casse riparano dalle palle di neve, una palla per cassa; il pinguino lanciato le sfonda; accanto al ponte sono il posto dove scansarsi. */
+    static void ice(World3D w) {
+        start(w); clear(w, 89, 286);
+        tower(w, 1, 286, 2); tower(w, 3, 286, 2); low(w, 1, 3, 269);
+        hung(w, 4, 253); hung(w, 0, 251); hung(w, 2, 240); hung(w, 2, 229); field(w, 221, 2);
+        insert(w, 178, 14); pit(w, 180, 186, 0, 4); steps(w, 180, 2, 1, 3, 2, 1);
+        barricade(w, 151); pyramid(w, 94); tower(w, 0, 89, 2); tower(w, 4, 89, 2); low(w, 1, 3, 71);
+        hung(w, 3, 62); hung(w, 1, 58); low(w, 2, 3, 39); low(w, 1, 3, 20);
+    }
+    /** 30 · Arcipelago: di molla in molla. Le casse stanno ai fianchi delle isole; il gettone è dietro il balcone alto, dove si scende guardando avanti. */
+    static void isles(World3D w) {
+        start(w); clear(w, 125);
+        hung(w, 3, 307); hung(w, 1, 303); low(w, 1, 3, 287);
+        hung(w, 4, 259); hung(w, 1, 250); hung(w, 3, 242); hung(w, 4, 215); hung(w, 0, 201);
+        insert(w, 185, 17); pit(w, 187, 196, 0, 4); steps(w, 187, 3, 1, 3, 2, 1);
+        for (int z = 181; z <= 183; z++) set(w, 0, z, 0);
+        low(w, 0, 0, 181); w.coinCrate = 181 * W; w.coin = null;
+        low(w, 0, 1, 176); low(w, 3, 4, 163); tower(w, 0, 125, 2); tower(w, 4, 125, 2);
+        hung(w, 4, 110); hung(w, 0, 109); pyramid(w, 94); hung(w, 1, 88); hung(w, 0, 80); hung(w, 4, 78); hung(w, 4, 68);
+        low(w, 1, 3, 51); tower(w, 0, 36, 2); tower(w, 4, 36, 2);
+    }
 
     static void beetle(World3D w, float x, float z, boolean along, float lo, float hi) { add(w, Enemy3.BEETLE, x, z, along, lo, hi, 0); }
 }

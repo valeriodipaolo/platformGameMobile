@@ -29,7 +29,7 @@ public class CheckField {
         Game g = new Game(new MemorySave(), id);
         Level lv = g.level;
         g.enemies.clear(); g.shards.clear();
-        for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) { char c = lv.get(x, y); if (c == Level.CRUMBLE) lv.set(x, y, Level.CLOUD); if (c == Level.BONUS) lv.set(x, y, Level.USED); }   // le casse restano, da aprire o da scavalcare
+        for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) { char c = lv.get(x, y); if (c == Level.CRUMBLE) lv.set(x, y, lv.underground(x) ? Level.EMPTY : Level.CLOUD); if (c == Level.BONUS) lv.set(x, y, Level.USED); }   // le casse restano, da aprire o da scavalcare
         float[] coin = g.coin; g.coin = null;
         float full = 1e9f; if (!g.sparks.isEmpty()) { full = 0f; for (float[] k : g.sparks) full = Math.max(full, k[0]); g.sparks.clear(); if (Boolean.getBoolean("dry")) full = 1e9f; }      // l'acqua che ricarica: oltre l'ultima bolla si è di nuovo pieni
         for (int i = 0; i < 20; i++) g.update(1 / 60f);
@@ -99,6 +99,11 @@ public class CheckField {
         if (e0.coinCrate != null) {                     // è in una cassa sotto altre: ci si rimbalza sopra finché non sono finite
             Game h = new Game(new MemorySave(), id); h.enemies.clear(); int cx = h.coinCrate[0], row = 0; while (!h.level.solid(cx, row)) row++;
             h.player.x = cx + 0.19f; h.player.y = row - 2.5f;
+            if (row < h.coinCrate[1] && !Level.crate(h.level.get(cx, row))) {      // sta sotto un tetto: la apre un pinguino lanciato (o la giravolta)
+                h = new Game(new MemorySave(), id); Enemy pen = null; for (Enemy e : h.enemies) if (e.type == Enemy.PENGUIN && Math.abs(e.x0 - cx) < 14) pen = e; h.enemies.clear(); if (pen != null) { h.enemies.add(pen); pen.active = true; }
+                h.player.x = cx + 3.6f; h.player.y = h.coinCrate[1] - 0.3f;
+                for (int i = 0; i < 1500 && !h.coinOwned; i++) { boolean near = pen != null && pen.mode == 1 && Math.abs(pen.x - h.player.x) < 2.6f; h.hp = 3; h.setInput(false, false, near || !h.player.onGround && h.player.vy < 0, false); h.update(1 / 60f); }
+            }
             for (int i = 0; i < 1500 && !h.coinOwned; i++) { h.setInput(false, false, false, h.level.get(cx, (int) (h.player.y + h.player.h + 0.5f)) == Level.STEEL); h.update(1 / 60f); }
             gotCoin = h.coinOwned;
         }

@@ -193,6 +193,7 @@ final class Foes2D {
                     if (on && e.t > 1.6f && ad < 7.5f * K && Math.abs(foot - ef) < 1.3f && clear(lv, ecx, pcx, ef)) { e.dir = dx > 0 ? 1 : -1; e.sdir = e.dir; e.mode = 1; e.t = 0; }
                     else g.walk(e, SPEED * 0.6f, dt, true);
                 } else if (e.mode == 1) {
+                    if (g.crash((int) Math.floor(ecx + e.dir * 0.95f), (int) Math.floor(ef - 0.3f), true)) e.t = Math.min(e.t, 1.6f);      // lanciato sulla pancia sfonda le casse, anche le rinforzate
                     if (e.t > 2.2f || !clear(lv, ecx, ecx + e.dir * 0.9f, ef)) { e.mode = 2; e.t = 0; }
                     else { e.sdir = e.dir; e.vx = e.dir * SPEED * 4.6f; e.vy = Math.min(22f, e.vy + 75f * dt); e.move(lv, dt); if (e.hitWall) { e.mode = 2; e.t = 0; } }
                 } else { e.vx = 0; e.vy = Math.min(22f, e.vy + 75f * dt); e.move(lv, dt); if (e.t > 0.7f) { e.mode = 0; e.t = 0; if (e.hi > e.lo) e.dir = e.x > (e.lo + e.hi) / 2 ? -1 : 1; } }
@@ -374,6 +375,7 @@ final class Foes2D {
         }
         q[0] += q[2] * dt; q[1] += q[3] * dt;
         if (type == 1 && q[6] > 0f) return true;
+        if (type == 0 && g.crash((int) Math.floor(q[0]), (int) Math.floor(q[1]), false)) return false;      // la palla di neve porta via la cassa che la ferma
         if (lv.solid((int) Math.floor(q[0]), (int) Math.floor(q[1])) || q[1] > lv.h + 2 || q[1] < -6f || Math.abs(q[0] - p.x) > 30f) return false;
         if (g.state != Game.PLAYING) return true;
         float dx = Math.abs(q[0] - p.x - p.w / 2), dy = Math.abs(q[1] - p.y - p.h / 2);

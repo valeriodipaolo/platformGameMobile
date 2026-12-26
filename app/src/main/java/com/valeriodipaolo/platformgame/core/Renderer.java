@@ -96,7 +96,7 @@ public final class Renderer {
             p.image(Img.GATE_DOOR, gx + 2.45f * s - lw, ly, lw, 3.05f * s, true, 1);
         }
 
-        for (int[] d : lv.darkRects) {                  // gallerie nelle colline, crepacci, laghi: la stessa parete di fondo (sopra il fiume dello sfondo)
+        if (!lv.deep) for (int[] d : lv.darkRects) {                  // gallerie nelle colline, crepacci, laghi: la stessa parete di fondo (sopra il fiume dello sfondo)
             if (d[2] + 1 < cam || d[0] > cam + g.viewW + 1) continue;
             float gx0 = (d[0] - cam) * s, gx1 = (d[2] + 1 - cam) * s, gy0 = d[1] * s, gh = (d[3] - d[1] + 1) * s, tw = Math.max(gh, 6f * s) * 2f;
             for (float x = gx0; x < gx1; x += tw) p.image(Img.caveBg(th), x, gy0, Math.min(tw, gx1 - x) + 1, gh, false, 1);
@@ -148,7 +148,7 @@ public final class Renderer {
                         break;
                     case Level.BRICK:
                     case Level.SECRET: img = th == 5 ? Img.HV_BRICK : th == 4 ? Img.SP_BRICK : th == 3 ? Img.FR_BRICK : th == 2 ? Img.AR_BRICK : au ? Img.AU_BRICK : Img.BRICK; break;
-                    case Level.CRUMBLE: img = th == 5 ? Img.HV_CRUMBLE : Img.FR_CRUMBLE; break;
+                    case Level.CRUMBLE: img = th == 5 ? Img.HV_CRUMBLE : th == 2 ? Img.AR_CRUMBLE : Img.FR_CRUMBLE; break;
                     case Level.SPRING: img = th == 5 ? Img.HV_SPRING : Img.SP_SPRING; break;
                     case Level.BONUS: img = Img.CRATE2; break;               // le casse di legno dell'isola, in tutti i mondi
                     case Level.STEEL: img = Img.CRATE2_STEEL; break;
@@ -615,6 +615,7 @@ public final class Renderer {
                 a = Math.max(0.18f, Math.min(1f, (d - 1.2f) / 2.5f));
             }
             float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s);
+            if (lv.deep && ty >= lv.surfaceH) { Under2D.fake(lv, p, tx, ty, x0, Math.round(ty * s), x1, Math.round((ty + 1) * s), s, a < 0.9f); continue; }
             int im = img;
             if (fc == Level.FAKE_GROUND) {                    // finto prato: come la casella di terreno vera (erba sopra, terra sotto)
                 boolean under = lv.get(tx, ty - 1) == Level.GROUND || lv.get(tx, ty - 1) == Level.FAKE_GROUND;

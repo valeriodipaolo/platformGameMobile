@@ -119,7 +119,7 @@ final class Sections2D {
         final int g = groundRow(lv), L = BURROW, x1 = x0 + L - 1;
         clear(lv, x0, x0 + 43, true, 10);
         lv.insert(x0 + 22, BURROW_MORE, g);
-        lv.growDown(12); lv.deep = true;
+        lv.growDown(12);
         final int s = lv.surfaceH, floor = s + 10, r0 = 17, r1 = L - 18;
         lv.underX0 = x0; lv.underX1 = x1; lv.underOpen = true;
         for (int c = 0; c < L; c++) {

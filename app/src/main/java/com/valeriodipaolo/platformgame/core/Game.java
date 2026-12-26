@@ -157,18 +157,18 @@ public final class Game {
 
     private void loadLevel() {
         boolean crated = Levels.crates(levelNo);      // estate e autunno con le casse
-        level = FieldLevels.has(levelNo) ? FieldLevels.build(levelNo, crated) : Levels.trial(levelNo) ? SkyLevels.build(levelNo) : LevelsCharge.has(levelNo) ? LevelsCharge.build(levelNo) : levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
-        boolean plain = level.field || LevelsCharge.has(levelNo);      // già finiti così come sono
+        level = FieldLevels.has(levelNo) ? FieldLevels.build(levelNo, crated) : Levels.trial(levelNo) ? SkyLevels.build(levelNo) : LevelsCharge.has(levelNo) ? LevelsCharge.build(levelNo) : crated && Levels2N.has(levelNo) ? Levels2N.build(levelNo) : levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
+        boolean fresh = crated && Levels2N.has(levelNo), plain = level.field || LevelsCharge.has(levelNo) || fresh;      // già finiti così come sono
         if (!plain) Coins2D.place(level, levelNo);
         if (!plain) Caves2D.apply(level, levelNo);                         // sezioni in grotta (sotto la superficie; il gettone di una sfida va dopo)
         if (!plain && !level.tall && !Boolean.getBoolean("noSections")) Sections2D.apply(level, levelNo);      // crepacci, laghi, stagni, nuvole (noSections: solo per gli strumenti da PC)
-        if (!level.tall && !LevelsCharge.has(levelNo)) level.addRelief(levelNo * 7919L + 3);                // salite e discese nei tratti sgombri (dopo il gettone: certi nascondigli cercano le piramidi)
+        if (!level.tall && !LevelsCharge.has(levelNo) && !fresh) level.addRelief(levelNo * 7919L + 3);                // salite e discese nei tratti sgombri (dopo il gettone: certi nascondigli cercano le piramidi)
         level.sealEnd();
         if (!level.tall) for (int y = 1; y < level.h; y++) for (int x = 1; x < level.w - 1; x++) {      // un pendio che finisce contro un gradino lascia una buca a punta: si riempie
             char c = level.get(x, y);
             if ((c == Level.SLOPE_DN && level.get(x + 1, y) == Level.GROUND || c == Level.SLOPE_UP && level.get(x - 1, y) == Level.GROUND) && !level.solid(x, y - 1)) level.set(x, y, Level.GROUND);
         }
-        if (crated && !level.field) Crates2D.apply(level, levelNo);
+        if (crated && !level.field && !fresh) Crates2D.apply(level, levelNo);
         gateOpen = 0;
         entering = false;
         enemies.clear();
@@ -890,6 +890,14 @@ public final class Game {
             }
         }
         return c != Level.BRICK;
+    }
+
+    /** Una cassa sfondata da un nemico (il pinguino lanciato, la palla di neve): la gemma va comunque al robot. */
+    boolean crash(int tx, int ty, boolean steel) {
+        char c = level.get(tx, ty);
+        if (!(c == Level.BONUS || steel && c == Level.STEEL)) return false;
+        if (c == Level.STEEL && drained && level.sparks.isEmpty() && !(coinCrate != null && coinCrate[0] == tx && coinCrate[1] == ty)) gemTotal++;      // senza energia non era nel conto
+        openCrate(tx, ty, c); fx(tx + 0.5f, ty + 0.5f, FX_SPIN); return true;
     }
 
     private void stepEnemies(float dt) {

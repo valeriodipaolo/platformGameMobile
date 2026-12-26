@@ -85,7 +85,7 @@ public final class Levels3N {
         switch (id) {
             case 2: LevelTwoN.build(w); if (w.crated()) Crates3D.wood1(w); break;
             case 4: base(w, 302); burroni(w); if (w.crated()) Crates3D.chasms(w); break;
-            case 6: base(w, 326); lagoGelato(w); break;
+            case 6: base(w, 326); lagoGelato(w); if (w.crated()) Crates3D.frozenLake(w); break;
             case 8: base(w, 390); boscoInFiamme(w); break;
             // il 22: il vecchio è nettamente migliore (parere di Valerio); resta il vecchio, con le gemme portate a cento
             case 10: LevelTen.build(w); LevelFix.apply(w); break;
@@ -94,13 +94,13 @@ public final class Levels3N {
             case 14: base(w, 254); radure(w); if (w.crated()) Crates3D.glades1(w); break;
             // il 10: il tracciato vecchio è migliore del nuovo (parere di Valerio); cambia solo il gettone, nascosto
             case 16: Levels3B.build(w, 16); LevelFix.apply(w); if (w.crated()) Crates3D.oaks(w); break;
-            case 18: base(w, 318); ghiaccio(w); break;
+            case 18: base(w, 318); ghiaccio(w); if (w.crated()) Crates3D.ice(w); break;
             case 20: base(w, ROGO_LEN + 10); rogo(w); break;
             case 22: base(w, 366); giardino(w); break;
             case 24: base(w, LevelFair.rows()); LevelFair.build(w); break;
             case 52: base(w, LevelNight.rows()); LevelNight.build(w); break;
             case 26: labirinto(w); if (w.crated()) Crates3D.maze(w); break;
-            case 28: base(w, 342); arcipelago(w); break;
+            case 28: base(w, 342); arcipelago(w); if (w.crated()) Crates3D.isles(w); break;
             case 30: base(w, 380); rovi(w); break;
             case 32: base(w, 404); fugaDalRogo(w); break;
             case 34: base(w, LevelSummit.rows()); LevelSummit.build(w); break;
@@ -131,6 +131,7 @@ public final class Levels3N {
                 w.coin = new float[] {-2f, 5.9f, 149.5f};        // in fondo alla cresta alta, oltre la ghianda
                 break;
             case 6:
+                if (w.crated()) { Crates3D.finish(w); break; }
                 steel(w, 0, 140);
                 w.coinCrate = 140 * w.W + 0;                     // la cassa rinforzata sul lastrone isolato nel crepaccio
                 steel(w, 4, 64);
@@ -161,6 +162,7 @@ public final class Levels3N {
             case 18:
                 w.coinFoeIdx = coinFoe18;                        // il gettone del vecchio (pupazzo cecchino sul zig-zag); prima della galleria, che ricalcola l'indice
                 Branches3D.tunnel(w, 112, "F3 RIDGE6 F2 GB3:3 F2 PIL6 F2 SPLIT6 F3");
+                if (w.crated()) Crates3D.finish(w);
                 break;
             case 24:
                 LevelFair.finish(w);
@@ -169,6 +171,7 @@ public final class Levels3N {
                 LevelNight.finish(w);
                 break;
             case 28:
+                if (w.crated()) { Crates3D.finish(w); break; }
                 steel(w, 4, 125);
                 w.coin = new float[] {2f, 6.6f, 138.5f};          // alto a destra, sul volo della gazza: molla + doppio salto, sterzando
                 break;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Il sottosuolo dei livelli 2D d'autunno: fondo lontano della caverna, radici degli alberi davanti al fondo, massa di terra e sassi, bordi di pavimento,
+"""Il sottosuolo dei livelli 2D, una serie per stagione (autunno, estate, inverno, primavera, fuoco): fondo lontano della caverna, radici degli alberi davanti al fondo, massa di terra e sassi, bordi di pavimento,
 soffitto e pareti, radice-ponte, funghi, stalattiti, ragnatela, raggio di luce. 96 pixel per casella (64 i fondi).
 
 Uso:  python3 tools/gen_sottosuolo.py
@@ -16,10 +16,11 @@ N = 96
 def tex(name):
     a = cv2.imread(os.path.join(RES, name + ".png"), cv2.IMREAD_UNCHANGED).astype(np.float32) / 255
     return a[..., [2, 1, 0, 3]] if a.shape[2] == 4 else a[..., ::-1]
-def save(a, name, png=True):
+def save(a, name):
+    name += SUF; flat = name.startswith(("u2_far", "u2_mass"))      # i due grandi e pieni in jpg
     a = (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
     a = a[..., [2, 1, 0, 3]] if a.shape[2] == 4 else a[..., ::-1]
-    cv2.imwrite(os.path.join(RES, name + ".png"), a, [cv2.IMWRITE_PNG_COMPRESSION, 9]); print("scritto", name, a.shape[1], a.shape[0])
+    cv2.imwrite(os.path.join(RES, name + (".jpg" if flat else ".png")), a, [cv2.IMWRITE_JPEG_QUALITY, 90] if flat else [cv2.IMWRITE_PNG_COMPRESSION, 9]); print("scritto", name, a.shape[1], a.shape[0])
 def rgb(r, g, b): return np.array([r, g, b], np.float32) / 255
 def blur(a, s): return cv2.GaussianBlur(a, (0, 0), s)
 def blurw(a, s):
@@ -46,8 +47,21 @@ def relief(mask, r, k=1.0):
     s = blur(mask, r) + 0.6 * blur(mask, r / 3); gy, gx = np.gradient(s); return np.clip(0.86 + k * r * 0.95 * (gy * 0.95 + gx * 0.6), 0.32, 1.75)
 
 
-ROCK = tex("r3m_rock"); BARK = tex("r3_bark"); DIRT = tex("au_dirt")
+ROCK = tex("r3m_rock"); BARK = tex("r3_bark")
 LEAF = [tex("fx_leaf_%d" % i) for i in range(3)]
+# stagione: {coda del nome, terra, pendio, tinta della roccia, tinta delle radici, muschio scuro e chiaro, foglie?, nebbia alta e bassa, lucine, tinta del fondo, brina?}
+SEASONS = [
+    dict(suf="", dirt="au_dirt", slope="slope_au", rock=(1, 1, 1), root=(1, 1, 1), moss=((92, 98, 34), (186, 176, 70)), leaf=True, haze=((120, 150, 152), (170, 140, 96)), glow=(255, 178, 74), far=(104, 82, 62), frost=0),
+    dict(suf="_su", dirt="tile_dirt", slope="slope_su", rock=(0.98, 1.0, 0.94), root=(0.95, 1.0, 0.9), moss=((44, 92, 26), (132, 190, 60)), leaf=False, haze=((116, 160, 158), (140, 156, 104)), glow=(190, 240, 120), far=(92, 88, 66), frost=0),
+    dict(suf="_wi", dirt="ar_dirt", slope="slope_ar", rock=(0.86, 1.02, 1.28), root=(0.78, 0.92, 1.12), moss=((150, 184, 214), (246, 252, 255)), leaf=False, haze=((112, 160, 206), (150, 186, 220)), glow=(170, 225, 255), far=(82, 100, 128), frost=1),
+    dict(suf="_sp", dirt="sp_dirt", slope="slope_sp", rock=(1.0, 0.98, 0.98), root=(1, 0.98, 0.92), moss=((58, 112, 36), (150, 206, 84)), leaf="petal", haze=((140, 152, 176), (176, 150, 140)), glow=(255, 190, 214), far=(100, 82, 76), frost=0),
+    dict(suf="_fr", dirt="au_dirt", dark=0.5, slope="slope_fr", rock=(0.62, 0.50, 0.48), root=(0.45, 0.38, 0.36), moss=((70, 34, 22), (190, 84, 30)), leaf=False, haze=((110, 52, 40), (255, 128, 44)), glow=(255, 130, 40), far=(66, 44, 40), frost=0),
+]
+S0 = None; SUF = ""; DIRT = None
+def season(k):
+    global S0, SUF, DIRT, LEAF; S0 = SEASONS[k]; SUF = S0["suf"]; DIRT = tex(S0["dirt"])[..., :3] * S0.get("dark", 1)
+def c3(t): return rgb(*t)
+def rk(*c): return rgb(*c) * np.array(S0["rock"], np.float32)
 
 
 def paste(dst, spr, x, y, w, ang=0, alpha=1.0, flip=False, dark=1.0, wrap=False):
@@ -62,7 +76,8 @@ def paste(dst, spr, x, y, w, ang=0, alpha=1.0, flip=False, dark=1.0, wrap=False)
 
 def root(dst, pts, r0, r1, seed, light=1.0, warm=(1.30, 1.06, 0.82), wrap=True, moss=0.0):
     """Radice nodosa lungo i punti pts: fibre che corrono nel suo verso, tonda, con nodi e strozzature."""
-    r = np.random.default_rng(seed); p = np.array(pts, np.float32); H, W = dst.shape[:2]
+    r = np.random.default_rng(seed); p = np.array(pts, np.float32); H, W = dst.shape[:2]; warm = np.array(warm) * np.array(S0["root"]); mc = c3(S0["moss"][1]) * 0.72
+    if S0["frost"]: moss = max(moss, 0.75)
     t = np.linspace(0, len(p) - 1, 60 * (len(p) - 1)); i = np.clip(t.astype(int), 0, len(p) - 2); f = (t - i)[:, None]
     g = lambda q: p[np.clip(q, 0, len(p) - 1)]
     c = 0.5 * ((2 * g(i)) + (g(i + 1) - g(i - 1)) * f + (2 * g(i - 1) - 5 * g(i) + 4 * g(i + 1) - g(i + 2)) * f ** 2 + (3 * g(i) - g(i - 1) - 3 * g(i + 1) + g(i + 2)) * f ** 3)
@@ -79,7 +94,7 @@ def root(dst, pts, r0, r1, seed, light=1.0, warm=(1.30, 1.06, 0.82), wrap=True, 
         q = ((np.arcsin(np.clip(v, -1, 1)) / np.pi + 0.5) * 150 + 14 * np.sin(s[k] * 0.02 + seed) + s[k] * 0.05).astype(int) % 512; fb = fib[q]
         for ks, kv in kn: fb = fb * (1 - 0.75 * np.exp(-((s[k] - ks) / (0.6 * R)) ** 2 - ((v - kv) / 0.28) ** 2))
         col = (np.array([0.42, 0.29, 0.19]) * np.array(warm))[None, None] * ((0.45 + 0.95 * fb) * lum * light)[..., None]
-        if moss > 0: m = np.clip(-ny * 1.6 - 0.15, 0, 1) * moss * (0.4 + 0.6 * fb); col = col * (1 - m[..., None]) + np.array([0.46, 0.45, 0.14]) * (0.5 + 0.7 * fb)[..., None] * m[..., None] * light
+        if moss > 0: m = np.clip(-ny * 1.6 - 0.15, 0, 1) * moss * (0.4 + 0.6 * fb); col = col * (1 - m[..., None]) + mc * (0.5 + 0.7 * fb)[..., None] * m[..., None] * light
         col *= (1 - 0.6 * np.clip((np.abs(v) - 0.86) / 0.14, 0, 1))[..., None]
         xs = np.arange(ix - n, ix + n + 1); ys = np.arange(iy - n, iy + n + 1); ok = (ys >= 0) & (ys < H)
         if wrap: xs = xs % W; okx = np.ones_like(xs, bool)
@@ -104,7 +119,7 @@ def spikes(r, n, top, lo, hi, wlo, whi, amp):
 def far():
     y = np.linspace(0, 1, BH, dtype=np.float32)[:, None]; x = np.arange(BW, dtype=np.float32)[None] / BW
     haze = 0.30 + 0.70 * np.exp(-((y - 0.56) / 0.27) ** 2) * (0.70 + 0.30 * np.cos(2 * np.pi * (x * 2 + 0.1)) * np.cos(2 * np.pi * x))
-    img = haze[..., None] * (rgb(120, 150, 152) * (1 - y[..., None]) + rgb(170, 140, 96) * y[..., None]) * 0.95
+    img = haze[..., None] * (c3(S0["haze"][0]) * (1 - y[..., None]) + c3(S0["haze"][1]) * y[..., None]) * 0.95
     n = noise(BW, BH, 5, 3, 5)[..., None]; img = img * (0.80 + 0.4 * n); img = np.broadcast_to(img, (BH, BW, 3)).copy()
     r = np.random.default_rng(21); yy = np.arange(BH, dtype=np.float32)[:, None]; rock = cv2.resize(tile(ROCK, 1024, 512), (1024, 512)); rock = tile(rock, BW, BH); rock = rock / rock.mean()
     for i, (mixk, sc) in enumerate(((0.74, 0.55), (0.50, 0.8), (0.24, 1.15))):
@@ -113,15 +128,15 @@ def far():
         for _ in range((5, 4, 3)[i]):                      # colonne a clessidra, dal soffitto al pavimento
             cx, w = r.uniform(0, BW), r.uniform(26, 60) * sc; d = np.minimum(np.abs(np.arange(BW)[None] - cx), BW - np.abs(np.arange(BW)[None] - cx)); q = np.abs(yy / BH - 0.52) * 2
             m = np.maximum(m, np.clip(w * (0.75 + 1.9 * q ** 3) + 2.4 * edge * sc - d, 0, 1))
-        m = m.astype(np.float32); lum = relief(m, 13 * sc, 1.1)[..., None]; hz = np.clip(haze, 0, 1)[..., None] * rgb(138, 148, 138)
-        col = rock * rgb(104, 82, 62) * lum * (0.75 + 0.5 * noise(BW, BH, 9, 60 + i, 3)[..., None]); col = col * (1 - mixk) + hz * mixk * 0.92
+        m = m.astype(np.float32); lum = relief(m, 13 * sc, 1.1)[..., None]; hz = np.clip(haze, 0, 1)[..., None] * (c3(S0["haze"][0]) * 0.6 + c3(S0["haze"][1]) * 0.4)
+        col = rock * c3(S0["far"]) * lum * (0.75 + 0.5 * noise(BW, BH, 9, 60 + i, 3)[..., None]); col = col * (1 - mixk) + hz * mixk * 0.92
         sm = blurw(m, (2.4, 1.4, 0.7)[i])[..., None]; img = img * (1 - sm) + col * sm
         for _ in range((10, 9, 7)[i]):                     # funghi lontani: puntini con l'alone
-            cx, cy = r.uniform(0, BW), BH - np.interp(0, [0], [0]) - r.uniform(40, 210) * sc; c = rgb(255, 178, 74); q = r.uniform(3, 6) * sc
+            cx, cy = r.uniform(0, BW), BH - np.interp(0, [0], [0]) - r.uniform(40, 210) * sc; c = c3(S0["glow"]); q = r.uniform(3, 6) * sc
             dx = np.minimum(np.abs(np.arange(BW)[None] - cx), BW - np.abs(np.arange(BW)[None] - cx)); dd = dx ** 2 + (yy - cy) ** 2
             img += (0.20 * np.exp(-dd / (2 * (q * 7) ** 2)) + 0.5 * np.exp(-dd / (2 * q ** 2)))[..., None] * c * (1 - 0.5 * mixk)
     for cx, w, sl, a in ((300, 90, 0.35, 0.20), (980, 130, 0.30, 0.16), (1560, 70, 0.38, 0.20)):      # luce che filtra dalle fessure
-        d = (np.arange(BW)[None] - cx - sl * yy + BW / 2) % BW - BW / 2; img += (a * np.exp(-(d / (w * (0.5 + yy / BH))) ** 2) * (1 - yy / BH) ** 0.7)[..., None] * rgb(255, 226, 170)
+        d = (np.arange(BW)[None] - cx - sl * yy + BW / 2) % BW - BW / 2; img += (a * np.exp(-(d / (w * (0.5 + yy / BH))) ** 2) * (1 - yy / BH) ** 0.7)[..., None] * (rgb(255, 226, 170) if not S0["frost"] else rgb(200, 226, 255))
     img *= 0.62 * (0.72 + 0.28 * np.clip(1.25 - np.abs(y - 0.55) * 1.5, 0, 1))[..., None]
     save(img, "u2_far")
 
@@ -146,7 +161,7 @@ def mass():
     r = np.random.default_rng(4); rock = tile(ROCK, S, S); rock = rock / rock.mean()
     for i in range(52):
         cx, cy, w = r.uniform(0, S), r.uniform(0, S), r.uniform(12, 46) * (1 if i % 4 else 1.4); h = w * r.uniform(0.55, 0.85); n = 11; an = np.linspace(0, 2 * np.pi, n, endpoint=False) + r.uniform(0, 1); q = r.uniform(0.8, 1.12, n); rot = r.uniform(-0.5, 0.5)
-        px, py = w * np.cos(an) * q, h * np.sin(an) * q; pts = np.stack([px * np.cos(rot) - py * np.sin(rot), px * np.sin(rot) + py * np.cos(rot)], 1); c = rgb(*[(128, 112, 96), (108, 100, 94), (138, 112, 84)][i % 3]) * r.uniform(0.50, 0.80)
+        px, py = w * np.cos(an) * q, h * np.sin(an) * q; pts = np.stack([px * np.cos(rot) - py * np.sin(rot), px * np.sin(rot) + py * np.cos(rot)], 1); c = rk(*[(128, 112, 96), (108, 100, 94), (138, 112, 84)][i % 3]) * r.uniform(0.50, 0.80)
         for dx in (-S, 0, S):
             for dy in (-S, 0, S):
                 x, y = cx + dx, cy + dy
@@ -158,7 +173,7 @@ def mass():
 
 
 def leaves(a, r, n, y0, y1, w0=20, w1=34, x0=None, x1=None, wrap=True):
-    for _ in range(n):
+    for _ in range(n if S0["leaf"] is True else 0):
         x = r.uniform(0, a.shape[1]) if x0 is None else r.uniform(x0, x1); paste(a, LEAF[int(r.integers(3))], x, r.uniform(y0, y1), r.uniform(w0, w1), r.uniform(-3, 3), 1, r.random() < 0.5, r.uniform(0.62, 0.95), wrap)
 
 
@@ -172,15 +187,21 @@ def floor():
         p = [(x + 2, UP + 1 + r.uniform(0, 4)), (x + w / 2, UP + r.uniform(-3, 1)), (x + w - 2, UP + 1 + r.uniform(0, 4))] + [(x + w / 2 + w / 2 * np.cos(t) * r.uniform(0.86, 1), UP + 8 + h * np.sin(t) ** 0.7 * r.uniform(0.88, 1.05)) for t in an]
         for dx in (0, W): cv2.fillPoly(m, [((np.array(p) + [dx, 0]) * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
         m = np.clip((blur(m.astype(np.float32) / 255, 2.2) - 0.4) * 3, 0, 1); tone = tone * (1 - m) + m * r.uniform(0.78, 1.14); cob = np.maximum(cob, m); x += w - 3
-    over(a, tile(DIRT, W, H, 0, 96 - UP % 96) * 0.62, body); cob = np.roll(cob, 0, 1); over(a, rock * rgb(150, 128, 106) * (relief(cob, 9, 1.25) * tone * np.clip(1.12 - np.maximum(yy, 0) / 120, 0.4, 1.2))[..., None], cob)
+    over(a, tile(DIRT, W, H, 0, 96 - UP % 96) * 0.62, body); cob = np.roll(cob, 0, 1); over(a, rock * rk(150, 128, 106) * (relief(cob, 9, 1.25) * tone * np.clip(1.12 - np.maximum(yy, 0) / 120, 0.4, 1.2))[..., None], cob)
     mo = np.clip((9 + 15 * noise(W, 4, 12, 31, 4)[0] - yy) / 5, 0, 1) * np.clip(yy - edge + 5, 0, 1); g = noise(W, H, 110, 12, 2)[..., None]                       # muschio
-    over(a, (rgb(92, 98, 34) * (1 - g) + rgb(186, 176, 70) * g) * np.clip(1.18 - (yy[..., None] + 4) / 34, 0.35, 1.2), mo)
+    over(a, (c3(S0["moss"][0]) * (1 - g) + c3(S0["moss"][1]) * g) * np.clip(1.18 - (yy[..., None] + 4) / 34, 0.35, 1.2), mo)
     for i in range(230):                                                # ciuffetti di muschio
-        cx = r.uniform(0, W); h = r.uniform(5, 15); c = rgb(110, 116, 40) * (1 - r.random()) + rgb(196, 170, 62) * r.random() * 0.8 + 0.04
+        cx = r.uniform(0, W); h = r.uniform(5, 15); q0 = r.random(); c = c3(S0["moss"][0]) * 1.15 * (1 - q0) + c3(S0["moss"][1]) * q0
         for dx in (-W, 0, W):
             m = np.zeros((H, W), np.uint8); q = np.array([(cx + dx - 1.6, UP + 3), (cx + dx + 1.6, UP + 3), (cx + dx + r.uniform(-5, 5), UP - h)]); 
             if -20 < cx + dx < W + 20: cv2.fillPoly(m, [(q * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); over(a, np.broadcast_to(c, a[..., :3].shape), m.astype(np.float32) / 255 * 0.95)
-    leaves(a, r, 26, UP - 5, UP + 3); save(a, "u2_floor")
+    leaves(a, r, 26, UP - 5, UP + 3); 
+    if S0["leaf"] == "petal":                                          # fiorellini nel muschio
+        for i in range(30):
+            cx, cy = r.uniform(10, W - 10), UP - r.uniform(2, 9); c = [rgb(255, 176, 206), rgb(255, 240, 200), rgb(214, 180, 255)][i % 3]; m = np.zeros((H, W), np.uint8)
+            for k in range(5): cv2.circle(m, (int((cx + 4.2 * np.cos(k * 1.257)) * 16), int((cy + 4.2 * np.sin(k * 1.257)) * 16)), 52, 255, -1, cv2.LINE_AA, 4)
+            over(a, np.broadcast_to(c, a[..., :3].shape), m.astype(np.float32) / 255); m[:] = 0; cv2.circle(m, (int(cx * 16), int(cy * 16)), 34, 255, -1, cv2.LINE_AA, 4); over(a, np.broadcast_to(rgb(250, 196, 60), a[..., :3].shape), m.astype(np.float32) / 255)
+    save(a, "u2_floor")
 
 
 def ceiling():
@@ -193,7 +214,7 @@ def ceiling():
     for i in range(22):
         x, w = r.uniform(0, W), r.uniform(14, 36); q = np.zeros((H, W), np.uint8); an = np.linspace(0, 2 * np.pi, 9, endpoint=False); s = r.uniform(0.8, 1.1, 9)
         for dx in (-W, 0, W): cv2.fillPoly(q, [(np.stack([x + dx + w * np.cos(an) * s, IN + np.interp(x, np.arange(W), e) - w * 0.35 + 0.6 * w * np.sin(an) * s], 1) * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
-        q = np.clip((blur(q.astype(np.float32) / 255, 2) - 0.4) * 3, 0, 1); over(a, rock * rgb(118, 102, 88) * (relief(q, 8, 1.0) * 0.78)[..., None], q)
+        q = np.clip((blur(q.astype(np.float32) / 255, 2) - 0.4) * 3, 0, 1); over(a, rock * rk(118, 102, 88) * (relief(q, 8, 1.0) * 0.78)[..., None], q)
     save(a, "u2_ceil")
 
 
@@ -206,7 +227,7 @@ def wall():
         w = r.uniform(34, 80); h = r.uniform(26, 48); q = np.zeros((W, H), np.uint8); an = np.linspace(0, 2 * np.pi, 11, endpoint=False); s = r.uniform(0.82, 1.06, 11); c = OUT + h * 0.42 + r.uniform(-6, 6)
         for dx in (-H, 0, H): cv2.fillPoly(q, [(np.stack([x + dx + w * 0.52 * np.cos(an) * s, c + h * 0.62 * np.sin(an) * s], 1) * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
         q = np.clip((blur(q.astype(np.float32) / 255, 2.4) - 0.4) * 3, 0, 1); s0 = blur(q, 9) + 0.6 * blur(q, 3); gy, gx = np.gradient(s0); lum = np.clip(0.80 + 9 * (gy * 0.7 + gx * 0.8), 0.3, 1.6)
-        over(a, rock * rgb(140, 120, 100) * (lum * r.uniform(0.8, 1.05))[..., None], q); x += w * r.uniform(0.8, 1.25)
+        over(a, rock * rk(140, 120, 100) * (lum * r.uniform(0.8, 1.05))[..., None], q); x += w * r.uniform(0.8, 1.25)
     save(a.transpose(1, 0, 2), "u2_wall")
 
 
@@ -238,9 +259,9 @@ def halo(a, x, y, r, c, k):
 
 
 def mushrooms():
-    a = np.zeros((210, 280, 4), np.float32); r = np.random.default_rng(3); cap = rgb(214, 132, 62)
+    a = np.zeros((210, 280, 4), np.float32); r = np.random.default_rng(3); cap = c3(S0["glow"]) * 0.82 if SUF else rgb(214, 132, 62)
     for x, st, w in sorted([(140, 92, 82), (98, 58, 60), (186, 66, 66), (66, 30, 38), (222, 34, 42), (122, 34, 34), (164, 26, 30)], key=lambda q: -q[1]): shroom(a, x, 204, w, w * 0.52, st, cap, [(-0.3, 0.5, 0.12), (0.3, 0.4, 0.10)], r, 0.25, (x - 140) / 420)
-    halo(a, 140, 128, 58, rgb(255, 172, 70), 0.26); save(a, "u2_glow")
+    halo(a, 140, 128, 58, c3(S0["glow"]), 0.26); save(a, "u2_glow")
 
 
 def stones():
@@ -249,7 +270,7 @@ def stones():
         a = np.zeros((H, W, 4), np.float32); r = np.random.default_rng(seed); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); y = H - 1 - yy if up else yy; rock = tile(ROCK, W, H, seed * 30, 0); rock = rock / rock.mean()
         for x, l, w in sorted([(W * 0.5, H * 0.94, 44), (W * 0.29, H * 0.68, 34), (W * 0.72, H * 0.74, 36), (W * 0.13, H * 0.40, 26), (W * 0.88, H * 0.44, 26), (W * 0.41, H * 0.5, 24), (W * 0.60, H * 0.42, 24)], key=lambda q: q[1]):
             t = np.clip(y / l, 0, 1); hw = w * ((1 - t) ** 1.35 * 0.95 + 0.05) * (1 + 0.10 * np.sin(y * 0.16 + x) + 0.05 * np.sin(y * 0.41)); c = x + 4 * np.sin(y * 0.02 + x); u = (xx - c) / hw; m = np.clip((1 - np.abs(u)) * hw + 0.4, 0, 1) * (y <= l)
-            lum = np.clip(0.30 + 0.72 * np.sqrt(np.clip(1 - u * u, 0, 1)) - 0.34 * u + 0.10 * np.cos(y * 0.16 + x), 0.18, 1.3) * (0.62 + 0.45 * t); over(a, rock * rgb(150, 126, 102) * lum[..., None], m.astype(np.float32))
+            lum = np.clip(0.30 + 0.72 * np.sqrt(np.clip(1 - u * u, 0, 1)) - 0.34 * u + 0.10 * np.cos(y * 0.16 + x), 0.18, 1.3) * (0.62 + 0.45 * t); over(a, rock * (rk(150, 126, 102) if not S0["frost"] else rgb(150, 190, 226)) * lum[..., None], m.astype(np.float32))
         a[..., 3] *= np.clip(y / 5, 0, 1) if not up else 1; save(a, name)
 
 
@@ -270,7 +291,11 @@ def ray():
 
 def slope():
     """Il pendio del prato, senza la terra sotto: resta la fascia d'erba, che sfuma."""
-    a = tex("slope_au").copy(); H, W = a.shape[:2]; top = np.argmax(a[..., 3] > 0.5, 0); lim = np.array([np.median(top[max(0, x - 5):x + 6]) for x in range(W)]); d = np.arange(H)[:, None] - lim[None]; a[..., 3] *= np.clip((40 - d) / 12, 0, 1); save(a, "u2_slope")
+    a = tex(S0["slope"]).copy(); H, W = a.shape[:2]; top = np.argmax(a[..., 3] > 0.5, 0); lim = np.array([np.median(top[max(0, x - 5):x + 6]) for x in range(W)]); d = np.arange(H)[:, None] - lim[None]; a[..., 3] *= np.clip((40 - d) / 12, 0, 1); save(a, "u2_slope")
 
 
-far(); near(); mass(); floor(); ceiling(); wall(); bridge(); mushrooms(); stones(); web(); ray(); slope()
+import sys
+for k in range(len(SEASONS)):
+    if len(sys.argv) > 1 and str(k) not in sys.argv[1:]: continue
+    season(k); far(); near(); mass(); floor(); ceiling(); wall(); bridge(); mushrooms(); stones(); slope()
+    if k == 0: web(); ray()

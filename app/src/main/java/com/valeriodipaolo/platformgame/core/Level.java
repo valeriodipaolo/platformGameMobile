@@ -171,6 +171,7 @@ public final class Level {
         System.arraycopy(t, 0, n, 0, t.length);
         t = n;
         h += rows;
+        deep = !tall;
     }
 
     /** La colonna x ha un sottosuolo percorribile (una grotta)? Altrove cadere sotto la superficie è un burrone. */

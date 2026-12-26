@@ -133,8 +133,11 @@ public final class Img {
             /** Bolla di carica dei livelli con l'acqua (tools/gen_segreti_autunno.py). */
             FX_CHARGE = MENU + 8,
             /** Il sottosuolo dei livelli 2D d'autunno (tools/gen_sottosuolo.py, disegnato da Under2D). */
-            U2_FAR = MENU + 9, U2_ROOTS = U2_FAR + 1, U2_MASS = U2_FAR + 2, U2_FLOOR = U2_FAR + 3, U2_CEIL = U2_FAR + 4, U2_WALL = U2_FAR + 5, U2_BRIDGE = U2_FAR + 6, U2_GLOW = U2_FAR + 7, U2_STALA = U2_FAR + 8, U2_STALAG = U2_FAR + 9, U2_WEB = U2_FAR + 10, U2_RAY = U2_FAR + 11, U2_SLOPE = U2_FAR + 12,
-            COUNT = U2_FAR + 13;
+            U2_FAR = MENU + 9, U2_ROOTS = U2_FAR + 1, U2_MASS = U2_FAR + 2, U2_FLOOR = U2_FAR + 3, U2_CEIL = U2_FAR + 4, U2_WALL = U2_FAR + 5, U2_BRIDGE = U2_FAR + 6, U2_GLOW = U2_FAR + 7, U2_STALA = U2_FAR + 8, U2_STALAG = U2_FAR + 9, U2_SLOPE = U2_FAR + 10, U2_WEB = U2_FAR + 11, U2_RAY = U2_FAR + 12,
+            U2_SEASONS = U2_FAR + 13,      // le stesse prime undici, per estate, inverno, primavera e fuoco
+            /** Lastra di ghiaccio sottile (tools/gen_ghiaccio.py). */
+            AR_CRUMBLE = U2_SEASONS + 44,
+            COUNT = AR_CRUMBLE + 1;
 
     private static final int[] T2_OF = {HV_SKY, HV_MOUNTAINS, HV_HILLS, HV_FRINGE, HV_BRICK, HV_STONE, HV_SPRING, HV_CRUMBLE, HV_BOLT, HV_STORM, HV_STORM_C, HV_SEA};
 
@@ -254,6 +257,9 @@ public final class Img {
         "fx_leaves", "fx_leaf_0", "fx_leaf_1", "fx_leaf_2", "fx_boulder",
         "menu_0", "menu_1", "menu_2", "menu_3", "menu_4", "menu_5", "menu_6", "menu_7",
         "fx_charge",
-        "u2_far", "u2_roots", "u2_mass", "u2_floor", "u2_ceil", "u2_wall", "u2_bridge", "u2_glow", "u2_stala", "u2_stalag", "u2_web", "u2_ray", "u2_slope"
+        "u2_far", "u2_roots", "u2_mass", "u2_floor", "u2_ceil", "u2_wall", "u2_bridge", "u2_glow", "u2_stala", "u2_stalag", "u2_slope", "u2_web", "u2_ray", "u2_far_su", "u2_roots_su", "u2_mass_su", "u2_floor_su", "u2_ceil_su", "u2_wall_su", "u2_bridge_su", "u2_glow_su", "u2_stala_su", "u2_stalag_su", "u2_slope_su", "u2_far_wi", "u2_roots_wi", "u2_mass_wi", "u2_floor_wi", "u2_ceil_wi", "u2_wall_wi", "u2_bridge_wi", "u2_glow_wi", "u2_stala_wi", "u2_stalag_wi", "u2_slope_wi", "u2_far_sp", "u2_roots_sp", "u2_mass_sp", "u2_floor_sp", "u2_ceil_sp", "u2_wall_sp", "u2_bridge_sp", "u2_glow_sp", "u2_stala_sp", "u2_stalag_sp", "u2_slope_sp", "u2_far_fr", "u2_roots_fr", "u2_mass_fr", "u2_floor_fr", "u2_ceil_fr", "u2_wall_fr", "u2_bridge_fr", "u2_glow_fr", "u2_stala_fr", "u2_stalag_fr", "u2_slope_fr", "ar_crumble"
     };
+
+    /** L'immagine del sottosuolo (una delle U2_) nella serie della stagione th. */
+    public static int u2(int th, int img) { return th == 1 || img >= U2_WEB ? img : U2_SEASONS + 11 * (th == 0 ? 0 : th == 2 ? 1 : th == 4 ? 2 : 3) + img - U2_FAR; }
 }
