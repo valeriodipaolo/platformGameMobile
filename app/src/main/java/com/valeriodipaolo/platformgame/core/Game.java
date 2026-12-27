@@ -520,10 +520,7 @@ public final class Game {
             }
         } else if (spinCool > 0) {
             spinCool -= dt;
-        } else if (spin && !spinWas && !Charge.spins(charge) && !swimming) {      // scarico: una scintilla e basta
-            spinCool = 0.35f; chargeT = 0f;
-            fx(p.x + p.w / 2, p.y + p.h / 2, FX_DUD);
-        } else if (mini != null && mini.throwsInstead()) {             // qui quel tasto lancia
+        } else if (spin && !spinWas && !Charge.spins(charge) && !swimming) {      // senza energia non c'è né giravolta né bottone: non succede niente
         } else if (spin && !spinWas) {
             spinActive = true;
             spinT = 0;
@@ -595,11 +592,12 @@ public final class Game {
             if (bounceBoost > 0) bounceBoost -= dt;
         }
 
+        blown = false;
         for (float[] d : level.drafts) {                                // corrente: solleva, e con la giravolta si scende
             float cx = p.x + p.w / 2;
             if (cx < d[0] || cx > d[1] || p.y + p.h < d[2] || p.y > d[3]) continue;
             if (spinActive) p.vy = Math.min(7f, p.vy + 120f * dt); else p.vy = Math.max(-11f, p.vy - 150f * dt);
-            airJumps = 1; p.onGround = false; fallFrom = p.y;
+            airJumps = 1; p.onGround = false; fallFrom = p.y; blown = true;
         }
         boolean wasGround = p.onGround;
         float fallV = p.vy;
@@ -805,7 +803,8 @@ public final class Game {
         float base = frameAt(player.x + player.w / 2), feet = player.y + player.h, step = base - camBase, k = 3.4f;
         camBase = base;
         if (Math.abs(step) < 6f * dt) camY += step;                     // andando avanti segue il tracciato; un salto del tracciato (una rupe) lo raccorda la molla
-        if (player.onGround || ride >= 0 || hang >= 0) camFeet = feet;    // conta dove si è appoggiato, non dove sta saltando
+        if (blown) { camFeet = feet; k = 8f; }                           // portato dal vento: il quadro sale con lui
+        else if (player.onGround || ride >= 0 || hang >= 0) camFeet = feet;    // conta dove si è appoggiato, non dove sta saltando
         else if (player.vy > 0f && feet - camY > GROUND_LOW + 0.25f) { camFeet = Math.max(camFeet, feet + 1f); k = 8f; }      // cade sotto il bordo: si scende con lui
         float want = Math.min(Math.max(base, camFeet - GROUND_LOW), camFeet - FEET_TOP);
         if (feet - camY < 0f) want = Math.min(want, feet);              // tutto fuori dall'alto: si sale quel che basta
@@ -814,6 +813,8 @@ public final class Game {
         camY = Math.max(0f, Math.min(level.h - 12f, Math.max(camY + camV * dt, feet - 11.8f)));
     }
     private float camBase, camFeet, camV;
+    /** È dentro una corrente che lo solleva. */
+    private boolean blown;
 
     /** Casse rotte {x, y, secondi, rinforzata?}: le assi volano via. Casse che scendono di un posto {colonna, riga, quanto manca}. */
     public final List<float[]> wrecks = new ArrayList<float[]>(), falling = new ArrayList<float[]>();
@@ -944,7 +945,7 @@ public final class Game {
 
             if (state != PLAYING) continue;
             if (e.type == Enemy.BELL || e.type == Enemy.CHESTNUT || e.type == Enemy.STORM) continue;      // colpiscono da sé (Foes2D)
-            if (e.type == Enemy.LAPILLO && e.mode == 0 || e.type == Enemy.STAR && e.mode == 1 || e.type == Enemy.EAGLE && e.mode != 2) continue;
+            if (e.type == Enemy.LAPILLO && e.mode == 0 || e.type == Enemy.STAR && e.mode == 1) continue;
             boolean snail = e.type == Enemy.SNAIL;
             if (e.grace > 0) e.grace -= dt;
             if (e.dudT > 0) e.dudT -= dt;
@@ -969,7 +970,9 @@ public final class Game {
                     score += 100;
                 }
             } else if (player.overlaps(e)) {
-                if (Foes2D.stompable(e) && player.vy > 0 && player.y + player.h - e.y < 0.75f) {
+                // chi vola si può prendere anche di striscio: basta arrivarci coi piedi più in alto della sua metà
+                float deep = player.y + player.h - e.y; boolean wing = e.type == Enemy.EAGLE || e.type == Enemy.ANGEL || e.type == Enemy.CROW || e.type == Enemy.OWL;
+                if (Foes2D.stompable(e) && (player.vy > 0 && deep < 0.75f || wing && player.vy > -3f && deep < e.h * 0.8f)) {
                     if (snail && e.mode < 2) { e.mode = 1; e.t = 4f; } else e.flatTime = 0.45f;     // la lumaca si chiude nel guscio
                     fx(e.x + e.w / 2, e.y, FX_STOMP);
                     player.vy = -JUMP_V; bounceBoost = Fx.bounce2D();   // rimbalzo alto quanto un salto vero, anche senza tenere premuto
@@ -1174,8 +1177,9 @@ public final class Game {
     void count(int n) { gems += n; score += 50 * n; checkGem(); }
     void shatter(int tx, int ty, boolean steel) { wrecks.add(new float[] {tx + 0.5f, ty + 0.5f, 0f, steel ? 1f : 0f}); }
     void lose() { if (state != PLAYING) return; state = GAME_OVER; stateTime = 0; player.vx = player.vy = 0; }
+    /** Rimbalzo in testa a qualcuno, alto quanto un salto vero. */
+    void bounce() { player.vy = -JUMP_V; bounceBoost = Fx.bounce2D(); airJumps = 1; }
     boolean pressed() { return jump && !jumpWas; }
-    boolean holdSpin() { return spin; }
 
     void gotCoin() {
         if (coinOwned) return;

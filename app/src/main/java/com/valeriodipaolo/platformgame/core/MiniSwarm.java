@@ -4,33 +4,27 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Lo sciame (primavera): le api scendono in schiera e lanciano pungiglioni; il robot, in basso, tira ghiande con il tasto della giravolta. Le casse
- * sospese fanno da riparo finché reggono. Il livello è superato quando le api sono tutte scacciate; trenta di loro portano una gemma, che cade e va presa
- * prima che svanisca. Cinque ondate, l'ultima con la regina; dalla seconda ci sono anche i
- * calabroni, che vogliono due ghiande. La telecamera è più lontana che altrove: il campo è largo il doppio di una schiera. Il gettone è nell'alveare appeso in alto a destra, dietro lo sciame.
+ * Lo sciame (primavera): le api scendono in schiera e lanciano pungiglioni; il robot, in basso, tira ghiande da solo. Salto e giravolta restano quelli di
+ * sempre e colpiscono anche loro: in testa alle api si rimbalza (anche dall'una all'altra), la giravolta le travolge e ferma i pungiglioni. Il livello è
+ * superato quando sono tutte scacciate; alcune portano una gemma, che cade e va presa prima che svanisca. Cinque ondate, l'ultima con la regina; dalla
+ * seconda ci sono anche i calabroni, che vogliono due ghiande. La telecamera è più lontana che altrove. Il gettone è nell'alveare appeso in alto a destra.
  */
 final class MiniSwarm extends Mini {
     private static final float DX = 1.5f, DY = 1.12f, TOP = 1.9f, HIVE_Y = 3.4f;
-    private final float HIVE_X = X1 - 1.3f, MID = (X0 + X1) / 2f;
+    private final float MID = (X0 + X1) / 2f;
+    private float hiveX() { return right - 1.4f; }
     private static final int HIVE_HITS = 6, QUEEN = 30;
     private static final int LAST = 4;
     private static final int[][] WAVE = {{10, 3}, {11, 4}, {12, 4}, {13, 5}, {12, 2}};
     /** Un'ape: {colonna, riga nella schiera, x, y, modo (0 in schiera, 1 in picchiata), tempo, x di partenza, y di partenza, x mirata, porta la gemma? (2 = sì), ghiande che servono ancora}. */
     final List<float[]> bees = new ArrayList<float[]>(), acorns = new ArrayList<float[]>(), stings = new ArrayList<float[]>(), gone = new ArrayList<float[]>();
-    private final int[] hurt = new int[W];
     private int wave = -1, hive, felled;
-    private float fx0, fy, dir = 1f, cool, stingT = 2.5f, diveT = 6f, triple, pause = 0.4f, hiveT = 9f, queenHit = 9f, coolAnim = 9f;
+    private float fx0, fy, dir = 1f, cool, stingT = 2.5f, diveT = 6f, triple, pause = 0.4f, hiveT = 9f, queenHit = 9f, queenCool;
     float[] queen, coin, flower;
 
     MiniSwarm(Game g) { super(g, 28, 16); }
 
-    static final int[] SHIELD = {11, 18, 24, 31};
-
-    @Override Level level() {
-        Level l = field(72, 4, false);
-        for (int c : SHIELD) for (int i = 0; i < 2; i++) l.set(c + i, G - 3, Level.BONUS);
-        return l;
-    }
+    @Override Level level() { return field(72, 4, false); }
     private static final int GEMS = 50;
     private static final int[] CARRY = {9, 11, 12, 13, 5};
     static final float LIES = 6f;
@@ -40,8 +34,7 @@ final class MiniSwarm extends Mini {
     @Override void hud(Painter p, float sw, float s) { counter(p, sw, s, Img.S2 + 5, felled + "/" + all(), felled >= all(), 1f); }
     @Override String status() { return wave == LAST ? "LA REGINA" : "ONDATA " + (Math.max(0, wave) + 1) + " DI 5"; }
     @Override String summary() { return "Api scacciate: " + felled + "/" + all() + "   Gemme: " + g.gems + "/" + GEMS; }
-    @Override String[] rules() { return new String[] {"Scaccia le api: il tasto della giravolta lancia le ghiande.", "Alcune portano una gemma: prendila prima che svanisca.", "I calabroni rossi vogliono due ghiande.", "Schiva i pungiglioni, anche sotto le casse."}; }
-    @Override boolean throwsInstead() { return true; }
+    @Override String[] rules() { return new String[] {"Il robot tira ghiande da solo: scaccia tutte le api.", "Colpiscile anche saltandoci sopra o con la giravolta.", "La giravolta ferma anche i pungiglioni.", "Alcune portano una gemma: prendila prima che svanisca."}; }
 
     private void next() {
         wave++; fx0 = 0f; fy = -6.5f; dir = 1f; stingT = 2.6f; diveT = 5f;
@@ -51,27 +44,11 @@ final class MiniSwarm extends Mini {
         else if (wave > 0) g.showToast("Un'altra ondata!");
     }
 
-    @Override boolean hit(int tx, int ty) { return broke(tx, ty); }
-
-    private boolean broke(int tx, int ty) {
-        if (!Level.crate(g.level.get(tx, ty))) return false;
-        g.level.set(tx, ty, Level.EMPTY); g.shatter(tx, ty, false);
-        return true;
-    }
-
-    /** La cassa in quel punto ferma il colpo? n = quanto si consuma (tre pungiglioni e si rompe). */
-    private boolean stopped(float x, float y, int n) {
-        int tx = (int) Math.floor(x), ty = (int) Math.floor(y);
-        if (!Level.crate(g.level.get(tx, ty))) return false;
-        if ((hurt[tx] += n) >= 3) broke(tx, ty); else g.fx(x, y, n > 0 ? Game.FX_STOMP : Game.FX_DUD);
-        return true;
-    }
-
     @Override void step(float dt) {
         clampPlayer();
         Body b = g.player;
         stepDrops(dt, 3.4f, LIES);
-        cool -= dt; triple -= dt; hiveT += dt; queenHit += dt; coolAnim += dt;
+        cool -= dt; triple -= dt; hiveT += dt; queenHit += dt; queenCool -= dt;
         if (bees.isEmpty() && queen == null) {
             if ((pause -= dt) <= 0f) { if (wave < LAST) { pause = 1.2f; next(); } else if (coin == null && drops.isEmpty()) { g.win(); return; } }
         }
@@ -84,11 +61,13 @@ final class MiniSwarm extends Mini {
             for (float[] e : bees) { float x = slot(e, cols); lo = Math.min(lo, x); hi = Math.max(hi, x); if (e[4] == 0f) low = Math.max(low, TOP + e[1] * DY + fy); }
             float v = 1.35f + 0.22f * wave + 1.7f * (1f - bees.size() / (float) (cols * WAVE[wave][1]));
             fx0 += dir * v * dt;
-            if (dir > 0 && hi > X1 - 0.9f || dir < 0 && lo < X0 + 0.9f) { dir = -dir; fy += wave == LAST ? 0f : 0.32f; }
+            if (dir > 0 && hi > right - 0.9f || dir < 0 && lo < left + 0.9f) { dir = -dir; fy += wave == LAST ? 0f : 0.32f; }
             if (low > G - 3.9f) { fy -= 2.6f; g.showToast("Troppo vicine!"); g.hurtFrom(cx(), b.y - 0.5f); }
         }
         int act = 0;
-        for (float[] e : bees) {
+        boolean spin = g.spinning();
+        for (int i = bees.size() - 1; i >= 0; i--) {
+            float[] e = bees.get(i);
             float sx = slot(e, cols), sy = TOP + e[1] * DY + fy + 0.09f * (float) Math.sin(g.time * 4f + e[0]);
             e[5] += dt;
             if (e[4] == 0f) { float k = Math.min(1f, 7f * dt); if (fy < target) { e[2] = sx; e[3] = sy; } else { e[2] += (sx - e[2]) * k; e[3] += (sy - e[3]) * k; } }
@@ -96,9 +75,12 @@ final class MiniSwarm extends Mini {
                 act++;
                 float t = e[5] - 0.7f;
                 if (t < 0f) { e[2] = sx + 0.08f * (float) Math.sin(g.time * 50f); e[3] = sy; e[6] = e[2]; e[7] = e[3]; e[8] = cx(); }
-                else { float u = t / 2.5f; e[2] = Math.max(X0 + 0.6f, Math.min(X1 - 0.6f, e[6] + 2f * (e[8] - e[6]) * u)); e[3] = e[7] + (G - 0.75f - e[7]) * (float) Math.sin(Math.PI * Math.min(1f, u)); if (u >= 1f) { e[4] = 0f; } }
+                else { float u = t / 2.5f; e[2] = Math.max(left + 0.6f, Math.min(right - 0.6f, e[6] + 2f * (e[8] - e[6]) * u)); e[3] = e[7] + (G - 0.75f - e[7]) * (float) Math.sin(Math.PI * Math.min(1f, u)); if (u >= 1f) { e[4] = 0f; } }
             }
-            if (Math.abs(e[2] - cx()) < 0.72f && e[3] > b.y - 0.25f && e[3] < b.y + b.h) g.hurtFrom(e[2], e[3]);
+            float ex = Math.abs(e[2] - cx()), foot = b.y + b.h;
+            if (spin && ex < 1.55f && Math.abs(e[3] - b.y - b.h / 2) < 1.45f) { g.fx(e[2], e[3], Game.FX_SPIN); fell(i, g.facing * 5f); }
+            else if (ex < 0.95f && b.vy > 0f && foot > e[3] - 0.55f && foot < e[3] + 0.35f) { g.bounce(); fell(i, 0f); }      // in testa: si rimbalza, anche dall'una all'altra
+            else if (ex < 0.72f && e[3] > b.y - 0.25f && e[3] < foot) g.hurtFrom(e[2], e[3]);
         }
         boolean ready = fy >= target;
         if (ready && !bees.isEmpty() && act < 1 + wave / 2 && (diveT -= dt) <= 0f) { diveT = 5.2f - 0.7f * wave; float[] e = bees.get(rnd.nextInt(bees.size())); if (e[4] == 0f) { e[4] = 1f; e[5] = 0f; } }
@@ -112,24 +94,29 @@ final class MiniSwarm extends Mini {
             queen[3] += dt;
             queen[1] = Math.min(2.6f + 0.35f * (float) Math.sin(queen[3] * 1.7f), queen[1] + 2.6f * dt);
             queen[0] = MID + 10.4f * (float) Math.sin(queen[3] * 0.62f);
-            if (queen[3] > 3.2f && queen[3] % 2.3f < dt) for (int i = -2; i <= 2; i++) if (i % 2 == 0 || queen[2] < QUEEN / 2)      // ferita, ne lancia cinque
+            float qx = Math.abs(queen[0] - cx()), foot = b.y + b.h;
+            if (spin && qx < 2.1f && Math.abs(queen[1] - b.y - b.h / 2) < 1.8f) { if (queenCool <= 0f) { queenCool = 0.6f; g.fx(queen[0], queen[1], Game.FX_SPIN); wound(4); } }
+            else if (qx < 1.5f && b.vy > 0f && foot > queen[1] - 1.0f && foot < queen[1] + 0.3f) { g.bounce(); wound(4); }
+            else if (qx < 1.2f && b.y < queen[1] + 0.7f && foot > queen[1] - 0.5f) g.hurtFrom(queen[0], queen[1]);
+            if (queen != null && queen[3] > 3.2f && queen[3] % 2.3f < dt) for (int i = -2; i <= 2; i++) if (i % 2 == 0 || queen[2] < QUEEN / 2)      // ferita, ne lancia cinque
                 stings.add(new float[] {queen[0], queen[1] + 0.9f, i * 1.25f, 4.6f});
         }
-        // ---- ghiande del robot
-        if (g.holdSpin() && cool <= 0f) {
-            cool = 0.24f; coolAnim = 0f;
+        // ---- ghiande del robot: partono da sole finché c'è qualcuno da scacciare
+        if (cool <= 0f && ready && (!bees.isEmpty() || queen != null)) {
+            cool = 0.24f;
             for (int i = triple > 0f ? -1 : 0; i <= (triple > 0f ? 1 : 0); i++) acorns.add(new float[] {cx() + 0.12f * i, b.y - 0.15f, i * 2.4f, 0f});
         }
         for (int i = acorns.size() - 1; i >= 0; i--) {
             float[] a = acorns.get(i);
             a[0] += a[2] * dt; a[1] -= 16f * dt; a[3] += 700f * dt;
-            if (a[1] < -0.6f || stopped(a[0], a[1], 0) || strike(a)) acorns.remove(i);
+            if (a[1] < -0.6f || strike(a)) acorns.remove(i);
         }
         for (int i = stings.size() - 1; i >= 0; i--) {
             float[] q = stings.get(i);
             q[0] += q[2] * dt; q[1] += q[3] * dt;
+            if (spin && Math.abs(q[0] - cx()) < 1.3f && Math.abs(q[1] - b.y - b.h / 2) < 1.4f) { g.fx(q[0], q[1], Game.FX_DUD); stings.remove(i); continue; }
             if (Math.abs(q[0] - cx()) < 0.42f && q[1] > b.y + 0.05f && q[1] < b.y + b.h) { g.hurtFrom(q[0], q[1]); stings.remove(i); }
-            else if (q[1] > G - 0.2f || q[0] < X0 || q[0] > X1 || stopped(q[0], q[1] + 0.3f, 1)) stings.remove(i);
+            else if (q[1] > G - 0.2f || q[0] < left || q[0] > right) stings.remove(i);
         }
         for (int i = gone.size() - 1; i >= 0; i--) { float[] q = gone.get(i); q[2] += dt; q[4] += 32f * dt; q[0] += q[3] * dt; q[1] += q[4] * dt; if (q[1] > ROWS + 1f) gone.remove(i); }
         if (flower != null) {
@@ -145,26 +132,35 @@ final class MiniSwarm extends Mini {
 
     private float slot(float[] e, int cols) { return MID + (e[0] - (cols - 1) / 2f) * DX + fx0; }
 
+    /** L'ape i è scacciata: vola via, e se aveva una gemma la lascia cadere. */
+    private void fell(int i, float push) {
+        float[] e = bees.remove(i); felled++; g.score += 20;
+        gone.add(new float[] {e[2], e[3], 0f, push + (rnd.nextFloat() - 0.5f) * 4f, -7f, red(e) ? 2f : 0f});
+        if (e[9] == 2f) drops.add(new float[] {e[2], e[3] + 0.4f, 0f});
+        if (felled % 18 == 9 && flower == null) flower = new float[] {e[2], e[3], 0f};
+    }
+
+    private void wound(int n) {
+        queenHit = 0f;
+        if ((queen[2] -= n) > 0f) return;
+        gone.add(new float[] {queen[0], queen[1], 0f, 2f, -9f, 1f}); g.fx(queen[0], queen[1], Game.FX_COIN); queen = null; felled++; g.score += 500;
+    }
+
     private boolean strike(float[] a) {
         for (int i = 0; i < bees.size(); i++) {
             float[] e = bees.get(i);
             if (Math.abs(e[2] - a[0]) > 0.62f || Math.abs(e[3] - a[1]) > 0.5f) continue;
-            if (--e[10] > 0f) { e[5] = e[4] == 0f ? 0f : e[5]; g.fx(a[0], a[1], Game.FX_DUD); return true; }
-            bees.remove(i); felled++;
-            gone.add(new float[] {e[2], e[3], 0f, a[2] + (rnd.nextFloat() - 0.5f) * 4f, -7f, e[1] < (wave + 1) / 2 && wave > 0 ? 2f : 0f});
-            g.fx(e[2], e[3], Game.FX_STOMP);
-            if (e[9] == 2f) drops.add(new float[] {e[2], e[3] + 0.4f, 0f});
-            if (felled % 18 == 9 && flower == null) flower = new float[] {e[2], e[3], 0f};
+            if (--e[10] > 0f) { g.fx(a[0], a[1], Game.FX_DUD); return true; }
+            g.fx(e[2], e[3], Game.FX_STOMP); fell(i, a[2]);
             return true;
         }
         if (queen != null && Math.abs(queen[0] - a[0]) < 1.15f && Math.abs(queen[1] - a[1]) < 0.85f) {
-            queenHit = 0f; g.fx(a[0], a[1], Game.FX_STOMP);
-            if (--queen[2] <= 0f) { gone.add(new float[] {queen[0], queen[1], 0f, 2f, -9f, 1f}); g.fx(queen[0], queen[1], Game.FX_COIN); queen = null; felled++; }
+            g.fx(a[0], a[1], Game.FX_STOMP); wound(1);
             return true;
         }
-        if (hive < HIVE_HITS && Math.abs(a[0] - HIVE_X) < 0.85f && Math.abs(a[1] - HIVE_Y) < 0.8f) {
+        if (hive < HIVE_HITS && Math.abs(a[0] - hiveX()) < 0.85f && Math.abs(a[1] - HIVE_Y) < 0.8f) {
             hiveT = 0f; g.fx(a[0], a[1], Game.FX_DUD);
-            if (++hive == HIVE_HITS && !g.coinOwned) coin = new float[] {HIVE_X, HIVE_Y};
+            if (++hive == HIVE_HITS && !g.coinOwned) coin = new float[] {hiveX(), HIVE_Y};
             return true;
         }
         return false;
@@ -174,10 +170,9 @@ final class MiniSwarm extends Mini {
     private boolean red(float[] e) { return wave > 0 && e[1] < (wave + 1) / 2; }
 
     @Override void behind(Painter p, float s, float cam) {
-        at(p, Img.O2_CROWN + 1, s, cam, X1 + 1.4f, 1.1f, 8.6f, 4.6f, 0f, false, 1f);
+        at(p, Img.O2_CROWN + 1, s, cam, right + 1.2f, 1.1f, 8.6f, 4.6f, 0f, false, 1f);
         float w = hiveT < 0.6f ? 14f * (0.6f - hiveT) * (float) Math.sin(hiveT * 40f) : 1.5f * (float) Math.sin(g.time);
-        p.sprite(Img.MG_HIVE, (HIVE_X - cam) * s, (HIVE_Y - 1f) * s, 1.75f * s, 1.75f * s, 0.5f, 0.05f, w, false, 1f);
-        for (int x = X0; x < X1; x++) if (hurt[x] > 0 && Level.crate(g.level.get(x, G - 3))) for (int k = 0; k < hurt[x]; k++) at(p, Img.MG_STING, s, cam, x + 0.3f + 0.4f * k, G - 3.05f, 0.26f, 0.44f, k * 16f - 8f, false, 1f);
+        p.sprite(Img.MG_HIVE, (hiveX() - cam) * s, (HIVE_Y - 1f) * s, 1.75f * s, 1.75f * s, 0.5f, 0.05f, w, false, 1f);
     }
 
     @Override void front(Painter p, float s, float cam) {

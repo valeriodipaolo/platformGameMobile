@@ -83,7 +83,7 @@ public final class Enemy extends Body {
             case FROG: w = 0.8f; h = 0.6f; break;
             case PLANT: w = 0.8f; h = 0.8f; break;
             case STAR: w = 0.7f; h = 0.7f; break;
-            case EAGLE: w = 1.5f; h = 0.8f; break;
+            case EAGLE: w = 2.0f; h = 1.15f; break;      // quanto la si vede: ali comprese
             case TWISTER: w = 1.0f; h = 3.0f; break;
             case SUNNY: w = 0.9f; h = 0.9f; break;
             case BELL: w = 1.3f; h = 1.2f; break;

@@ -62,6 +62,8 @@ public final class Renderer {
         layer(p, th == 5 ? Img.HV_HILLS : th == 4 ? Img.SP_HILLS : th == 3 ? Img.FR_HILLS : th == 2 ? Img.AR_HILLS : th == 1 ? Img.AU_HILLS : Img.HILLS, cam * sb * 0.35f, 6.2f * sb + down, 5.8f * sb, sw);
         }
 
+        if (classic && th == 5) for (int i = 0; i < 40; i++) p.rect(0, (2f + 0.25f * i) * sb, sw, 0.25f * sb + (i == 39 ? 2f : 0f), Math.min(0x52, 5 * i) << 24 | 0x2F6FB8);      // un velo d'aria sul paesaggio: le nuvole su cui si va restano bianche, quelle lontane no
+
         // ---- da qui in poi il mondo: spostato in su quando la camera scende nelle grotte
         final Painter screen = p;
         if (g.camY > 0.001f) p = new Shifted(screen, -g.camY * s);
@@ -117,7 +119,7 @@ public final class Renderer {
                     if (tx == g.cracked[0] && ty == g.cracked[1] || tx == tx0 && ty == g.cracked[1]) p.image(Img.FX_BOULDER, (g.cracked[0] - 0.08f - cam) * s, (ty - 0.1f) * s, 2.16f * s, 2.13f * s, false, 1);
                     continue;
                 }
-                if (classic && (c == Level.CLOUD || c == Level.STONE)) continue;        // tronchi, assi e roccia: Classic2D
+                if (classic && th != 5 && (c == Level.CLOUD || c == Level.STONE)) continue;        // tronchi, assi e roccia: Classic2D
                 if (lv.deep && c == Level.CLOUD) continue;              // le radici-ponte: Under2D
                 if (c == Level.CLOUD) {                                                   // nuvola: un batuffolo, più largo della casella
                     float x0 = (tx - cam - 0.12f) * s, y0 = (ty - 0.15f) * s;
@@ -130,9 +132,9 @@ public final class Renderer {
                 boolean softEdge = false;
                 switch (c) {
                     case Level.GROUND:
-                        boolean under = lv.get(tx, ty - 1) == Level.GROUND || lv.slope(tx, ty - 1);     // sotto un pendio è terra
+                        boolean under = lv.get(tx, ty - 1) == Level.GROUND || lv.slope(tx, ty - 1) || lv.get(tx, ty - 1) == Level.FAKE_GROUND && th == 5;     // sotto un pendio è terra
                         if (au) {      // d'autunno gli spigoli del terreno sono arrotondati dove finisce il burrone o la collina
-                            boolean el = !lv.ground(tx - 1, ty), er = !lv.ground(tx + 1, ty);
+                            boolean el = !lv.ground(tx - 1, ty) && !(th == 5 && lv.get(tx - 1, ty) == Level.FAKE_GROUND), er = !lv.ground(tx + 1, ty) && !(th == 5 && lv.get(tx + 1, ty) == Level.FAKE_GROUND);
                             img = under ? (el ? Img.AU_DIRT_L : er ? Img.AU_DIRT_R : Img.AU_DIRT)
                                     : (el ? Img.AU_GRASS_L : er ? Img.AU_GRASS_R : Img.AU_GRASS);
                             if (th == 2) img = img == Img.AU_DIRT_L ? Img.AR_DIRT_L : img == Img.AU_DIRT_R ? Img.AR_DIRT_R : img == Img.AU_DIRT ? Img.AR_DIRT
@@ -182,7 +184,7 @@ public final class Renderer {
                 p.image(img, x0 + cj, y0 + off, x1 - x0, y1 - y0, false, ca);
                 if (img == Img.GRASS && !lv.ground(tx, ty - 1)) {
                     p.image(Img.FRINGE, x0, y0 - 0.27f * s, x1 - x0, 0.29f * s, false, 1);
-                } else if ((img == Img.AU_GRASS || img == Img.AR_GRASS || img == Img.FR_GRASS || img == Img.SP_GRASS || img == Img.HV_GRASS) && !lv.ground(tx, ty - 1)) {
+                } else if ((img == Img.AU_GRASS || img == Img.AR_GRASS || img == Img.FR_GRASS || img == Img.SP_GRASS || img == Img.HV_GRASS) && !lv.ground(tx, ty - 1) && !(th == 5 && lv.get(tx, ty - 1) == Level.FAKE_GROUND)) {
                     p.image(th == 5 ? Img.HV_FRINGE : th == 4 ? Img.SP_FRINGE : th == 3 ? Img.FR_FRINGE : th == 2 ? Img.AR_FRINGE : Img.AU_FRINGE, x0, y0 - 0.27f * s, x1 - x0, 0.29f * s, false, 1);
                 }
             }
@@ -509,7 +511,6 @@ public final class Renderer {
             p.rect(px - 0.04f * s, py - 0.04f * s, pip + 0.08f * s, pip + 0.08f * s, 0xB0000000);
             p.rect(px, py, pip, pip, i < g.hp ? 0xFFE53935 : 0xFF4A4A4A);
         }
-        if (g.drained) Charge.draw(p, sw - m, py + pip + 0.24f * s, s, g.charge, g.time, 0.25f - g.chargeT);
         if (g.toast != null && g.toastTime > 0) {
             int a = (int) (255 * Math.min(1f, g.toastTime * 2.5f));
             p.text(g.toast, sw / 2, 2.6f * s, 0.7f * s, Painter.ALIGN_CENTER, (a << 24) | 0xFFE082);
@@ -517,13 +518,13 @@ public final class Renderer {
 
         // ---- pulsanti
         float bs = Controls.size(sw, sh), bty = Controls.btnY(sw, sh);
-        if (th == 5) for (float bxx : new float[] {Controls.leftX(sw, sh), Controls.rightX(sw, sh), Controls.jumpX(sw, sh), Controls.spinX(sw, sh)}) {
+        if (th == 5) for (float bxx : new float[] {Controls.leftX(sw, sh), Controls.rightX(sw, sh), Controls.jumpX(sw, sh), Charge.spins(g.charge) || g.swimming ? Controls.spinX(sw, sh) : -9 * bs}) {
             p.image(Img.HV_PAD, bxx - 0.1f * bs, bty - 0.1f * bs, 1.2f * bs, 1.2f * bs, false, 1);       // fondo scuro: sulle nuvole i comandi bianchi non si vedrebbero
         }
         p.image(Img.BTN_LEFT, Controls.leftX(sw, sh), bty, bs, bs, false, 1);
         p.image(Img.BTN_RIGHT, Controls.rightX(sw, sh), bty, bs, bs, false, 1);
         p.image(Img.BTN_JUMP, Controls.jumpX(sw, sh), bty, bs, bs, false, 1);
-        p.image(Img.BTN_SPIN, Controls.spinX(sw, sh), bty, bs, bs, false, g.spinning() || g.spinCool > 0 ? 0.45f : Charge.spins(g.charge) || g.swimming ? 1f : 0.3f);
+        if (Charge.spins(g.charge) || g.swimming) p.image(Img.BTN_SPIN, Controls.spinX(sw, sh), bty, bs, bs, false, g.spinning() || g.spinCool > 0 ? 0.45f : 1f);      // senza energia la giravolta non c'è, e nemmeno il suo bottone (a nuoto serve a salire)
 
         if (g.mini != null) { g.mini.hud(p, sw, s); g.mini.panel(p, sw, sh); }
         // ---- fine partita
@@ -626,7 +627,7 @@ public final class Renderer {
             int im = img;
             if (fc == Level.FAKE_GROUND) {                    // finto prato: come la casella di terreno vera (erba sopra, terra sotto)
                 boolean under = lv.get(tx, ty - 1) == Level.GROUND || lv.get(tx, ty - 1) == Level.FAKE_GROUND;
-                im = au ? (under ? Img.AU_DIRT : Img.AU_GRASS) : under ? Img.DIRT : Img.GRASS;
+                im = th == 5 ? (lv.get(tx + 1, ty) == Level.FAKE_GROUND || lv.ground(tx + 1, ty) && lv.get(tx + 1, ty) != Level.STONE && !Level.crate(lv.get(tx + 1, ty)) ? Img.HV_DIRT : Img.HV_DIRT_R) : au ? (under ? Img.AU_DIRT : Img.AU_GRASS) : under ? Img.DIRT : Img.GRASS;
             }
             p.image(im, x0, Math.round(ty * s), x1 - x0, Math.round((ty + 1) * s) - Math.round(ty * s), false, a);
         }

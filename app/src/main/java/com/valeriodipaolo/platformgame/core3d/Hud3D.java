@@ -54,7 +54,6 @@ public final class Hud3D {
             p.rect(px - 0.04f * s, py - 0.04f * s, pip + 0.08f * s, pip + 0.08f * s, 0xB0000000);
             p.rect(px, py, pip, pip, i < w.hp ? 0xFFE53935 : 0xFF4A4A4A);
         }
-        if (w.drained) com.valeriodipaolo.platformgame.core.Charge.draw(p, sw - m, py + pip + 0.24f * s, s, w.charge, w.time, 0.25f - w.chargeT);
         if (!Float.isNaN(w.fireZ)) {               // il fuoco è alle spalle: bagliore rosso in basso quando si avvicina
             float d = w.pz - w.fireZ;
             if (d < 20f) {
@@ -106,9 +105,9 @@ public final class Hud3D {
         }
 
         float bs = Controls.size(sw, sh), bty = Controls.btnY(sw, sh);
-        if (sky) for (float bxx : new float[] {Controls.jumpX(sw, sh), Controls.spinX(sw, sh)}) p.image(Img.HV_PAD, bxx - 0.1f * bs, bty - 0.1f * bs, 1.2f * bs, 1.2f * bs, false, 1);
+        if (sky) for (float bxx : new float[] {Controls.jumpX(sw, sh), com.valeriodipaolo.platformgame.core.Charge.spins(w.charge) || w.swim ? Controls.spinX(sw, sh) : -9 * bs}) p.image(Img.HV_PAD, bxx - 0.1f * bs, bty - 0.1f * bs, 1.2f * bs, 1.2f * bs, false, 1);
         p.image(Img.BTN_JUMP, Controls.jumpX(sw, sh), bty, bs, bs, false, 1);
-        p.image(Img.BTN_SPIN, Controls.spinX(sw, sh), bty, bs, bs, false, w.spinning() || w.spinCool > 0 ? 0.45f : com.valeriodipaolo.platformgame.core.Charge.spins(w.charge) || w.swim ? 1f : 0.3f);
+        if (com.valeriodipaolo.platformgame.core.Charge.spins(w.charge) || w.swim) p.image(Img.BTN_SPIN, Controls.spinX(sw, sh), bty, bs, bs, false, w.spinning() || w.spinCool > 0 ? 0.45f : 1f);      // senza energia la giravolta non c'è, e nemmeno il suo bottone (a nuoto serve a salire)
 
         if (w.mini != null) { w.mini.hud(p, sw, sh); w.mini.panel(p, sw, sh, com.valeriodipaolo.platformgame.core.Levels.NAMES[w.levelNo].replace(" (3D)", "")); }
         if (w.sky != null) skyHud(w, p, sw, sh, s);

@@ -19,7 +19,7 @@ final class Levels2N {
             case 21: return frogs();
             case 7: return shelter();
             case 19: return embers();
-            case 11: return layers();
+            case 11: return SkyField.build(id);
             case 23: return stars();
             default: return stairway();
         }
@@ -280,33 +280,6 @@ final class Levels2N {
 
     /** Nuvolette: da sotto ci si passa attraverso, da sopra reggono. */
     private static void puff(LevelsB b, int x, int y, int n) { for (int i = 0; i < n; i++) b.lv.set(x + i, y, Level.CLOUD); }
-
-    /** Il cielo: a strati. Le nuvole si attraversano saltando da sotto; ogni strato ha le sue casse, e più in alto si va meno si rischia di sotto. Il gettone ce l'ha la rondine che vola più in alto di tutte. */
-    private static Level layers() {
-        LevelsB b = start(372, 11, 5); Level lv = b.lv;
-        b.g(0, 34); b.g(50, 92); b.g(112, 150); b.g(155, 196); b.g(222, 262); b.g(286, 324); b.g(329, 371);
-        // la prima nuvola: sopra la testa, sul prato
-        b.sh(5, 9, 4); puff(b, 13, 7, 6); pile(b, 15, 7, "??"); b.sh(13, 9, 6); b.whirl(25, 21, 31); b.sh(22, 9, 7);
-        // il primo vuoto: nuvole a filo, larghe
-        puff(b, 36, G, 4); puff(b, 42, G, 4); hang(b, 47, "??"); b.sh(37, 9, 2); b.sh(43, 9, 2);
-        // due strati: sotto il mulinello, sopra le casse
-        b.sh(53, 9, 3); b.whirl(66, 59, 74); b.sh(60, 9, 12); puff(b, 59, 6, 7); pile(b, 61, 6, "???"); puff(b, 69, 6, 7); pile(b, 71, 6, "???", " ? "); b.hill(79, 88, 3); b.sh(81, 5, 6); b.en(84, Enemy.BEETLE, 81, 87);
-        // il vuoto largo, a due piani: si sceglie, e chi cade da quello alto trova quello basso
-        puff(b, 94, G, 4); hang(b, 100, "???"); puff(b, 105, G, 4); puff(b, 97, 6, 3); b.row(102, 5, "???"); puff(b, 107, 6, 3); b.sh(95, 9, 2); b.sh(106, 9, 2); b.crow(101, 7.5f, 95, 108);
-        // la scala di nuvole: tre strati, in cima le casse, e lassù le rondini. Una non è come le altre
-        b.sh(115, 9, 3); puff(b, 121, 7, 4); puff(b, 127, 4, 5); b.row(134, 3, "????"); puff(b, 140, 6, 4); b.sh(122, 6, 2); b.sh(128, 3, 3); b.sh(124, 9, 9); b.en(134, 9, Enemy.WHIRL, 126, 142); lv.coinFoe = lv.enemies.size(); b.crow(136, 0.6f, 130, 142); b.sh(144, 9, 4); b.arc(151, 4);
-        // il temporale: sotto la nuvola nera non ci si ferma, gli strati alti fanno da tetto
-        b.sh(158, 9, 3); b.storm(172, 2.0f, 164, 182); puff(b, 164, 6, 5); puff(b, 172, 6, 5); puff(b, 180, 6, 5); b.sh(164, 9, 5); b.sh(172, 9, 5); b.sh(180, 9, 5); pile(b, 189, G, "??", "??", "??"); b.sh(192, 9, 3);
-        // la traversata: su e giù fra due strati
-        hang(b, 198, "???"); puff(b, 203, 8, 3); b.row(207, 5, "???"); puff(b, 212, 8, 3); hang(b, 217, "????"); b.sh(203, 7, 3); b.sh(212, 7, 3); b.crow(209, 7.5f, 201, 217);
-        b.sh(225, 9, 3); b.plat(231, 6, 14); pile(b, 233, 6, "??"); pile(b, 240, 6, "??", "??"); b.en(237, 5, Enemy.BEETLE, 235, 239); b.en(238, 9, Enemy.WHIRL, 231, 245); b.sh(231, 9, 14); puff(b, 236, 3, 4); b.sh(236, 2, 4); b.sh(250, 9, 4); b.en(256, Enemy.BEETLE, 252, 260);
-        // l'arcipelago: tre strati di nuvole, casse in mezzo
-        puff(b, 264, G, 3); b.row(268, 8, "???"); puff(b, 273, 6, 4); hang(b, 274, "???"); b.row(279, 8, "???"); puff(b, 283, G, 2); b.sh(273, 5, 4); b.crow(270, 3.5f, 264, 282);
-        b.sh(289, 9, 3); puff(b, 295, 7, 4); puff(b, 300, 4, 4); puff(b, 306, 7, 4); pile(b, 301, 4, "??"); b.whirl(303, 296, 311); b.sh(296, 6, 2); b.sh(307, 6, 2); b.sh(295, 9, 15); b.sh(316, 9, 4); b.arc(325, 4);
-        // l'ultimo prato
-        b.sh(332, 9, 3); b.storm(343, 2.0f, 337, 350); puff(b, 338, 6, 6); puff(b, 346, 6, 6); b.sh(338, 9, 6); b.sh(346, 9, 6); pile(b, 355, G, "???", "???", " ? "); b.sh(359, 9, 2);
-        return end(b, 363);
-    }
 
     /** Stelle e soli: le stelle cadono sempre sulla stessa scia, e dove cadono sfondano le casse, anche le rinforzate. I soli girano attorno alle pile. Sotto il volo del trampolino c'è un'isola che si vede appena. */
     private static Level stars() {

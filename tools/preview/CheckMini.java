@@ -36,15 +36,14 @@ public final class CheckMini {
                 if (best != null) aim = best[0];
                 if (c.vy > 0 && c.y > 6.0f && Math.abs(c.x - cx) < 1.4f) { spin = rnd.nextInt(3) > 0; hold = 0.25f; }
             } else if (m instanceof MiniSwarm) {
-                MiniSwarm w = (MiniSwarm) m; spin = true; hold = 1f; float best = 1e9f; aim = cx;
+                MiniSwarm w = (MiniSwarm) m; spin = false; float best = 1e9f; aim = cx;
                 if (w.queen != null && w.bees.size() < 4) { aim = w.queen[0]; }
                 else for (float[] b : w.bees) { float d = Math.abs(b[2] - cx) - 0.4f * b[3]; if (Math.abs(b[2] - 11.5f - 0.5f) < 1f && false) continue; if (d < best) { best = d; aim = b[2]; } }
-                for (int c : MiniSwarm.SHIELD) if (Level.crate(g.level.get(c, w.G - 3)) || Level.crate(g.level.get(c + 1, w.G - 3))) if (aim > c - 0.3f && aim < c + 2.3f) aim = aim < c + 1 ? c - 0.4f : c + 2.4f;
-                if (hunt && !g.coinOwned && w.clock > 5f && w.clock % 14f < 5f) aim = w.X1 - 1.3f;
+                if (hunt && !g.coinOwned && w.clock > 5f && w.clock % 14f < 5f) aim = w.right - 1.4f;
                 float bd = 1e9f; for (float[] q : w.drops) if (q[1] > w.G - 4f && Math.abs(q[0] - cx) - 2f * q[2] < bd) { bd = Math.abs(q[0] - cx) - 2f * q[2]; aim = q[0]; }
                 if (w.coin != null) aim = w.coin[0]; if (w.flower != null && w.flower[1] > 5f) aim = w.flower[0];
                 for (float[] q : w.stings) if (q[1] > w.G - 4.8f && Math.abs(q[0] - cx) < 0.8f) aim = q[0] > cx ? cx - 1.4f : cx + 1.4f;
-                for (float[] b : w.bees) if (b[4] == 1f && b[3] > w.G - 4.5f && Math.abs(b[2] - cx) < 2.2f) aim = b[2] > cx ? cx - 3f : cx + 3f;
+                for (float[] b : w.bees) if (b[4] == 1f && b[3] > w.G - 4.5f && Math.abs(b[2] - cx) < 2.2f) { if (rnd.nextInt(3) > 0) { spin = true; hold = 0.3f; } else aim = b[2] > cx ? cx - 3f : cx + 3f; }
             }
         }
     }

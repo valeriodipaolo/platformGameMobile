@@ -89,6 +89,21 @@ public final class Sky2D {
         }
     }
 
+    /** Le correnti che sollevano. */
+    static void wind(Game g, Painter p, float s) {
+        Level lv = g.level; float cam = g.camX, t = g.time, vw = g.viewW;
+        for (float[] d : lv.drafts) {                                                    // correnti: fili d'aria che salgono, sempre visibili
+            if (d[1] < cam - 1 || d[0] > cam + vw + 1) continue;
+            float w = d[1] - d[0], h = d[3] - d[2];
+            for (int i = 0; i < 22; i++) {
+                float sp = 0.45f + 0.5f * hash(i, 11), u = (t * sp * 6f / h + hash(i, 12)) % 1f, y = d[3] - h * u, x = d[0] + w * hash(i, 13) + 0.25f * (float) Math.sin(t * 2f + i), l = 1.2f + 1.6f * hash(i, 14), a = 0.62f * (float) Math.sin(Math.PI * u);
+                p.image(Img.SK_FALL, (x - 0.10f - cam) * s, y * s, 0.22f * s, l * s, i % 2 == 0, a);
+            }
+            for (int i = 0; i < 7; i++) { float u = (t * 0.45f + hash(i, 15)) % 1f; p.image(Img.SK_MIST, (d[0] + w * hash(i, 16) - 1.1f - cam) * s, (d[3] - h * u - 0.5f) * s, 2.2f * s, 1.1f * s, i % 2 == 0, 0.5f * (float) Math.sin(Math.PI * u)); }
+            for (int i = 0; i < 5; i++) { float u = (t * 0.33f + hash(i, 17)) % 1f; p.image(Img.SK_ISLE + i % 3, (d[0] + w * (0.5f + 0.45f * (float) Math.sin(t * 2.2f + i * 2f)) - cam) * s, (d[3] - h * u) * s, 0.28f * s, 0.3f * s, i % 2 == 0, (float) Math.sin(Math.PI * u)); }
+        }
+    }
+
     /** Davanti alle caselle, dietro al robot: neve sui prati, massi che viaggiano, correnti, bracieri. */
     static void front(Game g, Painter p, float s) {
         Level lv = g.level;
@@ -105,16 +120,7 @@ public final class Sky2D {
             if ((c == Level.GROUND || c == Level.STONE) && (!lv.ground(tx, ty - 1) || lv.get(tx, ty - 1) == Level.UNDER && ty == lv.flagBaseY)) p.cell(Img.SK_SNOW, tx & 3, 0, 4, 1, (tx - cam) * s, (ty - 0.24f) * s, s, 0.75f * s, false);
             else if (c == Level.SLOPE_UP || c == Level.SLOPE_DN) p.image(Img.SK_SNOW_SLOPE, (tx - cam) * s, (ty - 0.33f) * s, s, 1.72f * s, c == Level.SLOPE_DN, 1);
         }
-        for (float[] d : lv.drafts) {                                                    // correnti: fili d'aria che salgono, sempre visibili
-            if (d[1] < cam - 1 || d[0] > cam + vw + 1) continue;
-            float w = d[1] - d[0], h = d[3] - d[2];
-            for (int i = 0; i < 22; i++) {
-                float sp = 0.45f + 0.5f * hash(i, 11), u = (t * sp * 6f / h + hash(i, 12)) % 1f, y = d[3] - h * u, x = d[0] + w * hash(i, 13) + 0.25f * (float) Math.sin(t * 2f + i), l = 1.2f + 1.6f * hash(i, 14), a = 0.62f * (float) Math.sin(Math.PI * u);
-                p.image(Img.SK_FALL, (x - 0.10f - cam) * s, y * s, 0.22f * s, l * s, i % 2 == 0, a);
-            }
-            for (int i = 0; i < 7; i++) { float u = (t * 0.45f + hash(i, 15)) % 1f; p.image(Img.SK_MIST, (d[0] + w * hash(i, 16) - 1.1f - cam) * s, (d[3] - h * u - 0.5f) * s, 2.2f * s, 1.1f * s, i % 2 == 0, 0.5f * (float) Math.sin(Math.PI * u)); }
-            for (int i = 0; i < 5; i++) { float u = (t * 0.33f + hash(i, 17)) % 1f; p.image(Img.SK_ISLE + i % 3, (d[0] + w * (0.5f + 0.45f * (float) Math.sin(t * 2.2f + i * 2f)) - cam) * s, (d[3] - h * u) * s, 0.28f * s, 0.3f * s, i % 2 == 0, (float) Math.sin(Math.PI * u)); }
-        }
+        wind(g, p, s);
         for (int i = 0; i < lv.movers.size(); i++) {
             float[] m = lv.movers.get(i);
             float x = g.moverPos[i * 2] - cam, y = g.moverPos[i * 2 + 1], w = m[3];

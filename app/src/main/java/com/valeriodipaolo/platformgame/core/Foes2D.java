@@ -38,7 +38,6 @@ final class Foes2D {
             case Enemy.SNOWMAN: case Enemy.ANGEL: case Enemy.STORM: case Enemy.CHESTNUT: return true;
             case Enemy.LAPILLO: return e.mode == 0;
             case Enemy.STAR: return e.mode == 1;
-            case Enemy.EAGLE: return e.mode != 2;
             default: return false;
         }
     }
@@ -296,13 +295,18 @@ final class Foes2D {
             }
             case Enemy.ANGEL: {                               // sta sempre qualche metro davanti, tende l'arco (si vede), tira un bocciolo; la giravolta lo rimanda
                 e.anim += dt; e.t += dt;
-                float ahead = ecx - pcx, want = ahead < -0.8f ? e.x : Math.max(e.lo, Math.min(e.hi, pcx + 7.8f * K - e.w / 2)), sp = 7.6f * K * dt;
+                // sta a qualche metro dal robot, dalla parte in cui si trova, e non è mai fermo: ondeggia avanti e indietro. Se il robot se ne va, fa la sua ronda
+                // (prima, superato, restava piantato dov'era: sembrava rotto)
+                float ahead = ecx - pcx, dist = Math.abs(ahead), side = ahead >= 0f ? 1f : -1f, sway = 1.7f * (float) Math.sin(e.anim * 1.1f + e.x0), want, sp = 7.6f * K * dt;
+                boolean busy = dist < 15f && Math.abs(foot - e.y - e.h) < 9f;
+                if (busy) want = pcx + side * 6.6f * K - e.w / 2 + sway; else want = (e.lo + e.hi) / 2f + (e.hi - e.lo) / 2f * (float) Math.sin(e.anim * 0.55f + e.x0);
+                if (busy) { if (want > e.hi) want = e.hi - 1.7f + sway; else if (want < e.lo) want = e.lo + 1.7f + sway; }
                 e.x += Math.max(-sp, Math.min(sp, (want - e.x) * Math.min(1f, 4f * dt)));
                 float gnd = under(lv, e.x + e.w / 2, e.baseY - 3f);
                 if (gnd < 900f) e.floor = Float.isNaN(e.floor) ? gnd : e.floor + Math.max(-9f * dt, Math.min(4f * dt, gnd - e.floor)); else if (Float.isNaN(e.floor)) e.floor = e.baseY + 1f;
                 e.y = e.floor - 0.55f - e.h - 0.09f * (float) Math.sin(e.anim * 2.3f);
                 e.dir = dx >= 0 ? 1 : -1; e.sdir = e.dir;
-                boolean sees = on && ahead > 3.2f * K && ahead < 15f && Math.abs(foot - e.y - e.h) < 6f;
+                boolean sees = on && dist > 2.4f * K && dist < 14f && Math.abs(foot - e.y - e.h) < 6f;
                 if (e.mode == 2 && e.t > 1.3f) { e.mode = 0; e.t = 0.6f; }
                 else if (e.mode == 0 && sees && e.t > 1.7f) { e.mode = 1; e.t = 0f; }
                 else if (e.mode == 1 && !sees) { e.mode = 0; e.t = 1f; }

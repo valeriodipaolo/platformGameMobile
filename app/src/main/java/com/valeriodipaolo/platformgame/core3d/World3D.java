@@ -1297,9 +1297,7 @@ public final class World3D {
             }
         } else if (spinCool > 0) {
             spinCool -= dt;
-        } else if (spin && !spinWas && !com.valeriodipaolo.platformgame.core.Charge.spins(charge) && !swim) {      // scarico: una scintilla e basta
-            spinCool = 0.35f; chargeT = 0f;
-            fx(px, py + 0.6f, pz, FX_DUD, py);
+        } else if (spin && !spinWas && !com.valeriodipaolo.platformgame.core.Charge.spins(charge) && !swim) {      // senza energia non c'è né giravolta né bottone: non succede niente
         } else if (spin && !spinWas) {
             spinActive = true;
             spinT = 0;

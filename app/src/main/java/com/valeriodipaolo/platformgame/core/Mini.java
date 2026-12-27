@@ -11,6 +11,9 @@ import java.util.Random;
 public abstract class Mini {
     /** Il campo va dalla colonna X0 alla X1, su W colonne; il prato è alla riga G e lo schermo ne mostra ROWS in altezza (12 di solito; di più = telecamera più lontana). */
     public final int X0 = 8, X1, W, G, ROWS;
+    /** Fin dove si va: gli argini, oppure i bordi dello schermo quando il campo è aperto (niente rialzi che sembrano scalabili e muri che non si vedono). */
+    float left, right;
+    private boolean open;
     final Game g;
     final Random rnd = new Random();
     /** Cartello delle istruzioni ancora su; da quanto. */
@@ -20,7 +23,7 @@ public abstract class Mini {
     public float clock;
 
     Mini(Game g) { this(g, 20, 12); }
-    Mini(Game g, int wide, int rows) { this.g = g; X1 = X0 + wide; W = X1 + 8; ROWS = rows; G = rows * 3 / 4; }
+    Mini(Game g, int wide, int rows) { this.g = g; X1 = X0 + wide; W = X1 + 8; ROWS = rows; G = rows * 3 / 4; left = X0; right = X1; }
 
     static Mini of(Game g) {
         switch (g.levelNo) {
@@ -31,13 +34,14 @@ public abstract class Mini {
         }
     }
 
-    /** Il campo: prato in piano fra due argini. wall = argini alti fino in cima. */
+    /** wall = due argini fino in cima; altrimenti il prato va da un bordo all'altro dello schermo. */
     final Level field(int id, int theme, boolean wall) {
+        open = !wall;
         Level l = new Level(W, ROWS);
         l.id = "l" + id; l.theme = theme;
         for (int x = 0; x < W; x++) {
             boolean in = x >= X0 && x < X1;
-            for (int y = in ? G : wall ? 0 : G - 4; y < ROWS; y++) l.set(x, y, Level.GROUND);
+            for (int y = in || !wall ? G : 0; y < ROWS; y++) l.set(x, y, Level.GROUND);
         }
         l.startX = (X0 + X1) / 2f - 0.3f; l.startY = G - 1.2f; l.flagX = -50; l.flagBaseY = G;
         return l;
@@ -62,8 +66,7 @@ public abstract class Mini {
     boolean hit(int tx, int ty) { return false; }
     /** Si riparte dopo aver perso una vita. */
     void again() { }
-    /** La giravolta qui fa un'altra cosa (lanciare)? E il salto è corto? */
-    boolean throwsInstead() { return false; }
+    /** Il salto è corto? */
     boolean hops() { return false; }
     /** Quanto sono ancora in alto le casse che scendono (caselle). */
     float lift() { return 0f; }
@@ -71,8 +74,9 @@ public abstract class Mini {
     final float cx() { return g.player.x + g.player.w / 2; }
     final void clampPlayer() {
         Body b = g.player;
-        if (b.x < X0 + 0.02f) { b.x = X0 + 0.02f; b.vx = Math.max(0, b.vx); }
-        if (b.x + b.w > X1 - 0.02f) { b.x = X1 - 0.02f - b.w; b.vx = Math.min(0, b.vx); }
+        if (open) { left = Math.max(0f, g.camX) + 0.15f; right = Math.min(W, g.camX + g.viewW) - 0.15f; }
+        if (b.x < left + 0.02f) { b.x = left + 0.02f; b.vx = Math.max(0, b.vx); }
+        if (b.x + b.w > right - 0.02f) { b.x = right - 0.02f - b.w; b.vx = Math.min(0, b.vx); }
     }
 
     /** Il conto dell'obiettivo, accanto a quello delle gemme. */

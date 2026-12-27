@@ -32,6 +32,7 @@ final class Classic2D {
         Level lv = g.level;
         float cam = g.camX, a = cam - 1f, b = cam + g.viewW + 1f, t = g.time;
         int x0 = Math.max(0, (int) Math.floor(cam)), x1 = Math.min(lv.w - 1, (int) Math.floor(cam + g.viewW) + 1), y0 = Math.max(0, (int) g.camY - 1), y1 = Math.min(lv.h, (int) g.camY + 14);
+        if (lv.theme == 5) { clouds(g, p, s, x0, x1, y0, y1); return; }
         if (x1 >= lv.flagX - 1) for (int y = y0; y < y1; y++) for (int x = x0; x <= x1; x++) if (lv.get(x, y) == Level.STONE) {      // la parete di roccia col portone
             float xa = Math.round((x - cam) * s), xb = Math.round((x + 1 - cam) * s), ya = Math.round(y * s), yb = Math.round((y + 1) * s);
             p.cell(Img.O2_CLIFF, x % 5, y % 5, 5, 5, xa, ya, xb - xa, yb - ya, false);
@@ -68,6 +69,23 @@ final class Classic2D {
                 beam(p, LOG, x, y, w, cam, s);
             } else p.image(Img.O2_RAFT, (x - cam) * s, (y - 14f / 96f) * s, w * s, 66f / 96f * s, false, 1f);
         }
+    }
+
+    /** Il cielo: vento, nuvole che viaggiano (lo stesso batuffolo di quelle ferme, che respira un poco), nuvole a cui stanno appese le campane. */
+    private static void clouds(Game g, Painter p, float s, int x0, int x1, int y0, int y1) {
+        Level lv = g.level; float cam = g.camX, t = g.time;
+        Sky2D.wind(g, p, s);
+        for (Enemy e : g.enemies) if (e.type == Enemy.BELL && e.x0 > cam - 4 && e.x0 < cam + g.viewW + 4) puffs(p, e.x0 - 1.5f - cam, e.y0 - 0.45f, 3, s);
+        for (int i = 0; i < lv.movers.size() && i * 2 + 1 < g.moverPos.length; i++) {
+            float x = g.moverPos[i * 2] - cam, y = g.moverPos[i * 2 + 1], w = lv.movers.get(i)[3];
+            if (x + w < -1 || x > g.viewW + 1) continue;
+            for (int k = 0; k < 3; k++) p.image(Img.HV_GRASS, (x + w * (0.12f + 0.24f * k)) * s, (y + 0.22f + 0.05f * (float) Math.sin(t * 2f + k * 2f + i)) * s, w * 0.34f * s, 0.8f * s, k == 1, 1f);
+            puffs(p, x, y, w, s);
+        }
+    }
+    private static void puffs(Painter p, float x, float y, float w, float s) {
+        int n = Math.round(w); float k = w / n;
+        for (int i = 0; i < n; i++) p.image(Img.HV_GRASS, (x + i * k - 0.12f * k) * s, (y - 0.15f) * s, 1.24f * k * s, 0.75f * s, (i & 1) == 1, 1f);
     }
 
     /** Davanti al robot: l'acqua dei ruscelli (la stessa della primavera). */
