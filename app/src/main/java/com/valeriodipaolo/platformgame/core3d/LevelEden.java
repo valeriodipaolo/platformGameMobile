@@ -163,7 +163,6 @@ final class LevelEden {
     static void finish(World3D w) {
         for (float z = 214.5f; z < 243f; z += 2.6f) { float y = w.topAt(5.6f, z); if (y > 3f) gem(w, 5.6f, y + 0.7f, z); }          // il canale dell'acquedotto
         for (float[] q : STEPS) gem(w, q[0], q[1] + 0.47f * q[3] + 0.75f, q[2]);
-        for (float[] d : w.drafts) for (int i = 0; i < 3; i++) gem(w, d[0], 1.2f + 2.2f * i, d[1]);                         // una fila di gemme che sale: è lì che l'aria solleva
         w.coin = new float[] {SECRET[0], w.groundUnder(SECRET[0], SECRET[2] + 0.2f, 9f) + 0.7f, SECRET[2] + 0.2f};
     }
 

@@ -96,7 +96,7 @@ public final class SkyLevels {
         // la collina del tornado: sopra, una fila di mensole
         b.isle(94, 19, "-----//-----------------\\---"); b.twister(110, 103, 116); b.lay(101, 8, 2); b.ledge(101, 12, 3); b.ledge(107, 11, 3); b.ledge(113, 12, 3); b.gem(102, 10.6f); b.gem(108, 9.6f); b.gem(114, 10.6f); b.column(96, 0); b.column(120, 1);
         // la corrente: di qui si va in alto, o ci si butta nel piano di sotto
-        b.draft(124, 128, 7f, 33f); for (int i = 0; i < 6; i++) b.gem(125.6f + 0.9f * (float) Math.sin(i * 1.4f), 8.5f + 3f * i);
+        b.draft(124, 128, 7f, 33f);
         b.isle(130, 9, "--------//----"); b.lay(132, 4, 1); b.eagle(139, 3.5f); b.lay(141, 3, 1); b.fall(131.4f, 11.5f, 1.4f, 10f);
         b.isle(131, 22, "--------------"); b.lay(133, 5, 2); b.ball(138, 18.6f, 1.7f, 2.2f); b.line(146, 21, 146, 11, 3f, 0.2f, 8f);
         // la giostra
@@ -134,7 +134,6 @@ public final class SkyLevels {
         b.isle(95, 16, "------"); b.brazier(97); b.lay(98, 2, 1);
         // tre correnti in fila, con un globo tra l'una e l'altra
         b.draft(105, 108.5f, 7f, 35f); b.draft(114, 117.5f, 5f, 35f); b.draft(123, 126.5f, 6f, 35f); b.isle(109, 15, "----"); b.isle(118, 18, "----"); b.ball(111.2f, 9.5f, 1.9f, 1.9f); b.ball(120.2f, 11f, 1.9f, -1.9f); b.gem(110, 13.95f); b.gem(111, 13.95f); b.gem(119, 16.95f); b.gem(120, 16.95f);
-        for (int k = 0; k < 3; k++) for (int i = 0; i < 4; i++) b.gem(106.2f + 9 * k + 0.8f * (float) Math.sin(i * 2f), 9f + 3.4f * i);
         // il pozzo tra le due torri: giù di mensola in mensola
         b.isle(130, 9, "---------"); b.brazier(133); b.lay(134, 3, 1); b.eagle(134, 3f);
         b.tower(141, 5, 27, 2); b.tower(154, 5, 25, 2);
@@ -177,7 +176,7 @@ public final class SkyLevels {
         b.slabs(57, 93, 3); b.slabs(62, 90, 3); b.slabs(67, 87, 3); b.slabs(62, 84, 3); b.slabs(57, 81, 3); b.ball(63.5f, 87.4f, 1.6f, 2f); for (float[] q : new float[][] {{58, 91.4f}, {63, 88.4f}, {68, 85.4f}, {63, 82.4f}, {58, 79.4f}}) b.gem(q[0], q[1]);
         b.isle(37, 79, "----------------"); b.twister(44, 39, 51); b.lay(39, 7, 2); b.ledge(43, 73, 4); b.gem(44, 71.6f); b.gem(45, 71.6f); b.brazier(38);
         // la corrente della parete sinistra
-        b.draft(30, 33.4f, 59.5f, 82f); for (int i = 0; i < 5; i++) b.gem(31.2f + 0.8f * (float) Math.sin(i * 1.7f), 64f + 3.4f * i);
+        b.draft(30, 33.4f, 59.5f, 82f);
         b.isle(16, 63, "------------"); b.lay(18, 8, 1); b.eagle(21, 54f); b.column(17, 0); b.brazier(26);
         // la ruota
         b.wheel(39, 58, 6.2f, 3f, 5, 0.55f); for (int i = 0; i < 8; i++) b.gem(38.5f + 6.2f * (float) Math.cos(i * 0.785f), 56.2f + 6.2f * (float) Math.sin(i * 0.785f));
@@ -191,7 +190,7 @@ public final class SkyLevels {
         b.slabs(86, 32, 3); b.slabs(80, 29, 3); b.slabs(74, 32, 3); b.slabs(68, 29, 3); b.ball(83.5f, 28f, 1.7f, 2f); b.ball(71.5f, 28f, 1.7f, -2f); for (int i = 0; i < 4; i++) b.gem(87 - 6 * i, i % 2 == 0 ? 30.4f : 27.4f);
         b.isle(48, 30, "----------------"); b.twister(56, 51, 62); b.lay(50, 7, 2); b.ledge(54, 24, 4); b.gem(55, 22.6f); b.gem(56, 22.6f);
         // l'ultima corrente, e la vetta
-        b.draft(41, 44.4f, 10.5f, 33f); for (int i = 0; i < 6; i++) b.gem(42.2f + 0.8f * (float) Math.sin(i * 1.7f), 13f + 3.2f * i); b.eagle(50, 9f);
+        b.draft(41, 44.4f, 10.5f, 33f); b.eagle(50, 9f);
         b.isle(27, 14, "------------"); b.lay(29, 8, 1); b.column(28, 1); b.brazier(37);
         b.line(48, 13, 62, 11, 3.2f, 0f, 8f); b.gem(54, 10f); b.gem(57, 9.6f); b.gem(60, 9.2f);
         b.isle(69, 13, "-----//---//---------------------"); b.lay(71, 3, 1); b.lay(76, 2, 1); b.lay(82, 4, 2); b.column(81, 0); b.column(86, 0); b.brazier(83); b.brazier(88); b.meteor(77, 3f); b.fall(70.3f, 15f, 1.4f, 12f);

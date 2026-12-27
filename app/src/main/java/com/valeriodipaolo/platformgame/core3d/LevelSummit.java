@@ -112,7 +112,6 @@ public final class LevelSummit {
         gemsOnIsles(w, STEPS); gemsOnIsles(w, STAIR);
         int z = AT[11] + 5;
         gem(w, 0f, 9.0f, z + 2.6f); gem(w, 0f, 10.8f, z + 6.9f); gem(w, 0f, 12.6f, z + 11.2f); gem(w, 0f, 14.2f, z + 15.3f);
-        for (float[] d : w.drafts) for (int i = 0; i < 3; i++) gem(w, d[0], d[3] * (0.25f + 0.27f * i), d[1]);
         for (float x : new float[] {-1.6f, 1.9f}) for (int i = 0; i < 3; i++) gem(w, x, 2.4f + 2.6f * i, AT[8] + (x < 0 ? 1.4f : 2.3f));      // sulla corsa degli ascensori
         secret(w, SECRET);
     }

@@ -379,6 +379,7 @@ public final class World3D {
         seasonSkins();
         if (coinFoeIdx >= 0 && coinFoeIdx < enemies.size()) coinFoe = enemies.get(coinFoeIdx);
         gemsList.removeIf(g -> g[2] < 1.5f + 0.6f && g[1] < 2.5f);     // niente gemme dietro (o sotto) il punto di partenza: si parte e si va avanti
+        for (float[] d : drafts) gemsList.removeIf(g -> Math.hypot(g[0] - d[0], g[2] - d[1]) < d[2] + 0.4f);      // regola: nelle correnti d'aria che salgono mai gemme
         charge = com.valeriodipaolo.platformgame.core.Charge.start(); chargeT = 9f; drained = charge < 1f;
         gemTotal = gemsList.size();
         for (int k = 0; k < crate.length; k++) if (crate[k] && !(drained && pools.isEmpty() && crateKind != null && crateKind[k] == C_STEEL) && (k != coinCrate || crateCount(k) > 1) && (crateKind == null || crateKind[k] != C_BOUNCE) && !hazardOnly(k)) gemTotal += crateCount(k) - (k == coinCrate ? 1 : 0);

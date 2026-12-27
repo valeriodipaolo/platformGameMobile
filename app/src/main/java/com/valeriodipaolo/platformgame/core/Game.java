@@ -187,6 +187,7 @@ public final class Game {
                 last.t = (e[0] * 0.41f) % 2.2f; last.mode = 1; if (last.t < 0.5f) last.t = 0.5f;
             }
         }
+        for (float[] d : level.drafts) level.shards.removeIf(c -> c[0] + 0.5f > d[0] - 0.4f && c[0] + 0.5f < d[1] + 0.4f && c[1] > d[2] - 2f);      // regola: nelle correnti d'aria che salgono mai gemme
         shards.clear();
         for (float[] c : level.shards) shards.add(new float[] {c[0], c[1]});
         charge = mini != null ? 1f : Charge.start(); drained = charge < 1f; chargeT = 9f;
@@ -786,6 +787,7 @@ public final class Game {
             for (int k = Math.max(0, x - 9); k <= Math.min(w - 1, x + 13); k++) t = Math.min(t, top[k]);
             m /= n; f[x] = Math.min(m - GROUND_ROW, Math.max(m - GROUND_LOW, t - 0.4f));
         }
+        if (lv.theme == 5) hung(lv, f);
         for (int pass = 0; pass < 3; pass++) {
             float[] o = new float[w];
             for (int x = 0; x < w; x++) { float m = 0f; for (int k = x - 4; k <= x + 4; k++) m += f[Math.max(0, Math.min(w - 1, k))]; o[x] = m / 9f; }
@@ -795,8 +797,33 @@ public final class Game {
         for (int pass = 0; pass < 2; pass++) { for (int x = 0; x < w; x++) { float m = 0f; for (int k = x - 3; k <= x + 3; k++) m += f[Math.max(0, Math.min(w - 1, k))]; o[x] = m / 7f; } System.arraycopy(o, 0, f, 0, w); }
         for (int c = 1; c < w; c++) if (g[c - 1] - g[c] > 5f)            // ai piedi di una rupe si guarda ancora il prato: si sale solo quando ci si arriva in cima
             for (int x = c - 1; x > c - 34 && x >= 0 && Math.abs(g[x] - g[c - 1]) < 0.6f; x--) f[x] = Math.max(f[x], Math.min(lv.h - 12f, g[c - 1] - GROUND_LOW));
+        if (lv.theme == 5) for (int c = 1; c < w; c++) if (g[c - 1] - g[c] > 5f)      // e arrivati in cima (col vento) si guarda subito avanti, non il pozzo da cui si è usciti
+            for (int x = c; x < Math.min(w, c + 14) && Math.abs(g[x] - g[c]) < 0.6f; x++) f[x] = Math.min(f[x], f[Math.min(w - 1, c + 13)]);
         return f;
     }
+    /**
+     * In cielo la strada passa anche sotto la riga del terreno: le casse sospese, e le nuvole che raccolgono chi cade, devono stare tutte nel quadro già da
+     * prima di saltarci (prima si vedevano solo le file in alto). Si scende quanto serve, finché resta nel quadro anche quello che sta più su.
+     */
+    private static void hung(Level lv, float[] f) {
+        int w = lv.w; float[] low = new float[w], high = new float[w];
+        java.util.Arrays.fill(low, -1f); java.util.Arrays.fill(high, 1000f);
+        for (int x = 0; x < w; x++) for (int y = 0; y < lv.h; y++) {
+            char c = lv.get(x, y);
+            if (Level.crate(c) && high[x] > 999f) high[x] = y;
+            if (c == Level.CLOUD) low[x] = Math.max(low[x], y + 0.6f);
+            if (!Level.crate(c)) continue;
+            int q = y; while (Level.crate(lv.get(x, q))) q++;
+            if (lv.get(x, q) == Level.EMPTY || lv.get(x, q) == Level.CLOUD) low[x] = Math.max(low[x], y + 1.2f);
+        }
+        for (float[] m : lv.movers) if (m[0] == Sky2D.LINE) for (int x = Math.max(0, (int) Math.min(m[1], m[5])); x < Math.min(w, (int) (Math.max(m[1], m[5]) + m[3])); x++) low[x] = Math.max(low[x], Math.max(m[2], m[6]) + 0.7f);
+        for (int x = 0; x < w; x++) {
+            float l = -1f, t = 1000f;
+            for (int k = Math.max(0, x - 2); k <= Math.min(w - 1, x + 13); k++) { l = Math.max(l, low[k]); t = Math.min(t, high[k]); }
+            if (l > 0f) f[x] = Math.max(f[x], Math.min(l - 12f, t - 0.4f));
+        }
+    }
+
     private float frameAt(float x) { x = Math.max(0f, Math.min(level.w - 1.001f, x - 0.5f)); int i = (int) x; return frame[i] + (frame[Math.min(level.w - 1, i + 1)] - frame[i]) * (x - i); }
 
     private void stepFrame(float dt) {
@@ -806,7 +833,9 @@ public final class Game {
         if (blown) { camFeet = feet; k = 8f; }                           // portato dal vento: il quadro sale con lui
         else if (player.onGround || ride >= 0 || hang >= 0) camFeet = feet;    // conta dove si è appoggiato, non dove sta saltando
         else if (player.vy > 0f && feet - camY > GROUND_LOW + 0.25f) { camFeet = Math.max(camFeet, feet + 1f); k = 8f; }      // cade sotto il bordo: si scende con lui
-        float want = Math.min(Math.max(base, camFeet - GROUND_LOW), camFeet - FEET_TOP);
+        float down = base, mid = player.x + player.w / 2;
+        for (float[] v : level.views) if (mid > v[0] && mid < v[1]) down = Math.max(down, base + (v[4] - base) * Math.max(0f, Math.min(1f, (camFeet - v[2]) / (v[3] - v[2]))));
+        float want = Math.min(Math.max(down, camFeet - GROUND_LOW), camFeet - FEET_TOP);
         if (feet - camY < 0f) want = Math.min(want, feet);              // tutto fuori dall'alto: si sale quel che basta
         camV += (k * k * (want - camY) - 2f * k * camV) * dt;            // molla smorzata: parte e si ferma senza strappi
         if (k < 5f) camV = Math.max(-5f, Math.min(5f, camV));

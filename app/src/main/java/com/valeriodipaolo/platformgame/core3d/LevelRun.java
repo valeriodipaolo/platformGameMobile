@@ -116,7 +116,7 @@ final class LevelRun {
         int z = AT[7];
         for (float[] q : new float[][] {{3f, 5.7f}, {6f, 5.7f}, {9f, 5.7f}, {13.5f, 7.6f}, {15.5f, 7.7f}, {23f, 5.7f}, {25.5f, 5.7f}, {31f, 7.7f}, {39.5f, 5.7f}, {42f, 5.7f}}) gem(w, 0, q[1], z + q[0]);
         z = AT[8];                                                      // sul volo da una corrente all'altra
-        for (float[] q : new float[][] {{0, 3.4f, 9.5f}, {0, 2.8f, 12f}, {1.2f, 4.3f, 15.5f}, {1.7f, 4.4f, 18.5f}, {1.7f, 6.2f, 21.5f}, {0.4f, 7.7f, 24.2f}, {-0.6f, 6.1f, 28f}, {0f, 7.2f, 31.8f}}) gem(w, q[0], q[1], z + q[2]);
+        for (float[] q : new float[][] {{0, 3.4f, 9.5f}, {0, 2.8f, 12f}, {1.2f, 4.3f, 15.5f}, {1.7f, 4.4f, 18.5f}, {1.7f, 6.2f, 21.5f}}) gem(w, q[0], q[1], z + q[2]);
         for (int k = 0; k < 3; k++) for (int i = 1; i < 11; i += 2) { float u = i / 11f; gem(w, 0, Math.max(i > 1 ? 3.4f : 0f, 1.6f + 2.2f * 4f * u * (1f - u)), AT[12] + k * 28 + i + 0.5f); }
         secret(w, SECRET);
     }

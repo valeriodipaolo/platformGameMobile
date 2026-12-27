@@ -170,7 +170,6 @@ final class LevelPeak {
         for (float z = 134f; z < 158f; z += 4f) { float y = 12.1f - 7f * (z - 131.3f) / 27.5f; gem(w, -2.3f, y + 1.0f, z); gem(w, 2.4f, y + 1.0f, z + 2f); }                       // lungo la funivia
         for (int i = 0; i < 6; i++) { float a = 3.5f - i * 0.5f; gem(w, 0f, 7.4f + 7.0f * (float) Math.sin(a) + 1.0f, 216.1f + 7.0f * (float) Math.cos(a)); }                         // sul giro della ruota
         gem(w, 0f, 10.2f, 239.8f); gem(w, 0f, 7.2f, 244.8f); gem(w, 0f, 4.2f, 249.8f);                                                                                           // i balzi della colata
-        for (float[] d : w.drafts) for (int i = 0; i < 3; i++) gem(w, d[0] + 0.9f * (i - 1), 1.4f + 0.36f * d[3] * i, d[1]);
         for (int i = 0; i < 4; i++) { gem(w, -1.6f, 2f + 2.1f * i, 380.4f); }
         for (float z = 238f; z < 266f; z += 2.6f) { float y = w.topAt(-6.0f, z); if (y > 6f) gem(w, -6.0f, y + 0.7f, z); }
         gemsOnIsles(w, STEPS);

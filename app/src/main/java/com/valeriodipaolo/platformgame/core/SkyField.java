@@ -66,14 +66,13 @@ final class SkyField {
 
         // 4. il pozzo del vento: due correnti sfalsate, le casse sulle mensole ai lati, i soli che ci girano attraverso
         b.draft(110.5f, 114f, 17f, 40f); b.sun(112.2f, 24.5f, 2.4f, 1.5f); b.marble(116, 23, 4); b.pile(116, 23, " ???"); b.box(107, 21, "?"); b.box(107, 20, "?"); b.marble(116, 18, 3); b.pile(117, 18, "??", "??");
-        for (int i = 0; i < 4; i++) b.gem(111.7f, 34f - 4.4f * i);
-        b.draft(120.5f, 124f, 9f, 40f); b.sun(122.2f, 15f, 2.4f, -1.5f); b.box(126, 17, "??"); b.box(126, 16, "??"); b.box(118, 12, "?"); b.box(118, 11, "?"); for (int i = 0; i < 4; i++) b.gem(121.7f, 28f - 4.4f * i);
+        b.draft(120.5f, 124f, 9f, 40f); b.sun(122.2f, 15f, 2.4f, -1.5f); b.box(126, 17, "??"); b.box(126, 16, "??"); b.box(118, 12, "?"); b.box(118, 11, "?");
 
         // 5. la strada delle aquile: di cassa in cassa, senza terra sotto; chi cade trova una nuvola, chi rimbalza sulle aquile arriva allo scaffale
         b.land(127, 12, 11); b.lay(130, 12, 3, 1); b.pile(134, 12, "??", "? ");
         b.box(140, 12, "???"); b.box(145, 11, "???"); b.box(150, 10, "???"); b.box(155, 11, "RR"); b.box(160, 10, "???"); b.box(165, 11, "???"); b.box(170, 12, "???");
         b.eagle(148, 5.2f); b.eagle(166, 5.4f); b.box(153, 5, "??????");
-        b.puff(141, 17, 4); b.puff(148, 16, 4); b.puff(158, 16, 4); b.puff(166, 17, 4); b.puff(172, 15, 2); b.pile(142, 17, "??"); b.pile(159, 16, "??"); b.pile(167, 17, "??");
+        b.puff(141, 16, 4); b.puff(148, 15, 4); b.puff(158, 15, 4); b.puff(166, 16, 4); b.puff(172, 14, 2); b.pile(142, 16, "??"); b.pile(159, 15, "??"); b.pile(167, 16, "??");
 
         // 6. le campane sul marmo: fra una campana e l'altra c'è posto per stare, ma non per starci a lungo
         b.land(175, 13, 6); b.lay(177, 13, 2, 1);
@@ -82,10 +81,10 @@ final class SkyField {
         // e il sole attorno alla catasta: la si smonta quando è dall'altra parte
         b.land(202, 13, 18); b.pile(208, 13, "???", "???", "???"); b.sun(209.5f, 10.2f, 3.1f, 1.7f); b.whirl(215, 13, 213, 218);
 
-        // 7. la giostra: le casse stanno nel mezzo e in cima. In fondo al giro la nuvola passa accanto alla roccia
+        // 7. la giostra: le casse stanno nel mezzo e in cima. In fondo al giro la nuvola passa accanto alla roccia, e lì il quadro scende con lei e mostra la mensola
         b.wheel(230.5f, 14f, 6f, 3.4f, 4, 0.6f); b.box(229, 13, "???"); b.box(229, 14, "???"); b.box(228, 4, "?????");
-        for (int x = 212; x < 220; x++) for (int y = 19; y < 22; y++) lv.set(x, y, Level.FAKE_GROUND); lv.darkRects.add(new int[] {212, 19, 218, 21});
-        b.marble(220, 22, 2); b.pile(220, 22, "??"); lv.coin = new float[] {213.3f, 20.9f}; b.lay(215, 22, 2, 1);
+        for (int x = 212; x < 220; x++) for (int y = 17; y < 20; y++) lv.set(x, y, Level.FAKE_GROUND); lv.darkRects.add(new int[] {212, 17, 218, 19}); lv.views.add(new float[] {210, 240, 13f, 19f, 12.8f});
+        b.marble(220, 20, 2); b.pile(220, 20, "??"); lv.coin = new float[] {213.3f, 18.9f}; b.lay(215, 20, 2, 1);
 
         // 8. le meteore: si scende a balze, e dove cadono aprono le casse di ferro
         b.land(243, 16, 13); b.lay(245, 16, 2, 1); b.pile(250, 16, "RR", "RR"); b.meteor(250, 14, -2.5f);
@@ -93,15 +92,15 @@ final class SkyField {
         b.down(273, 20, 4); b.land(277, 24, 14); b.pile(280, 24, "??", "??"); b.pile(286, 24, "RR", "RR"); b.meteor(286, 22, -2.5f); b.box(281, 18, "???"); b.whirl(284, 24, 282, 285);
 
         // 9. le colonne: giù di rimbalzo in rimbalzo, con le aquile; sotto passa una nuvola che riporta su
-        for (int k = 0; k < 3; k++) for (int y = 0; y < 4; y++) b.box(294 + 6 * k, 24 + k + y, "???");
-        b.eagle(300, 16.5f); b.line(292, 33, 309, 31, 4f, 0.2f, 7.5f); b.eagle(311, 18f);
+        for (int k = 0; k < 3; k++) for (int y = 0; y < 3; y++) b.box(294 + 6 * k, 24 + k + y, "???");
+        b.eagle(300, 16.5f); b.line(292, 31, 309, 30.4f, 4f, 0.2f, 7.5f); b.eagle(311, 18f);
 
         // 10. tutto insieme: il vento, il traghetto sotto le campane, l'angelo dall'altra parte
         b.land(314, 29, 14); b.whirl(320, 29, 317, 325); b.puff(318, 25, 6); b.pile(319, 25, "????"); b.pile(325, 29, "??", "??");
         b.line(329, 29, 341, 27, 4f, 0f, 7.5f); b.bell(334.5f, 28, 0.3f); b.bell(341.5f, 27, 0.8f); b.box(337, 24, "???");
         b.draft(348f, 351.5f, 14f, 40f); b.sun(349.7f, 21f, 2.4f, 1.6f); b.box(345, 21, "?"); b.box(345, 20, "?"); b.box(353, 24, "??"); b.box(353, 23, "??");
         b.land(355, 18, 20); b.angel(366, 18, 358, 373); b.pile(360, 18, "??", "??"); b.pile(367, 18, "???", " ? "); b.box(361, 12, "????");
-        b.box(377, 18, "???"); b.box(382, 18, "???"); b.eagle(381, 11f); b.puff(378, 23, 6);
+        b.box(377, 18, "???"); b.box(382, 18, "???"); b.eagle(381, 11f); b.puff(378, 22, 6);
         b.land(386, 18, 22); b.lay(388, 18, 3, 1); b.pile(393, 18, "???", "???", " ? ");
         lv.flagX = 402; lv.flagBaseY = 18;
         return lv;

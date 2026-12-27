@@ -86,6 +86,8 @@ public final class Level {
 
     /** Mondo alto (livelli del cielo): la camera segue anche in verticale, le isole stanno a tutte le quote. Vedi Sky2D. */
     public boolean tall;
+    /** Dove scendendo c'è qualcosa da vedere: {da colonna, a colonna, da che riga dei piedi, a che riga, riga in cima al quadro quando si è laggiù}. */
+    public final List<float[]> views = new ArrayList<float[]>();
     /** Ora del giorno (Sky2D.DAY, NIGHT, DAWN) e tempo lungo la strada: coppie {x, 0..1}. */
     public int hour;
     public float[][] weather;
