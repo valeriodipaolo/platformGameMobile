@@ -33,6 +33,7 @@ final class Level3DView extends FrameLayout {
     private volatile boolean inJump, inSpin, tapped, exited;
     private volatile float tapX, tapY, viewW = 1, viewH = 1;
     private final Runnable onRestart, onMenu;
+    private final Hud touch;
     final com.valeriodipaolo.platformgame.core.Pause pause = new com.valeriodipaolo.platformgame.core.Pause();
     private final AndroidSave save;
     private int whereN;
@@ -70,8 +71,17 @@ final class Level3DView extends FrameLayout {
         renderer.refresh = 1f / Math.max(30f, Math.min(144f, hz));
         gl.setRenderer(renderer);
         addView(gl, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        addView(new Hud(ctx), new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        touch = new Hud(ctx);
+        addView(touch, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         setKeepScreenOn(true);
+    }
+
+    /** Il tasto indietro del telefono: apre la pausa, o torna un passo indietro nel pannello. false = qui non c'è niente da fermare. */
+    boolean back() {
+        if (pause.open) pause.back();
+        else if (pause.allowed && world.loading >= 1f) { touch.letGo(); pause.open(save); }
+        else return false;
+        return true;
     }
 
     void pause() {
@@ -136,16 +146,21 @@ final class Level3DView extends FrameLayout {
             postInvalidateOnAnimation();
         }
 
+        /** Lascia tutti i comandi; le dita ancora giù non contano fino al prossimo tocco. */
+        private void letGo() {
+            joyId = -1; joyDx = joyDy = 0; joyX = joyY = 0;
+            inJump = inSpin = prevJump = prevSpin = false;
+            latchJump.set(false); latchSpin.set(false);
+            lifted0 = false;
+        }
+
         /** La pausa: il tasto, il pannello, e le dita rimaste giù quando si riprende. true = il tocco non riguarda il gioco. */
         private boolean paused(MotionEvent e, int action) {
             boolean down = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN;
             if (action == MotionEvent.ACTION_DOWN) lifted0 = true;
             float x = e.getX(e.getActionIndex()), y = e.getY(e.getActionIndex());
             if (!pause.open && !(down && pause.allowed && com.valeriodipaolo.platformgame.core.Pause.onButton(x, y, getWidth(), getHeight()))) return !lifted0;
-            joyId = -1; joyDx = joyDy = 0; joyX = joyY = 0;
-            inJump = inSpin = prevJump = prevSpin = false;
-            latchJump.set(false); latchSpin.set(false);
-            lifted0 = false;
+            letGo();
             if (!pause.open) { pause.open(save); return true; }
             if (!down) return true;
             int k = pause.tap(x, y, getWidth(), getHeight(), System.nanoTime());

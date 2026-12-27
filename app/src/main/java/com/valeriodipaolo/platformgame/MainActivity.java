@@ -73,13 +73,13 @@ public class MainActivity extends Activity {
         else show(new Level3DView(this, level, next, again, menu));
     }
 
-    /** Il tasto indietro riporta al menu; dal menu chiude il gioco. */
+    /** Il tasto indietro durante la partita apre la pausa (e a pannello aperto torna un passo indietro); a livello finito o in caricamento riporta al menu; dal menu chiude il gioco. */
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (current instanceof MenuView) super.onBackPressed();
-        else if (current instanceof GameView && ((GameView) current).pause.open) ((GameView) current).pause.back();
-        else if (current instanceof Level3DView && ((Level3DView) current).pause.open) ((Level3DView) current).pause.back();
+        else if (current instanceof GameView && ((GameView) current).back()) return;
+        else if (current instanceof Level3DView && ((Level3DView) current).back()) return;
         else showMenu();
     }
 

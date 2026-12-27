@@ -166,15 +166,28 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Runn
         }
     }
 
+    /** Lascia tutti i comandi; le dita ancora giù non contano fino al prossimo tocco. */
+    private void letGo() {
+        inLeft = inRight = inJump = inSpin = prevJump = prevSpin = false;
+        latchJump.set(false); latchSpin.set(false);
+        lifted0 = false;
+    }
+
+    /** Il tasto indietro del telefono: apre la pausa, o torna un passo indietro nel pannello. false = qui non c'è niente da fermare. */
+    boolean back() {
+        if (pause.open) pause.back();
+        else if (pause.allowed) { letGo(); pause.open(save); }
+        else return false;
+        return true;
+    }
+
     /** La pausa: il tasto, il pannello, e le dita rimaste giù quando si riprende. true = il tocco non riguarda il gioco. */
     private boolean paused(MotionEvent e, int action) {
         boolean down = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN;
         if (action == MotionEvent.ACTION_DOWN) lifted0 = true;
         float x = e.getX(e.getActionIndex()), y = e.getY(e.getActionIndex());
         if (!pause.open && !(down && pause.allowed && com.valeriodipaolo.platformgame.core.Pause.onButton(x, y, getWidth(), getHeight()))) return !lifted0;
-        inLeft = inRight = inJump = inSpin = prevJump = prevSpin = false;
-        latchJump.set(false); latchSpin.set(false);
-        lifted0 = false;
+        letGo();
         if (!pause.open) { pause.open(save); return true; }
         if (!down) return true;
         int k = pause.tap(x, y, getWidth(), getHeight(), System.nanoTime());
