@@ -1688,8 +1688,9 @@ public final class World3D {
                         e.mode = 2; e.t = 0; e.floor = 0f;
                         e.sx = e.x; e.sy = e.y; e.sz = e.z;
                         e.ex = px + Math.max(-3f, Math.min(3f, vx)) * lead * 0.7f; e.ez = pz + Math.max(-2f, Math.min(7f, vz)) * lead * 0.9f;
-                        float g = topAt(Math.max(-HALF, Math.min(HALF, e.ex)), e.ez);
-                        e.ey = (g < -500f ? py : Math.max(Math.max(0f, g), py - 0.5f)) + 0.45f;
+                        float g = Math.abs(px) > HALF ? groundUnder(e.ex, e.ez, py + 1.2f) : topAt(Math.max(-HALF, Math.min(HALF, e.ex)), e.ez); if (g != g) g = -1000f;      // fuori strada si mira alla quota di lui, non a quella della strada
+                        e.ey = (g < -500f ? py : Math.max(Math.abs(px) > HALF ? -9f : Math.max(0f, g), Math.max(g, py - 0.5f))) + 0.45f;
+                        if (!Float.isNaN(e.ey) && blocked(e)) { e.mode = 3; e.t = 0; e.grace = 1.2f; }      // da qui non arriverebbe a toccarlo: meglio non provarci che passare a vuoto sopra la sua testa
                         return;
                     }
                     if (e.t > 2.6f) { e.mode = 3; e.t = 0; }
@@ -1729,9 +1730,33 @@ public final class World3D {
         if (state == PLAYING && e.mode == 2) touch(e, true);
     }
 
+    /** La picchiata appena decisa passerebbe troppo alta sopra il robot, per via di un gradino o di una parete lì accanto? */
+    private boolean blocked(Enemy3 e) {
+        float dx = e.ex - e.sx, dz = e.ez - e.sz, l = Math.max(0.5f, (float) Math.sqrt(dx * dx + dz * dz)), xx = e.ex + Math.signum(e.x0) * 5f, xz = e.ez + dz / l * 9f, xy = e.ey + 6f;
+        float cx = 2 * e.ex - (e.sx + xx) / 2, cy = 2 * e.ey - (e.sy + xy) / 2, cz = 2 * e.ez - (e.sz + xz) / 2;
+        float lift = 0f;                                      // la stessa picchiata di stepEagle, provata in anticipo
+        for (float t = 0f; t < 1.2f * DIVE; t += 1f / 60f) {
+            float s0 = t / DIVE, u = Math.min(1f, s0 < 0.25f ? 2f * s0 * s0 : s0 - 0.125f), need = 0f, a = 1 - u;
+            for (int i = 0; i <= 4; i++) {
+                float v = Math.min(1f, u + i * 0.034f), b = 1 - v, x1 = b * b * e.sx + 2 * b * v * cx + v * v * xx, y1 = b * b * e.sy + 2 * b * v * cy + v * v * xy, z1 = b * b * e.sz + 2 * b * v * cz + v * v * xz;
+                need = Math.max(need, (1f - 0.15f * i) * (clearance(x1, z1, v < 0.62f ? 0.25f : 0.9f) - y1));
+            }
+            lift += (need - lift) * Math.min(1f, (need > lift ? 14f : 5f) / 60f);
+            float x = a * a * e.sx + 2 * a * u * cx + u * u * xx - e.ex, y = a * a * e.sy + 2 * a * u * cy + u * u * xy + lift, z = a * a * e.sz + 2 * a * u * cz + u * u * xz - e.ez;
+            if (Math.abs(x) < 0.68f && Math.abs(z) < 0.68f && y > py - 0.5f && y < py + PLAYER_H - 0.1f) return false;      // lo tocca (touch)
+        }
+        return true;
+    }
+
     /** Quota minima per chi vola radente in (x, z): il punto più alto sotto le ali, più un margine. */
     private float clearance(float x, float z, float gap) {
-        if (Math.abs(x) > HALF + 0.4f) return over(x, z) + gap;
+        if (Math.abs(x) > HALF + 0.4f && Math.abs(px) <= HALF) return over(x, z) + gap;
+        if (Math.abs(x) > HALF + 0.4f) {                                 // robot fuori strada: la superficie vera di isole e fianchi, non l'ingombro largo che serve a chi plana
+            float best = -9f;
+            for (int k = 0; k < 5; k++) { float qx = x + (k == 1 ? 0.6f : k == 2 ? -0.6f : 0f), qz = z + (k == 3 ? 0.6f : k == 4 ? -0.6f : 0f); if (Math.abs(qx) > HALF) best = Math.max(best, flank.y(qx, qz)); else { int h = cell(xi(qx), zi(qz)); if (h != PIT && h < 90) best = Math.max(best, h); } }
+            for (Solid s : props.near(z)) { float t = s.top(x, z, 0.4f); if (t == t) best = Math.max(best, t); }
+            return best + gap;
+        }
         float m = -9f;
         for (int q = -1; q <= 1; q++) for (int r = -1; r <= 1; r++) { float g = topAt(Math.max(-HALF + 0.3f, Math.min(HALF - 0.3f, x + q * 0.7f)), z + r * 0.6f); if (g > -500f) m = Math.max(m, g + (q == 0 && r == 0 ? gap : Math.min(gap, 0.02f))); }
         return m;

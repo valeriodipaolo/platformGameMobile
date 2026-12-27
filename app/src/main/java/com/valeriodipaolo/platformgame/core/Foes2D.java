@@ -42,24 +42,6 @@ final class Foes2D {
         }
     }
 
-    /**
-     * Dove andrà a schiantarsi la stella: out = {x, riga, secondi che mancano (0 = appena caduta)}. Si calcola ogni volta, perché le casse su cui cade si rompono e
-     * la volta dopo arriva più in basso. false = finisce nel vuoto.
-     */
-    static boolean starSpot(Level lv, Enemy e, float[] out) {
-        boolean set = !Float.isNaN(e.spotX);
-        float x = set ? e.spotX : e.x0 + e.w / 2, y = set ? e.spotY - 0.4f : e.y0 + e.h, dt = 0.02f, vx = e.lo, vy = e.hi;
-        if (set) x -= vx * 0.4f / vy;
-        for (int i = 0; i < 400 && y < lv.h; i++, x += vx * dt, y += vy * dt) {
-            if (y < 0.5f) continue;
-            float g = under(lv, x, y);
-            if (g > y) continue;
-            out[0] = x; out[1] = g; out[2] = e.mode == 1 ? 0f : Math.max(0f, (g - e.y - e.h) / vy);
-            return true;
-        }
-        return false;
-    }
-
     /** Riga del terreno sotto (x, dalla quota y in giù); 1000 = vuoto. */
     static float under(Level lv, float x, float y) {
         int tx = (int) Math.floor(x);

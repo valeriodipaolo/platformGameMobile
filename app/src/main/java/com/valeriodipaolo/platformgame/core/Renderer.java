@@ -41,7 +41,6 @@ public final class Renderer {
         @Override public void text(String s, float x, float y, float size, int align, int argb) { p.text(s, x, y, size, align, argb); }
     }
 
-    private final float[] spot = new float[3];
 
     public void draw(Game g, Painter p, float sw, float sh) {
         // classic: percorso nuovo (colline, passerelle, zattere, camera che sale) con la grafica originale dei livelli 2D
@@ -261,15 +260,6 @@ public final class Renderer {
             }
         }
 
-        // ---- dove cadono le stelle: sempre lo stesso punto, sempre segnato; si accende quando la prossima sta per arrivare
-        if (!tall) for (Enemy e : g.enemies) if (e.type == Enemy.STAR && Foes2D.starSpot(lv, e, spot)) {
-            float x = spot[0] - cam;
-            if (lv.get((int) spot[0], (int) spot[1] - 1) == Level.FAKE_GROUND) continue;      // questa sparisce dentro una finta parete: è un indizio
-            if (x < -3 || x > g.viewW + 3) continue;
-            float near = e.mode == 1 ? 0f : Math.max(0f, 1f - spot[2] / 1.3f), beat = near * (0.5f + 0.5f * (float) Math.sin(g.time * 22f)), k = 1f + 0.12f * beat;
-            if (near > 0f) p.image(Img.SK_GLOW, (x - 1.7f) * s, (spot[1] - 1.1f) * s, 3.4f * s, 1.9f * s, false, near * (0.6f + 0.4f * beat));
-            p.image(Img.STAR_SPOT_2D, (x - 0.95f * k) * s, (spot[1] - 0.25f * k) * s, 1.9f * k * s, 0.475f * k * s, false, 1f);
-        }
         // ---- nemici: un animale diverso per stagione, stesso comportamento
         int sk = Img.S2 + Math.max(0, Math.min(5, th)) * 10;
         for (Enemy e : g.enemies) {

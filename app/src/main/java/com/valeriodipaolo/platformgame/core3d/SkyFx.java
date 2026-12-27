@@ -192,7 +192,7 @@ final class SkyFx {
     /** Sassi anneriti sparsi attorno ai crateri, e quelli grossi sull'orlo: fanno parte del terreno. */
     void rubble(World3D w) {
         for (Enemy3 e : w.enemies) {
-            if (e.type != Enemy3.STAR || w.eden || !w.starSpot(e, spot)) continue;
+            if (e.type != Enemy3.STAR || !w.starSpot(e, spot)) continue;
             java.util.Random r = new java.util.Random(Math.round(e.z0 * 10f) * 31L);
             for (int i = 0; i < 17; i++) {
                 float a = 6.283f * r.nextFloat(), d = i < 9 ? 0.72f + 0.22f * r.nextFloat() : 0.9f + 1.0f * r.nextFloat(), x = spot[0] + d * (float) Math.cos(a), z = e.z0 + d * (float) Math.sin(a), y = w.groundUnder(x, z, spot[1] + 0.3f), k = (i < 9 ? 0.09f : 0.05f) + 0.08f * r.nextFloat() * r.nextFloat();
@@ -212,8 +212,7 @@ final class SkyFx {
         for (int q = 0; q < w.enemies.size(); q++) {
             Enemy3 e = w.enemies.get(q);
             if (e.dead || e.flung || e.z0 < w.pz - 12f || e.z0 > w.pz + 70f) continue;
-            if (e.type == Enemy3.STAR && w.eden) { if (w.starSpot(e, spot)) { float k = near(w, e); medal(w, g, e, k); fx.add(FireFx.SPARK, spot[0], spot[1] + 0.12f, e.z0, 1.2f + 1.6f * k, 0.5f + 0.5f * k, 0.5f, 0f, 0.25f + 0.7f * k); for (int i = 0; i < 6; i++) { float ag = (t * 0.8f + i / 6f) % 1f, an = i * 2.4f; fx.add(FireFx.SPARK, spot[0] + 0.7f * (float) Math.cos(an), spot[1] + 0.1f + 1.1f * ag * (0.4f + k), e.z0 + 0.7f * (float) Math.sin(an), 0.13f, 0.13f, 0.5f, 0f, (0.4f + 0.6f * k) * (1f - ag)); } } }
-            else if (e.type == Enemy3.STAR) crater(w, g, e, q, t);
+            if (e.type == Enemy3.STAR) crater(w, g, e, q, t);
             else if (e.type == Enemy3.STORM) cloudShade(w, g, e, q, t);
         }
         for (int i = burns.size() - 1; i >= 0; i--) {                                // la bruciatura resta e fuma, poi l'erba la riprende
@@ -229,15 +228,6 @@ final class SkyFx {
         }
     }
 
-    /** Nel paradiso le stelle cadono sul marmo e sulle nuvole, bianchi: il punto è segnato da un medaglione blu e oro, che resta sempre lì e si accende quando la stella arriva. */
-    private void medal(World3D w, Gfx3D g, Enemy3 e, float k) {
-        Decal[] d = pits.get(e);
-        if (d == null) { d = new Decal[] {new Decal(10, Img.STAR_SPOT, 96)}; d[0].lay(s, w, spot[0], e.z0, 2.5f, 0f, spot[1] + 0.6f, spot[1] > 0.5f ? 0.13f : 0.06f); pits.put(e, d); }      // le lastre di marmo sono disegnate un poco più alte di dove si cammina
-        float b = 1f + 0.35f * k * (0.5f + 0.5f * (float) Math.sin(w.time * 22f));
-        Mat4.setIdentity(m);
-        g.draw(d[0].mesh, m, b, b, b, 1f, 0.25f + 0.5f * k);
-    }
-
     /**
      * Il punto dove cade sempre quella meteora: un cratere vero, con le crepe, i sassi buttati fuori e il fumo. Man mano che la prossima si
      * avvicina la terra si scalda: le crepe si accendono, le braci si alzano, i sassolini saltano.
@@ -249,8 +239,9 @@ final class SkyFx {
         Decal[] d = pits.get(e);
         if (d == null) {
             float an = 6.283f * Scene3D.hash(q, 4, 363);
-            d = new Decal[] {new Decal(14, Img.R3H_CRATER), new Decal(14, Img.R3H_EMBER)};
-            d[0].lay(s, w, x, z, 3.7f, an, y + 0.6f, 0.055f); d[1].lay(s, w, x, z, 3.7f, an, y + 0.6f, 0.075f);
+            int room = w.eden ? 60 : 18; float up = w.eden && y > 0.5f ? 0.08f : 0f;      // le lastre di marmo sono disegnate un poco più alte di dove si cammina, e sono strette: servono più vertici sul ciglio
+            d = new Decal[] {new Decal(14, Img.R3H_CRATER, room), new Decal(14, Img.R3H_EMBER, room)};
+            d[0].lay(s, w, x, z, 3.7f, an, y + 0.6f, 0.055f + up); d[1].lay(s, w, x, z, 3.7f, an, y + 0.6f, 0.075f + up);
             pits.put(e, d);
         }
         float k = near(w, e), after = e.mode == 1 ? (float) Math.exp(-e.t * 0.9f) : 0f, heat = Math.min(1f, 0.16f + 0.84f * k * k + after), fl = 0.86f + 0.10f * (float) Math.sin(t * 7.3f + q) + 0.06f * (float) Math.sin(t * 17f + q * 3f);

@@ -664,7 +664,7 @@ public class CheckSky {
     static void eden() {
         World3D w = new World3D(new MemorySave(), 12); w.enemies.clear(); w.gemsList.clear();
         // dalla nuvola accanto alla cima all'isola grande, dietro, giù sul gettone; poi per tre nuvole fino al sentiero
-        float[][] at = {{-4.6f, 0, 88f}, {-15.5f, 0, 85.5f}, {-20f, 0, 88f}, w.coin.clone(), {-15.8f, 0, 97.5f}, {-10f, 0, 94.5f}, {-5.4f, 0, 100f}, {-1.5f, 0, 103.5f}};
+        float[][] at = {{-4.6f, 0, 88f}, {-15.5f, 0, 85.5f}, {-20.5f, 0, 88.6f}, w.coin.clone(), {-18.2f, 0, 100f}, {-11.8f, 0, 97.5f}, {-5.4f, 0, 100f}, {-1.5f, 0, 103.5f}};
         for (float[] q : at) { if (q[1] == 0) q[1] = w.groundUnder(q[0], q[2], 12f) + 0.7f; w.gemsList.add(q); }
         boolean all = true;
         for (int i = 0; i + 1 < at.length; i++) { w.gemsList.clear(); w.gemsList.add(at[i + 1]); boolean ok = reach(w, new float[] {at[i][0], at[i][1] - 0.68f, at[i][2]}, at[i + 1], new Random(i)); if (!ok) System.out.printf("     salto %d no: da %.1f %.1f %.1f a %.1f %.1f %.1f%n", i, at[i][0], at[i][1], at[i][2], at[i + 1][0], at[i + 1][1], at[i + 1][2]); all &= ok; }

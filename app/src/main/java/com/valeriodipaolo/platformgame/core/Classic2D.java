@@ -71,11 +71,11 @@ final class Classic2D {
         }
     }
 
-    /** Il cielo: vento, nuvole che viaggiano (lo stesso batuffolo di quelle ferme, che respira un poco), nuvole a cui stanno appese le campane. */
+    /** Il cielo: vento, nuvole che viaggiano (lo stesso batuffolo di quelle ferme, che respira un poco), le pulegge alate a cui stanno appese le campane. */
     private static void clouds(Game g, Painter p, float s, int x0, int x1, int y0, int y1) {
         Level lv = g.level; float cam = g.camX, t = g.time;
         Sky2D.wind(g, p, s);
-        for (Enemy e : g.enemies) if (e.type == Enemy.BELL && e.x0 > cam - 4 && e.x0 < cam + g.viewW + 4) puffs(p, e.x0 - 1.5f - cam, e.y0 - 0.45f, 3, s);
+        for (Enemy e : g.enemies) if (e.type == Enemy.BELL && e.x0 > cam - 4 && e.x0 < cam + g.viewW + 4) p.image(Img.BELL_HOOK, (e.x0 - 1.15f - cam) * s, (e.y0 - 0.69f) * s, 2.3f * s, 1.222f * s, false, 1f);      // una puleggia con le ali: una nuvoletta sembrava una piattaforma
         for (int i = 0; i < lv.movers.size() && i * 2 + 1 < g.moverPos.length; i++) {
             float x = g.moverPos[i * 2] - cam, y = g.moverPos[i * 2 + 1], w = lv.movers.get(i)[3];
             if (x + w < -1 || x > g.viewW + 1) continue;

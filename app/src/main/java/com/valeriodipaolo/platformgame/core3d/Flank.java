@@ -53,6 +53,27 @@ final class Flank {
         return (float) Math.sqrt(g[0] * g[0] + g[1] * g[1]);
     }
 
+    private float[][] rim;
+
+    /** Fin dove, uscendo dal sentiero alla mezza riga r, si cammina: distanza dal bordo a cui la nuvola comincia a scendere ripida (un po' prima di dove si scivola) o finisce. */
+    private float rim(int side, int r) {
+        if (rim == null) { rim = new float[2][rows]; for (float[] q : rim) java.util.Arrays.fill(q, Float.NaN); }
+        r = Math.max(0, Math.min(rows - 1, r));
+        float v = rim[side][r];
+        if (v != v) {
+            float z = r * 0.5f, g[] = new float[2]; v = 0f;
+            while (v < 14f) { float x = (side == 0 ? -1 : 1) * (w.HALF + v + 0.15f); if (!solid(x, z) || slope(x, z, g) > 0.8f || y(x, z) < LOWEST) break; v += 0.15f; }
+            rim[side][r] = v;
+        }
+        return v;
+    }
+
+    /** 0 = ci si cammina, 1 = di lì si scivola giù (o è una parete): il confine, da disegnare. */
+    float unsafe(float x, float z) {
+        float v = z * 2f; int r = (int) Math.floor(v), s = x < 0 ? 0 : 1; v -= r;
+        return Eden.sm((Math.abs(x) - w.HALF - (rim(s, r) * (1 - v) + rim(s, r + 1) * v) + 0.05f) / 0.4f);
+    }
+
     /** C'è terreno? Falso nel bordo frastagliato accanto ai vuoti, dove la maglia disegnata è ritagliata. */
     boolean solid(float x, float z) {
         int xi = x < 0 ? 0 : w.W - 1, zi = (int) Math.floor(z);

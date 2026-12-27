@@ -230,6 +230,10 @@ public final class Game {
         invuln = 0;
     }
 
+    /** Si parte sempre col robot sul lato sinistro dello schermo, anche quando il livello comincia più indietro: al centro, si capirebbe che lì c'è qualcosa. */
+    private static final float START_LEFT = 3f;
+    private boolean startHold;
+
     private void place(float x, float y) {
         player.x = x;
         player.y = y;
@@ -245,6 +249,7 @@ public final class Game {
         airJumps = 1;
         djTime = 0;
         camX = mini != null ? (level.w - viewW) / 2 : Math.max(0, Math.min(x - viewW * 0.4f, level.w - viewW));
+        startHold = mini == null && x == level.startX && x > 6f; if (startHold) camX = Math.max(0f, x - START_LEFT);
         camY = level.tall ? Math.max(0f, Math.min(level.h - 12f, y + player.h - 8f)) : 0;
         if (level.classic) { if (frame == null) frame = framePath(level); camV = 0f; camFeet = y + player.h; camY = camBase = frameAt(x + player.w / 2); }
         ride = -1; hang = -1; hangOff = 0f; splash = null;
@@ -358,6 +363,7 @@ public final class Game {
 
         if (mini != null) { camX = (level.w - viewW) / 2; camY = 0f; return; }      // tutto il campo in una schermata, sempre ferma
         float target = player.x + player.w / 2 - viewW * 0.4f;
+        if (startHold) { if (target > level.startX - START_LEFT || player.x < level.startX - 1.5f || state != PLAYING) startHold = false; else target = level.startX - START_LEFT; }
         camX += (target - camX) * Math.min(1f, 10f * dt);
         // in verticale: all'aperto la camera sta ferma; sotto la superficie inquadra la grotta intera
         // (sotto la superficie la grotta sta tutta in un'inquadratura: la camera resta ferma, non segue i salti)
@@ -832,6 +838,11 @@ public final class Game {
 
     private float frameAt(float x) { x = Math.max(0f, Math.min(level.w - 1.001f, x - 0.5f)); int i = (int) x; return frame[i] + (frame[Math.min(level.w - 1, i + 1)] - frame[i]) * (x - i); }
 
+    private boolean climbing(float mid) { if (level.follow) return true; for (float[] v : level.climbs) if (mid > v[0] && mid < v[1]) return true; return false; }
+
+    /** A che riga del quadro stanno i piedi, dove il quadro segue il robot: in basso quando la strada sale, più in alto quando scende, così si vede dove si va. */
+    float feetRow(float x) { return 8.4f - Math.max(0f, Math.min(2f, 0.4f * (frameAt(x + 9f) - frameAt(x - 1f)))); }
+
     private void stepFrame(float dt) {
         float base = frameAt(player.x + player.w / 2), feet = player.y + player.h, step = base - camBase, k = 3.4f;
         camBase = base;
@@ -842,7 +853,17 @@ public final class Game {
         float down = base, mid = player.x + player.w / 2;
         for (float[] v : level.views) if (mid > v[0] && mid < v[1]) down = Math.max(down, base + (v[4] - base) * Math.max(0f, Math.min(1f, (camFeet - v[2]) / (v[3] - v[2]))));
         float want = Math.min(Math.max(down, camFeet - GROUND_LOW), camFeet - FEET_TOP);
-        for (float[] v : level.climbs) if (mid > v[0] && mid < v[1]) want = camFeet - 8.4f;
+        if (climbing(mid)) {                                              // dove si sale e si scende il quadro sta dietro al robot
+            if (!player.onGround && ride < 0 && hang < 0 && !blown) {
+                if (feet > camFeet + 0.3f) camFeet = feet + 0.4f + 0.16f * Math.max(0f, player.vy);         // cade: si scende con lui, subito
+                else if (feet < camFeet - (airJumps == 0 ? 3.2f : 4.8f)) camFeet = feet + (airJumps == 0 ? 3.2f : 4.8f);      // doppio salto, o di rimbalzo in rimbalzo senza mai posarsi: si sale con lui (il salto semplice non muove niente)
+                else if (player.vy >= 0f) {                               // sta per posarsi su un ripiano più alto: si parte già adesso
+                    float y = Foes2D.under(level, mid, feet - 0.05f);
+                    if (y < camFeet - 0.9f && y - feet < 2.5f) camFeet = y;
+                }
+            }
+            want = camFeet - feetRow(mid); k = Math.max(k, 7.5f);
+        }
         if (feet - camY < 0f) want = Math.min(want, feet);              // tutto fuori dall'alto: si sale quel che basta
         camV += (k * k * (want - camY) - 2f * k * camV) * dt;            // molla smorzata: parte e si ferma senza strappi
         if (k < 5f) camV = Math.max(-5f, Math.min(5f, camV));
@@ -1092,8 +1113,11 @@ public final class Game {
         float px = player.x + player.w / 2, py = player.y + player.h / 2, cx = e.x + e.w / 2, tx = e.x0 + 3.4f * (float) Math.cos(e.anim * 0.8f), ty = e.y0 + 0.6f * (float) Math.sin(e.anim * 1.6f), ox = e.x;
         if (e.mode == 0) {
             float k = Math.min(1f, 2.2f * dt);
+            float top = camY + 1.5f; int tc = (int) Math.floor(cx);          // plana sempre dentro il quadro, mai sopra il bordo (ma nemmeno dentro la roccia)
+            if (level.classic && top > ty && !level.solid(tc, (int) top) && !level.solid(tc, (int) (top + e.h)) && !level.solid(tc - 1, (int) (top + e.h)) && !level.solid(tc + 1, (int) (top + e.h))) ty = top;
             e.x += (tx - e.x) * k; e.y += (ty - e.y) * k;
             if (Math.abs(e.x - ox) > 0.0005f) e.dir = e.x > ox ? 1 : -1;
+            if (e.y < camY + 0.2f || e.y > camY + 10.5f || cx < camX + 0.8f || cx > camX + viewW - 0.8f) e.t = Math.min(e.t, 1.4f);      // si butta solo se la si vede da almeno un secondo
             if (e.t > 2.4f && Math.abs(px - cx) < 7.5f && py > e.y + 1.5f && py < e.y + 11f && state == PLAYING) { e.mode = 1; e.t = 0f; }
         } else if (e.mode == 1) {
             e.dir = px > cx ? 1 : -1;

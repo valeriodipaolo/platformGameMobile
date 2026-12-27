@@ -1205,10 +1205,13 @@ public final class Scene3D {
     void swing(float x, float z, float[] out) {
         out[0] = out[1] = 0f;
         if (hill[256] < 0.5f) return;
-        float s = turnAt(z + 0.5f) - turnAt(z - 0.5f), ax = Math.abs(x), xe = Math.signum(x) * (Math.min(ax, 3f) + 5f * (1f - (float) Math.exp(-Math.max(ax - 3f, 0f) / 5f))), co = 1f / (float) Math.sqrt(1f + s * s);
+        float s = turnAt(z + 0.5f) - turnAt(z - 0.5f), xe = arm(x), co = 1f / (float) Math.sqrt(1f + s * s);
         out[0] = xe * (co - 1f); out[1] = -xe * s * co;
     }
     final float[] sw = new float[2];
+    /** Braccio con cui un punto a x dal centro gira nelle curve (lo stesso dello shader): lontano dalla strada si ferma a otto metri. */
+    private static float arm(float x) { float ax = Math.abs(x); return Math.signum(x) * (Math.min(ax, 3f) + 5f * (1f - (float) Math.exp(-Math.max(ax - 3f, 0f) / 5f))); }
+    private float pull;
 
     /** Scarto di lato delle curve in z. */
     public float turnAt(float z) {
@@ -1318,7 +1321,8 @@ public final class Scene3D {
         float l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
         lightAt(x, z, 1f);
         float ao = trunkAO(x, z);
-        if (lvl.eden) { Eden.shade(x, z, Math.abs(x) - HALF, tint); tr *= tint[0]; tg *= tint[1]; tb *= tint[2]; }
+        if (lvl.eden) { Eden.shade(x, z, Math.abs(x) - HALF, tint); tr *= tint[0]; tg *= tint[1]; tb *= tint[2];
+            float k = Math.abs(x) > HALF && lvl.flank != null ? lvl.flank.unsafe(x, z) : 0f; if (lip > 0f) k = Math.max(k, sm(1.6f * lipDrop(x, z) / lip)); tr *= 1f - Eden.BLUE[0] * k; tg *= 1f - Eden.BLUE[1] * k; tb *= 1f - Eden.BLUE[2] * k; }      // bianco = ci si cammina, azzurro = si cade
         b.colorf(lt[0] * tr * ao, lt[1] * tg * ao, lt[2] * tb * ao);
         b.vert(x, groundAt(x, z), z, nx / l, ny / l, nz / l, u, v);
     }
@@ -3263,7 +3267,7 @@ public final class Scene3D {
     }
 
     /** Velocità con cui si muovono le grandezze della camera (di lato, altezza dell'occhio, quota di riferimento, i tre scarti). */
-    private final float[] camVel = new float[6];
+    private final float[] camVel = new float[7];
 
     /** Insegue want senza strappi, partendo e fermandosi con dolcezza, in circa t secondi (molla smorzata, a 60 fotogrammi al secondo). */
     private float damp(float cur, float want, int slot, float t) {
@@ -3423,6 +3427,13 @@ public final class Scene3D {
         // la camera sta sopra anche a ciò che c'è sotto di lei (6 m dietro il robot): niente terrazze che le passano attraverso
         int cp = Math.max(0, Math.min(CAM_NAMES.length - 1, camPreset));
         float cBack = CAM_BACK[cp];
+        // fuori dal sentiero, con un'isola alta alle spalle, la camera si avvicina invece di salire a picco
+        boolean aside = w.open && !back && Math.abs(w.px) > HALF + 0.6f;
+        if (w.open) {
+            float want = 0f;
+            if (aside) for (float d = 1f; d <= cBack + 0.01f; d += 0.5f) if (w.topBelow(w.px + (camX - w.px) * d / cBack, w.pz - d, w.py + 9f) > steady + CAM_EYE[cp] - 0.3f) { want = cBack - Math.max(2.6f, d - 0.8f); break; }
+            pull = camInit && camEyeInit ? damp(pull, Math.max(0f, want), 6, 0.6f) : 0f; cBack -= pull;
+        }
         float over = w.open ? w.py + 2.6f : 1e6f, behind = Math.max(0f, w.topBelow(Math.max(sLo, Math.min(sHi, camX)), camZ + (back ? 16f : -cBack), over));
         // quota "di riferimento": il terreno più basso nei dintorni del robot (1,5 m avanti e indietro). Salendo su un muretto la camera
         // non si muove; su un rialzo appena più lungo sale con il robot (con calma), così si vede che si è saliti
@@ -3446,7 +3457,7 @@ public final class Scene3D {
                 float h = Math.max(0f, w.topBelow(Math.max(sLo, Math.min(sHi, sx)), w.pz - d, w.open ? w.py + 3.4f : 1e6f));   // il costone accanto non conta
                 if (h >= base + 2.5f) eye = Math.max(eye, head + (h + 0.45f - head) * cBack / d);   // solo gli ostacoli alti fanno alzare l'occhio
             }
-            eye = Math.min(eye, base + Math.max(11f, CAM_EYE[cp] + 5f));
+            eye = Math.min(eye, base + (aside ? CAM_EYE[cp] + 1.8f : Math.max(11f, CAM_EYE[cp] + 5f)));
             eye = eye + (base + 13f - eye) * mazeK;                         // nel labirinto: dall'alto, quasi a picco, come una mappa
             for (float[] c : lvl.caves)                                     // mai sopra la volta (col passaggio dolce dentro e fuori)
                 if (w.pz - 6f > c[6] - 2f && w.pz - 6f < c[7] + 1f && w.px > c[0] - 0.5f && w.px < c[1] + 0.5f) {
@@ -3481,8 +3492,8 @@ public final class Scene3D {
                 ex += eyeAdj[0]; top += eyeAdj[1]; eyeZ += eyeAdj[2];
             }
             float sk = hill[256] * turnK / (float) Math.sqrt(1f + turnK * turnK);       // curva vera: chi sta di lato gira col sentiero, e la camera con lui
-            Mat4.lookAt(view, ex + shx + here + turnK * (eyeZ - at), top + shk + bendAt(eyeZ), eyeZ - sk * ex,
-                    camX * 0.95f + here + turnK * (lookZ - at), camY + CAM_LOOKY[cp] + lift + bendAt(lookZ), lookZ - sk * camX * 0.95f);
+            Mat4.lookAt(view, ex + shx + here + turnK * (eyeZ - at), top + shk + bendAt(eyeZ), eyeZ - sk * arm(ex),
+                    camX * 0.95f + here + turnK * (lookZ - at), camY + CAM_LOOKY[cp] + lift + bendAt(lookZ), lookZ - sk * arm(camX) * 0.95f);
         }
         ski = Levels3W.isSki(w.levelNo);
         if (ski) {                                                    // discesa: il mondo si inclina attorno al robot, davanti la pista scende

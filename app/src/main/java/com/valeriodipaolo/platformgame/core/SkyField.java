@@ -93,7 +93,7 @@ final class SkyField {
 
         // 9. le colonne: giù di rimbalzo in rimbalzo, con le aquile; sotto passa una nuvola che riporta su
         for (int k = 0; k < 3; k++) for (int y = 0; y < 3; y++) b.box(294 + 6 * k, 24 + k + y, "???");
-        b.eagle(300, 16.5f); b.line(292, 31, 309, 30.4f, 4f, 0.2f, 7.5f); b.eagle(311, 18f);
+        b.line(292, 31, 309, 30.4f, 4f, 0.2f, 7.5f); b.eagle(311, 18f);
 
         // 10. tutto insieme: il vento, il traghetto sotto le campane, l'angelo dall'altra parte
         b.land(314, 29, 14); b.whirl(320, 29, 317, 325); b.puff(318, 25, 6); b.pile(319, 25, "????"); b.pile(325, 29, "??", "??");
@@ -119,8 +119,8 @@ final class SkyField {
         SkyField b = new SkyField(23, 372, 40); Level lv = b.lv; lv.ramps = true;
         lv.startX = 24; lv.startY = 30 - 1.25f;
 
-        // 1. il prato. Si parte guardando a destra; a sinistra, fuori dal quadro, c'è un poggio con delle casse, e il mulinello ci passa attraverso: lì sotto c'è il gettone
-        b.land(0, 26, 11); b.land(11, 30, 36); b.pile(3, 26, "???", " ? "); b.fake(3, 10, 27, 29); lv.coin = new float[] {3.4f, 28.9f}; b.whirl(15, 30, 6, 17);
+        // 1. il prato. Si parte guardando a destra; a sinistra, fuori dal quadro, c'è un poggio con delle casse, e la sua parete è finta: lì sotto c'è il gettone. Nessun nemico (un mulinello che sbucava dalla parete era una carognata)
+        b.land(0, 26, 11); b.land(11, 30, 36); b.pile(3, 26, "???", " ? "); b.fake(3, 10, 27, 29); lv.coin = new float[] {3.4f, 28.9f};
         b.lay(27, 30, 2, 1); b.pile(30, 30, "???", " ? "); b.puff(29, 26, 5); b.pile(30, 26, "???"); b.pile(38, 30, "RR", "RR", "RR"); b.meteor(38, 27, -2.5f); b.lay(42, 30, 3, 1);
 
         // 2. l'osservatorio: una torre di marmo a tre piani, un sole su ogni scala
@@ -169,19 +169,20 @@ final class SkyField {
      * In cima si torna giù (di rimbalzo, a scivolo), poi su col vento e con la scala mobile, giù dentro una torre dai pavimenti di casse, e l'ultima rampa.
      */
     private static Level stairway() {
-        SkyField b = new SkyField(33, 346, 64); Level lv = b.lv; lv.ramps = true;
+        SkyField b = new SkyField(33, 346, 64); Level lv = b.lv; lv.ramps = lv.follow = true;
         lv.startX = 3; lv.startY = 56 - 1.25f;
 
         // 1. i gradoni
         b.land(0, 56, 26); b.lay(6, 56, 3, 1); b.whirl(16, 56, 11, 21); b.puff(11, 52, 5); b.pile(12, 52, "???"); b.pile(22, 56, "???", " ??");
         b.land(26, 53, 6); b.pile(29, 53, "???", " ??"); b.land(32, 50, 6); b.lay(33, 50, 2, 1); b.pile(35, 50, "???", " ??"); b.land(38, 47, 9); b.pile(41, 47, "??", "??"); b.lay(39, 47, 1, 1);
         // 2. le nuvole a zigzag, con l'aquila in mezzo; la prima nuvola, in basso, raccoglie chi cade, e riporta sotto l'ultimo gradone: la roccia lì è finta
-        b.puff(48, 51, 16); b.lay(49, 51, 3, 2); b.fake(39, 46, 48, 50); lv.coin = new float[] {39.4f, 49.9f};
-        b.puff(49, 44, 5); b.pile(50, 44, "???"); b.puff(57, 41, 5); b.pile(58, 41, "???"); b.puff(49, 38, 5); b.pile(50, 38, "???"); b.puff(57, 35, 5); b.pile(58, 35, "???"); b.eagle(55, 33f); b.climb(47.5f, 63f);
+        b.puff(47, 51, 17); b.lay(49, 51, 3, 2);      // attaccata alla parete finta: staccata, nessuno proverebbe a entrarci
+        b.fake(39, 46, 48, 50); lv.coin = new float[] {39.4f, 49.9f};
+        b.puff(49, 44, 5); b.pile(50, 44, "???"); b.puff(57, 41, 5); b.pile(58, 41, "???"); b.puff(49, 38, 5); b.pile(50, 38, "???"); b.puff(57, 35, 5); b.pile(58, 35, "???"); b.eagle(55, 33f);
 
         // 3. gli ascensori: due massi fuori tempo, le casse in mezzo
         b.land(65, 33, 14); b.lay(67, 33, 3, 1); b.angel(72, 33, 66, 78); b.pile(74, 33, "??", "??", " ?");
-        b.line(80, 33, 80, 25, 3.4f, 0f, 7f); b.line(88, 27, 88, 19, 3.4f, 0.5f, 7f); b.box(85, 26, "??"); b.box(85, 27, "??"); b.box(80, 20, "???"); b.box(80, 21, "???"); b.climb(79.5f, 92.5f);
+        b.line(80, 33, 80, 25, 3.4f, 0f, 7f); b.line(88, 27, 88, 19, 3.4f, 0.5f, 7f); b.box(85, 26, "??"); b.box(85, 27, "??"); b.box(80, 20, "???"); b.box(80, 21, "???");
 
         // 4. la scala di marmo sotto le campane: i gradini in mezzo cedono
         b.land(94, 20, 12); b.lay(96, 20, 3, 1); b.pile(101, 20, "???", " ? ");
@@ -205,7 +206,7 @@ final class SkyField {
         b.land(265, 10, 12); b.lay(267, 10, 3, 1); b.angel(270, 10, 266, 274);
 
         // 9. la torre: i pavimenti sono fatti di casse, si scende sfondandoli
-        b.land(277, 32, 28); b.wall(277, 10, 31); b.wall(292, 4, 27); b.climb(277.5f, 292.5f);
+        b.land(277, 32, 28); b.wall(277, 10, 31); b.wall(292, 4, 27);
         b.marble(278, 14, 10); b.box(288, 14, "????"); b.pile(280, 14, "???", " ? "); b.box(278, 20, "????"); b.marble(282, 20, 10); b.pile(286, 20, "???", "???"); b.marble(278, 26, 10); b.box(288, 26, "????"); b.pile(281, 26, "???"); b.sun(284f, 17f, 1.5f, 1.5f); b.sun(284f, 23.2f, 1.5f, -1.5f); b.pile(280, 32, "???", " ? ");
         b.lay(294, 32, 3, 1); b.pile(299, 32, "???", "???");
 

@@ -124,7 +124,6 @@ final class LevelEden {
         for (float[] q : STEPS) sight(w, SkyDecor.ISLE, q[0], q[1], q[2], q[3], q[2]);
         sight(w, SkyDecor.ISLE, SECRET[0], SECRET[1], SECRET[2], SECRET[3], 1.1f); for (float[] q : BACK) sight(w, SkyDecor.ISLE, q[0], q[1], q[2], q[3], 0.4f);
         sight(w, SkyDecor.LIFT, 5.2f, 0f, 124f, 1.75f, 6.0f); sight(w, SkyDecor.LIFT, -5.0f, 0f, 319f, 1.75f, 6.2f);
-        w.drafts.add(new float[] {-5.4f, 131.5f, 3.4f, 7.6f, 4.6f}); w.drafts.add(new float[] {5.3f, 345f, 3.4f, 7.8f, 4.8f});
         // fontane
         for (float[] q : new float[][] {{-4.8f, 23.6f}, {4.8f, 23.6f}, {4.9f, 30f}, {-4.9f, 40.5f}, {4.7f, 182.5f}, {-4.7f, 182.5f}, {-4.8f, 323f}, {4.8f, 325.5f}, {-5.0f, 390f}, {5.0f, 390f}, {-5.0f, 396f}, {5.0f, 396f}}) sight(w, SkyDecor.FOUNT, q[0], 0, q[1], 1.15f, 0);
         // festoni di bandierine, alberi in fiore
@@ -144,20 +143,20 @@ final class LevelEden {
         {-4.6f, 7.4f, 88f, 1.6f}, {4.8f, 6.8f, 94f, 1.6f}, {5.6f, 5.0f, 98.5f, 1.6f},                                                 // attorno alla cima della torre
         {4.4f, 0.4f, 109.5f, 1.6f}, {-4.4f, 0.3f, 114f, 1.6f}, {-5.4f, 1.0f, 118f, 1.5f},                                            // l'arcipelago
         {9.2f, 6.2f, 126.5f, 1.8f}, {8.4f, 7.2f, 131f, 1.7f}, {6.6f, 6.2f, 135.5f, 1.7f},                                             // il piano di sopra, con la nuvola-ascensore
-        {-7.4f, 7.0f, 137f, 1.8f}, {-5.8f, 7.8f, 141.5f, 1.7f}, {-5.2f, 6.6f, 146f, 1.8f},                                            // e dall'altra parte, con la corrente
+        {-5.2f, 2.2f, 128.5f, 1.6f}, {-6.8f, 4.7f, 132.5f, 1.6f}, {-7.4f, 7.0f, 137f, 1.8f}, {-5.8f, 7.8f, 141.5f, 1.7f}, {-5.2f, 6.6f, 146f, 1.8f},                                            // e dall'altra parte, salendo di nuvola in nuvola
         {-4.4f, 0.4f, 217f, 1.6f}, {-5.4f, 0.9f, 221f, 1.5f}, {-4.6f, 0.5f, 225f, 1.65f}, {-4.4f, 0.4f, 229f, 1.6f}, {-4.4f, 0.4f, 233f, 1.6f},  // accanto al secondo ponte
         {4.6f, 8.2f, 276.5f, 1.7f}, {-4.4f, 8.0f, 283.5f, 1.7f}, {4.6f, 7.4f, 291f, 1.7f},                                            // tra i pilastri
         {-8.4f, 6.4f, 322f, 1.8f}, {-7.6f, 7.4f, 326.5f, 1.7f}, {-6.0f, 6.0f, 331f, 1.7f},                                            // sopra il frutteto
         {-3.9f, 0.4f, 336f, 1.6f}, {4.6f, 0.4f, 333.5f, 1.55f},                                                                    // attorno alle nuvolette
-        {7.0f, 7.0f, 350.5f, 1.8f}, {5.6f, 6.0f, 355f, 1.7f},                                                                      // sopra le nuvolette, con la corrente
+        {5.0f, 2.2f, 341.5f, 1.6f}, {6.4f, 4.7f, 346f, 1.6f}, {7.0f, 7.0f, 350.5f, 1.8f}, {5.6f, 6.0f, 355f, 1.7f},                                                                      // sopra le nuvolette
     };
 
     /**
      * Il segreto: una nuvola bassa dietro l'isola grande a sinistra della torre bianca, che la copre alla vista. Nessuna gemma e nessun
      * isolotto lo suggerisce: bisogna provare a buttarsi sull'isola con un doppio salto lungo e girarle attorno. Da lì tre nuvole riportano giù.
      */
-    static final float[] SECRET = {-21.5f, -0.4f, 93f, 1.8f};
-    private static final float[][] BACK = {{-15.8f, 0.6f, 97.5f, 1.6f}, {-10.0f, 1.6f, 94.5f, 1.6f}, {-5.4f, 0.8f, 100f, 1.5f}};
+    static final float[] SECRET = {-24.5f, -0.4f, 97f, 1.8f};
+    private static final float[][] BACK = {{-18.2f, 0.4f, 100f, 1.6f}, {-11.8f, 1.2f, 97.5f, 1.6f}, {-5.4f, 0.8f, 100f, 1.5f}};
 
     /** Dopo che il terreno attorno esiste (World3D.props): le gemme appollaiate, ognuna sulla superficie vera. */
     static void finish(World3D w) {

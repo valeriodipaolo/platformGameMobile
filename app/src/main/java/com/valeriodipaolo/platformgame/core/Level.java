@@ -92,6 +92,8 @@ public final class Level {
     public final List<float[]> climbs = new ArrayList<float[]>();
     /** Sul vuoto fra due terre a quote diverse il quadro sale o scende un po' per colonna, invece di restare alla quota di prima fino all'altra sponda. */
     public boolean ramps;
+    /** Livello tutto in verticale: il quadro segue il robot dall'inizio alla fine, come in una salita (climbs). */
+    public boolean follow;
     /** Ora del giorno (Sky2D.DAY, NIGHT, DAWN) e tempo lungo la strada: coppie {x, 0..1}. */
     public int hour;
     public float[][] weather;

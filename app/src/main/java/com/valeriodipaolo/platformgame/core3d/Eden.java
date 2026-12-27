@@ -14,6 +14,8 @@ final class Eden {
 
     /** Durezza convenzionale che dice allo shader di trattare la superficie come vapore (spec = quanto è gonfia). */
     static final float VAPOR = 400f;
+    /** Quanto rosso, verde e blu perde la nuvola dove non ci si regge in piedi: il confine si deve leggere a colpo d'occhio. */
+    static final float[] BLUE = {0.66f, 0.46f, 0.08f};
 
     static final int[] K_TEX = {Img.R3E_CLOUD, Img.R3E_GOLD, Img.R3E_MARBLE, Img.R3E_CLOUD, Img.R3E_CLOUD, Img.R3_BARK,
             Img.R3E_BLOOM, Img.R3D_TUFT, Img.R3_FERN, Img.R3D_FLOWERS, Img.R3E_MARBLE, Img.R3_RAY, Img.R3D_TREE, Img.R3D_FOLIAGE};
@@ -177,7 +179,7 @@ final class Eden {
         b.box(0, (gy - 9f) / 2, 0.75f, 2.7f, gy + 9f, 0.5f);
         b.colorf(0.5f, 0.49f, 0.47f);                                               // il corridoio dietro i battenti
         b.box(-1.45f, gy + 1.9f, 3.2f, 0.3f, 3.8f, 6.4f); b.box(1.45f, gy + 1.9f, 3.2f, 0.3f, 3.8f, 6.4f);
-        b.box(0, gy + 3.75f, 3.2f, 2.9f, 0.3f, 6.4f); b.box(0, gy - 0.05f, 3.2f, 2.9f, 0.1f, 6.4f);
+        b.box(0, gy + 3.75f, 3.2f, 2.9f, 0.3f, 6.4f); b.box(0, gy + 0.02f, 3.0f, 2.9f, 0.1f, 6.8f);      // la soglia sta sopra la nuvola, che sennò spuntava a chiazze dal marmo
         for (int sd = -1; sd <= 1; sd += 2) {                                       // lesene, e le due grandi colonne del portale
             for (int k = 0; k < 3; k++) { float x = sd * (5.4f + 6.2f * k); b.colorf(1f, 0.995f, 0.985f); b.box(x, (top + WALL_Y) / 2, -0.05f, 1.5f, top - WALL_Y, 0.5f); }
             column(b, sd * 2.45f, gy - 0.05f, -1.35f, 0.42f, 5.2f);
@@ -185,7 +187,7 @@ final class Eden {
         b.colorf(1f, 0.995f, 0.985f);
         b.roundBox(0, gy + 6.0f, -0.9f, 6.4f, 0.7f, 1.9f, 0.05f, 63, 1);               // architrave
         for (int i = 0; i < 9; i++) { float hw = 3.35f - i * 0.36f; b.box(0, gy + 6.5f + i * 0.2f, -0.85f, hw * 2f, 0.205f, 1.5f); }      // timpano
-        for (int k = 0; k < 4; k++) b.roundBox(0, gy - 0.12f - 0.18f * k, -1.6f - 0.35f * k, 7.2f + 0.7f * k, 0.2f, 1.6f + 0.7f * k, 0.03f, 63, 1);
+        for (int k = 0; k < 4; k++) b.roundBox(0, gy - 0.04f - 0.18f * k, -1.6f - 0.35f * k, 7.2f + 0.7f * k, 0.2f, 1.6f + 0.7f * k, 0.03f, 63, 1);
     }
 
     /** L'oro della muraglia: cornici, capitelli, stipite, raggiera sul timpano, sfere in cima alle colonne. */

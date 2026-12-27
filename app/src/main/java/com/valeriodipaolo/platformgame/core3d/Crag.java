@@ -2,6 +2,8 @@ package com.valeriodipaolo.platformgame.core3d;
 
 import java.util.Random;
 
+import com.valeriodipaolo.platformgame.core.Img;
+
 /**
  * I rialzi del cielo: dove il gioco ha caselle più alte, qui si vede montagna vera e non cubi. Ogni casella è un pezzo di balza con la
  * cima erbosa e i fianchi di roccia; la forma viene da un rumore che dipende solo dal punto del mondo, quindi le caselle vicine combaciano
@@ -314,7 +316,8 @@ final class Crag {
     private Mesh[] rock, cap;
 
     /** Grandezza di una zolla. */
-    static final float RAFT = 0.74f;
+    static final float RAFT = 0.74f, CREPE_Y = 0.50f;
+    private Mesh crepe;
 
     /** Pezzi di montagna che galleggiano: reggono un istante chi ci sale, poi cedono e precipitano nelle nuvole; dopo un po' ne risale un'altra. */
     void rafts(World3D w, Gfx3D g, float near, float far) {
@@ -343,7 +346,10 @@ final class Crag {
             Mat4.scale(m, k, k * 1.15f, k);
             rock[v].snow = cap[v].snow = s.snowAt(z);
             g.draw(rock[v], m, 0.95f, 0.93f, 0.9f, 1, 0);
-            g.draw(cap[v], m, 1.55f, 1.4f, 1.35f, 1, 0);
+            if (!w.eden) { g.draw(cap[v], m, 1.55f, 1.4f, 1.35f, 1, 0); continue; }
+            g.draw(cap[v], m, 1.06f, 1.12f, 1.30f, 1, 0);                              // le nuvole che cedono: più grigie delle altre, con l'orlo segnato e piene di crepe
+            if (crepe == null) { MeshBuilder b = new MeshBuilder(); b.colorf(1f, 1f, 1f); b.quad(-0.86f, 0, -0.86f, 0.86f, 0, -0.86f, 0.86f, 0, 0.86f, -0.86f, 0, 0.86f, 0, 1, 0, 0, 0, 1, 1); crepe = b.build(Img.R3E_CREPE, true, false); crepe.castShadow = false; }
+            Mat4.translate(m, 0f, CREPE_Y, 0f); g.draw(crepe, m, 1f, 1f, 1f, 1f, 0.35f);
         }
     }
 }
