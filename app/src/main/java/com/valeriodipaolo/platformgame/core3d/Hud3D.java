@@ -115,7 +115,7 @@ public final class Hud3D {
         if (w.state == World3D.GAME_OVER || (w.state == World3D.WON && w.stateTime > 1.4f)) {
             p.rect(0, 0, sw, sh, 0x99000000);
             boolean won = w.state == World3D.WON;
-            p.text(won ? "LIVELLO COMPLETATO!" : "PARTITA FINITA", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
+            p.text(won ? "LIVELLO COMPLETATO!" : w.mini != null ? w.mini.lostText() : "PARTITA FINITA", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
             p.text(w.mini != null ? w.mini.summary() : "Punti: " + w.score + "   Gemme: " + w.gems + "/" + w.gemTotal, sw / 2, 4.6f * s, 0.6f * s, Painter.ALIGN_CENTER, WHITE);
             if (won) {
                 float sz = 1.1f * s, step = 3.6f * s, y0 = 5.3f * s;

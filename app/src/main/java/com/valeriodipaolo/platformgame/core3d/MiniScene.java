@@ -7,7 +7,7 @@ abstract class MiniScene {
     final float[] view = new float[16], proj = new float[16], m = new float[16], m2 = new float[16], ident = Mat4.identity();
     final HeroModel hero = new HeroModel();
     final FireFx fx = new FireFx();
-    private Mesh sky, shade, plank, ball;
+    private Mesh sky, shade, plank, ball, gem;
     Mesh crate, coin;
     /** Occhio e punto guardato, smorzati. */
     final float[] eye = new float[3], look = new float[3];
@@ -63,13 +63,21 @@ abstract class MiniScene {
         }
         for (float[] h : q.bursts) {
             float t = h[3]; int kind = (int) h[4], sd = (int) h[5];
+            if (kind == 6) {                                                 // la gemma salta fuori, va avanti col robot e svanisce
+                if (t > 0.75f) continue;
+                if (gem == null) { MeshBuilder b = new MeshBuilder().color(46, 214, 204); b.bipyramid(0, 0, 0, 0.36f, 0.64f, 6); gem = b.build(-1, false, true); gem.spec = 0.9f; gem.shine = 60f; }
+                float sc = t < 0.5f ? 1f : 1f - (t - 0.5f) / 0.25f;
+                Mat4.setIdentity(m); Mat4.translate(m, h[0], h[1] + 4.2f * t - 3.4f * t * t, h[2] + (q instanceof MiniRace ? 15f * t : 0f)); Mat4.rotateY(m, 9f * t); Mat4.scale(m, sc, sc, sc);
+                g.draw(gem, m, 1, 1, 1, 1, 0.35f);
+                continue;
+            }
             if (kind == 2 || kind == 3 || kind == 4) {
                 int n = kind == 2 ? 9 : 14; float life = kind == 2 ? 0.9f : 0.7f;
                 if (t > life) continue;
                 for (int i = 0; i < n; i++) {
                     float a = 6.283f * Mini3.hash(sd + i * 3), sp = 2f + 4.5f * Mini3.hash(sd + i * 3 + 1), up = 3f + 5f * Mini3.hash(sd + i * 3 + 2), sc = kind == 2 ? 1f : (0.10f + 0.30f * Mini3.hash(sd + i)) * (1f - t / life);
                     Mat4.setIdentity(m);
-                    Mat4.translate(m, h[0] + (float) Math.cos(a) * sp * t, h[1] + up * t - 9f * t * t, h[2] + (float) Math.sin(a) * sp * t + (kind == 4 ? 0f : 7f * t));
+                    Mat4.translate(m, h[0] + (float) Math.cos(a) * sp * t, h[1] + up * t - 9f * t * t, h[2] + (float) Math.sin(a) * sp * t + (q instanceof MiniRace ? 7f * t : 0f));
                     if (kind == 2) { Mat4.rotateY(m, a + 6f * t); Mat4.rotateX(m, 9f * t + a); }
                     Mat4.scale(m, sc, sc, sc);
                     if (kind == 2) g.draw(plank, m, 1, 1, 1, 1, 0); else if (kind == 3) g.draw(ball, m, 0.95f, 0.98f, 1f, 1, 0.3f); else g.draw(ball, m, 0.45f, 0.75f, 1f, 1, 0.35f);

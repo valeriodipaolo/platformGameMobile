@@ -130,6 +130,23 @@ def hive():
     oval(c, 100, 126, 21, 19); fill(c, "4a2c12", 5); shine(c, 62, 70, 7, 16, .5, .45); save(s, "mg_hive")
 
 
+def ring():
+    """Anello d'oro con le stelle: il conto degli anelli nel volo notturno."""
+    s, c = surf(96, 96); oval(c, 48, 48, 33, 33); c.set_source_rgb(*INK); c.set_line_width(19); c.stroke_preserve(); c.set_source_rgb(*rgb("ffc93c")); c.set_line_width(11); c.stroke()
+    for i in range(5):
+        a = 2 * math.pi * i / 5 - math.pi / 2; x, y = 48 + 33 * math.cos(a), 48 + 33 * math.sin(a)
+        for k in range(10): q = a + math.pi * k / 5; d = 13 if k % 2 == 0 else 5.5; (c.move_to if k == 0 else c.line_to)(x + d * math.cos(q), y + d * math.sin(q))
+        c.close_path(); fill(c, "fff0a8", 3)
+    save(s, "mg_ring")
+
+
+def fir():
+    """Abete verde: il conto degli alberi salvati."""
+    s, c = surf(84, 108); c.rectangle(35, 84, 14, 20); fill(c, "8a5a2c", 4.5)
+    for y, w in ((62, 36), (40, 29), (20, 21)): c.move_to(42, y - 16); c.line_to(42 + w, y + 25); c.curve_to(56, y + 31, 28, y + 31, 42 - w, y + 25); c.close_path(); fill(c, "3fae4c", 4.5)
+    save(s, "mg_fir")
+
+
 def basket():
     s, c = surf(200, 130); c.move_to(14, 40); c.line_to(186, 40); c.line_to(164, 122); c.line_to(36, 122); c.close_path(); c.save(); fill(c, "c08a4a", 6); c.move_to(14, 40); c.line_to(186, 40); c.line_to(164, 122); c.line_to(36, 122); c.close_path(); c.clip()
     for r in range(5):
@@ -137,4 +154,4 @@ def basket():
     c.restore(); oval(c, 100, 38, 90, 11); fill(c, "d9a765", 6); save(s, "mg_basket")
 
 
-apple("mg_apple", "e63b36", "a81f2b"); pear(); peach(); cone(); ball("mg_ball"); flower(); queen("mg_queen_0", True); queen("mg_queen_1", False); sting(); nut(); hive(); basket()
+apple("mg_apple", "e63b36", "a81f2b"); pear(); peach(); cone(); ball("mg_ball"); flower(); queen("mg_queen_0", True); queen("mg_queen_1", False); sting(); nut(); hive(); basket(); ring(); fir()

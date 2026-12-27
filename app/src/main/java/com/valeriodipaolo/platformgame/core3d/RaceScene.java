@@ -8,14 +8,14 @@ import java.util.Random;
 final class RaceScene extends MiniScene {
     private static final float CH = 40f, STEP = 2f, END = MiniRace.LEN + 200f;
     private static final float[] LAT = {-60, -44, -32, -23, -17, -12.5f, -9.5f, -7.6f, -6.4f, -5.6f, -4.8f, -4.0f, -3f, -2f, -1f, 0, 1f, 2f, 3f, 4.0f, 4.8f, 5.6f, 6.4f, 7.6f, 9.5f, 12.5f, 17, 23, 32, 44, 60};
-    private final MiniRace q;
+    private MiniRace q;
     private final Arctic arctic = new Arctic();
     private Mesh[] snow, trees;
     private final Mesh[] sled = new Mesh[4], scarf = new Mesh[4];
-    private Mesh arrows, ramp, smallRamp, rock, pole, arch, mountains, curtain, balls;
+    private Mesh arrows, ramp, smallRamp, rock, pole, arch, wheel, stick, mountains, curtain, balls;
     private float camLat, fov = 60f;
 
-    RaceScene(MiniRace q) { this.q = q; }
+    void play(MiniRace q) { this.q = q; }
 
     private static float n(float x, float z, int s) { return Scene3D.vnoise(x + 300f, z + 40f, s); }
 
@@ -65,7 +65,9 @@ final class RaceScene extends MiniScene {
         ramp = rampMesh(1.7f); smallRamp = rampMesh(0.95f);
         b = new MeshBuilder().color(210, 214, 224); b.rock(0, 0.35f, 0, 1.15f, 0.85f, 0.95f, 7, 18, 12); rock = b.build(Img.R3_ROCK, false, true); rock.snow = 0.75f;
         pole = SkiModels.pistePole();
-        arch = archMesh();
+        arch = archMesh(); wheel = wheelMesh();
+        b = new MeshBuilder(); for (int i = 0; i < 6; i++) { if (i % 2 == 0) b.color(245, 245, 245); else b.color(60, 120, 215); b.cylinder(0, 0.25f * i, 0.25f * (i + 1), 0.06f, 0.05f, 0.05f, 12, true, false); }
+        stick = b.build(-1, false, true);
         crate = crateMesh();
         balls = Arctic.snowBalls();
         b = new MeshBuilder(); b.quad(-330, -4, 0, 330, -4, 0, 330, 78, 0, -330, 78, 0, 0, 0, -1, 0, 0, 2, 1);
@@ -119,6 +121,20 @@ final class RaceScene extends MiniScene {
         for (int s = -1; s <= 1; s += 2) b.quad(s * hw, -0.4f, 0, s * hw, -0.4f, L, s * hw, H + 0.02f, L, s * hw, 0.02f, 0, s, 0, 0, 0, 0, 1, 1);
         b.quad(-hw, -0.6f, L, hw, -0.6f, L, hw, H + 0.02f, L, -hw, H + 0.02f, L, 0, 0, 1, 0, 0, 1, 1);
         return b.build(-1, false, true);
+    }
+
+    /** Girandola: otto vele piegate, rosse e gialle, col mozzo bianco; il centro è nell'origine e guarda chi arriva (-z). */
+    private static Mesh wheelMesh() {
+        MeshBuilder b = new MeshBuilder(); float R = 1.0f;
+        for (int i = 0; i < 8; i++) for (int side = -1; side <= 1; side += 2) {
+            double a0 = Math.PI * i / 4, a1 = a0 + Math.PI / 4; float k = side < 0 ? 1f : 0.7f;
+            if (i % 2 == 0) b.colorf(0.92f * k, 0.13f * k, 0.12f * k); else b.colorf(1f * k, 0.78f * k, 0.10f * k);
+            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1), z = side * 0.004f;
+            float[][] v = {{0, 0, z}, {R * c0, R * s0, z - 0.02f}, {R * 0.80f * (c0 + 0.62f * (c1 - c0)), R * 0.80f * (s0 + 0.62f * (s1 - s0)), z - 0.30f}, {R * 0.34f * c1, R * 0.34f * s1, z - 0.24f}};
+            for (int q : new int[] {0, 1, 2, 0, 2, 3}) b.vert(v[q][0], v[q][1], v[q][2], 0.35f * -s0, 0.35f * c0, side * 0.93f, 0, 0);
+        }
+        b.color(250, 250, 250); b.ellipsoid(0, 0, -0.06f, 0.13f, 0.13f, 0.12f, 14, 10);
+        Mesh m = b.build(-1, false, true); m.spec = 0.4f; m.shine = 30f; return m;
     }
 
     /** Arco di partenza e d'arrivo: due pali a strisce e lo striscione a scacchi. */
@@ -198,14 +214,20 @@ final class RaceScene extends MiniScene {
 
     private void things(Gfx3D g, float t, float z0, float z1) {
         for (float[] e : q.things) {
-            if (e[1] < z0 || e[1] > z1 || e[3] >= 0f) continue;
-            int k = (int) e[0]; float x = MiniRace.cx(e[1]) + e[2], y = height(e[1], e[2]);
+            int k = (int) e[0];
+            if (e[1] < z0 || e[1] > z1 || e[3] >= 0f && k != MiniRace.PINWHEEL) continue; float x = MiniRace.cx(e[1]) + e[2], y = height(e[1], e[2]);
             Mat4.setIdentity(m); Mat4.translate(m, x, y, e[1]); Mat4.rotateY(m, turn(e[1]));
             if (k == MiniRace.BOOST) {
                 Mat4.translate(m, 0, 0.06f, 0); Mat4.rotateX(m, -pitch(e[1], e[2])); float pu = 0.75f + 0.25f * (float) Math.sin(t * 7f);
                 g.draw(arrows, m, 0.55f * pu, 1.0f * pu, 1.2f * pu, 1, 1f);
             } else if (k == MiniRace.RAMP || k == MiniRace.SMALL_RAMP) { Mat4.rotateX(m, -pitch(e[1] + 2f, e[2])); g.draw(k == MiniRace.RAMP ? ramp : smallRamp, m, 1, 1, 1, 1, 0.1f); }
-            else if (k == MiniRace.CRATE) { shadow(g, x, y + 0.03f, e[1], 1.7f, 1.7f, 0f, 0.45f); g.draw(crate, m, 1.25f, 1.2f, 1.15f, 1, 0.12f); }
+            else if (k == MiniRace.PINWHEEL) {                                   // chi ci passa sopra la piega; dopo la giravolta gira all'impazzata
+                float near = clamp(1f - Math.abs(q.me.z - e[1]) / 2.2f, 1f), lean = Math.max(0f, near) * Math.max(0f, 1f - Math.abs(q.me.lat - e[2]) / 0.9f) * 1.1f;
+                float an = 1.6f * t + (e[3] < 0f ? 0f : 34f * (1f - (float) Math.exp(-(t - e[3]) * 1.1f)));
+                Mat4.scale(m, 1.12f, 1.12f, 1.12f); Mat4.rotateX(m, lean); g.draw(stick, m, 1, 1, 1, 1, 0.1f);
+                Mat4.translate(m, 0, 1.5f, 0); Mat4.rotateZ(m, an); g.draw(wheel, m, 1, 1, 1, 1, 0.3f);
+            }
+            else if (k == MiniRace.CRATE) { shadow(g, x, y + 0.03f, e[1], 1.7f, 1.7f, 0f, e[4] > 0f ? 0.32f : 0.45f); if (e[4] > 0f) Mat4.translate(m, 0, e[4] + 0.06f * (float) Math.sin(t * 2f + e[1]), 0); g.draw(crate, m, 1.25f, 1.2f, 1.15f, 1, 0.12f); }
             else if (k == MiniRace.ROCK) { Mat4.rotateY(m, e[1]); g.draw(rock, m, 0.75f, 0.78f, 0.85f, 1, 0.05f); }
             else snowman(g, m, t);
         }

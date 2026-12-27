@@ -7,13 +7,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Gara di slitte (inverno): una discesa sola contro tre pinguini. La slitta va da sé, si sterza; le frecce azzurre sulla neve danno la spinta, le rampe
- * fanno volare, i massi frenano. Con la giravolta si spaccano le casse (e ogni cassa dà una spintarella) e si manda in testacoda chi sta accanto.
- * La gemma a chi arriva primo; il gettone è sopra il bordo della pista, e ci si arriva solo dalla rampa piccola a ridosso del margine, dietro l'abete.
+ * Gara di slitte (inverno): una discesa sola contro tre pinguini, e il livello è superato solo arrivando primi. La slitta va da sé, si sterza. Nelle casse ci
+ * sono le gemme, e si prendono tutte in una corsa sola: quelle a terra stanno in fila sulla traiettoria buona, quelle sospese si raggiungono solo in volo,
+ * dalle rampe. Danno la spinta le frecce azzurre (passandoci sopra) e le girandole (con una giravolta lì accanto). Massi e pupazzi di neve frenano.
+ * Il gettone è sopra il bordo della pista, e ci si arriva solo dalla rampa piccola a ridosso del margine, dietro l'abete.
  */
 public final class MiniRace extends Mini3 {
     static final float LEN = 1500f, HW = 5.2f;
-    static final int BOOST = 0, RAMP = 1, CRATE = 2, ROCK = 3, SNOWMAN = 4, SMALL_RAMP = 5;
+    static final int BOOST = 0, RAMP = 1, CRATE = 2, ROCK = 3, SNOWMAN = 4, SMALL_RAMP = 5, PINWHEEL = 6;
     static final float RAMP_L = 4.2f, RAMP_H = 1.35f, COUNT = 3.2f;
     private static final float CRUISE = 15.5f, PUSH = 6.5f;
 
@@ -29,19 +30,20 @@ public final class MiniRace extends Mini3 {
 
     final Sled[] sleds = new Sled[4];
     final Sled me;
-    /** Cose sulla pista {tipo, z, di traverso, quando è stata rotta (-1 = intera)}. */
+    /** Cose sulla pista {tipo, z, di traverso, quando è stata rotta o usata (-1 = mai), quota sopra la neve}. */
     final List<float[]> things = new ArrayList<float[]>();
     final float[] coin = new float[3];
-    int smashed, arrived;
+    int arrived, total;
     float endT = -1f, hitT = 9f;
-    private final RaceScene scene = new RaceScene(this);
+    private RaceScene scene;
 
     MiniRace(World3D w) {
         super(w);
-        float[] lat = {-1.3f, 1.3f, -3.6f, 3.6f}, base = {0f, 15.8f, 16.4f, 17.0f};
+        float[] lat = {-1.3f, 1.3f, -3.6f, 3.6f}, base = {0f, 15.4f, 16.0f, 16.6f};
         for (int i = 0; i < 4; i++) { Sled s = sleds[i] = new Sled(i); s.lat = s.goal = lat[i]; s.z = i == 0 ? 0f : 1.5f; s.base = base[i]; }
         me = sleds[0];
         course();
+        w.gemTotal = total;
     }
 
     // ------------------------------------------------------------------ la pista
@@ -51,27 +53,32 @@ public final class MiniRace extends Mini3 {
     /** Quota della neve: la pista è una conca, coi bordi rialzati. */
     static float ground(float z, float lat) { float t = Math.max(0f, Math.abs(lat) - 4.4f); return cy(z) + 0.30f * t * t; }
 
-    private void put(int type, float z, float lat) { things.add(new float[] {type, z, lat, -1f}); }
+    private void put(int type, float z, float lat) { things.add(new float[] {type, z, lat, -1f, 0f}); }
+    private void crate(float z, float lat, float up) { things.add(new float[] {CRATE, z, lat, -1f, up}); total++; }
+    /** Una fila di casse a terra: n, una ogni gap metri, dalla corsia a alla b. */
+    private void file(float z, int n, float gap, float a, float b) { for (int i = 0; i < n; i++) crate(z + i * gap, n == 1 ? a : a + (b - a) * i / (n - 1), 0f); }
+    /** Rampa con tre casse sospese sulla parabola del salto: ci si passa dentro sia andando piano sia con la spinta, e da terra non ci si arriva. */
+    private void leap(float z, float lat) { put(RAMP, z, lat); crate(z + RAMP_L + 3f, lat, 2.8f); crate(z + RAMP_L + 7f, lat, 3.2f); crate(z + RAMP_L + 11f, lat, 3.0f); }
 
     private void course() {
-        // disegnata a mano, a quadri di 60 metri: prima le frecce, poi le casse, le rampe, i massi, e alla fine tutto insieme
-        put(BOOST, 70, 0); put(BOOST, 110, -2.6f); put(BOOST, 150, 2.6f);
-        for (int i = -1; i <= 1; i++) put(CRATE, 190, i * 1.25f); put(BOOST, 215, 0);
-        put(RAMP, 250, 0); put(BOOST, 285, 1.6f);
-        put(ROCK, 325, -2.4f); put(ROCK, 325, 2.6f); put(BOOST, 332, 0); put(CRATE, 360, -3.4f); put(CRATE, 360, -2.2f); put(BOOST, 375, -2.8f);
-        put(ROCK, 405, 0.4f); put(RAMP, 435, -2.7f); put(BOOST, 440, 2.9f);
-        for (int i = 0; i < 4; i++) put(SNOWMAN, 480 + i * 17, i % 2 == 0 ? -1.7f : 1.9f); put(BOOST, 556, -1.7f);
-        for (int i = -2; i <= 2; i++) put(CRATE, 590, i * 1.25f); put(BOOST, 612, 2.5f); put(BOOST, 612, -2.5f);
-        put(ROCK, 650, -3.5f); put(ROCK, 650, -0.8f); put(RAMP, 655, 2.6f); put(BOOST, 700, 2.4f);
-        put(ROCK, 735, 3.2f); put(ROCK, 735, 0.6f); put(CRATE, 760, -3f); put(CRATE, 772, -3f); put(CRATE, 784, -3f); put(BOOST, 800, -3f);
+        put(BOOST, 70, 0); file(100, 4, 8, 0f, 2.2f); put(PINWHEEL, 148, 1.5f); put(BOOST, 176, 0f);
+        leap(205, 0);
+        put(ROCK, 252, -3f); put(ROCK, 252, 3f); put(BOOST, 257, 0); file(286, 3, 8, -1.4f, -3f); put(PINWHEEL, 326, -2.2f); put(ROCK, 346, 1f);
+        leap(376, -2.7f); put(BOOST, 416, -1.5f);
+        for (int i = 0; i < 3; i++) { float sd = i % 2 == 0 ? 1f : -1f; put(SNOWMAN, 445 + i * 30, -1.7f * sd); crate(445 + i * 30, 1.6f * sd, 0f); }
+        put(PINWHEEL, 530, 1.4f); file(562, 4, 8, 2.6f, -0.4f); put(BOOST, 607, -1.4f);
+        put(ROCK, 642, 2.8f); put(ROCK, 642, 0f); leap(640, -2.6f); put(PINWHEEL, 692, -0.6f);
+        put(ROCK, 726, -3f); put(ROCK, 726, -0.2f); file(726, 2, 9, 2.2f, 2.8f); put(BOOST, 762, 1.5f);
+        put(SNOWMAN, 792, 2.6f); file(792, 3, 8, -1.2f, -2.8f);
         put(SMALL_RAMP, 846, -4.55f); put(SNOWMAN, 850, 1.2f); put(BOOST, 862, 2.8f);
         coin[0] = 864.5f; coin[1] = -5.6f; coin[2] = 0f;
-        put(RAMP, 905, 0); put(ROCK, 940, -2.8f); put(ROCK, 940, 2.8f); put(BOOST, 948, 0);
-        for (int i = 0; i < 5; i++) { put(CRATE, 985 + i * 11, 3.2f * (float) Math.sin(i * 1.3f)); }
-        put(BOOST, 1050, -1f); put(SNOWMAN, 1080, -3f); put(SNOWMAN, 1080, 0f); put(SNOWMAN, 1080, 3f); put(BOOST, 1090, 1.5f);
-        put(RAMP, 1125, 2.2f); put(ROCK, 1128, -1.6f); put(BOOST, 1170, 2.2f); put(ROCK, 1200, 2.4f); put(ROCK, 1215, -0.5f); put(ROCK, 1230, -3.2f); put(BOOST, 1238, 2.6f);
-        for (int i = -3; i <= 3; i++) if (i != 1) put(CRATE, 1270, i * 1.25f); put(BOOST, 1290, 1.25f);
-        put(RAMP, 1325, -1.5f); put(SNOWMAN, 1330, 3f); put(BOOST, 1366, -2f); put(ROCK, 1395, 0f); put(BOOST, 1402, 3f); put(BOOST, 1402, -3f); put(BOOST, 1445, 0);
+        leap(905, 0); put(ROCK, 947, -2.8f); put(ROCK, 947, 2.8f); put(PINWHEEL, 953, 0);
+        for (int i = 0; i < 5; i++) crate(986 + i * 12, 2.4f * (float) Math.sin(i * 1.1f), 0f);
+        put(BOOST, 1062, -1f); put(SNOWMAN, 1092, -3f); put(SNOWMAN, 1092, -0.2f); put(SNOWMAN, 1092, 3.2f); crate(1092, 1.5f, 0f); put(PINWHEEL, 1108, 1.7f);
+        leap(1137, 2.2f); put(ROCK, 1140, -1.6f); put(BOOST, 1182, 2f);
+        put(ROCK, 1208, 2.6f); crate(1208, 0.2f, 0f); put(ROCK, 1225, -0.8f); crate(1225, 1.6f, 0f); put(ROCK, 1242, -3f); crate(1242, 0f, 0f); put(PINWHEEL, 1266, 0.6f);
+        file(1292, 3, 8, -0.6f, -2.2f); leap(1335, -1.5f); put(SNOWMAN, 1340, 2.6f);
+        put(PINWHEEL, 1380, 0f); put(ROCK, 1402, -0.8f); crate(1402, 1.8f, 0f); put(BOOST, 1416, 1.6f); put(BOOST, 1452, 0);
     }
 
     // ------------------------------------------------------------------ la corsa
@@ -110,14 +117,13 @@ public final class MiniRace extends Mini3 {
         }
         for (int i = 0; i < 4; i++) for (int j = i + 1; j < 4; j++) bump(sleds[i], sleds[j]);
         if (!w.coinOwned && Math.abs(me.z - coin[0]) < 1.3f && Math.abs(me.lat - coin[1]) < 1.5f && me.h > 0.7f) { w.miniCoin(); burst(cx(me.z) + coin[1], ground(me.z, coin[1]) + 2f, me.z, 5); }
-        w.gems = 5 - rank();
         put();
-        if (endT >= 0f && (endT += dt) > 2.4f) w.miniWin();
+        if (endT >= 0f && (endT += dt) > 2.4f) { if (me.place == 1) w.miniWin(); else w.miniLose(); }
     }
 
     private void finish() {
         endT = 0f;
-        if (me.place == 1) { w.miniGem(); w.showToast("PRIMO!"); } else w.showToast(me.place + "° posto");
+        if (me.place == 1) w.showToast("PRIMO!"); else w.showToast(me.place + "° posto");
     }
 
     /** Dopo il traguardo si scivola ancora un po' e ci si ferma. */
@@ -139,7 +145,7 @@ public final class MiniRace extends Mini3 {
             if (k == BOOST && hash((int) t[1] * 7 + s.kind) < 0.42f && Math.abs(t[2] - s.lat) < 4f) { best = t[2]; break; }
         }
         for (int pass = 0; pass < 3; pass++) for (float[] t : things) {
-            if (t[3] >= 0f || t[0] == BOOST || t[0] == RAMP || t[0] == SMALL_RAMP || t[1] < s.z + 1f || t[1] > s.z + 24f) continue;
+            if (t[3] >= 0f || t[0] == BOOST || t[0] == RAMP || t[0] == SMALL_RAMP || t[4] > 0f || t[1] < s.z + 1f || t[1] > s.z + 24f) continue;
             float d = best - t[2];
             if (Math.abs(d) < 1.5f) best = t[2] + (d >= 0f && t[2] < HW - 1.8f || t[2] < -HW + 1.8f ? 1.65f : -1.65f);
         }
@@ -151,7 +157,7 @@ public final class MiniRace extends Mini3 {
     private void touch(Sled s) {
         for (float[] t : things) {
             float dz = t[1] - s.z;
-            if (dz > 3f || dz < -RAMP_L - 1f || t[3] >= 0f) continue;
+            if (dz > 3f || dz < -RAMP_L - 1f || t[3] >= 0f || t[0] == CRATE && s != me) continue;      // le casse sono del robot: i pinguini le scansano
             int k = (int) t[0];
             float dl = Math.abs(t[2] - s.lat);
             if (k == BOOST) { if (dl < 1.35f && Math.abs(dz) < 2.4f && s.h < 0.4f && s.boost < 1.1f) { s.boost = 1.25f; if (s == me) burst(cx(s.z) + s.lat, ground(s.z, s.lat) + 0.6f, s.z, 0); } }
@@ -159,15 +165,23 @@ public final class MiniRace extends Mini3 {
                 float u = (s.z - t[1]) / RAMP_L, hw = k == RAMP ? 1.7f : 0.95f;
                 if (u < 0f || dl > hw) continue;
                 if (u <= 1f) { float y = RAMP_H * u; if (s.h <= y + 0.05f) { s.h = y; s.ground = false; s.vh = 6.4f + 0.12f * s.v; } }
+            } else if (k == PINWHEEL) {                                      // la girandola: girandole accanto parte anche lei, e il vento spinge
+                if (s != me || !spinning() || dl > 1.9f || dz > 1.8f || dz < -1.4f || s.h > 1.6f) continue;
+                t[3] = time; s.boost = 1.35f; w.shake = Math.max(w.shake, 0.15f); burst(cx(t[1]) + t[2], ground(t[1], t[2]) + 1.4f, t[1], 0); burst(cx(t[1]) + t[2], ground(t[1], t[2]) + 1.4f, t[1], 5);
+            } else if (k == CRATE) {                                         // toccarla basta: si rompe e la gemma è del robot
+                if (dl > 1.25f || Math.abs(dz) > 0.95f || s.h > t[4] + 1f || s.h + 1.55f < t[4]) continue;
+                t[3] = time; float gx = cx(t[1]) + t[2], gy = ground(t[1], t[2]) + t[4] + 0.6f;
+                burst(gx, gy, t[1], 2); gem(gx, gy + 0.3f, t[1], 6);
             } else {
                 boolean spin = s == me && spinning();
-                float r = k == ROCK ? 1.15f : k == SNOWMAN ? 0.95f : 1.0f;
-                if (dl > r + (spin && k != ROCK ? 0.55f : 0f) || Math.abs(dz) > 0.95f || s.h > (k == SNOWMAN ? 1.7f : 0.95f)) continue;
-                burst(cx(t[1]) + t[2], ground(t[1], t[2]) + 0.6f, t[1], k == CRATE ? 2 : k == SNOWMAN ? 3 : 1);
-                if (k != ROCK) { t[3] = time; if (Math.abs(s.z - me.z) < 40f) w.shake = Math.max(w.shake, s == me ? 0.25f : 0f); }
-                if (spin && k != ROCK) { if (k == CRATE) { s.boost = Math.max(s.boost, 0.5f); smashed++; } }
-                else if (k == CRATE) { s.v *= 0.6f; if (s == me) { hitT = 0f; smashed++; } }
-                else { stun(s, k == ROCK ? 0.95f : 0.8f); s.vlat = (s.lat >= t[2] ? 1f : -1f) * 6f; if (k == ROCK) { s.v = 4f; s.shield = Math.max(s.shield, s.stun > 0f ? 0f : s.shield); s.lat = clamp(t[2] + (s.lat >= t[2] ? 1f : -1f) * (r + 0.05f), -HW, HW); } }
+                float r = k == ROCK ? 1.15f : 0.95f;
+                if (dl > r + (spin && k == SNOWMAN ? 0.55f : 0f) || Math.abs(dz) > 0.95f || s.h > (k == SNOWMAN ? 1.7f : 0.95f)) continue;
+                burst(cx(t[1]) + t[2], ground(t[1], t[2]) + 0.6f, t[1], k == SNOWMAN ? 3 : 1);
+                if (k == SNOWMAN) t[3] = time;
+                if (s == me) w.shake = Math.max(w.shake, 0.25f);
+                if (spin && k == SNOWMAN) continue;
+                stun(s, k == ROCK ? 0.95f : 0.8f); s.vlat = (s.lat >= t[2] ? 1f : -1f) * 6f;
+                if (k == ROCK) { s.v = 4f; s.shield = Math.max(s.shield, s.stun > 0f ? 0f : s.shield); s.lat = clamp(t[2] + (s.lat >= t[2] ? 1f : -1f) * (r + 0.05f), -HW, HW); }
             }
         }
     }
@@ -187,11 +201,10 @@ public final class MiniRace extends Mini3 {
     // ------------------------------------------------------------------ schermo
 
     @Override public boolean steers() { return true; }
-    @Override public String[] rules() { return new String[] {"Arriva primo! Le frecce azzurre danno la spinta.", "La giravolta spacca le casse e fa sbandare gli avversari.", "Occhio ai massi: quelli frenano e basta."}; }
-    @Override public String status() { int t = (int) Math.max(0f, clock - COUNT); return "TEMPO " + t / 60 + ":" + (t % 60 < 10 ? "0" : "") + t % 60; }
-    @Override public String count() { return rank() + "° di 4"; }
-    @Override public int icon() { return Img.S2 + 20; }
-    @Override public String summary() { return me.place == 1 ? "Sei arrivato primo!" : "Sei arrivato " + me.place + "° su 4   (la gemma è di chi arriva primo)"; }
+    @Override public String[] rules() { return new String[] {"Arriva primo per superare il livello.", "Nelle casse ci sono le gemme: quelle sospese, dalle rampe.", "Frecce azzurre: spinta. Girandole: spinta se ci giri accanto.", "La giravolta manda in testacoda anche gli avversari."}; }
+    @Override public String status() { return rank() + "° DI 4"; }
+    @Override public String summary() { return (me.place == 1 ? "Primo!   " : "Per superare il livello devi arrivare primo   ") + "Gemme: " + w.gems + "/" + total; }
+    @Override public String lostText() { return "SEI ARRIVATO " + me.place + "°"; }
 
     static final int[] COLOR = {0xFFFFFFFF, 0xFFE53935, 0xFFFFC107, 0xFF43A047};
 
@@ -206,5 +219,8 @@ public final class MiniRace extends Mini3 {
         }
     }
 
-    @Override void render(Gfx3D g, float aspect) { scene.render(g, aspect); }
+    /** Riprovando si tiene la scena già costruita: la pista è la stessa. */
+    @Override void adopt(Mini3 old) { if (old instanceof MiniRace && ((MiniRace) old).scene != null) { scene = ((MiniRace) old).scene; scene.play(this); } }
+
+    @Override void render(Gfx3D g, float aspect) { if (scene == null) { scene = new RaceScene(); scene.play(this); } scene.render(g, aspect); }
 }

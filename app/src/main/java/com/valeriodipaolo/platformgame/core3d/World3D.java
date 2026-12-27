@@ -427,8 +427,10 @@ public final class World3D {
     private void newMini() {
         flatPath();
         hits.clear(); shake = 0f; invuln = 0f; charge = 1f; drained = false;
-        mini = Mini3.of(this);
         gemTotal = 1;
+        Mini3 old = mini;
+        mini = Mini3.of(this);
+        if (old != null) mini.adopt(old);
     }
 
     private void stepMini(float dt) {
@@ -444,6 +446,7 @@ public final class World3D {
     void miniGem() { if (gemOwned) return; gemOwned = true; save.set(id + "_gem"); score += 1000; }
     void miniCoin() { if (coinOwned) return; coinOwned = true; save.set(id + "_coin"); score += 1000; showToast("Gettone d'oro trovato!"); }
     void miniWin() { if (state != PLAYING) return; state = WON; stateTime = 0f; }
+    void miniLose() { if (state != PLAYING) return; state = GAME_OVER; stateTime = 0f; }
     void miniHurt() {
         if (invuln > 0f || state != PLAYING) return;
         hurtT = 0f; invuln = 1.6f; shake = 0.4f;

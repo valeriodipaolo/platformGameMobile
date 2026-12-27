@@ -4,6 +4,7 @@ import java.util.Random;
 
 /**
  * Un minigioco 2D: un campo che sta tutto in una schermata (dalla colonna X0 alla X1), il robot con i comandi di sempre e una regola sola.
+ * Tre cose sempre distinte: l'obiettivo, che fa superare il livello; le gemme, da raccogliere una per una; il gettone, nascosto in un punto segreto.
  * Sta dentro a Game (che pensa a movimento, colpi, vite, gemma e gettone) al posto di nemici e portone. Prima di cominciare c'è un cartello con
  * le istruzioni: si parte toccando un comando qualunque. Il terreno è una riga più su del solito, così i pulsanti non coprono il robot.
  */
@@ -41,7 +42,7 @@ public abstract class Mini {
     }
 
     abstract Level level();
-    /** Quanto serve per la gemma. */
+    /** Quante gemme ci sono. */
     abstract int goal();
     abstract void step(float dt);
     /** Dietro e davanti al robot, in caselle: x = (colonna - cam) * s. */
@@ -70,6 +71,27 @@ public abstract class Mini {
         Body b = g.player;
         if (b.x < X0 + 0.02f) { b.x = X0 + 0.02f; b.vx = Math.max(0, b.vx); }
         if (b.x + b.w > X1 - 0.02f) { b.x = X1 - 0.02f - b.w; b.vx = Math.min(0, b.vx); }
+    }
+
+    /** Il conto dell'obiettivo, accanto a quello delle gemme. */
+    static void counter(Painter p, float sw, float s, int img, String text, boolean done, float pulse) {
+        float x = 0.06f * sw + 3.35f * s, z = 0.82f * s * pulse, h = z / Math.max(1f, p.aspect(img)), w = h * p.aspect(img);
+        p.image(img, x + 0.41f * s - w / 2, 0.73f * s - h / 2, w, h, false, 1f);
+        p.text(text, x + 0.95f * s, 0.95f * s, 0.5f * s, Painter.ALIGN_LEFT, done ? 0xFF9CFF8A : 0xFFFFFFFF);
+    }
+
+    /** Gemme che cadono e vanno prese col corpo: {x, y, secondi a terra}. */
+    final java.util.List<float[]> drops = new java.util.ArrayList<float[]>();
+    final void stepDrops(float dt, float fall, float lies) {
+        Body b = g.player;
+        for (int i = drops.size() - 1; i >= 0; i--) {
+            float[] q = drops.get(i);
+            if (q[1] < G - 0.45f) q[1] = Math.min(G - 0.45f, q[1] + fall * dt); else if ((q[2] += dt) > lies) { drops.remove(i); continue; }
+            if (Math.abs(q[0] - cx()) < 0.8f && q[1] > b.y - 0.4f && q[1] < b.y + b.h + 0.2f) { drops.remove(i); g.fx(q[0], q[1], Game.FX_GEM); g.count(1); }
+        }
+    }
+    final void drawDrops(Painter p, float s, float cam, float lies) {
+        for (float[] q : drops) at(p, Img.GEM + (int) (g.time * 9f + q[0] * 3f) % 6, s, cam, q[0], q[1] + (q[2] > 0f ? 0.05f * (float) Math.sin(g.time * 4f + q[0]) : 0f), 0.78f, 0.78f, 0f, false, q[2] > lies - 1.6f && (int) (g.time * 9f) % 2 == 0 ? 0.35f : 1f);
     }
 
     static void at(Painter p, int img, float s, float cam, float x, float y, float w, float h, float deg, boolean flip, float a) {

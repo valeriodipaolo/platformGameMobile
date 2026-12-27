@@ -1,8 +1,11 @@
 package com.valeriodipaolo.platformgame.core;
 
+import java.util.Random;
+
 /**
  * Spaccacasse (autunno): un riccio appallottolato rimbalza tra il robot e un muro di casse. Con la giravolta parte più forte e ne sfonda due di fila.
- * Le rinforzate vogliono due colpi. In cima al muro una cassa luccica: dentro c'è il gettone, che scende piano e va preso al volo.
+ * Il livello è superato quando le casse sono tutte rotte. Da ognuna cade una gemma, che va presa prima che svanisca: rompere non basta. Il gettone è
+ * dietro un masso crepato nell'argine, che cede al terzo colpo del riccio.
  */
 final class MiniCrates extends Mini {
     /** I muri stanno attaccati in cima, così c'è spazio per veder tornare il riccio; in mezzo alla prima fila ci sono le scritte. */
@@ -21,27 +24,32 @@ final class MiniCrates extends Mini {
     float dazed;
     private int pierce, wall = -1, left, sinceRobot;
     private float touch, roll, drop, calm;
-    private int[] secret;
+    static final float LIES = 9f, ROCK_Y = 5.4f;
+    int broken;
+    private int total;
+    /** Il masso crepato: da che parte sta (-1 sinistra, 1 destra), quanti colpi ha preso, da quanto. */
+    final int side = new Random().nextInt(2) * 2 - 1;
+    int cracks;
+    private float crackT = 9f;
     private float[] coin;
 
     MiniCrates(Game g) { super(g); }
 
     @Override Level level() { return field(70, 1, true); }
     @Override int goal() { int n = 0; for (String[] w : WALL) for (String r : w) for (int i = 0; i < r.length(); i++) if (r.charAt(i) != '.') n++; return n; }
-    @Override int icon() { return Img.CRATE2; }
-    @Override String status() { return "MURO " + (Math.max(0, wall) + 1) + " DI " + WALL.length; }
-    @Override String summary() { return "Casse rotte: " + g.gems + "/" + g.gemTotal; }
-    @Override String[] rules() { return new String[] {"Non far cadere il riccio: fallo rimbalzare e spacca le casse.", "Con la giravolta parte più forte e ne sfonda due di fila.", "Colpendolo di lato si sceglie dove mandarlo."}; }
+    @Override int icon() { return Img.GEM + 3; }
+    @Override String status() { return "CASSE " + broken + "/" + goal(); }
+    @Override String summary() { return "Casse rotte: " + broken + "/" + goal() + "   Gemme: " + g.gems + "/" + g.gemTotal; }
+    @Override String[] rules() { return new String[] {"Fai rimbalzare il riccio e rompi tutte le casse.", "Da ogni cassa cade una gemma: prendile prima che svaniscano.", "Con la giravolta parte più forte e ne sfonda due di fila.", "Colpendolo di lato si sceglie dove mandarlo."}; }
     @Override boolean hops() { return true; }
 
     private void build() {
-        wall++; left = 0; drop = 4.5f; secret = null;
+        wall++; left = 0; drop = 4.5f; 
         for (int r = 0; r < WALL[wall].length; r++) for (int i = 0; i < 16; i++) {
             char c = WALL[wall][r].charAt(i);
             if (c == '.') continue;
             g.level.set(C0 + i, R0 + r, c == 'X' ? Level.STEEL : Level.BONUS); left++;
         }
-        if (wall == WALL.length - 1 && !g.coinOwned) { int k = 1 + rnd.nextInt(3); secret = new int[] {C0 + (rnd.nextBoolean() ? k : 15 - k), R0}; }
     }
 
     private float speed() { return 7.0f + 0.9f * Math.min(1f, clock / 120f) + (pierce > 0 ? 2.4f : 0f); }
@@ -52,12 +60,16 @@ final class MiniCrates extends Mini {
         clampPlayer();
         if (wall < 0) build();
         if (drop > 0f) drop = Math.max(0f, drop - 9f * dt);
-        touch -= dt; calm += dt;
-        Body b = g.player;
-        if (coin != null) {
-            if (coin[1] < G - 0.5f) coin[1] += 2.6f * dt; else if ((coin[2] += dt) > 5f) coin = null;
-            if (coin != null && Math.abs(coin[0] - cx()) < 0.8f && coin[1] > b.y - 0.4f) { g.fx(coin[0], coin[1], Game.FX_COIN); coin = null; g.gotCoin(); }
+        touch -= dt; calm += dt; crackT += dt;
+        stepDrops(dt, 3.1f, LIES);
+        if (left == 0 && wall + 1 == WALL.length) {                       // casse finite: resta il tempo di raccogliere le ultime gemme
+            held = true; x = cx(); y = g.player.y - R + 0.06f; roll = 0f;
+            stepCoin(dt);
+            if (calm > 1f && coin == null && drops.isEmpty()) g.win();
+            return;
         }
+        stepCoin(dt);
+        Body b = g.player;
         if (dazed > 0f) {                                              // caduto: rimbalza un poco, poi torna in testa al robot
             dazed -= dt; vy += 40f * dt; y += vy * dt; x += vx * dt; roll += vx * 60f * dt;
             if (y > G - R) { y = G - R; vy = -Math.abs(vy) * 0.5f; vx *= 0.6f; }
@@ -74,7 +86,7 @@ final class MiniCrates extends Mini {
         vx *= v / l; vy *= v / l;
         if (Math.abs(vy) < 0.38f * v) { vy = (vy < 0 ? -1 : 1) * 0.38f * v; vx = Math.signum(vx) * v * 0.925f; }      // mai di traverso per mezz'ora
         x += vx * dt;
-        if (x < X0 + R) { x = X0 + R; vx = Math.abs(vx); } else if (x > X1 - R) { x = X1 - R; vx = -Math.abs(vx); }
+        if (x < X0 + R) { x = X0 + R; vx = Math.abs(vx); bank(-1); } else if (x > X1 - R) { x = X1 - R; vx = -Math.abs(vx); bank(1); }
         else if (crate((int) Math.floor(x + Math.signum(vx) * R), (int) Math.floor(y))) { x -= vx * dt; vx = -vx; }
         y += vy * dt;
         if (y < R) { y = R; vy = Math.abs(vy); }
@@ -93,7 +105,22 @@ final class MiniCrates extends Mini {
             g.fx(x, G - 0.3f, Game.FX_HURT);
             if (g.hp > 1) { g.hp--; g.hurtT = 0f; } else g.die();
         }
-        if (left == 0) { if (wall + 1 < WALL.length) { build(); g.showToast("Arriva un altro muro!"); } else if (calm > 1f && coin == null) g.win(); }
+        if (left == 0 && wall + 1 < WALL.length) { build(); g.showToast("Arriva un altro muro!"); }
+    }
+
+    private void stepCoin(float dt) {
+        if (coin == null) return;
+        if (coin[1] < G - 0.5f) coin[1] += 2.6f * dt; else if ((coin[2] += dt) > 9f) coin = null;
+        if (coin != null && Math.abs(coin[0] - cx()) < 0.9f && coin[1] > g.player.y - 0.4f) { g.fx(coin[0], coin[1], Game.FX_COIN); coin = null; g.gotCoin(); }
+    }
+
+    /** Il riccio ha battuto contro l'argine da quella parte. */
+    private void bank(int sd) {
+        if (sd != side || cracks >= 3 || Math.abs(y - ROCK_Y) > 0.95f) return;
+        cracks++; crackT = 0f;
+        float ex = sd < 0 ? X0 : X1;
+        g.fx(ex, y, Game.FX_DUD);
+        if (cracks == 3) { g.shatter((int) (ex - (sd < 0 ? 1 : 0)), (int) ROCK_Y, true); if (!g.coinOwned) coin = new float[] {ex - sd * 0.7f, ROCK_Y, 0f}; }
     }
 
     /** Parte verso l'alto, inclinato di a radianti; quando restano poche casse, un aiutino verso la più vicina alla mira. */
@@ -122,9 +149,8 @@ final class MiniCrates extends Mini {
         g.level.set(tx, ty, Level.EMPTY); left--;
         g.shatter(tx, ty, c == Level.STEEL);
         g.fx(tx + 0.5f, ty + 0.5f, Game.FX_STOMP);
-        g.pops.add(new float[] {tx, ty, -7f, 0, 0});
-        g.count(1);
-        if (secret != null && secret[0] == tx && secret[1] == ty) { coin = new float[] {tx + 0.5f, ty + 0.5f, 0f}; secret = null; }
+        broken++;
+        drops.add(new float[] {tx + 0.5f, ty + 0.5f, 0f});
         if (pierce > 0) { pierce--; return false; }
         return true;
     }
@@ -132,14 +158,13 @@ final class MiniCrates extends Mini {
     /** Quanto è ancora in alto il muro che scende (caselle): lo usa Renderer per spostare le casse. */
     @Override float lift() { return drop; }
 
-    @Override void behind(Painter p, float s, float cam) {
-        if (secret != null && drop <= 0f) {
-            float gl = g.time % 3.2f;
-            if (gl < 0.4f) { float k = (float) Math.sin(Math.PI * gl / 0.4f); at(p, Img.HV_SPARK, s, cam, secret[0] + 0.68f, secret[1] + 0.3f, 0.9f * k, 0.9f * k, 0f, false, k); }
-        }
-    }
+    @Override void behind(Painter p, float s, float cam) { }
 
     @Override void front(Painter p, float s, float cam) {
+        float ex = side < 0 ? X0 - 0.62f : X1 + 0.62f, j = crackT < 0.3f ? 0.06f * (float) Math.sin(crackT * 90f) : 0f;
+        if (cracks < 3) { float z = 1.25f, x0 = (ex + j - z / 2 - cam) * s, y0 = (ROCK_Y - z / 2) * s; for (int i = 0; i <= cracks; i++) p.quad(Img.FX_BOULDER, 0.08f, 0.24f, 0.92f, 1f, x0, y0, x0 + z * s, y0, z * s, i == 0 ? 1f : 0.45f); }      // senza l'erba in cima
+        else p.rect((ex - 0.6f - cam) * s, (ROCK_Y - 0.6f) * s, 1.2f * s, 1.2f * s, 0xE0140C08);
+        drawDrops(p, s, cam, LIES);
         if (coin != null) { float k = 0.9f + 0.05f * (float) Math.sin(g.time * 5f); at(p, Img.COIN, s, cam, coin[0], coin[1], k, k, 0f, false, coin[2] > 3.5f && (int) (g.time * 10f) % 2 == 0 ? 0.4f : 1f); }
         if (pierce > 0 && !held && dazed <= 0f) for (int i = 3; i >= 1; i--) at(p, Img.MG_BALL, s, cam, x - vx * 0.022f * i, y - vy * 0.022f * i, 1.15f, 1.15f, roll, false, 0.32f - 0.08f * i);
         if (g.state == Game.PLAYING || !held) at(p, Img.MG_BALL, s, cam, x, y, 1.16f, 1.16f, roll, false, 1f);

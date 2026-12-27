@@ -5,6 +5,7 @@ import com.valeriodipaolo.platformgame.core.Painter;
 import java.util.Random;
 
 /**
+ * Tre cose sempre distinte: l'obiettivo, che fa superare il livello; le gemme, da raccogliere una per una; il gettone, nascosto in un punto segreto.
  * Un minigioco 3D: regole, percorso e scena suoi, con i comandi di sempre. World3D gli passa i comandi e tiene vite, gemma e gettone; Scene3D gli lascia
  * tutto il disegno. Prima di cominciare c'è un cartello con le istruzioni: si parte toccando un comando qualunque.
  */
@@ -49,7 +50,7 @@ public abstract class Mini3 {
         step(dt);
     }
 
-    /** Lampi e schegge: {x, y, z, età, tipo (0 scintille, 1 botta, 2 cassa in pezzi, 3 neve, 4 acqua, 5 oro), seme}, nelle coordinate della scena. */
+    /** Lampi e schegge: {x, y, z, età, tipo (0 scintille, 1 botta, 2 cassa in pezzi, 3 neve, 4 acqua, 5 oro, 6 gemma che esce dalla cassa), seme}, nelle coordinate della scena. */
     final java.util.List<float[]> bursts = new java.util.ArrayList<float[]>();
     void burst(float x, float y, float z, int kind) { bursts.add(new float[] {x, y, z, 0f, kind, rnd.nextInt(9999)}); }
 
@@ -69,11 +70,27 @@ public abstract class Mini3 {
     public abstract String[] rules();
     /** In alto al centro; il conto in alto a sinistra e la sua immagine; la riga di fine partita. */
     public abstract String status();
-    public abstract String count();
-    public abstract int icon();
+    public String count() { return w.gems + "/" + w.gemTotal; }
+    public int icon() { return com.valeriodipaolo.platformgame.core.Img.GEM + 3; }
     public abstract String summary();
+    /** Il titolo quando il livello non è superato. */
+    public String lostText() { return "PARTITA FINITA"; }
+    void adopt(Mini3 old) { }
     /** Quello che serve in più sullo schermo. */
     public void hud(Painter p, float sw, float sh) { }
+
+    /** Una gemma in più nel conto; con l'ultima si ha la gemma del livello. */
+    final void gem(float x, float y, float z, int kind) {
+        burst(x, y, z, kind); w.score += 50;
+        if (++w.gems == w.gemTotal) { w.miniGem(); w.showToast("Gemma completa!"); }
+    }
+
+    /** Il conto dell'obiettivo, accanto a quello delle gemme. */
+    static void counter(Painter p, float sw, float s, int img, String text, boolean done) {
+        float x = 0.06f * sw + 3.35f * s, h = 0.8f * s / Math.max(1f, p.aspect(img)), wd = h * p.aspect(img);
+        p.image(img, x + 0.41f * s - wd / 2, 0.73f * s - h / 2, wd, h, false, 1f);
+        p.text(text, x + 0.95f * s, 0.95f * s, 0.5f * s, Painter.ALIGN_LEFT, done ? 0xFF9CFF8A : 0xFFFFFFFF);
+    }
 
     static float clamp(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
     static float smooth(float t) { t = clamp(t, 0f, 1f); return t * t * (3f - 2f * t); }

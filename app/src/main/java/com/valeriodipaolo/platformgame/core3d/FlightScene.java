@@ -10,7 +10,7 @@ final class FlightScene extends MiniScene {
     private final MiniFlight q;
     private final FoeModels foes = new FoeModels();
     private final Enemy3 storm = new Enemy3(0, 0, true, 0, 0);
-    private Mesh moon, sea, ring, puff, flash;
+    private Mesh moon, sea, ring, puff, jewel;
     private Mesh[] rock, cap, clouds;
     private float roll, pitch, under;
 
@@ -50,6 +50,7 @@ final class FlightScene extends MiniScene {
             clouds[k] = b.build(Img.R3H_CUMULI, true, true); clouds[k].castShadow = false;
         }
         coinMesh();
+        b = new MeshBuilder().color(46, 214, 204); b.bipyramid(0, 0, 0, 0.42f, 0.74f, 6); jewel = b.build(-1, false, true); jewel.spec = 0.9f; jewel.shine = 60f; jewel.castShadow = false;
     }
 
     private static void star(MeshBuilder b, float x, float y, float s, float rot) {
@@ -94,6 +95,10 @@ final class FlightScene extends MiniScene {
             g.draw(rock[i], m, 1.1f, 1.1f, 1.15f, 1, 0.06f); g.draw(cap[i], m, 1.1f, 1.1f, 1.1f, 1, 0.06f);
         }
         if (!q.w.coinOwned && q.coin[2] > ez && q.coin[2] < z + 150f) coin(g, q.coin[0], q.coin[1], q.coin[2], t, 1.9f);
+        for (float[] e : q.gems) {
+            if (e[3] != 0f || e[2] < ez || e[2] > z + 170f) continue;
+            Mat4.setIdentity(m); Mat4.translate(m, e[0], e[1], e[2]); Mat4.rotateY(m, t * 3f + e[2]); g.draw(jewel, m, 1, 1, 1, 1, 0.45f);
+        }
         // la polvere di stelle che indica la strada
         for (float p = (float) Math.ceil((z + 3f) / 3.4f) * 3.4f; p < z + 95f && p < MiniFlight.LEN; p += 3.4f) {
             float f = Math.min(1f, (p - z) / 12f) * (1f - (p - z) / 100f), tw = 0.6f + 0.4f * (float) Math.sin(t * 5f + p);

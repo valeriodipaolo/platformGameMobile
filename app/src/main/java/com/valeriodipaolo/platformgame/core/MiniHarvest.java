@@ -34,10 +34,7 @@ final class MiniHarvest extends Mini {
     @Override String[] rules() { return new String[] {"Raccogli " + FRUITS + " frutti prima che scada il tempo.", "Prendi anche le " + GEMS + " gemme che cadono con la frutta.", "Schiva le pigne, o spazzale via con la giravolta.", "Una giravolta accanto a un tronco lo scuote."}; }
 
     @Override void hud(Painter p, float sw, float s) {
-        float x = 0.06f * sw + 3.35f * s, k = bounce < 0.2f ? 1f + 0.25f * (float) Math.sin(Math.PI * bounce / 0.2f) : 1f, z = 0.82f * s * k;
-        boolean ok = fruits >= FRUITS;
-        p.image(Img.MG_APPLE, x + 0.41f * s - z / 2, 0.73f * s - z / 2, z, z, false, 1f);
-        p.text(fruits + "/" + FRUITS, x + 0.95f * s, 0.95f * s, 0.5f * s, Painter.ALIGN_LEFT, ok ? 0xFF9CFF8A : 0xFFFFFFFF);
+        counter(p, sw, s, Img.MG_APPLE, fruits + "/" + FRUITS, fruits >= FRUITS, bounce < 0.2f ? 1f + 0.25f * (float) Math.sin(Math.PI * bounce / 0.2f) : 1f);
     }
 
     private static float hangY(float x) { float b = 9f; for (float t : TREE) b = Math.min(b, Math.abs(x - t)); return 4.05f - 0.10f * b * b; }

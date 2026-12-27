@@ -50,7 +50,7 @@ final class FireScene extends MiniScene {
         b = new MeshBuilder().color(190, 186, 176); Random r = new Random(5);
         for (int i = 0; i < 26; i++) { double a = Math.PI * 2 * i / 26; float s = 0.22f + 0.16f * r.nextFloat(), d = 2.72f + 0.12f * r.nextFloat(); b.rock(d * (float) Math.cos(a), 0.02f, d * (float) Math.sin(a), s * 1.2f, s * 0.75f, s, i * 7 + 1, 9, 6); }
         rim = b.build(Img.R3_ROCK, false, true);
-        b = new MeshBuilder(); card(b, 0, -0.1f, 0, 1f, 0.27f, 0.3f, 1f); fir = b.build(Img.R3_FIRTREE, false, true); fir.cutout = true;
+        b = new MeshBuilder(); card(b, 0, -0.1f, 0, 1f, 0.27f, 0.3f, 1f); fir = b.build(Img.R3_FIRTREE, false, true); fir.cutout = true; fir.peek = true;
         b = new MeshBuilder(); card(b, 0, -0.1f, 0, 1f, 0.27f, 0.3f, 1f); Mesh one = b.build(Img.R3C_TREE, false, true); one.cutout = true; target = one;
         MeshBuilder cards = new MeshBuilder(); b = new MeshBuilder();
         for (int i = 0; i < 170; i++) {                                    // il bosco bruciato: fusti neri con qualche ramo, aperto dalla parte della camera
@@ -77,7 +77,7 @@ final class FireScene extends MiniScene {
         b = new MeshBuilder().color(255, 120, 30); b.cylinder(0, 0.70f, 0.72f, 0, 0.6f, 0.6f, 18, true, false); glow = b.build(-1, false, true);
         b = new MeshBuilder(); b.quad(-330, -4, 0, 330, -4, 0, 330, 78, 0, -330, 78, 0, 0, 0, -1, 0, 0, 2, 1); mountains = b.build(Img.R3C_MOUNTAINS, true, true); mountains.fogK = 0.7f; mountains.castShadow = false;
         b = new MeshBuilder().color(200, 220, 255); b.box(0, 0, 0, 0.02f, 0.9f, 0.02f); drop = b.build(-1, true, true); drop.castShadow = false;
-        coinMesh();
+        coinMesh(); crate = crateMesh();
     }
 
     private void flames(float t, float x, float y, float z, float size, float spread, int n, int seed) {
@@ -105,7 +105,9 @@ final class FireScene extends MiniScene {
         for (float[] f : q.fires) { float r = (float) Math.hypot(f[0] - q.x, f[1] - q.z) - 4f * f[2]; for (int i = 0; i < 4; i++) if (r < best[i]) { for (int j = 3; j > i; j--) { best[j] = best[j - 1]; System.arraycopy(L, j * 4 - 4, L, j * 4, 4); } best[i] = r; L[i * 4] = f[0]; L[i * 4 + 1] = 0.9f; L[i * 4 + 2] = f[1]; L[i * 4 + 3] = (0.5f + 1.7f * f[2]) * (0.9f + 0.1f * (float) Math.sin(t * 17f + f[4])); break; } }
         g.lights(L);
         float fl = 0.9f + 0.07f * (float) Math.sin(t * 7.3f);
-        g.mood(java.util.Arrays.copyOf(new float[] {0.12f, 0.10f, 0.095f, 0.6f, 1f, 0.36f, 0.085f, (0.45f - 0.35f * rain) * fl, 0.27f, 0.225f, 0.20f, 0.25f, 1f, 0.34f + 0.4f * rain, 0.06f + 0.8f * rain, 1f, 0, 0, 0, 0, 0, 0, 0, 1e6f}, Gfx3D.MOOD));
+        float rx0 = q.x, ry0 = q.h + 0.7f, rz0 = q.z;                       // dov'è il robot visto dalla camera: gli alberi che lo coprirebbero si aprono (Mesh.peek)
+        g.mood(java.util.Arrays.copyOf(new float[] {0.12f, 0.10f, 0.095f, 0.6f, 1f, 0.36f, 0.085f, (0.45f - 0.35f * rain) * fl, 0.27f, 0.225f, 0.20f, 0.25f, 1f, 0.34f + 0.4f * rain, 0.06f + 0.8f * rain, 1f, 0, 0, 0, 0,
+                view[0] * rx0 + view[4] * ry0 + view[8] * rz0 + view[12], view[1] * rx0 + view[5] * ry0 + view[9] * rz0 + view[13], view[2] * rx0 + view[6] * ry0 + view[10] * rz0 + view[14], -1e6f}, Gfx3D.MOOD));
         g.time(t);
         backdrop(g, Img.R3C_SKY, -0.1f);
         Mat4.setIdentity(m); Mat4.translate(m, eye[0] * 0.3f, -6f, eye[2] + 230f); g.draw(mountains, m, 1, 1, 1, 1, 1);
@@ -123,6 +125,7 @@ final class FireScene extends MiniScene {
         Mat4.setIdentity(m); Mat4.translate(m, q.stump[0], 0, q.stump[1]); g.draw(stump, m, 1.0f, 0.85f, 0.75f, 1, 0.03f);
         if (q.stump[2] < 3f) { float k = (1f - q.stump[2] / 3f) * (0.75f + 0.25f * (float) Math.sin(t * 3f)); g.draw(glow, m, k, k * 0.8f, k * 0.7f, 1, 1f); smoke(t, q.stump[0], 0.8f, q.stump[1], 0.6f + (q.stump[3] < 1f ? 0.6f : 0f), 2.6f, 4, 77, q.stump[3] < 1f ? 0.8f : 0.45f); }
         else if (!q.w.coinOwned) coin(g, q.stump[0], 1.5f + 0.1f * (float) Math.sin(t * 3f), q.stump[1], t, 1.4f);
+        for (float[] c : q.crates) { float gy = height(c[0], c[1]); shadow(g, c[0], gy + 0.06f, c[1], 1.7f, 1.7f, 0f, 0.55f / (1f + 0.2f * c[2])); Mat4.setIdentity(m); Mat4.translate(m, c[0], gy + c[2], c[1]); Mat4.rotateY(m, c[3]); g.draw(crate, m, 1.1f, 1.05f, 1f, 1, 0.06f); }
         for (float[] f : q.fires) {
             float s = f[2]; int sd = (int) f[4];
             fx.add(FireFx.SCORCH, f[0], height(f[0], f[1]) + 0.05f, f[1], 1.4f + 1.4f * s, 1.4f + 1.4f * s, Mini3.hash(sd), 0.5f, 0.8f);
