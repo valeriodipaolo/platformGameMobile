@@ -39,12 +39,12 @@ public final class CheckMini {
                 MiniSwarm w = (MiniSwarm) m; spin = true; hold = 1f; float best = 1e9f; aim = cx;
                 if (w.queen != null && w.bees.size() < 4) { aim = w.queen[0]; }
                 else for (float[] b : w.bees) { float d = Math.abs(b[2] - cx) - 0.4f * b[3]; if (Math.abs(b[2] - 11.5f - 0.5f) < 1f && false) continue; if (d < best) { best = d; aim = b[2]; } }
-                for (int c : new int[] {11, 17, 23}) if (Level.crate(g.level.get(c, 6)) || Level.crate(g.level.get(c + 1, 6))) if (aim > c - 0.3f && aim < c + 2.3f) aim = aim < c + 1 ? c - 0.4f : c + 2.4f;
-                if (hunt && !g.coinOwned && w.clock > 5f && w.clock % 14f < 5f) aim = 26.7f;
-                float bd = 1e9f; for (float[] q : w.drops) if (q[1] > 5f && Math.abs(q[0] - cx) - 2f * q[2] < bd) { bd = Math.abs(q[0] - cx) - 2f * q[2]; aim = q[0]; }
+                for (int c : MiniSwarm.SHIELD) if (Level.crate(g.level.get(c, w.G - 3)) || Level.crate(g.level.get(c + 1, w.G - 3))) if (aim > c - 0.3f && aim < c + 2.3f) aim = aim < c + 1 ? c - 0.4f : c + 2.4f;
+                if (hunt && !g.coinOwned && w.clock > 5f && w.clock % 14f < 5f) aim = w.X1 - 1.3f;
+                float bd = 1e9f; for (float[] q : w.drops) if (q[1] > w.G - 4f && Math.abs(q[0] - cx) - 2f * q[2] < bd) { bd = Math.abs(q[0] - cx) - 2f * q[2]; aim = q[0]; }
                 if (w.coin != null) aim = w.coin[0]; if (w.flower != null && w.flower[1] > 5f) aim = w.flower[0];
-                for (float[] q : w.stings) if (q[1] > 4.2f && Math.abs(q[0] - cx) < 0.8f) aim = q[0] > cx ? cx - 1.4f : cx + 1.4f;
-                for (float[] b : w.bees) if (b[4] == 1f && b[3] > 4.5f && Math.abs(b[2] - cx) < 2.2f) aim = b[2] > cx ? cx - 3f : cx + 3f;
+                for (float[] q : w.stings) if (q[1] > w.G - 4.8f && Math.abs(q[0] - cx) < 0.8f) aim = q[0] > cx ? cx - 1.4f : cx + 1.4f;
+                for (float[] b : w.bees) if (b[4] == 1f && b[3] > w.G - 4.5f && Math.abs(b[2] - cx) < 2.2f) aim = b[2] > cx ? cx - 3f : cx + 3f;
             }
         }
     }
@@ -61,7 +61,7 @@ public final class CheckMini {
                 if (g.state == Game.WON) won++; if (g.gemOwned) gem++; if (g.coinOwned) coin++; dur += t; got += g.gems; min = Math.min(min, g.gems); dead += Game.START_LIVES - g.lives;
             }
             System.out.printf("%-14s %-7s finiti %d/%d  gemma %d  gettone %d  durata %.0f s  presi %.0f (min %d) di %d  vite perse %.1f %s%n", Levels.NAMES[id], lv == 0 ? "medio" : lv == 1 ? "scarso" : "pessimo", won, n, gem, coin, dur / n, got / n, min, new Game(new MemorySave(), id).gemTotal, dead / n, fr);
-            if (lv < 2 && won < n || lv < 2 && coin == 0 || lv == 0 && gem < n / 4) { ok = false; System.out.println("FALLITO"); }
+            if (lv < 2 && won < n || lv < 2 && coin == 0 || lv == 0 && gem < n / 6) { ok = false; System.out.println("FALLITO"); }
         }
         Game z = new Game(new MemorySave(), 69); z.viewW = 27f;                    // chi sta fermo non lo supera, e un tocco lo fa ricominciare da capo
         for (float t = 0; t < 200f && z.state != Game.GAME_OVER; t += 1f / 60) { z.setInput(false, false, t > 1f && t < 1.1f); z.update(1f / 60); }

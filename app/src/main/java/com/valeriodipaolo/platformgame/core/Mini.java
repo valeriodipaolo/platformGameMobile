@@ -9,7 +9,8 @@ import java.util.Random;
  * le istruzioni: si parte toccando un comando qualunque. Il terreno è una riga più su del solito, così i pulsanti non coprono il robot.
  */
 public abstract class Mini {
-    public static final int X0 = 8, X1 = 28, W = 36, G = 9;
+    /** Il campo va dalla colonna X0 alla X1, su W colonne; il prato è alla riga G e lo schermo ne mostra ROWS in altezza (12 di solito; di più = telecamera più lontana). */
+    public final int X0 = 8, X1, W, G, ROWS;
     final Game g;
     final Random rnd = new Random();
     /** Cartello delle istruzioni ancora su; da quanto. */
@@ -18,7 +19,8 @@ public abstract class Mini {
     /** Tempo di gioco vero (senza cartello). */
     public float clock;
 
-    Mini(Game g) { this.g = g; }
+    Mini(Game g) { this(g, 20, 12); }
+    Mini(Game g, int wide, int rows) { this.g = g; X1 = X0 + wide; W = X1 + 8; ROWS = rows; G = rows * 3 / 4; }
 
     static Mini of(Game g) {
         switch (g.levelNo) {
@@ -30,14 +32,14 @@ public abstract class Mini {
     }
 
     /** Il campo: prato in piano fra due argini. wall = argini alti fino in cima. */
-    static Level field(int id, int theme, boolean wall) {
-        Level l = new Level(W, 12);
+    final Level field(int id, int theme, boolean wall) {
+        Level l = new Level(W, ROWS);
         l.id = "l" + id; l.theme = theme;
         for (int x = 0; x < W; x++) {
             boolean in = x >= X0 && x < X1;
-            for (int y = in ? G : wall ? 0 : 5; y < 12; y++) l.set(x, y, Level.GROUND);
+            for (int y = in ? G : wall ? 0 : G - 4; y < ROWS; y++) l.set(x, y, Level.GROUND);
         }
-        l.startX = 17.7f; l.startY = G - 1.2f; l.flagX = -50; l.flagBaseY = G;
+        l.startX = (X0 + X1) / 2f - 0.3f; l.startY = G - 1.2f; l.flagX = -50; l.flagBaseY = G;
         return l;
     }
 

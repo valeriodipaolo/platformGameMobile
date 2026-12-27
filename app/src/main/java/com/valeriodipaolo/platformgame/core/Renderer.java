@@ -45,20 +45,21 @@ public final class Renderer {
         // classic: percorso nuovo (colline, passerelle, zattere, camera che sale) con la grafica originale dei livelli 2D
         boolean classic = g.level.classic, tall = g.level.tall && !classic;
         if (tall) p = new Trial(p);
-        float s = sh / 12f;                        // pixel per casella: sempre 12 caselle in altezza
+        float s = sh / (g.mini != null ? g.mini.ROWS : 12f);      // pixel per casella: 12 caselle in altezza (di più nei minigiochi con la telecamera lontana)
         g.viewW = sw / s;
         float cam = g.camX;
         Level lv = g.level;
 
-        // ---- sfondi in parallasse
+        // ---- sfondi in parallasse (grandi uguali anche con la telecamera lontana)
+        final float sb = sh / 12f;
         int th = lv.theme;                          // 0 estate, 1 autunno, 2 aurora boreale, 3 incendio, 4 primavera, 5 cielo
         boolean au = th >= 1;
         float down = classic ? 0.10f * (lv.h - 12f - g.camY) * s : 0f;      // salendo, monti e bosco scendono un poco
         if (tall) Sky2D.backdrop(g, p, s, sw, sh); else {
-        layer(p, th == 5 ? Img.HV_SKY : th == 4 ? Img.SP_SKY : th == 3 ? Img.FR_SKY : th == 2 ? Img.AR_SKY : th == 1 ? Img.AU_SKY : Img.SKY, cam * s * 0.03f, 0, sh, sw);
-        if (th == 5) p.image(Img.HV_SUN, sw * 0.17f - 3.4f * s, 0.2f * s, 6.8f * s, 6.8f * s, false, 1f);       // il sole sta fermo nel cielo
-        layer(p, th == 5 ? Img.HV_MOUNTAINS : th == 4 ? Img.SP_MOUNTAINS : th == 3 ? Img.FR_MOUNTAINS : th == 2 ? Img.AR_MOUNTAINS : th == 1 ? Img.AU_MOUNTAINS : Img.MOUNTAINS, cam * s * 0.12f, 3.9f * s + down * 0.6f, 6.6f * s, sw);
-        layer(p, th == 5 ? Img.HV_HILLS : th == 4 ? Img.SP_HILLS : th == 3 ? Img.FR_HILLS : th == 2 ? Img.AR_HILLS : th == 1 ? Img.AU_HILLS : Img.HILLS, cam * s * 0.35f, 6.2f * s + down, 5.8f * s, sw);
+        layer(p, th == 5 ? Img.HV_SKY : th == 4 ? Img.SP_SKY : th == 3 ? Img.FR_SKY : th == 2 ? Img.AR_SKY : th == 1 ? Img.AU_SKY : Img.SKY, cam * sb * 0.03f, 0, sh, sw);
+        if (th == 5) p.image(Img.HV_SUN, sw * 0.17f - 3.4f * sb, 0.2f * sb, 6.8f * sb, 6.8f * sb, false, 1f);       // il sole sta fermo nel cielo
+        layer(p, th == 5 ? Img.HV_MOUNTAINS : th == 4 ? Img.SP_MOUNTAINS : th == 3 ? Img.FR_MOUNTAINS : th == 2 ? Img.AR_MOUNTAINS : th == 1 ? Img.AU_MOUNTAINS : Img.MOUNTAINS, cam * sb * 0.12f, 3.9f * sb + down * 0.6f, 6.6f * sb, sw);
+        layer(p, th == 5 ? Img.HV_HILLS : th == 4 ? Img.SP_HILLS : th == 3 ? Img.FR_HILLS : th == 2 ? Img.AR_HILLS : th == 1 ? Img.AU_HILLS : Img.HILLS, cam * sb * 0.35f, 6.2f * sb + down, 5.8f * sb, sw);
         }
 
         // ---- da qui in poi il mondo: spostato in su quando la camera scende nelle grotte
@@ -74,7 +75,7 @@ public final class Renderer {
         }
 
         // ---- fiume: l'acqua scorre sotto ai burroni (le caselle del terreno la coprono altrove)
-        if (th == 4 || th == 5) {
+        if ((th == 4 || th == 5) && g.mini == null) {
             float wh = (th == 5 ? 2.2f : 1.6f) * s, ww = wh * 256f / 96f, wy = (th == 5 ? 10.2f + lv.h - 12 : 10.45f) * s;
             for (int k = 0; k < 2; k++) {
                 float drift = (g.time * (0.35f + 0.25f * k) * s + cam * s * (1f - 0.15f * k) + k * 0.4f * ww) % ww;
@@ -482,6 +483,7 @@ public final class Renderer {
         drawHits(g, p, s, cam);
 
         p = screen;                                // l'interfaccia resta ferma sullo schermo
+        s = sb;
         if (tall) Sky2D.atmosphere(g, p, s, sw, sh);
         // ---- punteggio e collezionabili
         float m = 0.06f * sw, ts = 0.5f * s, base = 0.95f * s;

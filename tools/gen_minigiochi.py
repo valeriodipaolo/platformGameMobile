@@ -147,6 +147,19 @@ def fir():
     save(s, "mg_fir")
 
 
+def hornets():
+    """Calabroni: le api dello sciame (s2_0_5 e _6), in rosso."""
+    import colorsys
+    from PIL import Image
+    for k in (0, 1):
+        im = Image.open(os.path.join(OUT, "s2_0_%d.png" % (5 + k))).convert("RGBA"); px = im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                R, V, B, A = px[x, y]; h, l, st = colorsys.rgb_to_hls(R / 255, V / 255, B / 255)
+                if A and 0.08 < h < 0.18 and st > 0.5 and l > 0.25: q = colorsys.hls_to_rgb(0.012, l * 0.95, 0.9); px[x, y] = tuple(int(255 * v) for v in q) + (A,)
+        im.save(os.path.join(OUT, "mg_hornet_%d.png" % k))
+
+
 def basket():
     s, c = surf(200, 130); c.move_to(14, 40); c.line_to(186, 40); c.line_to(164, 122); c.line_to(36, 122); c.close_path(); c.save(); fill(c, "c08a4a", 6); c.move_to(14, 40); c.line_to(186, 40); c.line_to(164, 122); c.line_to(36, 122); c.close_path(); c.clip()
     for r in range(5):
@@ -154,4 +167,4 @@ def basket():
     c.restore(); oval(c, 100, 38, 90, 11); fill(c, "d9a765", 6); save(s, "mg_basket")
 
 
-apple("mg_apple", "e63b36", "a81f2b"); pear(); peach(); cone(); ball("mg_ball"); flower(); queen("mg_queen_0", True); queen("mg_queen_1", False); sting(); nut(); hive(); basket(); ring(); fir()
+apple("mg_apple", "e63b36", "a81f2b"); pear(); peach(); cone(); ball("mg_ball"); flower(); queen("mg_queen_0", True); queen("mg_queen_1", False); sting(); nut(); hive(); basket(); ring(); fir(); hornets()
