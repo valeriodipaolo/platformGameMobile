@@ -52,6 +52,9 @@ public abstract class Mini {
     abstract String status();
     abstract int icon();
     abstract String summary();
+    /** Quello che serve in più in alto sullo schermo; il titolo quando il livello non è superato. */
+    void hud(Painter p, float sw, float s) { }
+    String lostText() { return "PARTITA FINITA"; }
     /** Il robot ha battuto la testa (o girato) contro la cassa in (tx, ty). true = si è rotta. */
     boolean hit(int tx, int ty) { return false; }
     /** Si riparte dopo aver perso una vita. */

@@ -523,12 +523,12 @@ public final class Renderer {
         p.image(Img.BTN_JUMP, Controls.jumpX(sw, sh), bty, bs, bs, false, 1);
         p.image(Img.BTN_SPIN, Controls.spinX(sw, sh), bty, bs, bs, false, g.spinning() || g.spinCool > 0 ? 0.45f : Charge.spins(g.charge) || g.swimming ? 1f : 0.3f);
 
-        if (g.mini != null) g.mini.panel(p, sw, sh);
+        if (g.mini != null) { g.mini.hud(p, sw, s); g.mini.panel(p, sw, sh); }
         // ---- fine partita
         if (g.state == Game.GAME_OVER || (g.state == Game.WON && g.stateTime > 1.4f)) {
             p.rect(0, 0, sw, sh, 0x99000000);
             boolean won = g.state == Game.WON;
-            p.text(won ? "LIVELLO COMPLETATO!" : "PARTITA FINITA", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
+            p.text(won ? "LIVELLO COMPLETATO!" : g.mini != null ? g.mini.lostText() : "PARTITA FINITA", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
             p.text(g.mini != null ? g.mini.summary() : "Punti: " + g.score + "   Gemme: " + g.gems + "/" + g.gemTotal, sw / 2, 4.6f * s, 0.6f * s, Painter.ALIGN_CENTER, WHITE);
             if (won) {
                 float sz = 1.1f * s, step = 3.6f * s, y0 = 5.3f * s;

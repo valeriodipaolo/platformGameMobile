@@ -41,10 +41,8 @@ def stem(c, x, y, dx, dy, w=6):
 def save(s, n): s.write_to_png(os.path.join(OUT, n + ".png"))
 
 
-def apple(n, col, dark, glow=False):
+def apple(n, col, dark):
     s, c = surf(112, 112)
-    if glow:
-        g = cairo.RadialGradient(56, 60, 10, 56, 60, 56); g.add_color_stop_rgba(0, 1, .95, .5, .9); g.add_color_stop_rgba(1, 1, .85, .2, 0); c.set_source(g); c.paint()
     def body():
         c.move_to(56, 38); c.curve_to(40, 24, 14, 32, 15, 62); c.curve_to(16, 88, 36, 104, 56, 97); c.curve_to(76, 104, 96, 88, 97, 62); c.curve_to(98, 32, 72, 24, 56, 38); c.close_path()
     body(); fill(c, col, 5)
@@ -139,4 +137,4 @@ def basket():
     c.restore(); oval(c, 100, 38, 90, 11); fill(c, "d9a765", 6); save(s, "mg_basket")
 
 
-apple("mg_apple", "e63b36", "a81f2b"); apple("mg_gold", "ffd23c", "e09a12", True); pear(); peach(); cone(); ball("mg_ball"); flower(); queen("mg_queen_0", True); queen("mg_queen_1", False); sting(); nut(); hive(); basket()
+apple("mg_apple", "e63b36", "a81f2b"); pear(); peach(); cone(); ball("mg_ball"); flower(); queen("mg_queen_0", True); queen("mg_queen_1", False); sting(); nut(); hive(); basket()

@@ -5,16 +5,15 @@ package com.valeriodipaolo.platformgame.core;
  * Le rinforzate vogliono due colpi. In cima al muro una cassa luccica: dentro c'è il gettone, che scende piano e va preso al volo.
  */
 final class MiniCrates extends Mini {
+    /** I muri stanno attaccati in cima, così c'è spazio per veder tornare il riccio; in mezzo alla prima fila ci sono le scritte. */
     private static final String[][] WALL = {
-            {"..oooooooooooo..",
-             ".oooXooooooXooo.",
+            {"..ooo......ooo..",
              ".oooooooooooooo.",
              "..oooo.oo.oooo.."},
-            {"Xooo..oooo..oooX",
+            {"Xooo........oooX",
              "oooo.oooooo.oooo",
-             ".oo.ooXooXoo.oo.",
-             "o..oooooooooo..o"}};
-    private static final int C0 = 10, R0 = 1;
+             "o.oooooXXooooo.o"}};
+    private static final int C0 = 10, R0 = 0, ROWS = 3;
     static final float R = 0.46f;
     float x, y, vx, vy;
     /** In testa al robot, pronto a partire; stordito a terra (secondi rimasti); colpi che sfondano ancora; pausa dopo un tocco del robot. */
@@ -36,16 +35,16 @@ final class MiniCrates extends Mini {
     @Override boolean hops() { return true; }
 
     private void build() {
-        wall++; left = 0; drop = 5.5f; secret = null;
+        wall++; left = 0; drop = 4.5f; secret = null;
         for (int r = 0; r < WALL[wall].length; r++) for (int i = 0; i < 16; i++) {
             char c = WALL[wall][r].charAt(i);
             if (c == '.') continue;
             g.level.set(C0 + i, R0 + r, c == 'X' ? Level.STEEL : Level.BONUS); left++;
         }
-        if (wall == WALL.length - 1 && !g.coinOwned) secret = new int[] {C0 + 6 + rnd.nextInt(4), R0};
+        if (wall == WALL.length - 1 && !g.coinOwned) { int k = 1 + rnd.nextInt(3); secret = new int[] {C0 + (rnd.nextBoolean() ? k : 15 - k), R0}; }
     }
 
-    private float speed() { return 8.2f + 1.2f * Math.min(1f, clock / 100f) + (pierce > 0 ? 2.6f : 0f); }
+    private float speed() { return 7.0f + 0.9f * Math.min(1f, clock / 120f) + (pierce > 0 ? 2.4f : 0f); }
 
     @Override void again() { held = true; dazed = 0f; }
 
@@ -70,7 +69,7 @@ final class MiniCrates extends Mini {
             if (drop <= 0f && (g.pressed() || g.spinning())) { held = false; pierce = 0; launch(g.facing * 0.32f); }
             return;
         }
-        if (drop > 0f && y < 6.2f && vy < 0f) vy = -vy;                 // mentre scende il muro nuovo resta sotto
+        if (drop > 0f && y < 5f && vy < 0f) vy = -vy;                 // mentre scende il muro nuovo resta sotto
         float v = speed(), l = (float) Math.sqrt(vx * vx + vy * vy);
         vx *= v / l; vy *= v / l;
         if (Math.abs(vy) < 0.38f * v) { vy = (vy < 0 ? -1 : 1) * 0.38f * v; vx = Math.signum(vx) * v * 0.925f; }      // mai di traverso per mezz'ora
@@ -102,7 +101,7 @@ final class MiniCrates extends Mini {
         a = Math.max(-1.05f, Math.min(1.05f, a));
         if (left <= 9 && left > 0) {
             float best = 0.42f, to = a;
-            for (int r = 0; r < 4; r++) for (int i = 0; i < 16; i++) {
+            for (int r = 0; r < ROWS; r++) for (int i = 0; i < 16; i++) {
                 if (!Level.crate(g.level.get(C0 + i, R0 + r))) continue;
                 float t = (float) Math.atan2(C0 + i + 0.5f - x, y - (R0 + r + 0.5f));
                 if (Math.abs(t - a) < best) { best = Math.abs(t - a); to = t; }
@@ -115,7 +114,7 @@ final class MiniCrates extends Mini {
     /** Il riccio tocca la casella: true = ci rimbalza. */
     private boolean crate(int tx, int ty) {
         char c = g.level.get(tx, ty);
-        if (ty < R0 || ty >= R0 + 4 || !Level.crate(c)) return false;
+        if (ty < R0 || ty >= R0 + ROWS || !Level.crate(c)) return false;
         calm = 0f;
         if (c == Level.STEEL && pierce == 0) {                         // la rinforzata perde le fasce di ferro, poi è una cassa come le altre
             g.level.set(tx, ty, Level.BONUS); g.fx(tx + 0.5f, ty + 0.5f, Game.FX_DUD); return true;

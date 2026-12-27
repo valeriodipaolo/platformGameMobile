@@ -20,8 +20,9 @@ public final class CheckMini {
             float cx = m.cx();
             if (m instanceof MiniHarvest) {
                 MiniHarvest h = (MiniHarvest) m; float best = 1e9f; aim = cx; spin = false;
-                if (hunt && !g.coinOwned && h.clock % 26f > 13f && h.items.size() < 3) { float tr = new float[] {11.6f, 18f, 24.4f}[(int) (h.clock / 26f) % 3]; aim = tr; if (Math.abs(cx - tr) < 0.8f) { spin = true; hold = 0.2f; } }
-                for (float[] q : h.items) { if (q[7] != 0f || q[3] == 3f) continue; float eta = q[6] >= 0 ? 0f : (MiniHarvest.HANG - q[4]) + (7.8f - q[1]) / 5.5f, need = Math.abs(q[0] - cx) / 8f; if (need > eta + 0.15f && q[6] < 0) continue; if (q[3] == 4f) eta -= 3f; if (eta < best) { best = eta; aim = q[0]; } }
+                boolean at = hunt && !g.coinOwned && h.clock > 20f && h.clock < 40f; for (float[] q : h.items) if (q[3] == MiniHarvest.COIN) at = false;      // cinque giravolte al tronco di mezzo
+                if (at) { aim = 18f; if (Math.abs(cx - 18f) < 0.8f && !g.spinning() && g.spinCool <= 0f) { spin = true; hold = 0.1f; } return; }
+                for (float[] q : h.items) { if (q[7] != 0f || q[3] == 3f) continue; float eta = q[6] >= 0 ? 0f : (MiniHarvest.HANG - q[4]) + (7.8f - q[1]) / 5.5f, need = Math.abs(q[0] - cx) / 8f; if (need > eta + 0.15f && q[6] < 0) continue; if (q[3] >= 4f) eta -= 1.5f; if (eta < best) { best = eta; aim = q[0]; } }
                 for (float[] q : h.items) if (q[3] == 3f && q[7] == 0f && q[6] < 0 && q[1] > 5.3f && Math.abs(q[0] - cx) < 1.2f) { if (rnd.nextBoolean()) { spin = true; hold = 0.2f; } else aim = q[0] > cx ? cx - 2f : cx + 2f; }
             } else if (m instanceof MiniCrates) {
                 MiniCrates c = (MiniCrates) m; spin = false;
@@ -29,7 +30,7 @@ public final class CheckMini {
                 float dt = c.vy > 0 ? (7.6f - c.y) / c.vy : 1.2f, x = c.x + (c.vy > 0 ? c.vx * dt : 0f);
                 for (int i = 0; i < 3; i++) { if (x < 8.4f) x = 16.8f - x; if (x > 27.6f) x = 55.2f - x; }
                 aim = x + (rnd.nextFloat() - 0.5f) * 0.9f;
-                if (c.vy > 0 && c.y > 6.2f && Math.abs(c.x - cx) < 1.4f) { spin = rnd.nextInt(3) > 0; hold = 0.25f; }
+                if (c.vy > 0 && c.y > 6.0f && Math.abs(c.x - cx) < 1.4f) { spin = rnd.nextInt(3) > 0; hold = 0.25f; }
             } else if (m instanceof MiniSwarm) {
                 MiniSwarm w = (MiniSwarm) m; spin = true; hold = 1f; float best = 1e9f; aim = cx;
                 if (w.queen != null && w.bees.size() < 4) { aim = w.queen[0]; }
@@ -45,17 +46,22 @@ public final class CheckMini {
 
     public static void main(String[] a) {
         boolean ok = true;
-        for (int id : new int[] {69, 70, 72}) for (int lv = 0; lv < 2; lv++) {
-            int won = 0, gem = 0, coin = 0, n = 24; float dur = 0, got = 0, dead = 0; int min = 999;
+        for (int id : new int[] {69, 70, 72}) for (int lv = 0; lv < (id == 69 ? 3 : 2); lv++) {
+            int won = 0, gem = 0, coin = 0, n = 24; float dur = 0, got = 0, dead = 0; int min = 999; String fr = "";
             for (int k = 0; k < n; k++) {
                 Game g = new Game(new MemorySave(), id); g.viewW = 27f;
-                Bot b = new Bot(g, k * 31 + 7, lv == 0 ? 0.12f : 0.30f, lv == 0 ? 0.15f : 0.55f, true);
+                Bot b = new Bot(g, k * 31 + 7, lv == 0 ? 0.12f : lv == 1 ? 0.30f : 0.55f, lv == 0 ? 0.15f : lv == 1 ? 0.55f : 1.3f, lv < 2);
                 float t = 0; for (; t < 480f && g.state != Game.WON && g.state != Game.GAME_OVER; t += 1f / 60) b.step(1f / 60);
+                if (g.mini instanceof MiniHarvest) fr += ((MiniHarvest) g.mini).fruits + " ";
                 if (g.state == Game.WON) won++; if (g.gemOwned) gem++; if (g.coinOwned) coin++; dur += t; got += g.gems; min = Math.min(min, g.gems); dead += Game.START_LIVES - g.lives;
             }
-            System.out.printf("%-14s %-7s finiti %d/%d  gemma %d  gettone %d  durata %.0f s  presi %.0f (min %d) di %d  vite perse %.1f%n", Levels.NAMES[id], lv == 0 ? "medio" : "scarso", won, n, gem, coin, dur / n, got / n, min, new Game(new MemorySave(), id).gemTotal, dead / n);
-            if (won < n || lv == 0 && gem < n * 2 / 3 || coin == 0) { ok = false; System.out.println("FALLITO"); }
+            System.out.printf("%-14s %-7s finiti %d/%d  gemma %d  gettone %d  durata %.0f s  presi %.0f (min %d) di %d  vite perse %.1f %s%n", Levels.NAMES[id], lv == 0 ? "medio" : lv == 1 ? "scarso" : "pessimo", won, n, gem, coin, dur / n, got / n, min, new Game(new MemorySave(), id).gemTotal, dead / n, fr);
+            if (lv < 2 && won < n || lv < 2 && coin == 0 || lv == 0 && gem < n * 2 / 3) { ok = false; System.out.println("FALLITO"); }
         }
+        Game z = new Game(new MemorySave(), 69); z.viewW = 27f;                    // chi sta fermo non lo supera, e un tocco lo fa ricominciare da capo
+        for (float t = 0; t < 200f && z.state != Game.GAME_OVER; t += 1f / 60) { z.setInput(false, false, t > 1f && t < 1.1f); z.update(1f / 60); }
+        boolean lost = z.state == Game.GAME_OVER; for (int i = 0; i < 120; i++) z.update(1f / 60); z.tap();
+        if (!lost || z.state != Game.PLAYING || !z.mini.waiting) { ok = false; System.out.println("FALLITO raccolta: fermi si perde e si riprova"); }
         if (ok) System.out.println("TUTTO OK: minigiochi 2D");
     }
 }

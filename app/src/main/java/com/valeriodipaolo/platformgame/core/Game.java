@@ -1173,6 +1173,7 @@ public final class Game {
     /** Per i minigiochi: n punti in più nel conto della gemma; la cassa che va in pezzi; il salto appena premuto; il tasto della giravolta giù. */
     void count(int n) { gems += n; score += 50 * n; checkGem(); }
     void shatter(int tx, int ty, boolean steel) { wrecks.add(new float[] {tx + 0.5f, ty + 0.5f, 0f, steel ? 1f : 0f}); }
+    void lose() { if (state != PLAYING) return; state = GAME_OVER; stateTime = 0; player.vx = player.vy = 0; }
     boolean pressed() { return jump && !jumpWas; }
     boolean holdSpin() { return spin; }
 
