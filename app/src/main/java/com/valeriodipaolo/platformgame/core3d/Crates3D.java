@@ -437,8 +437,9 @@ final class Crates3D {
     /** 51 · La vetta. */
     static void summit(World3D w) {
         start(w);
-        low(w, 1, 3, 400); tower(w, 0, 291, 2); tower(w, 4, 291, 2); hung(w, 2, 246); low(w, 1, 3, 241); hung(w, 1, 227); hung(w, 0, 215);
-        barricade(w, 204); low(w, 1, 3, 154); low(w, 1, 3, 95); low(w, 1, 3, 72); low(w, 1, 3, 48); pyramid(w, 20);
+        final int d = LevelSummit.at(6), e = LevelSummit.at(7) - 208;              // la discesa di loggia in loggia, e quanto ha spostato il resto
+        low(w, 1, 3, 400 + e); tower(w, 0, 291 + e, 2); tower(w, 4, 291 + e, 2); hung(w, 2, 246 + e); low(w, 1, 3, 241 + e); hung(w, 1, 227 + e); hung(w, 0, 215 + e);
+        pyramid(w, d + 34); low(w, 1, 3, d + 16); low(w, 1, 3, 154); low(w, 1, 3, 95); low(w, 1, 3, 72); low(w, 1, 3, 48); pyramid(w, 20);
     }
 
     static void beetle(World3D w, float x, float z, boolean along, float lo, float hi) { add(w, Enemy3.BEETLE, x, z, along, lo, hi, 0); }

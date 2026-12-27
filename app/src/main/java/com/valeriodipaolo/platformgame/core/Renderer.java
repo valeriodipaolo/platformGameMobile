@@ -103,7 +103,7 @@ public final class Renderer {
 
         if (!lv.deep) for (int[] d : lv.darkRects) {                  // gallerie nelle colline, crepacci, laghi: la stessa parete di fondo (sopra il fiume dello sfondo)
             if (d[2] + 1 < cam || d[0] > cam + g.viewW + 1) continue;
-            if (lv.fakeMarble && !behindFake(lv, g.player)) continue;      // da fuori il buio della stanza non traspare fra le pietre
+            if (lv.classic && !behindFake(lv, g.player)) continue;      // da fuori il buio della stanza non traspare fra le pietre
             float gx0 = (d[0] - cam) * s, gx1 = (d[2] + 1 - cam) * s, gy0 = d[1] * s, gh = (d[3] - d[1] + 1) * s, tw = Math.max(gh, 6f * s) * 2f;
             for (float x = gx0; x < gx1; x += tw) p.image(Img.caveBg(th), x, gy0, Math.min(tw, gx1 - x) + 1, gh, false, 1);
         }
@@ -643,7 +643,7 @@ public final class Renderer {
             float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s);
             if (lv.deep && ty >= lv.surfaceH) { Under2D.fake(lv, p, tx, ty, x0, Math.round(ty * s), x1, Math.round((ty + 1) * s), s, a < 0.9f); continue; }
             int im = img;
-            if (fc == Level.FAKE_GROUND && !lv.fakeMarble) {                    // finto prato: come la casella di terreno vera (erba sopra, terra sotto)
+            if (fc == Level.FAKE_GROUND) {                    // finto prato: come la casella di terreno vera (erba sopra, terra sotto)
                 boolean under = lv.get(tx, ty - 1) == Level.GROUND || lv.get(tx, ty - 1) == Level.FAKE_GROUND;
                 im = th == 5 ? (lv.get(tx + 1, ty) == Level.FAKE_GROUND || lv.ground(tx + 1, ty) && lv.get(tx + 1, ty) != Level.STONE && !Level.crate(lv.get(tx + 1, ty)) ? Img.HV_DIRT : Img.HV_DIRT_R) : au ? (under ? Img.AU_DIRT : Img.AU_GRASS) : under ? Img.DIRT : Img.GRASS;
             }

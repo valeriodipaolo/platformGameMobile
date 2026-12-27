@@ -88,8 +88,10 @@ public final class Level {
     public boolean tall;
     /** Dove scendendo c'è qualcosa da vedere: {da colonna, a colonna, da che riga dei piedi, a che riga, riga in cima al quadro quando si è laggiù}. */
     public final List<float[]> views = new ArrayList<float[]>();
-    /** La finta parete qui è marmo, non terra. */
-    public boolean fakeMarble;
+    /** Dove si sale in verticale {da colonna, a colonna}: a ogni ripiano il quadro si alza e lascia vedere quello dopo (i salti non lo muovono). */
+    public final List<float[]> climbs = new ArrayList<float[]>();
+    /** Sul vuoto fra due terre a quote diverse il quadro sale o scende un po' per colonna, invece di restare alla quota di prima fino all'altra sponda. */
+    public boolean ramps;
     /** Ora del giorno (Sky2D.DAY, NIGHT, DAWN) e tempo lungo la strada: coppie {x, 0..1}. */
     public int hour;
     public float[][] weather;

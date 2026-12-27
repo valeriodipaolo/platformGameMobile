@@ -58,7 +58,7 @@ public class CheckFoes {
         ok(true, "salto in testa: stessa regola nel 2D e nel 3D");
         // nome, modo, atteso per {salto, giravolta, contatto}
         Object[][] T = {{"BEETLE", 0, "mmr"}, {"HOG", 0, "rmr"}, {"ACORN", 0, "mmr"}, {"SNAIL", 0, "m-r"}, {"OWL", 0, "mmr"}, {"PENGUIN", 0, "mmr"}, {"SNOWMAN", 0, "mm-"}, {"SALAMANDER", 0, "mmr"},
-            {"FROG", 0, "mmr"}, {"PLANT", 0, "mmr"}, {"EAGLE", 0, "mmr"}, {"WHIRL", 0, "rrr"}, {"ANGEL", 0, "mm-"}, {"STORM", 0, "---"}, {"CROW", 0, "mmr"}, {"SUNNY", 0, "rmr"}};
+            {"FROG", 0, "mmr"}, {"PLANT", 0, "mmr"}, {"EAGLE", 0, "mmr"}, {"WHIRL", 0, "rrr"}, {"ANGEL", 0, "mm-"}, {"STORM", 0, "---"}, {"CROW", 0, "mmr"}, {"SUNNY", 0, "rrr"}};
         for (Object[] q : T) {
             int t = Enemy.class.getField((String) q[0]).getInt(null); StringBuilder s = new StringBuilder();
             for (int h = 0; h < 3; h++) s.append(hit(t, (Integer) q[1], h));

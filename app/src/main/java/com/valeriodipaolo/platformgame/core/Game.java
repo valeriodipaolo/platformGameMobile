@@ -780,6 +780,12 @@ public final class Game {
             for (int y = 0; y < lv.h; y++) if (lv.get(x, y) == Level.GROUND || lv.slope(x, y)) { last = lv.slope(x, y) ? lv.slopeTop(x, y, x + 0.5f) : y; break; }      // sull'acqua vale la riva
             g[x] = last; top[x] = 1000f;
         }
+        if (lv.ramps) for (int x = 1; x < w; x++) {
+            if (lv.get(x, lv.h - 1) == Level.GROUND) continue;
+            int a = x - 1, z = x; while (z < w && lv.get(z, lv.h - 1) != Level.GROUND) z++;
+            if (z < w) { int e = g[z] > g[a] ? 7 : 0; float ga = g[a]; for (int k = Math.max(0, x - e); k < z; k++) g[k] = Math.max(k < x ? g[k] : -9f, ga + (g[z] - ga) * Math.min(1f, (k + e - a) / (float) (z - a))); }      // scendendo si guarda un po' più avanti
+            x = z;
+        }
         for (float[] q : lv.shards) { int x = Math.max(0, Math.min(w - 1, (int) q[0])); top[x] = Math.min(top[x], q[1]); }
         for (int x = 0; x < w; x++) {
             float m = 0f, t = 1000f; int n = 0;
@@ -836,6 +842,7 @@ public final class Game {
         float down = base, mid = player.x + player.w / 2;
         for (float[] v : level.views) if (mid > v[0] && mid < v[1]) down = Math.max(down, base + (v[4] - base) * Math.max(0f, Math.min(1f, (camFeet - v[2]) / (v[3] - v[2]))));
         float want = Math.min(Math.max(down, camFeet - GROUND_LOW), camFeet - FEET_TOP);
+        for (float[] v : level.climbs) if (mid > v[0] && mid < v[1]) want = camFeet - 8.4f;
         if (feet - camY < 0f) want = Math.min(want, feet);              // tutto fuori dall'alto: si sale quel che basta
         camV += (k * k * (want - camY) - 2f * k * camV) * dt;            // molla smorzata: parte e si ferma senza strappi
         if (k < 5f) camV = Math.max(-5f, Math.min(5f, camV));

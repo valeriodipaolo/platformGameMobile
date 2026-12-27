@@ -539,11 +539,11 @@ public class CheckSky {
     /** Livello 39 del menu (34), la vetta. */
     static void summit() {
         ID = 34; int[] A = new int[13]; for (int i = 0; i < 13; i++) A[i] = LevelSummit.at(i);
-        for (int[] l : new int[][] {{1, A[4] - 1}, {A[5], A[6] - 1}, {A[6] + 17, A[8] - 1}, {A[8] + 6, A[10] - 1}, {A[10] + 28, A[11] + 4}, {A[12], A[12] + 58}}) ok(leg(34, l[0], l[1]), "livello 34: a piedi dalla riga " + l[0] + " alla " + l[1]);
+        for (int[] l : new int[][] {{1, A[4] - 1}, {A[5], A[8] - 1}, {A[8] + 6, A[10] - 1}, {A[10] + 28, A[11] + 4}, {A[12], A[12] + 58}}) ok(leg(34, l[0], l[1]), "livello 34: a piedi dalla riga " + l[0] + " alla " + l[1]);
         float[][] c = new float[12][]; c[0] = new float[] {0f, A[4] - 0.6f}; for (int i = 0; i < 10; i++) c[i + 1] = new float[] {LevelSummit.STAIR[i][0], LevelSummit.STAIR[i][2]}; c[11] = new float[] {0f, A[5] + 0.8f};
         chain(34, "la scala di nuvole si sale tutta", 99f, c);
-        chain(34, "il gettone si raggiunge buttandosi dalla balconata, e si torna in fondo al tuffo", 99f, new float[][] {{-2f, A[5] + 9.5f}, {-11f, A[5] + 10f}, {-16.4f, A[5] + 12f}, {-20.2f, A[5] + 14.7f}, {-15f, A[5] + 20.5f}, {-10.4f, A[5] + 25f}, {-5.8f, A[5] + 30f}, {-1.5f, A[6] + 7.5f}});
-        go("tuffo sui tappeti", dive(34, A[6] - 0.8f, A[6] + 17.5f, 40));
+        chain(34, "il gettone sotto la balconata si raggiunge dalla seconda loggia, e si torna indietro", 99f, new float[][] {{0f, A[6] + 8f}, {3.5f, A[6] + 8.2f}, {5f, A[6] + 3f}, {4.9f, A[6] - 2.3f}, {5f, A[6] - 7.4f}, {4.9f, A[6] - 2.3f}, {5f, A[6] + 3f}, {3.5f, A[6] + 8.2f}, {0f, A[6] + 8f}});
+        chain(34, "le logge si risalgono", 99f, new float[][] {{0f, A[6] + 33f}, {0f, A[6] + 30f}, {-1f, A[6] + 25.5f}, {1f, A[6] + 21f}, {0f, A[6] + 14.5f}, {-1f, A[6] + 8f}, {1f, A[6] + 3f}, {0f, A[6] - 1.5f}});
         go("ascensori", elevator(34, 0f, A[8] - 0.6f, 0f, A[8] + 7.5f, 40));
         go("correnti", fly(34, 40));
         go("gondole", cross(34, 0f, A[11] + 4.4f, new int[][] {{0}, {1}, {2}, {3}}, 0f, A[12] + 1f, 40));

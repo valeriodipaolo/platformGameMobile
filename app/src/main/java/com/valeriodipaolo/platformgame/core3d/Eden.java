@@ -142,7 +142,7 @@ final class Eden {
      * La muraglia del paradiso: marmo bianco a perdita d'occhio, più larga e, da vicino, più alta dell'inquadratura, così oltre la porta non si vede niente.
      * Lesene e cornici d'oro le mette gold. Origine al centro della soglia, z in avanti; gy = quota del pavimento davanti.
      */
-    static final float WALL_H = 17f, WALL_W = 46f, WALL_Y = -30f;
+    static final float WALL_H = 17f, WALL_W = 20f, WALL_Y = -30f;
 
     static void wall(MeshBuilder b, float gy) {
         final float top = WALL_H + gy;                                                 // la muraglia sale col portone: da vicino non si vede mai oltre
@@ -169,10 +169,9 @@ final class Eden {
         b.colorf(0.62f, 0.62f, 0.66f);                                              // dietro ai conci un muro pieno: nessuna fessura
         b.box(-WALL_W / 2 - 0.65f, (top + WALL_Y) / 2, 0.75f, WALL_W - 1.3f, top - WALL_Y, 0.5f);
         b.box(WALL_W / 2 + 0.65f, (top + WALL_Y) / 2, 0.75f, WALL_W - 1.3f, top - WALL_Y, 0.5f);
-        for (int sd = -1; sd <= 1; sd += 2) for (int k = 0; k < 24; k++) {                    // da lontano la muraglia continua a perdita d'occhio: pannelli larghi tra una lesena e l'altra
-            float x = sd * (WALL_W + 9f + 18f * k), t = 0.93f + 0.05f * r.nextFloat();
-            b.colorf(t, t, t); b.box(x, (top + WALL_Y) / 2, 0.5f, 18f, top - WALL_Y, 0.9f);
-            b.colorf(1f, 0.995f, 0.985f); b.box(x + sd * 9f, (top + WALL_Y) / 2, 0f, 2.2f, top - WALL_Y, 0.8f);
+        for (int sd = -1; sd <= 1; sd += 2) {                                        // il palazzo finisce con due torri tonde: larga fino all'orizzonte, da lontano la facciata era una parete color crema al posto del cielo
+            b.colorf(0.97f, 0.965f, 0.955f); b.cylinder(sd * (WALL_W + 1.2f), WALL_Y, top + 3f, 0.4f, 2.9f, 2.6f, 28, true, false);
+            for (int k = 0; k < 9; k++) { float a = 3.14159f + (k - 4) * 0.36f; b.box(sd * (WALL_W + 1.2f) + 2.72f * (float) Math.sin(a), top + 3.5f, 0.4f + 2.72f * (float) Math.cos(a), 0.55f, 1.0f, 0.5f); }
         }
         b.box(0, (gy + 3.6f + top) / 2, 0.75f, 2.7f, top - gy - 3.6f, 0.5f);
         b.box(0, (gy - 9f) / 2, 0.75f, 2.7f, gy + 9f, 0.5f);
@@ -180,7 +179,7 @@ final class Eden {
         b.box(-1.45f, gy + 1.9f, 3.2f, 0.3f, 3.8f, 6.4f); b.box(1.45f, gy + 1.9f, 3.2f, 0.3f, 3.8f, 6.4f);
         b.box(0, gy + 3.75f, 3.2f, 2.9f, 0.3f, 6.4f); b.box(0, gy - 0.05f, 3.2f, 2.9f, 0.1f, 6.4f);
         for (int sd = -1; sd <= 1; sd += 2) {                                       // lesene, e le due grandi colonne del portale
-            for (int k = 0; k < 6; k++) { float x = sd * (5.4f + 6.2f * k); b.colorf(1f, 0.995f, 0.985f); b.box(x, (top + WALL_Y) / 2, -0.05f, 1.5f, top - WALL_Y, 0.5f); }
+            for (int k = 0; k < 3; k++) { float x = sd * (5.4f + 6.2f * k); b.colorf(1f, 0.995f, 0.985f); b.box(x, (top + WALL_Y) / 2, -0.05f, 1.5f, top - WALL_Y, 0.5f); }
             column(b, sd * 2.45f, gy - 0.05f, -1.35f, 0.42f, 5.2f);
         }
         b.colorf(1f, 0.995f, 0.985f);
@@ -193,11 +192,12 @@ final class Eden {
     static void gold(MeshBuilder b, float gy) {
         final float top = WALL_H + gy;
         b.colorf(1f, 1f, 1f);
-        for (float y : new float[] {gy + 9.2f, gy + 9.9f, top}) b.box(0, y, -0.12f, y > gy + 12f ? 900f : 2f * WALL_W, y > gy + 12f ? 0.5f : 0.24f, 0.72f);
+        for (float y : new float[] {gy + 9.2f, gy + 9.9f, top}) b.box(0, y, -0.12f, 2f * WALL_W, y > gy + 12f ? 0.5f : 0.24f, 0.72f);
         for (int sd = -1; sd <= 1; sd += 2) {
             capital(b, sd * 2.45f, gy + 5.1f, -1.35f, 0.42f);
+            b.cylinder(sd * (WALL_W + 1.2f), top + 2.6f, top + 3.0f, 0.4f, 2.95f, 2.95f, 28, true, true); b.cylinder(sd * (WALL_W + 1.2f), top + 3.0f, top + 8.5f, 0.4f, 2.3f, 0.02f, 28, false, false);      // le torri d'angolo
             b.box(sd * 1.42f, gy + 1.85f, -0.02f, 0.22f, 3.9f, 0.5f);
-            for (int k = 0; k < 6; k++) { float x = sd * (5.4f + 6.2f * k); b.box(x, gy + 8.6f, -0.18f, 1.8f, 0.7f, 0.8f); b.box(x, -0.1f, -0.18f, 1.8f, 0.5f, 0.8f); }
+            for (int k = 0; k < 3; k++) { float x = sd * (5.4f + 6.2f * k); b.box(x, gy + 8.6f, -0.18f, 1.8f, 0.7f, 0.8f); b.box(x, -0.1f, -0.18f, 1.8f, 0.5f, 0.8f); }
         }
         b.box(0, gy + 3.75f, -0.02f, 3.06f, 0.24f, 0.5f);
         b.box(0, gy + 5.72f, -0.95f, 6.6f, 0.12f, 2.0f); b.box(0, gy + 6.36f, -0.95f, 6.7f, 0.12f, 2.05f);

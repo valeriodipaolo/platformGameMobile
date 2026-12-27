@@ -1,7 +1,7 @@
 package com.valeriodipaolo.platformgame.core;
 
 /**
- * "Il cielo" (id 11), da capo: nove luoghi diversi uno in fila all'altro, a quote diverse, tutti fatti di casse da prendere saltando. L'idea è una sola: in cielo
+ * I tre livelli 2D del cielo, con gli stessi attrezzi. "Il cielo" (id 11), da capo: nove luoghi diversi uno in fila all'altro, a quote diverse, tutti fatti di casse da prendere saltando. L'idea è una sola: in cielo
  * niente sta fermo. Le nuvole portano, il vento solleva, le campane dondolano, il marmo cede, le meteore aprono le casse di ferro. La grafica è quella originale
  * dei 2D (Level.classic con il tema del cielo); i movimenti sono quelli di Sky2D. Sotto ai passaggi più lunghi c'è quasi sempre una nuvola che raccoglie chi cade.
  */
@@ -13,7 +13,7 @@ final class SkyField {
         lv.id = "l" + id; lv.theme = 5; lv.tall = lv.field = lv.classic = lv.crated = true;
     }
 
-    static Level build(int id) { return clouds(); }
+    static Level build(int id) { return id == 23 ? stars() : id == 33 ? stairway() : clouds(); }
 
     // ------------------------------------------------------------------ attrezzi (c = colonna, r = riga su cui si cammina)
 
@@ -103,6 +103,116 @@ final class SkyField {
         b.box(377, 18, "???"); b.box(382, 18, "???"); b.eagle(381, 11f); b.puff(378, 22, 6);
         b.land(386, 18, 22); b.lay(388, 18, 3, 1); b.pile(393, 18, "???", "???", " ? ");
         lv.flagX = 402; lv.flagBaseY = 18;
+        return lv;
+    }
+
+    /** Parete finta: colonne c0..c1, righe r0..r1; dentro è buio. */
+    private void fake(int c0, int c1, int r0, int r1) { for (int x = c0; x <= c1; x++) for (int y = r0; y <= r1; y++) lv.set(x, y, Level.FAKE_GROUND); lv.darkRects.add(new int[] {c0, r0, c1, r1}); }
+    private void wall(int c, int r0, int r1) { for (int y = r0; y <= r1; y++) lv.set(c, y, Level.STONE); }
+    private void climb(float c0, float c1) { lv.climbs.add(new float[] {c0, c1}); }
+
+    /**
+     * "Stelle e soli" (id 23). Né le stelle né i soli si battono: le stelle si usano (dove c'è il segno scoppiano, e aprono il ferro), i soli si aspettano. L'osservatorio,
+     * la meridiana, la grandinata, i forzieri di ferro, il pozzo, le comete, il traghetto, la piramide del sole.
+     */
+    private static Level stars() {
+        SkyField b = new SkyField(23, 372, 40); Level lv = b.lv; lv.ramps = true;
+        lv.startX = 24; lv.startY = 30 - 1.25f;
+
+        // 1. il prato. Si parte guardando a destra; a sinistra, fuori dal quadro, c'è un poggio con delle casse, e il mulinello ci passa attraverso: lì sotto c'è il gettone
+        b.land(0, 26, 11); b.land(11, 30, 36); b.pile(3, 26, "???", " ? "); b.fake(3, 10, 27, 29); lv.coin = new float[] {3.4f, 28.9f}; b.whirl(15, 30, 6, 17);
+        b.lay(27, 30, 2, 1); b.pile(30, 30, "???", " ? "); b.puff(29, 26, 5); b.pile(30, 26, "???"); b.pile(38, 30, "RR", "RR", "RR"); b.meteor(38, 27, -2.5f); b.lay(42, 30, 3, 1);
+
+        // 2. l'osservatorio: una torre di marmo a tre piani, un sole su ogni scala
+        b.land(50, 30, 22); b.wall(54, 9, 25); b.wall(68, 15, 29); b.marble(54, 9, 15);
+        b.marble(55, 25, 9); b.marble(59, 20, 9); b.marble(55, 15, 9); b.climb(54, 69);
+        b.pile(57, 30, "???", "???"); b.pile(56, 25, "???", "?? "); b.pile(63, 20, "???", " ??"); b.pile(56, 15, "????", " ?? "); b.sun(65.5f, 25.5f, 1.7f, 1.5f); b.sun(57f, 20.5f, 1.7f, -1.5f);
+        b.line(73, 29.5f, 73, 18, 3.4f, 0f, 7f); b.climb(71.5f, 79.5f); b.box(72, 13, "???"); b.box(77, 15, "??"); b.box(77, 16, "??");
+
+        // 3. la meridiana: due soli girano uno contro l'altro; le casse stanno al centro e in cima
+        b.land(80, 19, 12); b.lay(82, 19, 3, 1); b.pile(88, 19, "??", "??"); b.puff(94, 19, 5); b.marble(101, 16, 5); b.pile(102, 16, "???", "???"); b.puff(107, 19, 5); b.puff(100, 10, 7); b.pile(101, 10, "?????");
+        b.sun(103.5f, 14.5f, 4.4f, 1.25f); b.sun(103.5f, 14.5f, 4.4f, -1.25f);
+
+        // 4. la grandinata: una stella su ogni tratto che cede; fra l'uno e l'altro si sta al riparo. Sotto, le nuvole che raccolgono
+        b.land(114, 19, 10); b.lay(116, 19, 3, 1); b.angel(120, 19, 112, 150);
+        b.cracks(124, 19, 6); b.marble(130, 19, 3); b.cracks(133, 19, 6); b.marble(139, 19, 3); b.cracks(142, 19, 6); b.meteor(127, 19, 2.5f); b.meteor(136, 19, -2.5f); b.meteor(145, 19, 2.5f);
+        b.pile(130, 19, " ? ", " ? "); b.pile(139, 19, " ? ", " ? "); b.puff(125, 24, 5); b.pile(126, 24, "???"); b.puff(134, 24, 5); b.pile(135, 24, "???"); b.puff(143, 24, 5); b.pile(144, 24, "???");
+
+        // 5. i forzieri: tutto ferro, e l'unica chiave sono le stelle. Nel più grande c'è un cuore di legno
+        b.land(148, 19, 27); b.pile(152, 19, "RR", "RR"); b.meteor(152, 17, 2.5f); b.puff(155, 14, 7); b.pile(156, 14, "RRRRR"); b.meteor(158, 13, -2.5f); b.whirl(159, 19, 156, 162); b.lay(156, 19, 4, 2);
+        b.pile(166, 19, "RRR", "R?R", "RRR"); b.meteor(167, 16, -2.5f);
+
+        // 6. il pozzo: il vento porta su, due soli lo attraversano in versi opposti
+        b.draft(176.5f, 180f, 7f, 40f); b.sun(178.2f, 16.5f, 2.4f, 1.5f); b.sun(178.2f, 10.5f, 2.4f, -1.5f); b.marble(182, 15, 4); b.pile(183, 15, "???", " ? "); b.box(173, 12, "??"); b.box(173, 13, "??");
+        b.land(188, 9, 13); b.lay(190, 9, 3, 1); b.pile(195, 9, "???", "???");
+
+        // 7. le comete: di cassa in cassa, e le stelle portano via le passerelle di ferro. Più in basso le nuvole tengono la strada aperta
+        b.box(203, 10, "???"); b.box(208, 11, "RRR"); b.meteor(209, 11, 2.5f); b.box(213, 12, "???"); b.box(218, 13, "RRR"); b.meteor(219, 13, -2.5f); b.box(223, 14, "???"); b.eagle(214, 6.4f);
+        b.puff(202, 15, 4); b.puff(208, 17, 4); b.pile(209, 17, "??"); b.puff(214, 18, 4); b.puff(220, 19, 4); b.pile(221, 19, "??"); b.puff(225, 18, 3);
+
+        // 8. il traghetto: le casse stanno sopra la testa, e due soli rotolano sul percorso
+        b.land(229, 17, 11); b.pile(232, 17, "??", "??"); b.line(241, 17, 256, 17, 4f, 0f, 9f); b.box(244, 13, "????"); b.box(251, 13, "????"); b.sun(249.5f, 14.4f, 2.6f, 1.4f); b.puff(247, 21, 5); b.pile(248, 21, "???"); b.puff(256, 21, 4);
+
+        // 9. la piramide del sole: si sale per gradoni, il sole gira attorno alla cima
+        b.land(262, 19, 9); b.lay(263, 19, 2, 1); b.pile(267, 19, "RR", "RR"); b.meteor(267, 17, 2.5f); b.land(271, 16, 6); b.pile(272, 16, "??", "??"); b.land(277, 13, 9); b.pile(280, 13, "???", "???", " ? "); b.sun(281.5f, 9.9f, 3.2f, 1.5f);
+        b.land(286, 16, 6); b.pile(288, 16, "??", "??"); b.land(292, 19, 12); b.pile(295, 19, "RRR", "RRR"); b.meteor(296, 17, -2.5f); b.lay(299, 19, 3, 1);
+
+        // 10. giù, di rimbalzo in rimbalzo, sotto le ultime stelle; poi il viale
+        b.box(306, 20, "???"); b.box(311, 22, "???"); b.box(316, 24, "???"); b.eagle(313, 15f); b.puff(307, 26, 5); b.pile(308, 26, "???"); b.puff(315, 28, 4); b.land(321, 26, 14); b.angel(326, 26, 321, 333); b.pile(330, 26, "??", "??", " ?"); b.puff(323, 22, 5); b.pile(324, 22, "???");
+        b.cracks(335, 26, 5); b.meteor(337, 26, 2.5f); b.puff(335, 31, 5); b.pile(336, 31, "???"); b.land(340, 26, 32); b.pile(344, 26, "RRRR", "?RR?"); b.meteor(346, 24, -2.5f); b.lay(350, 26, 3, 1); b.pile(355, 26, "???", " ? ");
+        lv.flagX = 365; lv.flagBaseY = 26;
+        return lv;
+    }
+
+    /**
+     * "Scala celeste" (id 33). Si sale da un prato in basso fin sopra le nuvole, e ogni scala è di un'altra specie: gradoni, nuvole a zigzag, ascensori, marmo sotto le campane.
+     * In cima si torna giù (di rimbalzo, a scivolo), poi su col vento e con la scala mobile, giù dentro una torre dai pavimenti di casse, e l'ultima rampa.
+     */
+    private static Level stairway() {
+        SkyField b = new SkyField(33, 346, 64); Level lv = b.lv; lv.ramps = true;
+        lv.startX = 3; lv.startY = 56 - 1.25f;
+
+        // 1. i gradoni
+        b.land(0, 56, 26); b.lay(6, 56, 3, 1); b.whirl(16, 56, 11, 21); b.puff(11, 52, 5); b.pile(12, 52, "???"); b.pile(22, 56, "???", " ??");
+        b.land(26, 53, 6); b.pile(29, 53, "???", " ??"); b.land(32, 50, 6); b.lay(33, 50, 2, 1); b.pile(35, 50, "???", " ??"); b.land(38, 47, 9); b.pile(41, 47, "??", "??"); b.lay(39, 47, 1, 1);
+        // 2. le nuvole a zigzag, con l'aquila in mezzo; la prima nuvola, in basso, raccoglie chi cade, e riporta sotto l'ultimo gradone: la roccia lì è finta
+        b.puff(48, 51, 16); b.lay(49, 51, 3, 2); b.fake(39, 46, 48, 50); lv.coin = new float[] {39.4f, 49.9f};
+        b.puff(49, 44, 5); b.pile(50, 44, "???"); b.puff(57, 41, 5); b.pile(58, 41, "???"); b.puff(49, 38, 5); b.pile(50, 38, "???"); b.puff(57, 35, 5); b.pile(58, 35, "???"); b.eagle(55, 33f); b.climb(47.5f, 63f);
+
+        // 3. gli ascensori: due massi fuori tempo, le casse in mezzo
+        b.land(65, 33, 14); b.lay(67, 33, 3, 1); b.angel(72, 33, 66, 78); b.pile(74, 33, "??", "??", " ?");
+        b.line(80, 33, 80, 25, 3.4f, 0f, 7f); b.line(88, 27, 88, 19, 3.4f, 0.5f, 7f); b.box(85, 26, "??"); b.box(85, 27, "??"); b.box(80, 20, "???"); b.box(80, 21, "???"); b.climb(79.5f, 92.5f);
+
+        // 4. la scala di marmo sotto le campane: i gradini in mezzo cedono
+        b.land(94, 20, 12); b.lay(96, 20, 3, 1); b.pile(101, 20, "???", " ? ");
+        b.marble(108, 18, 3); b.pile(109, 18, "?", "?"); b.cracks(113, 16, 5); b.bell(115.5f, 16, 0f); b.marble(120, 14, 3); b.pile(121, 14, "?", "?"); b.cracks(125, 12, 5); b.bell(127.5f, 12, 0.5f); b.marble(132, 10, 3); b.pile(133, 10, "?", "?");
+        b.puff(108, 23, 5); b.puff(115, 21, 5); b.pile(116, 21, "???"); b.puff(122, 19, 4); b.puff(128, 17, 5); b.pile(129, 17, "???"); b.puff(134, 14, 3);
+
+        // 5. la cima: il sole attorno alla catasta, l'angelo che fa la guardia
+        b.land(138, 9, 20); b.lay(140, 9, 3, 1); b.pile(146, 9, "???", "???", "???"); b.sun(147.5f, 6.4f, 3.1f, 1.6f); b.angel(154, 9, 151, 157); b.pile(155, 9, "??", "??");
+
+        // 6. giù di rimbalzo in rimbalzo, poi lo scivolo
+        for (int k = 0; k < 4; k++) for (int y = 0; y < 2; y++) b.box(160 + 6 * k, 12 + 3 * k + y, "???"); b.eagle(170, 9f);
+        b.puff(161, 19, 5); b.puff(168, 23, 5); b.puff(177, 27, 5);
+        b.land(184, 24, 9); b.lay(186, 24, 3, 1); b.down(193, 24, 12); for (int i = 0; i < 5; i++) b.gem(194 + 2 * i, 24.0f + 2 * i); b.land(205, 36, 13); b.whirl(209, 36, 206, 212); b.pile(214, 36, "???", "???");
+
+        // 7. il camino: il vento, i soli che lo attraversano, le mensole ai lati
+        b.draft(219.5f, 223f, 17f, 64f); b.sun(221.2f, 29.5f, 2.4f, 1.5f); b.sun(221.2f, 22.5f, 2.4f, -1.5f); b.marble(225, 29, 4); b.pile(226, 29, "???", " ? "); b.box(216, 26, "??"); b.box(216, 27, "??"); b.box(225, 22, "??"); b.box(225, 23, "??");
+        b.land(231, 19, 11); b.lay(233, 19, 3, 1); b.pile(238, 19, "???", " ? ");
+
+        // 8. la scala mobile: la nuvola sale di traverso, le casse stanno dove passa la testa
+        b.line(243, 19, 259, 10, 4f, 0f, 9f); for (int k = 0; k < 4; k++) b.box(245 + 4 * k, 14 - 2 * k, "??"); b.eagle(258, 5f); b.puff(247, 23, 5); b.puff(254, 20, 5); b.puff(260, 16, 4); b.pile(261, 16, "???", "???");
+        b.land(265, 10, 12); b.lay(267, 10, 3, 1); b.angel(270, 10, 266, 274);
+
+        // 9. la torre: i pavimenti sono fatti di casse, si scende sfondandoli
+        b.land(277, 32, 28); b.wall(277, 10, 31); b.wall(292, 4, 27); b.climb(277.5f, 292.5f);
+        b.marble(278, 14, 10); b.box(288, 14, "????"); b.pile(280, 14, "???", " ? "); b.box(278, 20, "????"); b.marble(282, 20, 10); b.pile(286, 20, "???", "???"); b.marble(278, 26, 10); b.box(288, 26, "????"); b.pile(281, 26, "???"); b.sun(284f, 17f, 1.5f, 1.5f); b.sun(284f, 23.2f, 1.5f, -1.5f); b.pile(280, 32, "???", " ? ");
+        b.lay(294, 32, 3, 1); b.pile(299, 32, "???", "???");
+
+        // 10. l'ultima rampa: si sale rimbalzando; di fianco, le nuvole
+        b.box(306, 30, "???"); b.box(311, 27, "???"); b.box(316, 24, "???"); b.box(321, 21, "???"); b.puff(306, 35, 4); b.puff(312, 32, 4); b.pile(313, 32, "??"); b.puff(318, 29, 4); b.puff(323, 25, 3); b.eagle(315, 19.5f);
+        b.land(326, 20, 20); b.lay(328, 20, 3, 1); b.pile(333, 20, "????", " ?? ");
+        lv.flagX = 340; lv.flagBaseY = 20;
         return lv;
     }
 }

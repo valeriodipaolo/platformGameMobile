@@ -37,7 +37,8 @@ public class CheckRun {
             if (coin && ID == 59) {                                  // la ferrovia: prese le gemme dell'ultimo lancio si sterza sul faraglione, poi un salto riporta sui binari
                 if (w.pz > c[2] - 7f && w.pz < c[2] + 9f) { want = w.onGround && w.pz > c[2] && w.px > 2f; tx = got ? 0f : c[0]; second = false; }
             } else
-            if (coin && w.pz > LevelRunAt.pad2 - 1f && w.pz < c[2] + 14f) {      // il segreto: doppio salto in volo, verso l'isola
+            if (coin && ID == 43) { if (w.pz > c[2] - 12f && w.pz < c[2] - 7.4f) tx = 0.5f; else if (w.pz >= c[2] - 7.4f && w.pz < c[2] + 20f) tx = c[0]; }      // dietro il pilastro: superato quello, subito a sinistra
+            else if (coin && w.pz > LevelRunAt.pad2 - 1f && w.pz < c[2] + 14f) {      // il segreto: doppio salto in volo, verso l'isola
                 want = w.onGround && w.pz > c[2] - 3f; tx = w.pz < c[2] + 0.3f ? c[0] : 0f;
                 if (w.onGround) second = false;
                 if (!w.onGround && leap == 0 && w.pz > LevelRunAt.pad2 + 1.5f && w.vy < 1f && w.py > 2f) { second = true; leap = 1; hold = -0.1f; }
@@ -67,7 +68,7 @@ public class CheckRun {
     private static void test() {
         World3D w = new World3D(new MemorySave(), ID);
         ok(w.inCart() && (Levels3W.isRun(ID) || w.wood) && w.open, "il livello " + ID + " è una corsa, aperta ai lati");
-        List<Float> pads = new ArrayList<Float>(); for (float[] s : w.springs) if (!pads.contains(s[1])) pads.add(s[1]); LevelRunAt.pad2 = pads.get(1);
+        List<Float> pads = new ArrayList<Float>(); for (float[] s : w.springs) if (!pads.contains(s[1])) pads.add(s[1]); LevelRunAt.pad2 = pads.size() > 1 ? pads.get(1) : 1e9f;
         int n = DBG ? 6 : 16, hits = 0, falls = 0, full = 0, won = 0; float[] r = null; Map<String, Integer> miss = new TreeMap<String, Integer>();
         for (int i = 0; i < n; i++) { List<float[]> lost = new ArrayList<float[]>(); r = go(i * 0.53f, false, lost); hits += r[1]; falls += r[2]; won += r[5]; if (lost.isEmpty() && r[2] == 0) full++; for (float[] g : lost) { String k = String.format("%5.1f (%.1f, %.1f)", g[2], g[0], g[1]); miss.put(k, miss.containsKey(k) ? miss.get(k) + 1 : 1); } }
         for (String k : miss.keySet()) System.out.println("     gemma mancata a z " + k + ": " + miss.get(k) + " volte");
@@ -76,7 +77,7 @@ public class CheckRun {
         ok(hits == 0, "sulla strada delle gemme non si viene mai colpiti: " + hits);
         ok(r[4] >= 100, "gemme " + (int) r[4] + ", durata " + (int) r[3] + " s");
         List<float[]> lost = new ArrayList<float[]>(); float[] q = go(0f, true, lost);
-        if (ID == 59) ok(lost.isEmpty(), "e prendendo il gettone non si perde nemmeno una gemma: " + lost.size());
+        if (ID == 59 || ID == 43) ok(lost.isEmpty(), "e prendendo il gettone non si perde nemmeno una gemma: " + lost.size());
         ok(q[0] == 1 && q[2] == 0 && q[5] == 1, "il gettone si prende fuori strada, e poi si continua la corsa (preso " + q[0] + ", cadute " + q[2] + ", gemme perse " + lost.size() + ")");
     }
 }
