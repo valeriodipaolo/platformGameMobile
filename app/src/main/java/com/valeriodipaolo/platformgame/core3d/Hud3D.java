@@ -47,10 +47,11 @@ public final class Hud3D {
             p.text("DEBUG  ·  gemme saltate: " + w.debugSkipped() + "  ·  gettone: " + (cs == 2 ? "preso" : cs == 1 ? "SALTATO" : "davanti"),
                     sw / 2, base + 0.7f * ts, 0.6f * ts, Painter.ALIGN_CENTER, cs == 1 ? 0xFFFF5252 : 0xFFFFEB3B);
         }
-        p.text("VITE " + w.lives, sw - m, base, ts, Painter.ALIGN_RIGHT, WHITE);
+        float hr = com.valeriodipaolo.platformgame.core.Pause.hudRight(sw, s);      // più a destra c'è il tasto pausa
+        p.text("VITE " + w.lives, hr, base, ts, Painter.ALIGN_RIGHT, WHITE);
         float pip = 0.36f * s, gap = 0.12f * s, py = base + 0.22f * s;
         for (int i = 0; i < World3D.MAX_HP; i++) {
-            float px = sw - m - (World3D.MAX_HP - i) * pip - (World3D.MAX_HP - 1 - i) * gap;
+            float px = hr - (World3D.MAX_HP - i) * pip - (World3D.MAX_HP - 1 - i) * gap;
             p.rect(px - 0.04f * s, py - 0.04f * s, pip + 0.08f * s, pip + 0.08f * s, 0xB0000000);
             p.rect(px, py, pip, pip, i < w.hp ? 0xFFE53935 : 0xFF4A4A4A);
         }

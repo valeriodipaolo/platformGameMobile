@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 OUT=build/preview
 mkdir -p "$OUT/classes"
 javac -nowarn -d "$OUT/classes" app/src/main/java/com/valeriodipaolo/platformgame/core/*.java \
-    app/src/main/java/com/valeriodipaolo/platformgame/core3d/*.java tools/preview/Check.java tools/preview/Check3.java tools/preview/CheckFire.java tools/preview/CheckMini.java tools/preview/CheckMini3.java tools/preview/CheckSpring.java tools/preview/CheckB.java tools/preview/Check3B.java tools/preview/CheckGate.java tools/preview/CheckIsland.java tools/preview/CheckBranch.java tools/preview/Check2Sections.java tools/preview/CheckRelief.java tools/preview/CheckDesign.java tools/preview/CheckTap.java tools/preview/CheckDrawn.java tools/preview/CheckBuried.java tools/preview/CheckRogo.java tools/preview/CheckSky.java tools/preview/CheckBody.java tools/preview/CheckFrame.java tools/preview/Check2DSky.java tools/preview/CheckRun.java tools/preview/CheckField.java tools/preview/CheckFoes.java tools/preview/CheckWings.java tools/preview/CheckView.java tools/preview/CheckHung.java tools/preview/CheckChase.java tools/preview/CheckCrates.java
+    app/src/main/java/com/valeriodipaolo/platformgame/core3d/*.java tools/preview/Check.java tools/preview/Check3.java tools/preview/CheckFire.java tools/preview/CheckMini.java tools/preview/CheckMini3.java tools/preview/CheckSpring.java tools/preview/CheckB.java tools/preview/Check3B.java tools/preview/CheckGate.java tools/preview/CheckIsland.java tools/preview/CheckBranch.java tools/preview/Check2Sections.java tools/preview/CheckRelief.java tools/preview/CheckDesign.java tools/preview/CheckTap.java tools/preview/CheckDrawn.java tools/preview/CheckBuried.java tools/preview/CheckRogo.java tools/preview/CheckSky.java tools/preview/CheckBody.java tools/preview/CheckFrame.java tools/preview/Check2DSky.java tools/preview/CheckRun.java tools/preview/CheckField.java tools/preview/CheckFoes.java tools/preview/CheckWings.java tools/preview/CheckPause.java tools/preview/CheckView.java tools/preview/CheckHung.java tools/preview/CheckChase.java tools/preview/CheckCrates.java
 java -Drj.old=true -cp "$OUT/classes" Check       # i livelli 2D di prima; l'estate rifatta la prova CheckField
 java -Drj.nocrates=true -cp "$OUT/classes" Check3      # il robot automatico non sa rimbalzare sulle casse: quelle le prova CheckCrates
 java -Drj.nocrates=true -cp "$OUT/classes" CheckFire
@@ -36,6 +36,7 @@ java -cp "$OUT/classes" CheckChase         # inseguiti: le casse si prendono sen
 java -cp "$OUT/classes" CheckHung          # casse sospese: solo col salto
 java -cp "$OUT/classes" CheckFoes          # nemici 2D e 3D: stesse specie, stessi colpi
 java -cp "$OUT/classes" CheckView          # cielo 2D: casse sospese e segreto nel quadro; mai gemme nel vento
+java -cp "$OUT/classes" CheckPause         # il tasto pausa, le scelte e le conferme
 java -cp "$OUT/classes" CheckWings         # aquile e angeli: ci si rimbalza sopra, e non restano mai fermi
 java -cp "$OUT/classes" CheckCrates        # estate con le casse, 3D: le stanze si attraversano, cadendo tornano
 # le versioni vecchie dei livelli 3D riprogettati (Levels3N) devono continuare a funzionare

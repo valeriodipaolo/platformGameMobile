@@ -62,7 +62,7 @@ public final class Renderer {
         layer(p, th == 5 ? Img.HV_HILLS : th == 4 ? Img.SP_HILLS : th == 3 ? Img.FR_HILLS : th == 2 ? Img.AR_HILLS : th == 1 ? Img.AU_HILLS : Img.HILLS, cam * sb * 0.35f, 6.2f * sb + down, 5.8f * sb, sw);
         }
 
-        if (classic && th == 5) for (int i = 0; i < 40; i++) p.rect(0, (2f + 0.25f * i) * sb, sw, 0.25f * sb + (i == 39 ? 2f : 0f), Math.min(0x52, 5 * i) << 24 | 0x2F6FB8);      // un velo d'aria sul paesaggio: le nuvole su cui si va restano bianche, quelle lontane no
+        if (classic && th == 5) for (int i = 0; i < 40; i++) { float ya = Math.round((2f + 0.25f * i) * sb), yb = i == 39 ? sh : Math.round((2.25f + 0.25f * i) * sb); p.rect(0, ya, sw, yb - ya, Math.min(0x52, 5 * i) << 24 | 0x2F6FB8); }      // un velo d'aria sul paesaggio: le nuvole su cui si va restano bianche, quelle lontane no
 
         // ---- da qui in poi il mondo: spostato in su quando la camera scende nelle grotte
         final Painter screen = p;
@@ -504,10 +504,11 @@ public final class Renderer {
             p.text("DEBUG  ·  gemme saltate: " + g.debugSkipped() + "  ·  gettone: " + (cs == 2 ? "preso" : cs == 1 ? "SALTATO" : "davanti"),
                     sw / 2, base + 0.7f * ts, 0.6f * ts, Painter.ALIGN_CENTER, cs == 1 ? 0xFFFF5252 : 0xFFFFEB3B);
         }
-        p.text("VITE " + g.lives, sw - m, base, ts, Painter.ALIGN_RIGHT, WHITE);
+        float hr = Pause.hudRight(sw, s);                            // più a destra c'è il tasto pausa
+        p.text("VITE " + g.lives, hr, base, ts, Painter.ALIGN_RIGHT, WHITE);
         float pip = 0.36f * s, gap = 0.12f * s, py = base + 0.22f * s;
         for (int i = 0; i < Game.MAX_HP; i++) {
-            float px = sw - m - (Game.MAX_HP - i) * pip - (Game.MAX_HP - 1 - i) * gap;
+            float px = hr - (Game.MAX_HP - i) * pip - (Game.MAX_HP - 1 - i) * gap;
             p.rect(px - 0.04f * s, py - 0.04f * s, pip + 0.08f * s, pip + 0.08f * s, 0xB0000000);
             p.rect(px, py, pip, pip, i < g.hp ? 0xFFE53935 : 0xFF4A4A4A);
         }

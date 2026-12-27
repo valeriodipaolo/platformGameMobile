@@ -31,17 +31,23 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Runn
     private boolean prevJump, prevSpin;
     private boolean hardwareCanvas = Build.VERSION.SDK_INT >= 26;
 
-    private final Runnable onLevelComplete, onRestart;
+    private final Runnable onLevelComplete, onRestart, onExit;
+    final com.valeriodipaolo.platformgame.core.Pause pause = new com.valeriodipaolo.platformgame.core.Pause();
+    private final AndroidSave save;
+    /** Dopo la pausa le dita ancora appoggiate non comandano: si riparte dal prossimo tocco. */
+    private boolean lifted0 = true;
     private volatile float tapX, tapY;
     private int whereN;
     private boolean completed;
 
     /** onLevelComplete: chiamato (sul thread dell'interfaccia) quando si tocca lo schermo a livello completato. */
-    GameView(Context ctx, int levelNo, Runnable onLevelComplete, Runnable onRestart) {
+    GameView(Context ctx, int levelNo, Runnable onLevelComplete, Runnable onRestart, Runnable onExit) {
         super(ctx);
         this.onLevelComplete = onLevelComplete;
         this.onRestart = onRestart;
-        game = new Game(new AndroidSave(ctx), levelNo);
+        this.onExit = onExit;
+        save = new AndroidSave(ctx);
+        game = new Game(save, levelNo);
         painter = new AndroidPainter(ctx);
         getHolder().addCallback(this);
         setKeepScreenOn(true);
@@ -118,10 +124,12 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Runn
                 }
                 boolean pressedJump = latchJump.getAndSet(false), pressedSpin = latchSpin.getAndSet(false);
                 game.setInput(inLeft, inRight, inJump || pressedJump, inSpin || pressedSpin);
-                game.update(dt);
+                if (!pause.open) game.update(dt);
+                pause.allowed = game.state != Game.WON && game.state != Game.GAME_OVER;
                 if (++whereN % 30 == 0) CrashLog.where = "livello 2D " + game.levelNo + ", x " + Math.round(game.player.x) + ", stato " + game.state;
                 painter.begin(c);
                 renderer.draw(game, painter, c.getWidth(), c.getHeight());
+                pause.draw(painter, c.getWidth(), c.getHeight());
             } finally {
                 if (c != null) {
                     try {
@@ -158,9 +166,28 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Runn
         }
     }
 
+    /** La pausa: il tasto, il pannello, e le dita rimaste giù quando si riprende. true = il tocco non riguarda il gioco. */
+    private boolean paused(MotionEvent e, int action) {
+        boolean down = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN;
+        if (action == MotionEvent.ACTION_DOWN) lifted0 = true;
+        float x = e.getX(e.getActionIndex()), y = e.getY(e.getActionIndex());
+        if (!pause.open && !(down && pause.allowed && com.valeriodipaolo.platformgame.core.Pause.onButton(x, y, getWidth(), getHeight()))) return !lifted0;
+        inLeft = inRight = inJump = inSpin = prevJump = prevSpin = false;
+        latchJump.set(false); latchSpin.set(false);
+        lifted0 = false;
+        if (!pause.open) { pause.open(save); return true; }
+        if (!down) return true;
+        int k = pause.tap(x, y, getWidth(), getHeight(), System.nanoTime());
+        if (completed) return true;
+        if (k == com.valeriodipaolo.platformgame.core.Pause.RESTART) { completed = true; post(onRestart); }
+        else if (k == com.valeriodipaolo.platformgame.core.Pause.EXIT) { completed = true; post(onExit); }
+        return true;
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         int action = e.getActionMasked();
+        if (paused(e, action)) return true;
         boolean l = false, r = false, j = false, sp = false;
         if (action != MotionEvent.ACTION_CANCEL) {
             int lifted = (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP)

@@ -63,8 +63,14 @@ public class MainActivity extends Activity {
                 startLevel(slot);
             }
         };
-        if (!com.valeriodipaolo.platformgame.core.Levels.is3D(level)) show(new GameView(this, level, next, again));
-        else show(new Level3DView(this, level, next, again));
+        Runnable menu = new Runnable() {                 // dalla pausa, "esci"
+            @Override
+            public void run() {
+                showMenu();
+            }
+        };
+        if (!com.valeriodipaolo.platformgame.core.Levels.is3D(level)) show(new GameView(this, level, next, again, menu));
+        else show(new Level3DView(this, level, next, again, menu));
     }
 
     /** Il tasto indietro riporta al menu; dal menu chiude il gioco. */
@@ -72,6 +78,8 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (current instanceof MenuView) super.onBackPressed();
+        else if (current instanceof GameView && ((GameView) current).pause.open) ((GameView) current).pause.back();
+        else if (current instanceof Level3DView && ((Level3DView) current).pause.open) ((Level3DView) current).pause.back();
         else showMenu();
     }
 

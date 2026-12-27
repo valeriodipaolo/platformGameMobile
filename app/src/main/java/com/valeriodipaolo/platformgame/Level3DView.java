@@ -32,16 +32,20 @@ final class Level3DView extends FrameLayout {
     private long flipAt;
     private volatile boolean inJump, inSpin, tapped, exited;
     private volatile float tapX, tapY, viewW = 1, viewH = 1;
-    private final Runnable onRestart;
+    private final Runnable onRestart, onMenu;
+    final com.valeriodipaolo.platformgame.core.Pause pause = new com.valeriodipaolo.platformgame.core.Pause();
+    private final AndroidSave save;
     private int whereN;
     private final AtomicBoolean latchJump = new AtomicBoolean(), latchSpin = new AtomicBoolean();
 
-    Level3DView(Context ctx, int levelNo, Runnable onExit, Runnable onRestart) {
+    Level3DView(Context ctx, int levelNo, Runnable onExit, Runnable onRestart, Runnable onMenu) {
         super(ctx);
         this.onExit = onExit;
         this.onRestart = onRestart;
+        this.onMenu = onMenu;
+        save = new AndroidSave(ctx);
         com.valeriodipaolo.platformgame.core3d.World3D.fastFall = true;     // dopo il salto si torna a terra in fretta
-        world = new World3D(new AndroidSave(ctx), levelNo);
+        world = new World3D(save, levelNo);
         gl = new GLSurfaceView(ctx);
         gl.setEGLContextClientVersion(2);
         gl.setEGLConfigChooser(8, 8, 8, 0, 24, 0);
@@ -95,7 +99,8 @@ final class Level3DView extends FrameLayout {
         boolean j = latchJump.getAndSet(false), s = latchSpin.getAndSet(false);
         boolean facing = w.camFacing();                  // fuga dal masso: la camera guarda il robot da davanti, i comandi si girano con lei
         w.setInput(facing ? -joyX : joyX, facing ? -joyY : joyY, inJump || j, inSpin || s);
-        w.update(dt);
+        if (!pause.open) w.update(dt);
+        pause.allowed = w.loading >= 1f && w.state != World3D.WON && w.state != World3D.GAME_OVER;
         if (++whereN % 30 == 0) CrashLog.where = "livello 3D id " + w.levelNo + ", z " + Math.round(w.pz) + " di " + Math.round(w.flagZ) + ", stato " + w.state
                 + (w.inCart() ? ", in corsa/carrello" : "") + (w.autoFinish() ? ", arrivo automatico" : "");
     }
@@ -107,6 +112,8 @@ final class Level3DView extends FrameLayout {
         private int joyId = -1;
         private float joyCx, joyCy, joyDx, joyDy;
         private boolean prevJump, prevSpin;
+        /** Dopo la pausa le dita ancora appoggiate non comandano: si riparte dal prossimo tocco. */
+        private boolean lifted0 = true;
 
         Hud(Context ctx) {
             super(ctx);
@@ -125,12 +132,33 @@ final class Level3DView extends FrameLayout {
         protected void onDraw(Canvas canvas) {
             painter.begin(canvas);
             hud.draw(world, painter, getWidth(), getHeight(), joyId != -1 || world.inCart(), joyCx, joyCy, joyDx, joyDy, renderer.error);
+            if (world.loading >= 1f) pause.draw(painter, getWidth(), getHeight());
             postInvalidateOnAnimation();
+        }
+
+        /** La pausa: il tasto, il pannello, e le dita rimaste giù quando si riprende. true = il tocco non riguarda il gioco. */
+        private boolean paused(MotionEvent e, int action) {
+            boolean down = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN;
+            if (action == MotionEvent.ACTION_DOWN) lifted0 = true;
+            float x = e.getX(e.getActionIndex()), y = e.getY(e.getActionIndex());
+            if (!pause.open && !(down && pause.allowed && com.valeriodipaolo.platformgame.core.Pause.onButton(x, y, getWidth(), getHeight()))) return !lifted0;
+            joyId = -1; joyDx = joyDy = 0; joyX = joyY = 0;
+            inJump = inSpin = prevJump = prevSpin = false;
+            latchJump.set(false); latchSpin.set(false);
+            lifted0 = false;
+            if (!pause.open) { pause.open(save); return true; }
+            if (!down) return true;
+            int k = pause.tap(x, y, getWidth(), getHeight(), System.nanoTime());
+            if (exited) return true;
+            if (k == com.valeriodipaolo.platformgame.core.Pause.RESTART) { exited = true; post(onRestart); }
+            else if (k == com.valeriodipaolo.platformgame.core.Pause.EXIT) { exited = true; post(onMenu); }
+            return true;
         }
 
         @Override
         public boolean onTouchEvent(MotionEvent e) {
             int action = e.getActionMasked();
+            if (paused(e, action)) return true;
             float w = getWidth(), h = getHeight(), radius = Hud3D.joyRadius(w, h);
             if (action == MotionEvent.ACTION_CANCEL) {
                 joyId = -1;
