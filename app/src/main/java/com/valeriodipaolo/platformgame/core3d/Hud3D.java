@@ -33,13 +33,15 @@ public final class Hud3D {
         float fd = w.fade();                        // dissolvenza nel buio del portone
         if (fd > 0) p.rect(0, 0, sw, sh, ((int) (fd * 255) << 24));
         float m = 0.06f * sw, ts = 0.5f * s, base = 0.95f * s;
-        p.image(Img.GEM + 3, m, 0.34f * s, 0.78f * s, 0.78f * s, false, 1);
-        p.text(w.gems + "/" + w.gemTotal, m + 0.9f * s, base, ts, Painter.ALIGN_LEFT, WHITE);
+        int ci = w.mini != null ? w.mini.icon() : Img.GEM + 3;
+        float ih = 0.78f * s / Math.max(1f, p.aspect(ci));
+        p.image(ci, m, 0.34f * s + (0.78f * s - ih) / 2, 0.78f * s, ih, false, 1);
+        p.text(w.mini != null ? w.mini.count() : w.gems + "/" + w.gemTotal, m + 0.9f * s, base, ts, Painter.ALIGN_LEFT, WHITE);
         float ix = m, iy = 1.3f * s, isz = 0.85f * s;
         p.image(Img.COIN, ix, iy, isz, isz, false, w.coinOwned ? 1f : 0.35f);
         p.image(Img.GEM_FULL, ix + isz * 1.25f, iy, isz, isz, false, w.gemOwned ? 1f : 0.4f);
         p.text(com.valeriodipaolo.platformgame.core.Levels.title(w.levelNo), sw / 2, base - 0.52f * s, 0.3f * s, Painter.ALIGN_CENTER, 0xFFFFE082);   // numero e nome del livello
-        p.text("PUNTI " + w.score, sw / 2, base, ts, Painter.ALIGN_CENTER, WHITE);
+        p.text(w.mini != null ? w.mini.status() : "PUNTI " + w.score, sw / 2, base, ts, Painter.ALIGN_CENTER, WHITE);
         if (com.valeriodipaolo.platformgame.core.Debug.on) {
             int cs = w.debugCoinState();
             p.text("DEBUG  ·  gemme saltate: " + w.debugSkipped() + "  ·  gettone: " + (cs == 2 ? "preso" : cs == 1 ? "SALTATO" : "davanti"),
@@ -88,7 +90,7 @@ public final class Hud3D {
         // joystick: compare dove si appoggia il dito, altrimenti resta nella posizione di riposo
         float jr = joyRadius(sw, sh);
         float cx = joyHomeX(sw, sh), cy = joyHomeY(sw, sh);           // il joystick resta fermo nella sua posizione
-        boolean sky = w.theme == 12 && !w.wood;                       // sulle nuvole i comandi bianchi non si vedrebbero: fondo scuro
+        boolean sky = w.theme == 12 && !w.wood || w.levelNo == 71;                       // sulle nuvole i comandi bianchi non si vedrebbero: fondo scuro
         if (sky && !w.inCart()) p.image(Img.HV_PAD, cx - jr * 1.05f, cy - jr * 1.05f, 2.1f * jr, 2.1f * jr, false, 1);
         boolean steer = w.inCart() && w.state == World3D.PLAYING;   // sul carrello o di corsa: si sterza soltanto, con destra e sinistra come nel 2D
         float bs0 = Controls.size(sw, sh), bty0 = Controls.btnY(sw, sh);
@@ -108,17 +110,18 @@ public final class Hud3D {
         p.image(Img.BTN_JUMP, Controls.jumpX(sw, sh), bty, bs, bs, false, 1);
         p.image(Img.BTN_SPIN, Controls.spinX(sw, sh), bty, bs, bs, false, w.spinning() || w.spinCool > 0 ? 0.45f : com.valeriodipaolo.platformgame.core.Charge.spins(w.charge) || w.swim ? 1f : 0.3f);
 
+        if (w.mini != null) { w.mini.hud(p, sw, sh); w.mini.panel(p, sw, sh, com.valeriodipaolo.platformgame.core.Levels.NAMES[w.levelNo].replace(" (3D)", "")); }
         if (w.sky != null) skyHud(w, p, sw, sh, s);
         if (w.state == World3D.GAME_OVER || (w.state == World3D.WON && w.stateTime > 1.4f)) {
             p.rect(0, 0, sw, sh, 0x99000000);
             boolean won = w.state == World3D.WON;
             p.text(won ? "LIVELLO COMPLETATO!" : "PARTITA FINITA", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
-            p.text("Punti: " + w.score + "   Gemme: " + w.gems + "/" + w.gemTotal, sw / 2, 4.6f * s, 0.6f * s, Painter.ALIGN_CENTER, WHITE);
+            p.text(w.mini != null ? w.mini.summary() : "Punti: " + w.score + "   Gemme: " + w.gems + "/" + w.gemTotal, sw / 2, 4.6f * s, 0.6f * s, Painter.ALIGN_CENTER, WHITE);
             if (won) {
                 float sz = 1.1f * s, step = 3.6f * s, y0 = 5.3f * s;
                 int[] icons = {Img.COIN, Img.GEM_FULL};
                 boolean[] owned = {w.coinOwned, w.gemOwned};
-                String[] names = {"Gettone d'oro", "Gemma " + w.gems + "/" + w.gemTotal};
+                String[] names = {"Gettone d'oro", w.mini != null ? "Gemma" : "Gemma " + w.gems + "/" + w.gemTotal};
                 for (int i = 0; i < 2; i++) {
                     float x = sw / 2 + (i - 0.5f) * step;
                     p.image(icons[i], x - sz / 2, y0, sz, sz, false, owned[i] ? 1f : 0.25f);

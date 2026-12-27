@@ -102,6 +102,7 @@ public final class Renderer {
             for (float x = gx0; x < gx1; x += tw) p.image(Img.caveBg(th), x, gy0, Math.min(tw, gx1 - x) + 1, gh, false, 1);
         }
         if (classic) Classic2D.behind(g, p, s, sh); else if (tall) Sky2D.behind(g, p, s);
+        if (g.mini != null) g.mini.behind(p, s, cam);
         // ---- caselle
         int tx0 = (int) Math.floor(cam), tx1 = (int) Math.floor(cam + g.viewW) + 1;
         int ry0 = lv.tall ? Math.max(0, (int) g.camY - 1) : 0, ry1 = lv.tall ? Math.min(lv.h, (int) g.camY + 14) : lv.h;
@@ -476,6 +477,7 @@ public final class Renderer {
             }
         }
 
+        if (g.mini != null) g.mini.front(p, s, cam);
         // ---- effetto dei colpi a segno (lo stesso del 3D)
         drawHits(g, p, s, cam);
 
@@ -483,14 +485,16 @@ public final class Renderer {
         if (tall) Sky2D.atmosphere(g, p, s, sw, sh);
         // ---- punteggio e collezionabili
         float m = 0.06f * sw, ts = 0.5f * s, base = 0.95f * s;
-        p.image(Img.GEM + 3, m, 0.34f * s, 0.78f * s, 0.78f * s, false, 1);
+        int ci = g.mini != null ? g.mini.icon() : Img.GEM + 3;
+        float ch = 0.78f * s / Math.max(1f, p.aspect(ci));
+        p.image(ci, m, 0.34f * s + (0.78f * s - ch) / 2, 0.78f * s, ch, false, 1);
         p.text(g.gems + "/" + g.gemTotal, m + 0.9f * s, base, ts, Painter.ALIGN_LEFT, WHITE);
         float ix = m, iy = 1.3f * s, isz = 0.85f * s;
         p.image(Img.COIN, ix, iy, isz, isz, false, g.coinOwned ? 1f : 0.35f);
         ix += isz * 1.25f;
         p.image(Img.GEM_FULL, ix, iy, isz, isz, false, g.gemOwned ? 1f : 0.4f);
         p.text(com.valeriodipaolo.platformgame.core.Levels.title(g.levelNo), sw / 2, base - 0.52f * s, 0.3f * s, Painter.ALIGN_CENTER, 0xFFFFE082);   // numero e nome del livello
-        p.text("PUNTI " + g.score, sw / 2, base, ts, Painter.ALIGN_CENTER, WHITE);
+        p.text(g.mini != null ? g.mini.status() : "PUNTI " + g.score, sw / 2, base, ts, Painter.ALIGN_CENTER, WHITE);
         if (Debug.on) {
             int cs = g.debugCoinState();
             p.text("DEBUG  ·  gemme saltate: " + g.debugSkipped() + "  ·  gettone: " + (cs == 2 ? "preso" : cs == 1 ? "SALTATO" : "davanti"),
@@ -519,17 +523,18 @@ public final class Renderer {
         p.image(Img.BTN_JUMP, Controls.jumpX(sw, sh), bty, bs, bs, false, 1);
         p.image(Img.BTN_SPIN, Controls.spinX(sw, sh), bty, bs, bs, false, g.spinning() || g.spinCool > 0 ? 0.45f : Charge.spins(g.charge) || g.swimming ? 1f : 0.3f);
 
+        if (g.mini != null) g.mini.panel(p, sw, sh);
         // ---- fine partita
         if (g.state == Game.GAME_OVER || (g.state == Game.WON && g.stateTime > 1.4f)) {
             p.rect(0, 0, sw, sh, 0x99000000);
             boolean won = g.state == Game.WON;
             p.text(won ? "LIVELLO COMPLETATO!" : "PARTITA FINITA", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
-            p.text("Punti: " + g.score + "   Gemme: " + g.gems + "/" + g.gemTotal, sw / 2, 4.6f * s, 0.6f * s, Painter.ALIGN_CENTER, WHITE);
+            p.text(g.mini != null ? g.mini.summary() : "Punti: " + g.score + "   Gemme: " + g.gems + "/" + g.gemTotal, sw / 2, 4.6f * s, 0.6f * s, Painter.ALIGN_CENTER, WHITE);
             if (won) {
                 float sz = 1.1f * s, step = 3.6f * s, y0 = 5.3f * s;
                 int[] icons = {Img.COIN, Img.GEM_FULL};
                 boolean[] owned = {g.coinOwned, g.gemOwned};
-                String[] names = {"Gettone d'oro", "Gemma " + g.gems + "/" + g.gemTotal};
+                String[] names = {"Gettone d'oro", g.mini != null ? "Gemma" : "Gemma " + g.gems + "/" + g.gemTotal};
                 for (int i = 0; i < 2; i++) {
                     float ix2 = sw / 2 + (i - 0.5f) * step;
                     p.image(icons[i], ix2 - sz / 2, y0, sz, sz, false, owned[i] ? 1f : 0.25f);

@@ -11,6 +11,7 @@ public class CheckChase {
     public static void main(String[] a) {
         int bad = 0;
         for (int id : Levels.ORDER) {
+            if (Levels.mini(id)) continue;      // i minigiochi li prova CheckMini
             if (Levels.trial(id) || !Levels.crates(id)) continue;
             float[][] zones; int len; int[] n; float hive = Float.NaN, run;
             if (Levels.NAMES[id].contains("3D")) {

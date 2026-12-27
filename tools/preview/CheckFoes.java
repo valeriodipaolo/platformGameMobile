@@ -69,6 +69,7 @@ public class CheckFoes {
         Map<Integer, String> n2 = new HashMap<Integer, String>(), n3 = new HashMap<Integer, String>();
         for (Field f : Enemy.class.getFields()) if (f.getType() == int.class && Modifier.isStatic(f.getModifiers()) && f.getName().equals(f.getName().toUpperCase())) n2.put(f.getInt(null), f.getName());
         for (int id : Levels.ORDER) {
+            if (Levels.mini(id)) continue;      // i minigiochi li prova CheckMini
             if (Levels.trial(id)) continue;
             Game g; try { g = new Game(new MemorySave(), id); } catch (Throwable x) { continue; }
             if (Levels.is3D(id)) continue;

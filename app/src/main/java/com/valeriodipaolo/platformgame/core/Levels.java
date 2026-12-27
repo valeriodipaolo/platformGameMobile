@@ -26,7 +26,9 @@ public final class Levels {
             // e i loro compagni 2D rifatti (id 60-62), più quello fatto di casse (63)
             "Le colline", "Lungo il fiume", "Fra le querce", "Casse sul lago",
             // il capitolo della batteria, in coda all'autunno: la frana, due livelli col solo salto singolo, due con l'acqua che ricarica (id 64-68)
-            "La frana (3D)", "Il guado", "I due colli (3D)", "La sorgente", "Il bacino (3D)"};
+            "La frana (3D)", "Il guado", "I due colli (3D)", "La sorgente", "Il bacino (3D)",
+            // i minigiochi, uno in fondo a ogni stagione (id 69-74)
+            "Raccolta", "Spaccacasse", "Gara di slitte (3D)", "Lo sciame", "Pompiere (3D)", "Volo tra le stelle (3D)"};
 
     /** "LIVELLO 7 · Querceto": numero nell'ordine di gioco e nome. */
     public static String title(int id) { return "LIVELLO " + (slot(id) + 1) + "  \u00B7  " + NAMES[id].replace(" (3D)", ""); }
@@ -38,12 +40,12 @@ public final class Levels {
     public static final int[] ORDER;
     /** Gli stessi livelli divisi per tema: nel menu ogni tema è un riquadro a sé. */
     public static final int[][] GROUPS = {
-            {1, 2, 13, 14, 29, 41, 60, 57, 61, 58, 62, 59, 63},
-            {3, 4, 15, 16, 31, 26, 64, 65, 66, 67, 68},
-            {5, 6, 17, 18, 27, 28, 44, 42},
-            {9, 10, 25, 22, 21, 30, 46},
-            {7, 8, 19, 20, 32, 45},
-            {11, 12, 23, 24, 33, 34, 43, 48},
+            {1, 2, 13, 14, 29, 41, 60, 57, 61, 58, 62, 59, 63, 69},
+            {3, 4, 15, 16, 31, 26, 64, 65, 66, 67, 68, 70},
+            {5, 6, 17, 18, 27, 28, 44, 42, 71},
+            {9, 10, 25, 22, 21, 30, 46, 72},
+            {7, 8, 19, 20, 32, 45, 73},
+            {11, 12, 23, 24, 33, 34, 43, 48, 74},
             {35, 36, 37, 38, 39, 40},
             {49, 50, 51, 52, 53, 54, 55, 56}};
     public static final String[] GROUP_NAMES = {"Estate", "Autunno", "Inverno", "Primavera", "Fuoco", "Cielo", "Altri mondi", "Prove"};
@@ -75,12 +77,15 @@ public final class Levels {
     public static boolean trial(int id) { return id >= 49 && id <= 56; }
 
     /** Il livello da cui viene la prova o la versione rifatta: ne tiene i semi casuali. */
-    public static int origin(int id) { return id == 57 ? 2 : id == 58 ? 14 : id == 59 ? 41 : trial(id) ? new int[] {11, 12, 23, 24, 33, 34, 43, 48}[id - 49] : id; }
+    public static int origin(int id) { return id == 57 ? 2 : id == 58 ? 14 : id == 59 ? 41 : trial(id) ? new int[] {11, 12, 23, 24, 33, 34, 43, 48, 74}[id - 49] : id; }
 
     /** Ha uno dei temi delle stagioni (estate, autunno, inverno, primavera, incendio, cielo); gli altri stanno in coda. */
     public static boolean seasonal(int id) { return (id < 35 || id > 40) && !trial(id); }
 
-    public static boolean is3D(int id) { return id == 64 || id == 66 || id == 68 || id < 60 && (id % 2 == 0 || id >= 35 && id != 49 && id != 51 && id != 53); }      // l'isola tropicale è tutta in 3D
+    /** Un minigioco: regole sue, nel menu ha la targhetta. */
+    public static boolean mini(int id) { return id >= 69 && id <= 74; }
+
+    public static boolean is3D(int id) { return id == 71 || id == 73 || id == 74 || id == 64 || id == 66 || id == 68 || id < 60 && (id % 2 == 0 || id >= 35 && id != 49 && id != 51 && id != 53); }      // l'isola tropicale è tutta in 3D
 
     /** Posizione (0..) di un livello nell'ordine di gioco. */
     public static int slot(int id) {

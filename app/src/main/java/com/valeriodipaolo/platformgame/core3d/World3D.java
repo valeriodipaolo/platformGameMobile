@@ -284,7 +284,7 @@ public final class World3D {
     public World3D(Save save, int levelNo) {
         this.save = save;
         this.levelNo = levelNo;
-        this.baseTheme = this.theme = Wood.has(levelNo) ? 2 : levelNo >= 64 ? 4 : levelNo > 37 ? Levels3W.theme(levelNo) : levelNo > 34 ? Levels3J.theme(levelNo) : levelNo > 24 ? Levels3C.theme(levelNo) : levelNo > 12 ? levelNo - 12 : levelNo;
+        this.baseTheme = this.theme = Wood.has(levelNo) ? 2 : levelNo == 71 ? 6 : levelNo == 73 ? 8 : levelNo == 74 ? 12 : levelNo >= 64 ? 4 : levelNo > 37 ? Levels3W.theme(levelNo) : levelNo > 34 ? Levels3J.theme(levelNo) : levelNo > 24 ? Levels3C.theme(levelNo) : levelNo > 12 ? levelNo - 12 : levelNo;
         this.id = "l" + levelNo;
         newGame();
     }
@@ -310,6 +310,7 @@ public final class World3D {
 
 
     public void newGame() {
+        if (com.valeriodipaolo.platformgame.core.Levels.mini(levelNo)) { newMini(); return; }
         if (Skyfall.is(levelNo)) { newFall(); return; }
         score = 0;
         gems = 0;
@@ -420,6 +421,35 @@ public final class World3D {
         px = 0; pz = 0; py = 0;
     }
 
+    /** Il minigioco in corso (vedi Mini3), o null. */
+    public Mini3 mini;
+
+    private void newMini() {
+        flatPath();
+        hits.clear(); shake = 0f; invuln = 0f; charge = 1f; drained = false;
+        mini = Mini3.of(this);
+        gemTotal = 1;
+    }
+
+    private void stepMini(float dt) {
+        if (shake > 0f) shake = Math.max(0f, shake - 1.6f * dt);
+        if (state == DYING && stateTime > 1.6f) {
+            if (lives > 0) { state = PLAYING; stateTime = 0f; hp = MAX_HP; invuln = 2.5f; mini.again(); } else { state = GAME_OVER; stateTime = 0f; }
+        }
+        mini.tick(dt, joyX, joyY, jump, spin, jump && !jumpWas, spin && !spinWas);
+        spinActive = mini.spinning();
+    }
+
+    /** Per i minigiochi: la gemma, il gettone, il colpo subito, la fine. */
+    void miniGem() { if (gemOwned) return; gemOwned = true; save.set(id + "_gem"); score += 1000; }
+    void miniCoin() { if (coinOwned) return; coinOwned = true; save.set(id + "_coin"); score += 1000; showToast("Gettone d'oro trovato!"); }
+    void miniWin() { if (state != PLAYING) return; state = WON; stateTime = 0f; }
+    void miniHurt() {
+        if (invuln > 0f || state != PLAYING) return;
+        hurtT = 0f; invuln = 1.6f; shake = 0.4f;
+        if (--hp <= 0) { lives--; state = DYING; stateTime = 0f; }
+    }
+
     private void newFall() {
         flatPath();
         sky = new Skyfall(levelNo);
@@ -508,7 +538,7 @@ public final class World3D {
 
     /** La camera guarda il robot da davanti (fuga dal masso): i comandi vanno girati. Mai nella caduta. */
     public boolean camFacing() {
-        return sky == null && pz < camBackUntil;
+        return mini == null && sky == null && pz < camBackUntil;
     }
 
     public boolean spinning() {
@@ -939,6 +969,12 @@ public final class World3D {
             h[3] += dt;
             if (h[3] > FX_LIFE) hits.remove(i);
         }
+        if (mini != null) {
+            stepMini(dt);
+            jumpWas = jump;
+            spinWas = spin;
+            return;
+        }
         if (sky != null) {
             stepFall(dt);
             jumpWas = jump;
@@ -1022,6 +1058,7 @@ public final class World3D {
     }
 
     public boolean inCart() {
+        if (mini != null) return mini.steers();
         for (float[] c : carts) if (pz >= c[0] && pz < c[1] && c[1] > cartWall) return true;
         return false;
     }
@@ -2932,6 +2969,7 @@ public final class World3D {
      * come nel 2D dove il robot sparisce nell'oscurità.
      */
     public float fade() {
+        if (mini != null) return 0f;
         if (sky != null) return state == WON ? Math.min(0.6f, stateTime) : 0f;
         if (state == WON) return Math.min(1f, 0.8f + stateTime / 0.6f * 0.2f);
         if (state != PLAYING || gateOpen < 0.6f) return 0f;

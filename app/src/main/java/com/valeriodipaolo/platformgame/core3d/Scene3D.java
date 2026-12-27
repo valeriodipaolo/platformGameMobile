@@ -3322,7 +3322,7 @@ public final class Scene3D {
      * oggetto nuovo il gioco si fermava un istante. at = punto raggiunto (0..1); restituisce il nuovo.
      */
     public float rehearse(World3D w, Gfx3D g, float aspect, float at) {
-        if (w.sky != null) { render(w, g, aspect); return 1f; }
+        if (w.sky != null || w.mini != null) { render(w, g, aspect); return 1f; }
         final float first = 0.6f, stride = 55f;
         if (at < first) {                                             // prima il terreno (il pezzo lungo), che fa avanzare la barra da sé
             build(w);
@@ -3344,6 +3344,7 @@ public final class Scene3D {
     }
 
     public void render(World3D w, Gfx3D g, float aspect) {
+        if (w.mini != null) { w.mini.render(g, aspect); return; }      // i minigiochi hanno le loro scene
         if (w.sky != null) {                                          // caduta dal cielo: tutt'altra scena
             if (skyScene == null) skyScene = new SkyfallScene();
             skyScene.render(w, g, aspect);

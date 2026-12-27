@@ -48,7 +48,7 @@ public final class Game {
     private float bounceBoost;
     public static final float FX_LIFE = 0.7f;
 
-    private void fx(float x, float y, int kind) {
+    void fx(float x, float y, int kind) {
         hits.add(new float[] {x, y, 0, kind, facing});
         if (kind == FX_SPIN) hitStop = Math.max(hitStop, Fx.hitStop(Fx.spin));
     }
@@ -155,15 +155,19 @@ public final class Game {
         return true;
     }
 
+    /** Il minigioco in corso, o null nei livelli normali. */
+    public Mini mini;
+
     private void loadLevel() {
+        mini = Mini.of(this);
         boolean crated = Levels.crates(levelNo);      // estate e autunno con le casse
-        level = FieldLevels.has(levelNo) ? FieldLevels.build(levelNo, crated) : Levels.trial(levelNo) ? SkyLevels.build(levelNo) : LevelsCharge.has(levelNo) ? LevelsCharge.build(levelNo) : crated && Levels2N.has(levelNo) ? Levels2N.build(levelNo) : levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
-        boolean fresh = crated && Levels2N.has(levelNo), plain = level.field || LevelsCharge.has(levelNo) || fresh;      // già finiti così come sono
+        level = mini != null ? mini.level() : FieldLevels.has(levelNo) ? FieldLevels.build(levelNo, crated) : Levels.trial(levelNo) ? SkyLevels.build(levelNo) : LevelsCharge.has(levelNo) ? LevelsCharge.build(levelNo) : crated && Levels2N.has(levelNo) ? Levels2N.build(levelNo) : levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
+        boolean fresh = crated && Levels2N.has(levelNo), plain = mini != null || level.field || LevelsCharge.has(levelNo) || fresh;      // già finiti così come sono
         if (!plain) Coins2D.place(level, levelNo);
         if (!plain) Caves2D.apply(level, levelNo);                         // sezioni in grotta (sotto la superficie; il gettone di una sfida va dopo)
         if (!plain && !level.tall && !Boolean.getBoolean("noSections")) Sections2D.apply(level, levelNo);      // crepacci, laghi, stagni, nuvole (noSections: solo per gli strumenti da PC)
-        if (!level.tall && !LevelsCharge.has(levelNo) && !fresh) level.addRelief(levelNo * 7919L + 3);                // salite e discese nei tratti sgombri (dopo il gettone: certi nascondigli cercano le piramidi)
-        level.sealEnd();
+        if (mini == null && !level.tall && !LevelsCharge.has(levelNo) && !fresh) level.addRelief(levelNo * 7919L + 3);                // salite e discese nei tratti sgombri (dopo il gettone: certi nascondigli cercano le piramidi)
+        if (mini == null) level.sealEnd();
         if (!level.tall) for (int y = 1; y < level.h; y++) for (int x = 1; x < level.w - 1; x++) {      // un pendio che finisce contro un gradino lascia una buca a punta: si riempie
             char c = level.get(x, y);
             if ((c == Level.SLOPE_DN && level.get(x + 1, y) == Level.GROUND || c == Level.SLOPE_UP && level.get(x - 1, y) == Level.GROUND) && !level.solid(x, y - 1)) level.set(x, y, Level.GROUND);
@@ -185,7 +189,7 @@ public final class Game {
         }
         shards.clear();
         for (float[] c : level.shards) shards.add(new float[] {c[0], c[1]});
-        charge = Charge.start(); drained = charge < 1f; chargeT = 9f;
+        charge = mini != null ? 1f : Charge.start(); drained = charge < 1f; chargeT = 9f;
         boolean spins = !drained || !level.sparks.isEmpty();         // chi è senza energia e non trova bolle non può girare
         gemTotal = shards.size();
         sparks.clear(); if (drained) for (float[] q : level.sparks) sparks.add(new float[] {q[0], q[1], -1f});
@@ -194,6 +198,7 @@ public final class Game {
         for (int y = 0; y < level.h; y++) {
             for (int x = 0; x < level.w; x++) if (level.get(x, y) == Level.BONUS || level.get(x, y) == Level.STEEL && spins) gemTotal++;      // senza giravolta le rinforzate non si aprono
         }
+        if (mini != null) gemTotal = mini.goal();
         moverPos = new float[level.movers.size() * 2];
         ride = -1;
         moveRocks();
@@ -238,7 +243,7 @@ public final class Game {
         spinT = spinCool = 0;
         airJumps = 1;
         djTime = 0;
-        camX = Math.max(0, Math.min(x - viewW * 0.4f, level.w - viewW));
+        camX = mini != null ? (level.w - viewW) / 2 : Math.max(0, Math.min(x - viewW * 0.4f, level.w - viewW));
         camY = level.tall ? Math.max(0f, Math.min(level.h - 12f, y + player.h - 8f)) : 0;
         if (level.classic) { if (frame == null) frame = framePath(level); camV = 0f; camFeet = y + player.h; camY = camBase = frameAt(x + player.w / 2); }
         ride = -1; hang = -1; hangOff = 0f; splash = null;
@@ -253,6 +258,7 @@ public final class Game {
         hp = MAX_HP;
         place(checkpointX, checkpointY);       // alla quota del punto sicuro, non a quella della partenza: su un rialzo si finirebbe dentro il terreno
         invuln = 2.5f;
+        if (mini != null) mini.again();
         if (room != null) restoreRoom();
         for (int[] c : collapsed) level.set(c[0], c[1], Level.CRUMBLE);      // i ponti crollati si ricostruiscono
         collapsed.clear();
@@ -318,7 +324,12 @@ public final class Game {
         }
 
         if (!level.movers.isEmpty()) ridden();
-        if (state == PLAYING) {
+        if (mini != null) stepWrecks(dt);
+        if (mini != null && state == PLAYING) {
+            mini.shown += dt;
+            if (!mini.waiting) { mini.clock += dt; stepPlayer(dt); if (state == PLAYING) mini.step(dt); }
+            else if (mini.shown > 0.4f && (jump && !jumpWas || spin && !spinWas || left || right)) mini.waiting = false;      // il cartello se ne va, quel tocco non fa altro
+        } else if (state == PLAYING) {
             stepPlayer(dt);
             stepFire(dt);
             updateCheckpoint();
@@ -328,7 +339,7 @@ public final class Game {
         } else if (state == DYING) {
             player.vy += 60f * dt;
             player.y += player.vy * dt;
-            stepEnemies(dt);
+            if (mini == null) stepEnemies(dt);
             if (stateTime > 1.8f) {
                 if (lives > 0) {
                     respawn();
@@ -344,6 +355,7 @@ public final class Game {
         jumpWas = jump;
         spinWas = spin;
 
+        if (mini != null) { camX = (level.w - viewW) / 2; camY = 0f; return; }      // tutto il campo in una schermata, sempre ferma
         float target = player.x + player.w / 2 - viewW * 0.4f;
         camX += (target - camX) * Math.min(1f, 10f * dt);
         // in verticale: all'aperto la camera sta ferma; sotto la superficie inquadra la grotta intera
@@ -511,6 +523,7 @@ public final class Game {
         } else if (spin && !spinWas && !Charge.spins(charge) && !swimming) {      // scarico: una scintilla e basta
             spinCool = 0.35f; chargeT = 0f;
             fx(p.x + p.w / 2, p.y + p.h / 2, FX_DUD);
+        } else if (mini != null && mini.throwsInstead()) {             // qui quel tasto lancia
         } else if (spin && !spinWas) {
             spinActive = true;
             spinT = 0;
@@ -545,7 +558,7 @@ public final class Game {
         jumpBuffer = press ? 0.2f : jumpBuffer - dt;
         coyote = p.onGround ? 0.14f : coyote - dt;
         if (p.onGround || inWater) airJumps = 1;
-        if (!Charge.doubles(charge)) airJumps = 0;
+        if (!Charge.doubles(charge) || mini != null && mini.hops()) airJumps = 0;
         if (inWater) {                                          // a nuoto il salto non c'è: si sale con la giravolta
             boolean out = !level.water((int) Math.floor(p.x + p.w / 2), (int) Math.floor(p.y + 0.15f));
             if (jump && out) p.vy = -SWIM_LEAP;                          // anche col salto: a testa fuori è il balzo sulla riva, sotto è una bracciata in su
@@ -558,7 +571,7 @@ public final class Game {
                 else p.vy = Math.min(p.vy, -SWIM_RISE);
             }
         } else if (jumpBuffer > 0 && coyote > 0) {
-            p.vy = Math.min(p.vy, -JUMP_V);              // appena lanciati dal fiore a molla il salto non deve frenare la spinta
+            p.vy = Math.min(p.vy, mini != null && mini.hops() ? -11f : -JUMP_V);              // appena lanciati dal fiore a molla il salto non deve frenare la spinta
             jumpBuffer = coyote = 0;
         } else if (press && !p.onGround && airJumps > 0 && p.vy > -AIR_JUMP_V
                 && !(p.vy > 0 && level.solid((int) Math.floor(p.x + p.w / 2), (int) Math.floor(p.y + p.h + 0.5f)))) {   // salendo più veloci (molla) il doppio salto resta da parte
@@ -862,11 +875,13 @@ public final class Game {
     }
 
     /** Quanto è ancora più in alto del suo posto la cassa in (tx, ty). */
-    float fallOf(int tx, int ty) { float m = 0f; for (float[] f : falling) if (f[0] == tx && f[1] == ty) m = Math.max(m, f[2]); return m; }
+    float fallOf(int tx, int ty) {
+        if (mini != null) return mini.lift(); float m = 0f; for (float[] f : falling) if (f[0] == tx && f[1] == ty) m = Math.max(m, f[2]); return m; }
 
     /** Casella colpita da sotto con la testa. */
     /** Colpisce la casella; true se si è aperta (cassa, rinforzata o mattoncino col gettone). */
     public boolean hitBlock(int tx, int ty) {
+        if (mini != null) return mini.hit(tx, ty);
         char c = level.get(tx, ty);
         if (c != Level.BONUS && c != Level.BRICK && c != Level.SECRET && c != Level.STEEL) return false;
         if (c == Level.STEEL && !spinActive) return false;   // rinforzata: la capocciata non basta (sta a chi gioca capire come aprirla)
@@ -1155,7 +1170,13 @@ public final class Game {
     }
 
     /** Gettone d'oro trovato: vale per il record anche se poi si ricomincia. */
-    private void gotCoin() {
+    /** Per i minigiochi: n punti in più nel conto della gemma; la cassa che va in pezzi; il salto appena premuto; il tasto della giravolta giù. */
+    void count(int n) { gems += n; score += 50 * n; checkGem(); }
+    void shatter(int tx, int ty, boolean steel) { wrecks.add(new float[] {tx + 0.5f, ty + 0.5f, 0f, steel ? 1f : 0f}); }
+    boolean pressed() { return jump && !jumpWas; }
+    boolean holdSpin() { return spin; }
+
+    void gotCoin() {
         if (coinOwned) return;
         coinOwned = true;
         save.set(level.id + "_coin");
@@ -1173,12 +1194,12 @@ public final class Game {
         }
     }
 
-    private void showToast(String s) {
+    void showToast(String s) {
         toast = s;
         toastTime = 2.6f;
     }
 
-    private void die() {
+    void die() {
         if (state != PLAYING || entering) return;
         state = DYING;
         stateTime = 0;
@@ -1201,7 +1222,7 @@ public final class Game {
         if (state == PLAYING && gateOpen > 0.6f && player.x + player.w / 2 >= fx + 1.5f) win();      // il robot entra nel varco e sparisce nell'oscurità del portone
     }
 
-    private void win() {
+    void win() {
         state = WON;
         stateTime = 0;
         score += 1000;

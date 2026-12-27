@@ -27,6 +27,7 @@ public class CheckFrame implements Gfx3D {
     public static void main(String[] a) {
         int fails = 0;
         for (int id : Levels.ORDER) {
+            if (Levels.mini(id)) continue;      // i minigiochi li prova CheckMini
             if (a.length > 0 && Integer.parseInt(a[0]) != id) continue;
             if (!Levels.is3D(id)) continue;
             try {

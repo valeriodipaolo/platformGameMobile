@@ -92,8 +92,8 @@ public final class MenuBoard {
         for (int i = 0; i < n; i++) {
             int id = Levels.GROUPS[g][i];
             float bx = x + hw + (i % PER_ROW) * tw + 2 * e, by = y + (i / PER_ROW) * th + e, bw = tw - 2 * e, bh = th - 2 * e, mid = bx + bw / 2;
-            boolean two = st.two(id);
-            p.rect(bx, by, bw, bh, 0xFF183449);
+            boolean two = st.two(id), mini = Levels.mini(id);
+            p.rect(bx, by, bw, bh, mini ? 0xFF43275F : 0xFF183449);
             p.rect(bx, by, bw, 0.07f * s, tint);
             p.text(Integer.toString(slot + i + 1), bx + 0.16f * s, by + 0.86f * s, 0.78f * s, Painter.ALIGN_LEFT, 0xFFFFFFFF);
             p.text(Levels.is3D(id) ? "3D" : "2D", bx + bw - 0.16f * s, by + 0.44f * s, 0.27f * s, Painter.ALIGN_RIGHT, Levels.is3D(id) ? 0xFFFFD27A : 0xFF9FD8FF);
@@ -101,9 +101,14 @@ public final class MenuBoard {
             p.image(Img.GEM_FULL, bx + bw - 0.16f * s - 2 * gi - 0.06f * s, by + 0.56f * s, gi, gi, false, st.has("l" + id + "_gem") ? 1f : 0.2f);
             p.image(Img.COIN, bx + bw - 0.16f * s - gi, by + 0.56f * s, gi, gi, false, st.has("l" + id + "_coin") ? 1f : 0.2f);
             String[] nm = split(Levels.NAMES[id].replace(" (3D)", ""));
-            float ty = by + (two ? 1.22f : nm[1] == null ? 1.62f : 1.42f) * s, ts = two ? 0.27f : 0.31f;
+            float ty = by + (two || mini ? 1.22f : nm[1] == null ? 1.62f : 1.42f) * s, ts = two || mini ? 0.27f : 0.31f;
             p.text(nm[0], mid, ty, ts * s, Painter.ALIGN_CENTER, 0xFFD5ECFA);
-            if (nm[1] != null) p.text(nm[1], mid, ty + (two ? 0.3f : 0.38f) * s, ts * s, Painter.ALIGN_CENTER, 0xFFD5ECFA);
+            if (nm[1] != null) p.text(nm[1], mid, ty + (two || mini ? 0.3f : 0.38f) * s, ts * s, Painter.ALIGN_CENTER, 0xFFD5ECFA);
+            if (mini) {                                             // la targhetta dei minigiochi
+                float vh = bh * 0.24f;
+                p.rect(bx + bw * 0.05f, by + bh - vh - e, bw * 0.9f, vh, 0xFFFFC93C);
+                p.text("MINIGIOCO", mid, by + bh - vh * 0.27f - e, 0.3f * s, Painter.ALIGN_CENTER, 0xFF3A1D55);
+            }
             if (two) {                                              // tocco sulla targhetta = cambia versione, non avvia
                 boolean old = st.old(id);
                 float vh = bh * 0.24f;

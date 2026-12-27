@@ -11,6 +11,7 @@ public class CheckBuried {
     public static void main(String[] a) {
         int bad = 0, n = 0;
         for (int id : Levels.ORDER) {
+            if (Levels.mini(id)) continue;      // i minigiochi li prova CheckMini
             if (!Levels.is3D(id)) continue;
             World3D w = new World3D(new MemorySave(), id);
             if (w.enemies.isEmpty()) continue;

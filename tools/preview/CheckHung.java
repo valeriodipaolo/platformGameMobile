@@ -6,6 +6,7 @@ public class CheckHung {
     public static void main(String[] a) {
         int bad = 0, seen = 0;
         for (int id : Levels.ORDER) {
+            if (Levels.mini(id)) continue;      // i minigiochi li prova CheckMini
             if (Levels.trial(id) || !Levels.crates(id) && id < 60) continue;
             StringBuilder b = new StringBuilder(); int n = 0;
             if (Levels.NAMES[id].contains("3D")) {

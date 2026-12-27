@@ -1,0 +1,89 @@
+package com.valeriodipaolo.platformgame.core;
+
+import java.util.Random;
+
+/**
+ * Un minigioco 2D: un campo che sta tutto in una schermata (dalla colonna X0 alla X1), il robot con i comandi di sempre e una regola sola.
+ * Sta dentro a Game (che pensa a movimento, colpi, vite, gemma e gettone) al posto di nemici e portone. Prima di cominciare c'è un cartello con
+ * le istruzioni: si parte toccando un comando qualunque. Il terreno è una riga più su del solito, così i pulsanti non coprono il robot.
+ */
+public abstract class Mini {
+    public static final int X0 = 8, X1 = 28, W = 36, G = 9;
+    final Game g;
+    final Random rnd = new Random();
+    /** Cartello delle istruzioni ancora su; da quanto. */
+    public boolean waiting = true;
+    public float shown;
+    /** Tempo di gioco vero (senza cartello). */
+    public float clock;
+
+    Mini(Game g) { this.g = g; }
+
+    static Mini of(Game g) {
+        switch (g.levelNo) {
+            case 69: return new MiniHarvest(g);
+            case 70: return new MiniCrates(g);
+            case 72: return new MiniSwarm(g);
+            default: return null;
+        }
+    }
+
+    /** Il campo: prato in piano fra due argini. wall = argini alti fino in cima. */
+    static Level field(int id, int theme, boolean wall) {
+        Level l = new Level(W, 12);
+        l.id = "l" + id; l.theme = theme;
+        for (int x = 0; x < W; x++) {
+            boolean in = x >= X0 && x < X1;
+            for (int y = in ? G : wall ? 0 : 5; y < 12; y++) l.set(x, y, Level.GROUND);
+        }
+        l.startX = 17.7f; l.startY = G - 1.2f; l.flagX = -50; l.flagBaseY = G;
+        return l;
+    }
+
+    abstract Level level();
+    /** Quanto serve per la gemma. */
+    abstract int goal();
+    abstract void step(float dt);
+    /** Dietro e davanti al robot, in caselle: x = (colonna - cam) * s. */
+    abstract void behind(Painter p, float s, float cam);
+    abstract void front(Painter p, float s, float cam);
+    abstract String[] rules();
+    /** La riga in alto al centro (tempo, ondata) e l'immagine del conto. */
+    abstract String status();
+    abstract int icon();
+    abstract String summary();
+    /** Il robot ha battuto la testa (o girato) contro la cassa in (tx, ty). true = si è rotta. */
+    boolean hit(int tx, int ty) { return false; }
+    /** Si riparte dopo aver perso una vita. */
+    void again() { }
+    /** La giravolta qui fa un'altra cosa (lanciare)? E il salto è corto? */
+    boolean throwsInstead() { return false; }
+    boolean hops() { return false; }
+    /** Quanto sono ancora in alto le casse che scendono (caselle). */
+    float lift() { return 0f; }
+
+    final float cx() { return g.player.x + g.player.w / 2; }
+    final void clampPlayer() {
+        Body b = g.player;
+        if (b.x < X0 + 0.02f) { b.x = X0 + 0.02f; b.vx = Math.max(0, b.vx); }
+        if (b.x + b.w > X1 - 0.02f) { b.x = X1 - 0.02f - b.w; b.vx = Math.min(0, b.vx); }
+    }
+
+    static void at(Painter p, int img, float s, float cam, float x, float y, float w, float h, float deg, boolean flip, float a) {
+        if (a > 0.01f) p.sprite(img, (x - cam) * s, y * s, w * s, h * s, 0.5f, 0.5f, deg, flip, Math.min(1f, a));
+    }
+
+    /** Il cartello con le istruzioni. */
+    final void panel(Painter p, float sw, float sh) {
+        if (!waiting) return;
+        float s = sh / 12f, w = 15.5f * s, h = 5.3f * s, x = (sw - w) / 2, y = 2.75f * s;
+        int a = (int) (235 * Math.min(1f, shown * 5f));
+        p.rect(x - 0.08f * s, y - 0.08f * s, w + 0.16f * s, h + 0.16f * s, a << 24 | 0xFFE082);
+        p.rect(x, y, w, h, a << 24 | 0x14283A);
+        p.text(Levels.NAMES[g.levelNo], sw / 2, y + 0.98f * s, 0.8f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
+        String[] r = rules();
+        for (int i = 0; i < r.length; i++) p.text(r[i], sw / 2, y + (1.85f + 0.68f * i) * s, 0.45f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
+        float k = 0.6f + 0.4f * (float) Math.sin(shown * 5f);
+        p.text("Tocca un comando per cominciare", sw / 2, y + h - 0.32f * s, 0.42f * s, Painter.ALIGN_CENTER, (int) (255 * k) << 24 | 0xB9F6CA);
+    }
+}

@@ -33,6 +33,7 @@ public class CheckDrawn implements Gfx3D {
     public static void main(String[] a) {
         int bad = 0, n = 0;
         for (int id : Levels.ORDER) {
+            if (Levels.mini(id)) continue;      // i minigiochi li prova CheckMini
             if (!Levels3N.has(id)) continue;
             World3D w = new World3D(new MemorySave(), id);
             Scene3D sc = new Scene3D();
@@ -57,6 +58,7 @@ public class CheckDrawn implements Gfx3D {
         }
         // i tronchi: finché rotolano hanno terreno sotto
         for (int id : Levels.ORDER) {
+            if (Levels.mini(id)) continue;      // i minigiochi li prova CheckMini
             if (!Levels.is3D(id)) continue;
             World3D w = new World3D(new MemorySave(), id);
             for (float[] l : w.logs) for (float t = 0; t < l[1]; t += 0.02f) {
