@@ -928,7 +928,7 @@ public final class Game {
             gotCoin();
         }
         for (Enemy e : enemies) {                          // chi sta sopra la casella colpita vola via
-            if (e.dead || e.flung || e.flatTime > 0 || (e.type == Enemy.SNAIL && e.mode < 2)) continue;
+            if (e.dead || e.flung || e.flatTime > 0 || e.type == Enemy.STAR || e.type == Enemy.SUNNY || (e.type == Enemy.SNAIL && e.mode < 2)) continue;
             if (Math.abs(e.y + e.h - ty) < 0.1f && e.x + e.w > tx && e.x < tx + 1) {
                 e.flung = true;
                 e.vy = -11f;
@@ -1251,6 +1251,7 @@ public final class Game {
             gateOpen = Math.min(1f, gateOpen + dt);
             if (gateOpen > 0.6f) for (int y = level.flagBaseY - 3; y < level.flagBaseY; y++) if (level.get(level.flagX, y) == Level.DOOR) level.set(level.flagX, y, Level.EMPTY);
         }
+        if (player.y + player.h < level.flagBaseY - 3.05f) return;      // nella stanza segreta sopra il portone: il livello non finisce
         // varcata la soglia (il bordo dell'arco), il personaggio prosegue da solo dentro il portone
         if (state == PLAYING && gateOpen > 0.6f && !entering && player.x + player.w / 2 >= fx - 0.45f) entering = true;
         if (state == PLAYING && gateOpen > 0.6f && player.x + player.w / 2 >= fx + 1.5f) win();      // il robot entra nel varco e sparisce nell'oscurità del portone

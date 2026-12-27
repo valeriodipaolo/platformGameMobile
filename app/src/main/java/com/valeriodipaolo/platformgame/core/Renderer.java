@@ -41,6 +41,8 @@ public final class Renderer {
         @Override public void text(String s, float x, float y, float size, int align, int argb) { p.text(s, x, y, size, align, argb); }
     }
 
+    private final float[] spot = new float[3];
+
     public void draw(Game g, Painter p, float sw, float sh) {
         // classic: percorso nuovo (colline, passerelle, zattere, camera che sale) con la grafica originale dei livelli 2D
         boolean classic = g.level.classic, tall = g.level.tall && !classic;
@@ -101,6 +103,7 @@ public final class Renderer {
 
         if (!lv.deep) for (int[] d : lv.darkRects) {                  // gallerie nelle colline, crepacci, laghi: la stessa parete di fondo (sopra il fiume dello sfondo)
             if (d[2] + 1 < cam || d[0] > cam + g.viewW + 1) continue;
+            if (lv.fakeMarble && !behindFake(lv, g.player)) continue;      // da fuori il buio della stanza non traspare fra le pietre
             float gx0 = (d[0] - cam) * s, gx1 = (d[2] + 1 - cam) * s, gy0 = d[1] * s, gh = (d[3] - d[1] + 1) * s, tw = Math.max(gh, 6f * s) * 2f;
             for (float x = gx0; x < gx1; x += tw) p.image(Img.caveBg(th), x, gy0, Math.min(tw, gx1 - x) + 1, gh, false, 1);
         }
@@ -258,6 +261,15 @@ public final class Renderer {
             }
         }
 
+        // ---- dove cadono le stelle: sempre lo stesso punto, sempre segnato; si accende quando la prossima sta per arrivare
+        if (!tall) for (Enemy e : g.enemies) if (e.type == Enemy.STAR && Foes2D.starSpot(lv, e, spot)) {
+            float x = spot[0] - cam;
+            if (lv.get((int) spot[0], (int) spot[1] - 1) == Level.FAKE_GROUND) continue;      // questa sparisce dentro una finta parete: è un indizio
+            if (x < -3 || x > g.viewW + 3) continue;
+            float near = e.mode == 1 ? 0f : Math.max(0f, 1f - spot[2] / 1.3f), beat = near * (0.5f + 0.5f * (float) Math.sin(g.time * 22f)), k = 1f + 0.12f * beat;
+            if (near > 0f) p.image(Img.SK_GLOW, (x - 1.7f) * s, (spot[1] - 1.1f) * s, 3.4f * s, 1.9f * s, false, near * (0.6f + 0.4f * beat));
+            p.image(Img.STAR_SPOT_2D, (x - 0.95f * k) * s, (spot[1] - 0.25f * k) * s, 1.9f * k * s, 0.475f * k * s, false, 1f);
+        }
         // ---- nemici: un animale diverso per stagione, stesso comportamento
         int sk = Img.S2 + Math.max(0, Math.min(5, th)) * 10;
         for (Enemy e : g.enemies) {
@@ -315,7 +327,7 @@ public final class Renderer {
             w *= Enemy.size(e.type); h *= Enemy.size(e.type);
             if ((e.type == Enemy.CROW || e.type == Enemy.STORM || e.type >= Enemy.MOLE) && e.flatTime > 0) h *= 0.35f;      // schiacciato
             if (e.type == Enemy.STAR && e.mode == 1) {                                               // schiantata: lampo e polvere, poi più niente
-                if (e.t < 0.35f) p.image(Img.FX_BURST, x - 1.4f * s, (e.y + e.h) * s - 1.5f * s * (0.6f + e.t), 2.8f * s, 1.5f * s * (0.6f + e.t), false, 1f - e.t / 0.35f);
+                if (e.t < 0.35f && lv.get((int) (e.x + e.w / 2), (int) (e.y + e.h) - 1) != Level.FAKE_GROUND) p.image(Img.FX_BURST, x - 1.4f * s, (e.y + e.h) * s - 1.5f * s * (0.6f + e.t), 2.8f * s, 1.5f * s * (0.6f + e.t), false, 1f - e.t / 0.35f);
                 continue;
             }
             if (e.type == Enemy.LAPILLO && e.mode == 0) continue;                                    // dentro la lava non si vede
@@ -607,14 +619,19 @@ public final class Renderer {
         }
     }
 
+    /** Il robot è dietro una finta parete? */
+    static boolean behindFake(Level lv, Body pl) {
+        for (int ty = (int) Math.floor(pl.y); ty <= (int) Math.floor(pl.y + pl.h); ty++)
+            for (int tx = (int) Math.floor(pl.x); tx <= (int) Math.floor(pl.x + pl.w); tx++) if (lv.get(tx, ty) == Level.FAKE || lv.get(tx, ty) == Level.FAKE_GROUND) return true;
+        return false;
+    }
+
     private static void drawFake(Game g, Painter p, float s, float cam, int th, boolean au, Body pl) {
         Level lv = g.level;
         int img = th == 5 ? Img.HV_STONE : th == 4 ? Img.SP_STONE : th == 3 ? Img.FR_STONE : th == 2 ? Img.AR_STONE : au ? Img.AU_STONE : Img.STONE;
         int tx0 = (int) Math.floor(cam), tx1 = (int) Math.floor(cam + g.viewW) + 1;
         float pcx = pl.x + pl.w / 2, pcy = pl.y + pl.h / 2;
-        boolean inside = false;
-        for (int ty = (int) Math.floor(pl.y); ty <= (int) Math.floor(pl.y + pl.h); ty++)
-            for (int tx = (int) Math.floor(pl.x); tx <= (int) Math.floor(pl.x + pl.w); tx++) if (lv.get(tx, ty) == Level.FAKE || lv.get(tx, ty) == Level.FAKE_GROUND) inside = true;
+        boolean inside = behindFake(lv, pl);
         for (int ty = 0; ty < lv.h; ty++) for (int tx = Math.max(0, tx0); tx <= Math.min(lv.w - 1, tx1); tx++) {
             char fc = lv.get(tx, ty);
             if (fc != Level.FAKE && fc != Level.FAKE_GROUND) continue;
@@ -626,7 +643,7 @@ public final class Renderer {
             float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s);
             if (lv.deep && ty >= lv.surfaceH) { Under2D.fake(lv, p, tx, ty, x0, Math.round(ty * s), x1, Math.round((ty + 1) * s), s, a < 0.9f); continue; }
             int im = img;
-            if (fc == Level.FAKE_GROUND) {                    // finto prato: come la casella di terreno vera (erba sopra, terra sotto)
+            if (fc == Level.FAKE_GROUND && !lv.fakeMarble) {                    // finto prato: come la casella di terreno vera (erba sopra, terra sotto)
                 boolean under = lv.get(tx, ty - 1) == Level.GROUND || lv.get(tx, ty - 1) == Level.FAKE_GROUND;
                 im = th == 5 ? (lv.get(tx + 1, ty) == Level.FAKE_GROUND || lv.ground(tx + 1, ty) && lv.get(tx + 1, ty) != Level.STONE && !Level.crate(lv.get(tx + 1, ty)) ? Img.HV_DIRT : Img.HV_DIRT_R) : au ? (under ? Img.AU_DIRT : Img.AU_GRASS) : under ? Img.DIRT : Img.GRASS;
             }

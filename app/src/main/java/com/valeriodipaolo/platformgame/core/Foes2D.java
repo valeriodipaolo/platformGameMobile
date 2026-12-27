@@ -27,7 +27,7 @@ final class Foes2D {
     /** Battuto dalla giravolta. */
     static boolean spinnable(Enemy e) {
         switch (e.type) {
-            case Enemy.WHIRL: case Enemy.TWISTER: case Enemy.CHESTNUT: case Enemy.STORM: case Enemy.BELL: return false;
+            case Enemy.WHIRL: case Enemy.TWISTER: case Enemy.CHESTNUT: case Enemy.STORM: case Enemy.BELL: case Enemy.STAR: case Enemy.SUNNY: return false;      // stelle e soli non li batte niente: si schivano
             default: return true;
         }
     }
@@ -40,6 +40,24 @@ final class Foes2D {
             case Enemy.STAR: return e.mode == 1;
             default: return false;
         }
+    }
+
+    /**
+     * Dove andrà a schiantarsi la stella: out = {x, riga, secondi che mancano (0 = appena caduta)}. Si calcola ogni volta, perché le casse su cui cade si rompono e
+     * la volta dopo arriva più in basso. false = finisce nel vuoto.
+     */
+    static boolean starSpot(Level lv, Enemy e, float[] out) {
+        boolean set = !Float.isNaN(e.spotX);
+        float x = set ? e.spotX : e.x0 + e.w / 2, y = set ? e.spotY - 0.4f : e.y0 + e.h, dt = 0.02f, vx = e.lo, vy = e.hi;
+        if (set) x -= vx * 0.4f / vy;
+        for (int i = 0; i < 400 && y < lv.h; i++, x += vx * dt, y += vy * dt) {
+            if (y < 0.5f) continue;
+            float g = under(lv, x, y);
+            if (g > y) continue;
+            out[0] = x; out[1] = g; out[2] = e.mode == 1 ? 0f : Math.max(0f, (g - e.y - e.h) / vy);
+            return true;
+        }
+        return false;
     }
 
     /** Riga del terreno sotto (x, dalla quota y in giù); 1000 = vuoto. */
@@ -267,9 +285,10 @@ final class Foes2D {
                     return true;
                 }
                 e.x += e.lo * dt; e.y += e.hi * dt;
-                boolean crash = !Float.isNaN(e.spotX) ? e.y + e.h >= e.spotY : e.y > 0.5f && under(lv, e.x + e.w / 2, e.y) <= e.y + e.h;
+                boolean fixed = !Float.isNaN(e.spotX);      // cade sempre lì; se la cassa che aveva sotto non c'è più, arriva fino a quello che c'è dopo
+                boolean crash = fixed ? e.y + e.h >= e.spotY && under(lv, e.x + e.w / 2, e.y + e.h - 0.5f) <= e.y + e.h : e.y > 0.5f && under(lv, e.x + e.w / 2, e.y) <= e.y + e.h;
                 if (crash) { if (Levels2N.has(g.levelNo) && Levels.crates(g.levelNo)) { int sy = (int) under(lv, e.x + e.w / 2, e.y); for (int k = -1; k <= 1; k++) g.crash((int) Math.floor(e.x + e.w / 2) + k, sy, true); }      // la stella sfonda quello su cui cade, ferro compreso
-                    e.mode = 1; e.t = 0; if (!Float.isNaN(e.spotX)) e.y = e.spotY - e.h; else e.y = under(lv, e.x + e.w / 2, e.y) - e.h; }
+                    e.mode = 1; e.t = 0; e.y = under(lv, e.x + e.w / 2, fixed ? e.y + e.h - 0.5f : e.y) - e.h; }
                 else if (e.y > lv.h + 1) { e.x = e.x0; e.y = e.y0; }
                 return true;
             }

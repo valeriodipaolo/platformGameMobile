@@ -88,6 +88,8 @@ public final class Level {
     public boolean tall;
     /** Dove scendendo c'è qualcosa da vedere: {da colonna, a colonna, da che riga dei piedi, a che riga, riga in cima al quadro quando si è laggiù}. */
     public final List<float[]> views = new ArrayList<float[]>();
+    /** La finta parete qui è marmo, non terra. */
+    public boolean fakeMarble;
     /** Ora del giorno (Sky2D.DAY, NIGHT, DAWN) e tempo lungo la strada: coppie {x, 0..1}. */
     public int hour;
     public float[][] weather;
@@ -201,7 +203,7 @@ public final class Level {
             for (int y = flagBaseY - 3; y < flagBaseY; y++) set(flagX, y, DOOR);
             return;
         }
-        for (int y = 0; y <= flagBaseY - 4; y++) for (int x = Math.max(0, flagX - 1); x < w; x++) set(x, y, STONE);
+        for (int y = 0; y <= flagBaseY - 4; y++) for (int x = Math.max(0, flagX - 1); x < w; x++) if (get(x, y) != FAKE_GROUND) set(x, y, STONE);      // (una stanza segreta nella torre resta)
         for (int y = flagBaseY - 3; y < flagBaseY; y++) {
             set(flagX, y, DOOR);
             for (int x = flagX + 2; x < w; x++) set(x, y, STONE);

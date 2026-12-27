@@ -61,6 +61,10 @@ final class SkyFx {
     void draw(World3D w, Gfx3D g) {
         marks(w, g);
         roses(w);
+        if (w.sinkIn > 0f) for (int i = 0; i < 14; i++) {                        // la nuvola che non regge: vapore attorno al robot che affonda
+            float ag = (w.time * 1.4f + i / 14f) % 1f, an = i * 2.4f, r0 = 0.35f + 0.6f * ag;
+            fx.add(FireFx.MIST, w.px + r0 * (float) Math.cos(an), w.py + 1.5f * w.sinkIn + 0.15f + 0.5f * ag, w.pz + r0 * (float) Math.sin(an), 0.4f + 0.7f * ag, 0.4f + 0.6f * ag, Scene3D.hash(i, 1, 701), 0.4f, 0.8f * (1f - ag));
+        }
         if (w.wood && w.splash != null) plunge(w.splash[0], Wood.lake(w, w.splash[1]), w.splash[1], w.time - w.splash[2]);
         for (int q = 0; q < w.enemies.size(); q++) {
             Enemy3 e = w.enemies.get(q);
@@ -208,7 +212,7 @@ final class SkyFx {
         for (int q = 0; q < w.enemies.size(); q++) {
             Enemy3 e = w.enemies.get(q);
             if (e.dead || e.flung || e.z0 < w.pz - 12f || e.z0 > w.pz + 70f) continue;
-            if (e.type == Enemy3.STAR && w.eden) { if (w.starSpot(e, spot)) { float k = near(w, e); fx.add(FireFx.SPARK, spot[0], spot[1] + 0.12f, e.z0, 1.2f + 1.6f * k, 0.5f + 0.5f * k, 0.5f, 0f, 0.25f + 0.7f * k); for (int i = 0; i < 6; i++) { float ag = (t * 0.8f + i / 6f) % 1f, an = i * 2.4f; fx.add(FireFx.SPARK, spot[0] + 0.7f * (float) Math.cos(an), spot[1] + 0.1f + 1.1f * ag * (0.4f + k), e.z0 + 0.7f * (float) Math.sin(an), 0.13f, 0.13f, 0.5f, 0f, (0.4f + 0.6f * k) * (1f - ag)); } } }
+            if (e.type == Enemy3.STAR && w.eden) { if (w.starSpot(e, spot)) { float k = near(w, e); medal(w, g, e, k); fx.add(FireFx.SPARK, spot[0], spot[1] + 0.12f, e.z0, 1.2f + 1.6f * k, 0.5f + 0.5f * k, 0.5f, 0f, 0.25f + 0.7f * k); for (int i = 0; i < 6; i++) { float ag = (t * 0.8f + i / 6f) % 1f, an = i * 2.4f; fx.add(FireFx.SPARK, spot[0] + 0.7f * (float) Math.cos(an), spot[1] + 0.1f + 1.1f * ag * (0.4f + k), e.z0 + 0.7f * (float) Math.sin(an), 0.13f, 0.13f, 0.5f, 0f, (0.4f + 0.6f * k) * (1f - ag)); } } }
             else if (e.type == Enemy3.STAR) crater(w, g, e, q, t);
             else if (e.type == Enemy3.STORM) cloudShade(w, g, e, q, t);
         }
@@ -223,6 +227,15 @@ final class SkyFx {
                 fx.add(FireFx.MIST, f.x + 0.5f * h1 + 0.3f * ag, f.y + 0.15f + 1.3f * ag, f.z + 0.4f * h1, 0.35f + 0.6f * ag, 0.5f + 0.6f * ag, Scene3D.hash(k, i, 362), 0.4f, 0.5f * (1f - ag) * Math.min(1f, (7f - a) / 3f));
             }
         }
+    }
+
+    /** Nel paradiso le stelle cadono sul marmo e sulle nuvole, bianchi: il punto è segnato da un medaglione blu e oro, che resta sempre lì e si accende quando la stella arriva. */
+    private void medal(World3D w, Gfx3D g, Enemy3 e, float k) {
+        Decal[] d = pits.get(e);
+        if (d == null) { d = new Decal[] {new Decal(10, Img.STAR_SPOT, 96)}; d[0].lay(s, w, spot[0], e.z0, 2.5f, 0f, spot[1] + 0.6f, spot[1] > 0.5f ? 0.13f : 0.06f); pits.put(e, d); }      // le lastre di marmo sono disegnate un poco più alte di dove si cammina
+        float b = 1f + 0.35f * k * (0.5f + 0.5f * (float) Math.sin(w.time * 22f));
+        Mat4.setIdentity(m);
+        g.draw(d[0].mesh, m, b, b, b, 1f, 0.25f + 0.5f * k);
     }
 
     /**
@@ -338,7 +351,7 @@ final class SkyFx {
     }
 
     private void shade(float[] mood, float[] v, int i, float x, float y, float z, float r, float k) {
-        x += s.turnAt(z); y += s.bendAt(z);
+        s.swing(x, z, s.sw); x += s.turnAt(z) + s.sw[0]; y += s.bendAt(z); z += s.sw[1];
         for (int q = 0; q < 3; q++) mood[24 + i * 4 + q] = v[q] * x + v[4 + q] * y + v[8 + q] * z + v[12 + q];
         mood[27 + i * 4] = r; mood[40 + i] = k;
     }

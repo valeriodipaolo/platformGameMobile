@@ -1130,7 +1130,7 @@ public final class Scene3D {
             hill[i] = v + amp * 0.13f * und * sm((zi - 6f) / 20f);
         }
         java.util.Arrays.fill(hill, 128, 256, 0f);
-        hill[256] = w.wood ? 1f : 0f;
+        hill[256] = w.wood || heaven && !Levels3W.isSki(w.levelNo) ? 1f : 0f;      // nel cielo le righe scorrevano solo di lato: i blocchi di marmo in curva erano rombi e i salti non si leggevano
         if (heaven) buildTurns(w);
         if (hillsOn && !w.wood) clearHazards(w);                   // nel bosco sul lago la quota è quella scritta nel livello: da lì si calcola anche il pelo dell'acqua
     }
@@ -1155,6 +1155,32 @@ public final class Scene3D {
             t = n.toArray(new float[0][]);
         }
         for (int i = 0; i < 128; i++) hill[128 + i] = nodes(t, hillZ0 + i / hillK);
+        gentle(w);
+    }
+
+    /** Pendenza massima delle curve (metri di lato per metro), e dei dossi dove si salta. */
+    private static final float TURN_MAX = 0.24f, JUMP_SLOPE = 0.04f;
+
+    /**
+     * Curve e dossi sono solo disegnati: il gioco è diritto e in piano. Dove si salta (un vuoto o un gradino lì vicino) i dossi quasi spariscono, sennò il blocco dove si
+     * vuole arrivare sembra più in alto o più in basso di com'è; le curve non superano mai i 13 gradi, sennò le distanze sembrano più lunghe del vero.
+     */
+    private void gentle(World3D w) {
+        float step = 1f / hillK, up = hill[0], side = hill[128], oldUp = hill[0], oldSide = hill[128];
+        for (int i = 1; i < 128; i++) {
+            float z = hillZ0 + (i - 0.5f) * step, max = 0.45f;
+            for (int k = (int) (z - 4f); k <= z + 4f && max > JUMP_SLOPE; k++) if (jumpRow(w, k)) max = JUMP_SLOPE;
+            float du = hill[i] - oldUp, ds = hill[128 + i] - oldSide; oldUp = hill[i]; oldSide = hill[128 + i];
+            up += Math.max(-max * step, Math.min(max * step, du)); side += Math.max(-TURN_MAX * step, Math.min(TURN_MAX * step, ds));
+            hill[i] = up; hill[128 + i] = side;
+        }
+    }
+
+    /** Alla riga z si salta: manca un pezzo di strada, o fra lei e la riga dopo c'è un gradino. */
+    private static boolean jumpRow(World3D w, int z) {
+        if (z < 1 || z + 1 >= w.length) return false;
+        for (int x = 0; x < w.W; x++) { int a = w.height[z * w.W + x], b = w.height[(z + 1) * w.W + x]; if (a != b && x > 0 && x < w.W - 1) return true; }
+        return false;
     }
 
     /** Neve a quella distanza dalla partenza, 0..1. */

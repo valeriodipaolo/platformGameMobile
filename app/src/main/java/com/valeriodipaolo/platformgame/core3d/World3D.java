@@ -382,6 +382,7 @@ public final class World3D {
         for (float[] d : drafts) gemsList.removeIf(g -> Math.hypot(g[0] - d[0], g[2] - d[1]) < d[2] + 0.4f);      // regola: nelle correnti d'aria che salgono mai gemme
         charge = com.valeriodipaolo.platformgame.core.Charge.start(); chargeT = 9f; drained = charge < 1f;
         gemTotal = gemsList.size();
+        stranded = open && !wood && mini == null && sky == null && props != null ? new Stranded(this) : null; strandT = sinkIn = 0f;
         for (int k = 0; k < crate.length; k++) if (crate[k] && !(drained && pools.isEmpty() && crateKind != null && crateKind[k] == C_STEEL) && (k != coinCrate || crateCount(k) > 1) && (crateKind == null || crateKind[k] != C_BOUNCE) && !hazardOnly(k)) gemTotal += crateCount(k) - (k == coinCrate ? 1 : 0);
         cpCrate = null; saveCrates();
         for (Pool p : pools) p.reset(charge < 1f); if (slide != null) slide.reset();
@@ -697,6 +698,12 @@ public final class World3D {
         if (open) best = Math.max(best, outside(x, z, feet + 0.6f));
         return best == PIT ? -1000f : best;
     }
+
+    private Stranded stranded;
+    private float strandT;
+    /** Da quanto il robot sta affondando in una nuvola da cui non si torna (secondi), 0 = no. */
+    public float sinkIn;
+    static final float SINK_IN = 0.75f;
 
     /** Pendenza massima su cui si sta in piedi: la legge chi interroga i fianchi. */
     private final float[] grad = new float[2];
@@ -1290,6 +1297,11 @@ public final class World3D {
     private float lastSide;
 
     private void stepPlayer(float dt) {
+        if (sinkIn > 0f) {                                       // la nuvola cede piano sotto i piedi: si vede perché si perde la vita
+            sinkIn += dt; py -= 1.5f * dt; vx = vz = vy = 0f; onGround = spinActive = false;
+            if (sinkIn > SINK_IN) { sinkIn = 0f; die(); }
+            return;
+        }
         // giravolta: un tocco dura almeno SPIN_MIN, tenendo premuto continua fino a SPIN_MAX
         if (spinActive) {
             spinT += dt;
@@ -1473,6 +1485,8 @@ public final class World3D {
         if (onGround && (g == 0 || open || earthAt(xi(px), zi(pz)) && g == Math.round(g)) && (!open || Math.abs(px) < HALF - 0.2f && spanAt(xi(px), zi(pz)) == null)) updateCheckpoint();
         if (wood && py < Wood.lake(this, pz) - 0.1f && vy < -3f && splash == null) splash = new float[] {px, pz, time};      // tonfo nel lago
         if (py < (wood ? Wood.lake(this, pz) - 1.1f : -6f)) die();
+        // caduto di fianco a una zona alta, dove non c'è modo di tornare sul sentiero: la nuvola non regge
+        if (stranded != null && onGround && Math.abs(px) > HALF && state == PLAYING && stranded.stuck(px, pz, py)) { if ((strandT += dt) > 0.3f) { strandT = 0f; sinkIn = 0.001f; } } else strandT = 0f;
         if (splash != null && time - splash[2] > 1.2f) splash = null;
     }
 
@@ -1888,7 +1902,7 @@ public final class World3D {
             boolean big = e.skin == Enemy3.SKIN_TORTOISE;                // la tartaruga è grossa: più alta, e più facile da prendere dall'alto
             float tall = big ? 0.9f : e.type == Enemy3.PENGUIN || e.skin == Enemy3.SKIN_PENGUIN ? 0.95f : e.skin == Enemy3.SKIN_ICE || e.skin == Enemy3.SKIN_HARE ? 0.75f : 0.6f;      // le bestie grandi si toccano da più in alto
             boolean vertical = py < e.y + tall && py + PLAYER_H > e.y;
-            boolean spinNear = spinActive && ax < 0.75f + SPIN_REACH && az < 0.75f + SPIN_REACH && vertical;
+            boolean spinNear = spinActive && !unbeatable(e) && ax < 0.75f + SPIN_REACH && az < 0.75f + SPIN_REACH && vertical;
             if (spinNear && snail && e.mode == 0 && !(vy < 0 && py > e.y + 0.25f)) {      // la giravolta contro il guscio non fa male né a lei né al robot
                 if (e.dudT <= 0) {                                    // e lo fa vedere: colpo a vuoto, il robot rimbalza indietro dal guscio
                     float dx = px - e.x, dz = pz - e.z, l = Math.max(0.01f, (float) Math.sqrt(dx * dx + dz * dz));
@@ -1941,6 +1955,9 @@ public final class World3D {
     /** Lista dei proiettili (palle di neve): {x, y, z, vx, vy, vz}. */
     public final List<float[]> shots = new ArrayList<float[]>();
 
+    /** Stelle cadenti e soli: non li batte niente, si schivano e basta (lo stesso nel 2D). */
+    static boolean unbeatable(Enemy3 e) { return e.type == Enemy3.STAR || e.type == Enemy3.SUNNY; }
+
     private boolean stompable3(Enemy3 e) {
         switch (e.type) {
             case Enemy3.HOG: case Enemy3.WHIRL: case Enemy3.CHESTNUT: case Enemy3.LAPILLO: case Enemy3.STAR: case Enemy3.SUNNY: return false;
@@ -1961,7 +1978,7 @@ public final class World3D {
     private void touchSoft(Enemy3 e) {
         float ax = Math.abs(e.x - px), az = Math.abs(e.z - pz);
         boolean vertical = py < e.y + 1.5f && py + PLAYER_H > e.y;
-        if (spinActive && ax < 0.75f + SPIN_REACH && az < 0.75f + SPIN_REACH && vertical) {
+        if (spinActive && !unbeatable(e) && ax < 0.75f + SPIN_REACH && az < 0.75f + SPIN_REACH && vertical) {
             e.flung = true;
             fx(e.x, Math.max(e.y, py) + 0.7f, e.z, FX_SPIN, py);
             float l = Math.max(0.01f, (float) Math.sqrt((e.x - px) * (e.x - px) + (e.z - pz) * (e.z - pz)));
@@ -1981,7 +1998,7 @@ public final class World3D {
     private void touch(Enemy3 e, boolean stompable) {
         float ax = Math.abs(e.x - px), az = Math.abs(e.z - pz);
         boolean vertical = py < e.y + 0.6f && py + PLAYER_H > e.y;
-        if (spinActive && ax < 0.75f + SPIN_REACH && az < 0.75f + SPIN_REACH && vertical) {
+        if (spinActive && !unbeatable(e) && ax < 0.75f + SPIN_REACH && az < 0.75f + SPIN_REACH && vertical) {
             e.flung = true;
             fx(e.x, Math.max(e.y, py) + 0.7f, e.z, FX_SPIN, py);
             float l = Math.max(0.01f, (float) Math.sqrt((e.x - px) * (e.x - px) + (e.z - pz) * (e.z - pz)));
@@ -2771,7 +2788,7 @@ public final class World3D {
         if (dx * dx + dz * dz < BOOM_R * BOOM_R && py < 2.2f) hurtFrom(cx, py + 0.5f, cz);     // la botta dalla parte della cassa esplosa
         for (Enemy3 e : enemies) {
             float ex = e.x - cx, ez = e.z - cz;
-            if (!e.dead && ex * ex + ez * ez < BOOM_R * BOOM_R) { e.dead = true; e.flung = true; e.vy = 6f; score += 100; }
+            if (!e.dead && !unbeatable(e) && ex * ex + ez * ez < BOOM_R * BOOM_R) { e.dead = true; e.flung = true; e.vy = 6f; score += 100; }
         }
         int kx = k % W, kz = k / W;
         for (int z = kz - 1; z <= kz + 1; z++) for (int x = kx - 1; x <= kx + 1; x++) {

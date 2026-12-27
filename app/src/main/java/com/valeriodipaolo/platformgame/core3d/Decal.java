@@ -11,10 +11,13 @@ final class Decal {
     final Mesh mesh;
     private final float[] y;
 
-    Decal(int n, int tex) {
+    Decal(int n, int tex) { this(n, tex, 18); }
+
+    /** room = vertici per quadretto: 18 bastano sul terreno; dove l'immagine cade quasi tutta sul ciglio di un blocco ne servono fino a 96. */
+    Decal(int n, int tex, int room) {
         this.n = n;
         y = new float[(n + 1) * (n + 1)];
-        mesh = new Mesh(new float[n * n * 6 * Mesh.STRIDE * 3], n * n * 18, tex, true, false);
+        mesh = new Mesh(new float[n * n * room * Mesh.STRIDE], n * n * room, tex, true, false);
         mesh.dynamic = true; mesh.radius = -1f; mesh.castShadow = false;
     }
 
