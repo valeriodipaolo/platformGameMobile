@@ -37,9 +37,9 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
     private final float[] light = new float[16], lmvp = new float[16];
     private float fogR, fogG, fogB, gradeR = 1, gradeG = 1, gradeB = 1, time;
     private int uMVP, uMV, uTint, uAlpha, uEmissive, uFog, uFogColor, uOpaque, uCut, uTex, uLightV, uUpV, uSpec, uNorm, uNM;
-    /** 0 = programma completo (fuoco, nuvole, trasparenze, fogliame), 1 = ridotto per le superfici piene (GlShaders.solid). */
-    private final int[] progs = new int[3];
-    private final int[][] locs = new int[3][];
+    /** 0 = programma completo (fuoco, nuvole, trasparenze, fogliame), 1 = ridotto per le superfici piene (GlShaders.solid), 2 = lo stesso con l'apertura attorno al robot, 3 = solo vapore (GlShaders.cloud). */
+    private final int[] progs = new int[4];
+    private final int[][] locs = new int[4][];
     private int current;
     /** Prova generale prima di giocare: tutto quello che il livello userà si carica adesso sulla scheda grafica, non a metà corsa. */
     private float load;
@@ -91,7 +91,9 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         if (progs[1] == 0) progs[1] = program;             // il programma ridotto è solo più veloce: senza, si usa quello completo
         progs[2] = program == 0 || progs[1] == program ? program : link(GlShaders.VERTEX, GlShaders.solidPeek(nmOn ? GlShaders.FRAGMENT_NM : GlShaders.FRAGMENT));
         if (progs[2] == 0) progs[2] = program;
-        for (int k = 2; k >= 0; k--) if (program != 0) { locate(progs[k]); store(k); }
+        progs[3] = program == 0 ? 0 : link(GlShaders.VERTEX, GlShaders.cloud(nmOn ? GlShaders.FRAGMENT_NM : GlShaders.FRAGMENT));
+        if (progs[3] == 0) progs[3] = program;
+        for (int k = 3; k >= 0; k--) if (program != 0) { locate(progs[k]); store(k); }
         load = 0f;
         world.loading = 0f;
         shadowProg = link(GlShaders.SHADOW_VERTEX, GlShaders.SHADOW_FRAGMENT);
@@ -398,7 +400,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         for (int i = 0; i < nOps; i++) {
             Op o = ops[i];
             Mesh m = o.m;
-            int want = o.back || !GlShaders.isSolid(m) ? 0 : m.peek ? 2 : 1;
+            int want = o.back ? 0 : GlShaders.isCloud(m) ? m.peek ? 0 : 3 : !GlShaders.isSolid(m) ? 0 : m.peek ? 2 : 1;
             if (progs[want] == progs[0]) want = 0;
             if (want != current) use(want);
             if (o.back) {

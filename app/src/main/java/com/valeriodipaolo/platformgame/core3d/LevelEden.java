@@ -24,8 +24,8 @@ final class LevelEden {
         "..11.", ".....", "g....", "11..1", "1A.12", "1..22", "...2B", ".g.12", "....1", ".....",
         "..g..", ".....",
         // 46 · il primo ponte d'arcobaleno
-        ".....", ".....", " === ", " =h= ", " ==h ", " === ", " === ", " h== ", " =h= ", " === ",
-        " === ", " === ", " ==h ", " =h= ", " h== ", " === ", " === ", " === ", ".....", "..g..",
+        ".....", ".....", " === ", " =h= ", " === ", " === ", " === ", " === ", " ==h ", " === ",
+        " === ", " === ", " === ", " h== ", " === ", " === ", " === ", " === ", ".....", "..g..",
         // 66 · la torre bianca: si sale a tornanti, da un lato all'altro, otto metri sopra le nuvole
         ".....", ".....", "11...", "1A1..", "1122.", "..22.", "..2B3", "...33", "...3C", "..443",
         ".444.", ".4D..", "554..", "55...", "5E6..", ".666.", "..6F7", "..677", "...77", "..88G",
@@ -51,8 +51,8 @@ final class LevelEden {
         ".g.g.", ".....", "..2..", ".232.", ".2C2.", ".232.", "..2..", ".....", "g...g", ".....",
         ".....",
         // 216 · il secondo ponte: l'aquila, e di fianco l'acquedotto di marmo
-        " === ", " h== ", " =h= ", " ==h ", " === ", " === ", " === ", " =h= ", " === ", " === ",
-        " === ", " h== ", " === ", " === ", " === ", " =h= ", " === ", " === ", " ==h ", " === ",
+        " === ", " === ", " =h= ", " === ", " === ", " === ", " === ", " === ", " === ", " === ",
+        " === ", " h== ", " === ", " === ", " === ", " === ", " === ", " === ", " ==h ", " === ",
         ".....", "..g..", ".....",
         // 239 · la grande scala: cinque rampe, ognuna col suo pianerottolo, fino a nove metri
         ".....", "11111", "1A1A1", "22222", "22222", "22222", "2B222", "22222", "33333", "33333",
@@ -162,7 +162,8 @@ final class LevelEden {
     /** Dopo che il terreno attorno esiste (World3D.props): le gemme appollaiate, ognuna sulla superficie vera. */
     static void finish(World3D w) {
         for (float z = 214.5f; z < 243f; z += 2.6f) { float y = w.topAt(5.6f, z); if (y > 3f) gem(w, 5.6f, y + 0.7f, z); }          // il canale dell'acquedotto
-        for (float[] q : STEPS) gem(w, q[0], q[1] + 0.47f * q[3] + 0.75f, q[2]);
+        for (float[] q : STEPS) if (q[2] != 114f && q[2] != 118f && q[2] != 336f && q[2] != 333.5f)      // accanto alle nuvolette che cedono non si devia per una gemma: sono solo un appoggio di salvezza
+            gem(w, q[0], q[1] + 0.47f * q[3] + 0.75f, q[2]);
         w.coin = new float[] {SECRET[0], w.groundUnder(SECRET[0], SECRET[2] + 0.2f, 9f) + 0.7f, SECRET[2] + 0.2f};
     }
 

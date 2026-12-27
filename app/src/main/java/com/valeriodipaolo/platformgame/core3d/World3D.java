@@ -1029,6 +1029,8 @@ public final class World3D {
         spinWas = spin;
     }
 
+    /** Nella casella (colonna, riga) c'è una zattera o una nuvoletta che cede? Nella mappa delle quote è un buco. */
+    boolean raftAt(int xi, int zi) { return raftIdx != null && raftIdx[zi * W + xi] >= 0; }
     /** Zattera: 0 a galla, poi affonda (0..1 durante 0,9 s dopo che ci si è saliti), 1 sott'acqua; riemerge dopo il suo periodo. */
     public static float raftSink(float[] r, float t) {
         if (r[2] < 0) return 0;

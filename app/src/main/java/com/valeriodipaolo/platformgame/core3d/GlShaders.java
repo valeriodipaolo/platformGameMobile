@@ -592,8 +592,18 @@ public final class GlShaders {
     /** Il ridotto per la roccia vicina alla camera: quello con l'apertura attorno al robot (PEEK); solid lo toglie. */
     public static String solidPeek(String f) { return strip(f); }
 
+    /** Solo il ramo del vapore: le nuvole del paradiso, che riempiono lo schermo, senza tutto il resto e senza "discard". */
+    public static String cloud(String f) {
+        String s = f.replace(PEEK, ""), k = "  if (uSpec.y > 350.0 && uSpec.y < 450.0) {\n";
+        int a = s.indexOf("  if (uSpec.x < -7.5)"), v = s.indexOf(k), b = s.indexOf("    return;\n  }\n  vec4 t;\n  vec3 n");
+        return s.substring(0, a) + s.substring(v + k.length(), b) + "}\n";
+    }
+
+    /** La mesh è vapore (Eden.VAPOR)? La sua trama è un rilievo, non un colore: col programma ridotto si vedrebbe a strisce viola e gialle (è successo fino al 27 dicembre). */
+    public static boolean isCloud(Mesh m) { return !m.blend && !m.cutout && m.spec > -0.5f && m.shine > 350f && m.shine < 450f; }
+
     /** La mesh si può disegnare col programma ridotto? */
-    public static boolean isSolid(Mesh m) { return !m.blend && !m.cutout && m.spec > -0.5f; }
+    public static boolean isSolid(Mesh m) { return !m.blend && !m.cutout && m.spec > -0.5f && !isCloud(m); }
 
     // ---- ombre: profondità vista dal sole, scritta in due canali (OpenGL ES 2 non garantisce le texture di profondità)
     public static final String SHADOW_VERTEX =

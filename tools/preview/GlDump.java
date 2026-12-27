@@ -73,12 +73,13 @@ public class GlDump implements Gfx3D {
     }
 
     @Override public void backdrop(Mesh m) {
+        if (ONLY_SOLID != null) return;
         int id = mesh(m);
         try { out.writeByte(3); out.writeInt(id); } catch (IOException e) { throw new RuntimeException(e); }
     }
 
     @Override public void draw(Mesh m, float[] model, float r, float g, float b, float a, float em) {
-        if (ONLY_SOLID != null && !GlShaders.isSolid(m)) return;
+        if (ONLY_SOLID != null && !(ONLY_SOLID.startsWith("cloud") ? GlShaders.isCloud(m) : GlShaders.isSolid(m))) return;      // true o cloud = programma ridotto come sul telefono; full o cloudfull = le stesse mesh col completo
         if (m == null || m.count == 0) return;
         int id = mesh(m);
         if (m.noBend && (m.lift != 0f || m.slide != 0f)) { model = model.clone(); model[13] += m.lift; model[12] += m.slide; model[14] += m.slideZ; }   // anteprima: il robot alzato sui dossi (anche nell'ombra)
@@ -178,7 +179,7 @@ public class GlDump implements Gfx3D {
         DataOutputStream o = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(a[0]), 1 << 20));
         o.writeInt(0x474C4431);
         str(o, GlShaders.VERTEX);
-        str(o, "true".equals(ONLY_SOLID) ? GlShaders.solid(GlShaders.FRAGMENT_NM) : GlShaders.FRAGMENT_NM);
+        str(o, "true".equals(ONLY_SOLID) ? GlShaders.solid(GlShaders.FRAGMENT_NM) : "cloud".equals(ONLY_SOLID) ? GlShaders.cloud(GlShaders.FRAGMENT_NM) : GlShaders.FRAGMENT_NM);
         for (String sh : new String[] {GlShaders.SHADOW_VERTEX, GlShaders.SHADOW_FRAGMENT, GlShaders.POST_VERTEX, GlShaders.BRIGHT_FRAGMENT, GlShaders.BLUR_FRAGMENT, GlShaders.COMPOSITE_FRAGMENT}) str(o, sh);
         o.writeInt(GlShaders.SHADOW_SIZE);
         o.writeFloat(GlShaders.SHADOW_RADIUS);

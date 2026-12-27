@@ -147,9 +147,9 @@ final class Crates3D {
         }
         if (bx >= 0) box(w, bx, bx, bz, bz + 1, -1, 1);
     }
-    /** Vuoto, e fuori dalla portata della giravolta di chi sta a terra: attorno non c'è terreno né un'altra cassa sospesa. */
+    /** Vuoto, e fuori dalla portata della giravolta di chi sta a terra: attorno non c'è terreno né un'altra cassa sospesa. Le nuvolette che cedono contano come terreno, anche se nella mappa sono buchi: le casse ci finivano dentro. */
     private static boolean free(World3D w, int x, int z) {
-        for (int c = z - 1; c <= z + 1; c++) for (int q = Math.max(0, x - 1); q <= Math.min(w.W - 1, x + 1); q++) if (c < 0 || c >= w.length || w.height[c * w.W + q] != World3D.PIT || w.crate[c * w.W + q]) return false;
+        for (int c = z - 1; c <= z + 1; c++) for (int q = Math.max(0, x - 1); q <= Math.min(w.W - 1, x + 1); q++) if (c < 0 || c >= w.length || w.height[c * w.W + q] != World3D.PIT || w.crate[c * w.W + q] || w.raftAt(q, c)) return false;
         return true;
     }
     /** C'è terreno a un salto, più o meno alla stessa quota? */
@@ -421,12 +421,12 @@ final class Crates3D {
 
     // ------------------------------------------------------------------ cielo: le strade restano quelle; poche casse, dove c'è da saltare o da riprendere fiato
 
-    /** 47 · Sulle nuvole. */
+    /** 52 · Sulle nuvole. Dove il terreno cede e sui ponti niente casse: lì si corre (regola di Valerio). */
     static void eden(World3D w) {
         start(w); clear(w, 315, 390, 396);
-        tower(w, 0, 396, 2); tower(w, 4, 396, 2); pyramid(w, 390); hung(w, 1, 353); hung(w, 3, 345); hung(w, 2, 336); pyramid(w, 312);
-        low(w, 1, 3, 226); low(w, 1, 3, 192); hung(w, 1, 175); hung(w, 4, 155); hung(w, 1, 145); hung(w, 3, 135); hung(w, 1, 129); hung(w, 1, 115); pyramid(w, 105);
-        low(w, 1, 3, 92); low(w, 1, 3, 57); tower(w, 0, 45, 2); tower(w, 4, 45, 2); low(w, 1, 3, 20);
+        tower(w, 0, 396, 2); tower(w, 4, 396, 2); pyramid(w, 390); pyramid(w, 312);
+        low(w, 1, 3, 192); hung(w, 1, 175); hung(w, 4, 155); hung(w, 1, 145); pyramid(w, 105);
+        low(w, 1, 3, 92); tower(w, 0, 45, 2); tower(w, 4, 45, 2); low(w, 1, 3, 20);
     }
     /** 49 · Cielo alto. */
     static void fair(World3D w) {
@@ -437,7 +437,7 @@ final class Crates3D {
     /** 51 · La vetta. */
     static void summit(World3D w) {
         start(w);
-        low(w, 1, 3, 400); tower(w, 0, 291, 2); tower(w, 4, 291, 2); hung(w, 2, 246); low(w, 1, 3, 241); hung(w, 1, 227); hung(w, 4, 221); hung(w, 0, 215);
+        low(w, 1, 3, 400); tower(w, 0, 291, 2); tower(w, 4, 291, 2); hung(w, 2, 246); low(w, 1, 3, 241); hung(w, 1, 227); hung(w, 0, 215);
         barricade(w, 204); low(w, 1, 3, 154); low(w, 1, 3, 95); low(w, 1, 3, 72); low(w, 1, 3, 48); pyramid(w, 20);
     }
 
