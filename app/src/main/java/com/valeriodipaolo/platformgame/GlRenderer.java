@@ -93,7 +93,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         if (progs[2] == 0) progs[2] = program;
         progs[3] = program == 0 ? 0 : link(GlShaders.VERTEX, GlShaders.cloud(nmOn ? GlShaders.FRAGMENT_NM : GlShaders.FRAGMENT));
         if (progs[3] == 0) progs[3] = program;
-        for (int k = 3; k >= 0; k--) if (program != 0) { locate(progs[k]); store(k); }
+        for (int k = progs.length - 1; k >= 0; k--) if (program != 0) { locate(progs[k]); store(k); }
         load = 0f;
         world.loading = 0f;
         shadowProg = link(GlShaders.SHADOW_VERTEX, GlShaders.SHADOW_FRAGMENT);
@@ -352,7 +352,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
 
     private void mainPass(boolean shadows) {
         attribs(31);
-        for (int k = 2; k >= 0; k--) if (k == 0 || progs[k] != progs[0]) { use(k); frame(shadows); }
+        for (int k = progs.length - 1; k >= 0; k--) if (k == 0 || progs[k] != progs[0]) { use(k); frame(shadows); }      // tutti: un programma saltato qui disegna senza curve, salite e luci (build 253)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, shadows ? shadowTex : whiteTex);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
