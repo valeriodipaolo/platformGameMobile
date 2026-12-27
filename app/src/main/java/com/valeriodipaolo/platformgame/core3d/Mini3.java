@@ -67,6 +67,8 @@ public abstract class Mini3 {
     public boolean spinning() { return spinT >= 0f; }
     /** Solo destra e sinistra (due pulsanti) invece della levetta. */
     public boolean steers() { return false; }
+    /** C'è il tasto del salto? */
+    public boolean jumps() { return true; }
     public abstract String[] rules();
     /** In alto al centro; il conto in alto a sinistra e la sua immagine; la riga di fine partita. */
     public abstract String status();

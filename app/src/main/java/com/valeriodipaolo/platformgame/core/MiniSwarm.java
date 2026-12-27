@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * Lo sciame (primavera): le api scendono in schiera e lanciano pungiglioni; il robot, in basso, tira ghiande da solo. Salto e giravolta restano quelli di
- * sempre e colpiscono anche loro: in testa alle api si rimbalza (anche dall'una all'altra), la giravolta le travolge e ferma i pungiglioni. Il livello è
+ * sempre e colpiscono anche loro: in testa alle api si rimbalza (anche dall'una all'altra), la giravolta le travolge. I pungiglioni invece non li ferma niente: vanno schivati, e chi li prende perde sempre un punto vita. Il livello è
  * superato quando sono tutte scacciate; alcune portano una gemma, che cade e va presa prima che svanisca. Cinque ondate, l'ultima con la regina; dalla
  * seconda ci sono anche i calabroni, che vogliono due ghiande. La telecamera è più lontana che altrove. Il gettone è nell'alveare appeso in alto a destra.
  */
@@ -34,7 +34,7 @@ final class MiniSwarm extends Mini {
     @Override void hud(Painter p, float sw, float s) { counter(p, sw, s, Img.S2 + 5, felled + "/" + all(), felled >= all(), 1f); }
     @Override String status() { return wave == LAST ? "LA REGINA" : "ONDATA " + (Math.max(0, wave) + 1) + " DI 5"; }
     @Override String summary() { return "Api scacciate: " + felled + "/" + all() + "   Gemme: " + g.gems + "/" + GEMS; }
-    @Override String[] rules() { return new String[] {"Il robot tira ghiande da solo: scaccia tutte le api.", "Colpiscile anche saltandoci sopra o con la giravolta.", "La giravolta ferma anche i pungiglioni.", "Alcune portano una gemma: prendila prima che svanisca."}; }
+    @Override String[] rules() { return new String[] {"Il robot tira ghiande da solo: scaccia tutte le api.", "Colpiscile anche saltandoci sopra o con la giravolta.", "I pungiglioni non li ferma niente: schivali!", "Alcune portano una gemma: prendila prima che svanisca."}; }
 
     private void next() {
         wave++; fx0 = 0f; fy = -6.5f; dir = 1f; stingT = 2.6f; diveT = 5f;
@@ -114,8 +114,7 @@ final class MiniSwarm extends Mini {
         for (int i = stings.size() - 1; i >= 0; i--) {
             float[] q = stings.get(i);
             q[0] += q[2] * dt; q[1] += q[3] * dt;
-            if (spin && Math.abs(q[0] - cx()) < 1.3f && Math.abs(q[1] - b.y - b.h / 2) < 1.4f) { g.fx(q[0], q[1], Game.FX_DUD); stings.remove(i); continue; }
-            if (Math.abs(q[0] - cx()) < 0.42f && q[1] > b.y + 0.05f && q[1] < b.y + b.h) { g.hurtFrom(q[0], q[1]); stings.remove(i); }
+            if (Math.abs(q[0] - cx()) < 0.42f && q[1] > b.y + 0.05f && q[1] < b.y + b.h) { g.stung(q[0], q[1]); stings.remove(i); }
             else if (q[1] > G - 0.2f || q[0] < left || q[0] > right) stings.remove(i);
         }
         for (int i = gone.size() - 1; i >= 0; i--) { float[] q = gone.get(i); q[2] += dt; q[4] += 32f * dt; q[0] += q[3] * dt; q[1] += q[4] * dt; if (q[1] > ROWS + 1f) gone.remove(i); }

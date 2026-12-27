@@ -150,16 +150,6 @@ def snowman():
     c.save("fx_snowball")
 
 
-def lapillo():
-    c = C(96, 128)
-    c.poly([(48, 126), (22, 84), (34, 92), (48, 60), (62, 92), (74, 84)], (255, 120, 30, 220), 0)
-    c.e(48, 44, 34, 34, (255, 96, 24, 255))
-    c.e(48, 46, 25, 25, (255, 176, 40, 255), 0); c.e(48, 48, 14, 14, (255, 236, 130, 255), 0)
-    c.eye(36, 40, 8, -1, 1); c.eye(60, 40, 8, -1, -1)
-    c.line([(38, 60), (48, 55), (58, 60)], INK, 3)
-    c.save("fx_lapillo")
-
-
 def salamander():
     for k, name in enumerate(("fx_sala", "fx_sala_b")):
         c = C(152, 88)
@@ -261,6 +251,6 @@ def sunny():
 
 
 if __name__ == "__main__":
-    for f in (snail, chestnut, owl, penguin, snowman, lapillo, salamander, frog, plant, star, sunny):
+    for f in (snail, chestnut, owl, penguin, snowman, salamander, frog, plant, star, sunny):
         f()
     print("ok")

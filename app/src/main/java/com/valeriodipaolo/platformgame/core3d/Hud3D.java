@@ -107,7 +107,7 @@ public final class Hud3D {
 
         float bs = Controls.size(sw, sh), bty = Controls.btnY(sw, sh);
         if (sky) for (float bxx : new float[] {Controls.jumpX(sw, sh), com.valeriodipaolo.platformgame.core.Charge.spins(w.charge) || w.swim ? Controls.spinX(sw, sh) : -9 * bs}) p.image(Img.HV_PAD, bxx - 0.1f * bs, bty - 0.1f * bs, 1.2f * bs, 1.2f * bs, false, 1);
-        p.image(Img.BTN_JUMP, Controls.jumpX(sw, sh), bty, bs, bs, false, 1);
+        if (w.mini == null || w.mini.jumps()) p.image(Img.BTN_JUMP, Controls.jumpX(sw, sh), bty, bs, bs, false, 1);
         if (com.valeriodipaolo.platformgame.core.Charge.spins(w.charge) || w.swim) p.image(Img.BTN_SPIN, Controls.spinX(sw, sh), bty, bs, bs, false, w.spinning() || w.spinCool > 0 ? 0.45f : 1f);      // senza energia la giravolta non c'è, e nemmeno il suo bottone (a nuoto serve a salire)
 
         if (w.mini != null) { w.mini.hud(p, sw, sh); w.mini.panel(p, sw, sh, com.valeriodipaolo.platformgame.core.Levels.NAMES[w.levelNo].replace(" (3D)", "")); }
@@ -161,6 +161,6 @@ public final class Hud3D {
         p.rect(x - bw * 1.4f, ry - 0.1f * s, bw * 2.8f, 0.2f * s, 0xFFFFE082);
         p.text((int) Math.max(0, k.y) + " m", x - bw * 2f, ry + 0.15f * s, 0.36f * s, Painter.ALIGN_RIGHT, WHITE);
         if (k.chuteT >= 0 && k.chuteT < 1.5f && !k.landed) p.text("PARACADUTE!", sw / 2, 3.6f * s, 0.7f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
-        if (k.time < 3f) p.text("Giù verso l'isola! Evita rocce, aquile e fulmini", sw / 2, 3.6f * s, 0.5f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
+        if (k.time < 3f) p.text("Giù verso l'isola! Chi sbatte sulle isole le rompe, ma si fa male", sw / 2, 3.6f * s, 0.5f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
     }
 }

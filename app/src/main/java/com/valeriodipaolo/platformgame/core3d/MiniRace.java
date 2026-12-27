@@ -7,7 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Gara di slitte (inverno): una discesa sola contro tre pinguini, e il livello è superato solo arrivando primi. La slitta va da sé, si sterza. Nelle casse ci
+ * Gara di slitte (inverno): una discesa sola, dalla cima al paese in fondo alla valle (una slitta non ha motore: la pista scende sempre, a tratti ripida, e
+ * più è ripida più si corre), contro tre pinguini, e il livello è superato solo arrivando primi. La slitta va da sé, si sterza. Nelle casse ci
  * sono le gemme, e si prendono tutte in una corsa sola: quelle a terra stanno in fila sulla traiettoria buona, quelle sospese si raggiungono solo in volo,
  * dalle rampe. Danno la spinta le frecce azzurre (passandoci sopra) e le girandole (con una giravolta lì accanto). Massi e pupazzi di neve frenano.
  * Il gettone è sopra il bordo della pista, e ci si arriva solo dalla rampa piccola a ridosso del margine, dietro l'abete.
@@ -49,7 +50,19 @@ public final class MiniRace extends Mini3 {
     // ------------------------------------------------------------------ la pista
 
     static float cx(float z) { return smooth(z / 90f) * (15f * (float) Math.sin(z * 0.0113f) + 8.5f * (float) Math.sin(z * 0.0231f + 1.1f)); }
-    static float cy(float z) { return -0.085f * z + smooth(z / 60f) * (2.4f * (float) Math.sin(z * 0.0205f) + 3.4f * (float) Math.sin(z * 0.0131f + 0.7f)); }
+    /** Pendenza media, e i muri: tratti dove la pista scende di altri {metri} in {lunghezza} a partire da z. */
+    static final float SLOPE = 0.19f;
+    static final float[][] STEEP = {{158, 42, 7.5f}, {438, 44, 7f}, {560, 44, 8.5f}, {776, 56, 10f}, {990, 54, 11f}, {1196, 50, 9f}, {1286, 44, 9f}, {1410, 60, 13f}};
+    /** Una rampa dolce: 0 fino a 0, poi sale fino ad avere pendenza 1 dopo l metri. */
+    private static float ease(float z, float l) { if (z <= 0f) return 0f; if (z >= l) return z - l / 2f; float u = z / l; return l * (u * u * u - u * u * u * u / 2f); }
+    /** Quota della pista: dal cancelletto in cima (piano, se no le slitte partirebbero da sole) scende sempre, e spiana solo dopo il traguardo. */
+    static float cy(float z) {
+        float in = smooth(z / 220f) * (1f - smooth((z - LEN + 220f) / 220f)), y = -SLOPE * (ease(z - 5f, 26f) - ease(z - LEN - 6f, 46f));
+        for (float[] s : STEEP) y -= s[2] * smooth((z - s[0]) / s[1]);
+        return y + in * (1.7f * (float) Math.sin(z * 0.0205f) + 2.3f * (float) Math.sin(z * 0.0131f + 0.7f));
+    }
+    /** Quanto scende la pista lì (metri per metro). */
+    static float slope(float z) { return (cy(z - 1f) - cy(z + 1f)) / 2f; }
     /** Quota della neve: la pista è una conca, coi bordi rialzati. */
     static float ground(float z, float lat) { float t = Math.max(0f, Math.abs(lat) - 4.4f); return cy(z) + 0.30f * t * t; }
 
@@ -108,7 +121,7 @@ public final class MiniRace extends Mini3 {
             s.lat = clamp(s.lat + s.vlat * dt, -HW, HW);
             if (Math.abs(s.lat) >= HW) s.vlat = 0f;
             if (s.boost > 0f) s.boost -= dt;
-            float top = s.stun > 0f ? 5.5f : (s == me ? CRUISE : pace(s)) + (s.boost > 0f ? PUSH : 0f);
+            float top = s.stun > 0f ? 5.5f : (s == me ? CRUISE : pace(s)) + (s.boost > 0f ? PUSH : 0f) + clamp((slope(s.z) - SLOPE) * 9f, -1.2f, 2.6f);      // la spinta è solo la discesa: dove è ripido si corre di più
             s.v += clamp(top - s.v, -16f * dt, (s.boost > 0f ? 26f : 8f) * dt);
             s.z += s.v * dt;
             if (!s.ground) { s.vh -= 20f * dt; s.h += s.vh * dt; if (s.h <= 0f) { s.h = 0f; s.vh = 0f; s.ground = true; } }

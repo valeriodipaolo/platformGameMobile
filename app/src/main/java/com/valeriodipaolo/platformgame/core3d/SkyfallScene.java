@@ -6,7 +6,7 @@ import java.util.Random;
 
 /**
  * Disegno della caduta dal cielo: la camera sta sopra il robot e guarda in giù, verso il mare e l'isola lontanissima che
- * cresce man mano; strati di nuvole da attraversare, scie di velocità, isolotti sospesi, falchi e nuvole temporalesche,
+ * cresce man mano; strati di nuvole da attraversare, scie di velocità, isolotti sospesi (che vanno in frantumi), aquile e girotondi di angioletti,
  * gemme e gettone; vicino all'isola il paracadute e l'atterraggio sul bersaglio.
  */
 final class SkyfallScene {
@@ -19,6 +19,8 @@ final class SkyfallScene {
     private final HeroModel hero = new HeroModel();
     private final FoeModels foes = new FoeModels();
     private final FoeEagle eagle = new FoeEagle();
+    private final Cherub cherub = new Cherub();
+    private Mesh wellRock, wellTop;
     private final FireFx fx = new FireFx();
     private Mesh funnel, heart, gale;
     private final float[] view = new float[16], proj = new float[16], m = new float[16], m2 = new float[16];
@@ -62,6 +64,8 @@ final class SkyfallScene {
         for (int i = 0; i < 4; i++) rockMesh[i] = buildRock(31 + i * 17);
         rockTop = new Mesh[4];
         for (int i = 0; i < 4; i++) rockTop[i] = buildCap(31 + i * 17);
+        MeshBuilder[] wl = well(77); wellRock = wl[0].build(Img.R3H_ROCK, false, true); wellRock.spec = 0.07f; wellRock.shine = 14f; wellTop = wl[1].build(Img.R3H_TURF, false, true); wellTop.spec = 0.05f; wellTop.shine = 10f;
+        for (Mesh[] a : new Mesh[][] {rockMesh, rockTop, {wellRock, wellTop}}) for (Mesh q : a) q.peek = true;      // non coprono mai il robot, e svaniscono appena superate
         foes.s4().sky = true;
         foes.s4().tilt = PITCH;
     }
@@ -231,6 +235,51 @@ final class SkyfallScene {
         return b;
     }
 
+    /** L'isola col pozzo: come le altre, ma forata da parte a parte (raggio 1, foro Skyfall.HOLE). Roccia e prato. */
+    private static MeshBuilder[] well(int seed) {
+        MeshBuilder b = new MeshBuilder(), top = new MeshBuilder();
+        final int n = 56, out = 12, in = 7, cap = 8; final float H = Skyfall.HOLE;
+        float[][][] p = new float[out + in + 1][n + 1][];
+        for (int j = 0; j <= n; j++) {
+            double a = 2 * Math.PI * (j % n) / n; float ca = (float) Math.cos(a), sa = (float) Math.sin(a), R = rim(a, seed) + 0.06f, lip = H * (1.02f + 0.10f * Scene3D.vnoise(ca * 3f + 5f, sa * 3f + 5f, seed + 9)), foot = 0f;
+            for (int i = 0; i <= out; i++) {                               // il fianco: dal bordo del prato giù fino alla bocca di sotto
+                float t = i / (float) out, cr = 1f - Math.abs(2f * Scene3D.vnoise(ca * 2.6f + 9f, sa * 2.6f + t * 1.5f + 9f, seed + 4) - 1f), fine = Scene3D.vnoise(ca * 7f + 9f, sa * 7f + t * 9f + 9f, seed + 5);
+                float r = lip + (R - lip) * (float) Math.pow(1f - t, 0.55) * (1f + (0.36f * (cr - 0.6f) + 0.2f * (fine - 0.5f)) * sm(t * 6f)), y = i == 0 ? capY(R * ca, R * sa, seed) + 0.01f : capY(R * ca, R * sa, seed) - 1.15f * t * (0.8f + 0.4f * cr);
+                p[i][j] = new float[] {r * ca, y, r * sa, (float) (j / (double) n * 5), t * 1.6f}; foot = y;
+            }
+            float brow = capY(lip * ca, lip * sa, seed) - 0.02f;
+            for (int i = 1; i <= in; i++) {                                // la canna del pozzo, dal basso alla bocca
+                float t = i / (float) in, r = lip * (1f + 0.07f * (Scene3D.vnoise(ca * 6f + 9f, sa * 6f + t * 7f + 9f, seed + 6) - 0.5f) * (i == in ? 0f : 1f));
+                p[out + i][j] = new float[] {r * ca, foot + (brow - foot) * t, r * sa, (float) (j / (double) n * 3), t * 1.4f};
+            }
+        }
+        for (int i = 0; i < out + in; i++) for (int j = 0; j < n; j++) {
+            int[][] o = {{i, j}, {i, j + 1}, {i + 1, j + 1}, {i, j}, {i + 1, j + 1}, {i + 1, j}};
+            for (int f = 0; f < 2; f++) {
+                float[] A = p[o[f * 3][0]][o[f * 3][1]], B = p[o[f * 3 + 1][0]][o[f * 3 + 1][1]], D = p[o[f * 3 + 2][0]][o[f * 3 + 2][1]];
+                float ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = D[0] - A[0], vy = D[1] - A[1], vz = D[2] - A[2];
+                float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-9f, side = nx * A[0] + nz * A[2];
+                if (i < out ? side - 0.3f * ny < 0 : side > 0) l = -l;      // fuori la normale guarda fuori, nel pozzo guarda l'asse
+                for (float[] v : new float[][] {A, B, D}) {
+                    float c = i < out ? 1.05f - 0.35f * (v[4] / 1.6f) : 0.35f + 0.45f * (v[4] / 1.4f);
+                    b.colorf(c, c * 0.97f, c * 0.93f); b.vert(v[0], v[1], v[2], nx / l, ny / l, nz / l, v[3], v[4]);
+                }
+            }
+        }
+        for (int i = 0; i < cap; i++) for (int j = 0; j < n; j++) {
+            float[][] q = new float[4][];
+            for (int k = 0; k < 4; k++) {
+                int jj = (j + (k == 1 || k == 2 ? 1 : 0)) % n; double a = 2 * Math.PI * jj / n; float ca = (float) Math.cos(a), sa = (float) Math.sin(a), R = rim(a, seed) + 0.06f, lip = H * (1.02f + 0.10f * Scene3D.vnoise(ca * 3f + 5f, sa * 3f + 5f, seed + 9));
+                float r = lip + (R - lip) * (i + (k >= 2 ? 1 : 0)) / cap; q[k] = new float[] {r * ca, capY(r * ca, r * sa, seed), r * sa};
+            }
+            for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
+                float x = q[k][0], z = q[k][2], e = 0.04f, nx = capY(x - e, z, seed) - capY(x + e, z, seed), nz = capY(x, z - e, seed) - capY(x, z + e, seed), l = (float) Math.sqrt(nx * nx + nz * nz + 4 * e * e);
+                top.colorf(0.62f, 0.70f, 0.66f); top.vert(x, q[k][1], z, nx / l, 2 * e / l, nz / l, x * 1.6f, z * 1.6f);
+            }
+        }
+        return new MeshBuilder[] {b, top};
+    }
+
     static Mesh buildRock(int seed) {
         Mesh m = rockMesh(seed).build(Img.R3H_ROCK, false, true);
         m.spec = 0.07f; m.shine = 14f;
@@ -377,10 +426,11 @@ final class SkyfallScene {
         Mat4.perspective(proj, 60f, aspect, 0.3f, 5200f);
         float alt = Math.max(0f, s.y);
         float fogEnd = 300f + alt * 1.1f;                              // il mare si vede anche da altissimo, velato
-        float gl = s.gloom(s.y), fl = gl * s.flash(), dk = 1f - 0.62f * gl;
         fx.clear();
-        g.begin(view, proj, 0.70f + (0.17f - 0.70f) * gl, 0.71f + (0.20f - 0.71f) * gl, 0.80f + (0.29f - 0.80f) * gl, (60f + alt * 0.3f) * (1f - 0.8f * gl), fogEnd * (1f - 0.62f * gl), 0.55f);
-        g.grade(0.86f * dk + 0.5f * fl, 0.80f * dk + 0.55f * fl, 0.77f * (dk + 0.10f * gl) + 0.75f * fl);
+        g.begin(view, proj, 0.70f, 0.71f, 0.80f, 60f + alt * 0.3f, fogEnd, 0.55f);
+        g.grade(0.86f, 0.80f, 0.77f);
+        float rx = s.x, ry = s.y + 0.6f, rz = s.z;                        // dove sta il robot visto dalla camera: ciò che lo coprirebbe si apre (Mesh.peek)
+        MOOD[20] = view[0] * rx + view[4] * ry + view[8] * rz + view[12]; MOOD[21] = view[1] * rx + view[5] * ry + view[9] * rz + view[13]; MOOD[22] = view[2] * rx + view[6] * ry + view[10] * rz + view[14]; MOOD[23] = -1e6f;
         g.mood(MOOD);
         g.time(s.time);
         float[] id = Mat4.identity();
@@ -396,25 +446,45 @@ final class SkyfallScene {
             if (alt < 160f) g.draw(bush, id, 1, 1, 1, 1, 0);
         }
 
-        float yMin = s.y - 160f, yMax = s.y + 14f;
+        // quello che è già passato sopra il robot svanisce subito: la camera sta dieci metri più su, e ci finirebbe dentro
+        float yMin = s.y - 160f, yMax = s.y + 5f;
         for (float[] r : s.rocks) {
             if (r[1] < yMin || r[1] > yMax) continue;
+            boolean big = r[4] == Skyfall.GIANT; float a = fade(r[1] - s.y);
+            if (a <= 0.02f) continue;
             Mat4.setIdentity(m);
             Mat4.translate(m, r[0], r[1], r[2]);
             Mat4.rotateY(m, r[4]);
             Mat4.scale(m, r[3], r[3] * 1.3f, r[3]);
-            g.draw(rockMesh[(int) r[4] & 3], m, 1, 1, 1, 1, 0);
-            g.draw(rockTop[(int) r[4] & 3], m, 1, 1, 1, 1, 0);
+            g.draw(big ? wellRock : rockMesh[(int) r[4] & 3], m, 1, 1, 1, a, 0);
+            g.draw(big ? wellTop : rockTop[(int) r[4] & 3], m, 1, 1, 1, a, 0);
+            if (big && !s.coinTaken) for (int i = 0; i < 16; i++) {          // il luccichio che sale dal pozzo
+                float u = (s.time * 0.35f + hash(i + 20)) % 1f, an = 6.283f * hash(i + 60), d = Skyfall.HOLE * r[3] * 0.7f * hash(i + 90);
+                fx.add(FireFx.SPARK, r[0] + d * (float) Math.cos(an), r[1] + 1f + 5.5f * u, r[2] + d * (float) Math.sin(an), 0.75f, 0.75f, 0.5f, 0f, 0.9f * (float) Math.sin(3.1416f * u));
+            }
+        }
+        for (float[] q : s.shards) {                                      // i pezzi delle isole rotte
+            float a = fade(q[1] - s.y) * Math.min(1f, (2.2f - q[8]) / 0.6f), z = q[6]; if (a <= 0.02f) continue;
+            Mat4.setIdentity(m); Mat4.translate(m, q[0], q[1], q[2]); Mat4.rotateY(m, q[7] + q[8] * 3f); Mat4.rotateX(m, q[7] * 2f + q[8] * (3f + hash((int) q[7]) * 5f)); Mat4.scale(m, z, z * 0.9f, z);
+            g.draw(rockMesh[(int) q[7] & 3], m, 1, 1, 1, a, 0); if ((int) q[7] % 2 == 0) g.draw(rockTop[(int) q[7] & 3], m, 1, 1, 1, a, 0);
+        }
+        if (s.crash != null && s.time - s.crash[4] < 1.1f) {                // la polvere della botta
+            float u = (s.time - s.crash[4]) / 1.1f;
+            for (int i = 0; i < 26; i++) {
+                float an = 6.283f * hash(i + 210), d = s.crash[3] * (0.4f + 1.3f * (float) Math.sqrt(u)) * (0.5f + 0.5f * hash(i + 240)), y = s.crash[1] - 11f * u * 1.1f + 2f * (hash(i + 270) - 0.5f), sz = 1.6f + 2.6f * u;
+                float a = 0.7f * (1f - u) * fade(y - s.y + 2f); if (a > 0.02f) fx.add(i % 2 == 0 ? FireFx.MIST : FireFx.SMOKE, s.crash[0] + d * (float) Math.cos(an), y, s.crash[2] + d * (float) Math.sin(an), sz, sz, hash(i + 300), u, a);
+            }
         }
         for (int i = 0; i < s.meteors.size(); i++) {
             float[] q = s.meteors.get(i);
-            if (q[4] < 0f || q[6] < yMin || q[6] > yMax + 30f) continue;
+            float a = fade(q[6] - s.y - 1f);
+            if (q[4] < 0f || q[6] < yMin || a <= 0.02f) continue;
             Mat4.setIdentity(m);
             Mat4.translate(m, q[5], q[6], q[7]);
             Mat4.rotateY(m, s.time * 2.1f + i); Mat4.rotateX(m, s.time * 2.7f);
             Mat4.scale(m, 1.15f, 1.15f, 1.15f);
-            g.draw(rockMesh[i & 3], m, 0.42f, 0.30f, 0.24f, 1, 0.25f);
-            trail(s, q, i);
+            g.draw(rockMesh[i & 3], m, 0.42f, 0.30f, 0.24f, a, 0.25f);
+            if (a > 0.6f) trail(s, q, i);
         }
         drawHeart(s, g);
         for (Enemy3 e : s.foes) {
@@ -423,14 +493,13 @@ final class SkyfallScene {
             Mat4.setIdentity(m);
             Mat4.translate(m, e.x, e.y, e.z);
             Mat4.rotateY(m, e.yaw);
-            if (e.type == Enemy3.STORM) Mat4.scale(m, 1.6f, 1.6f, 1.6f);
+            float a = fade(e.y - s.y - 0.5f); if (a <= 0.02f) continue;
+            Mat4.scale(m, a, a, a);
+            if (e.type == Enemy3.ANGEL) { Mat4.rotateX(m, 0.55f); Mat4.scale(m, 1.75f, 1.75f, 1.75f); }
             else if (e.type == Enemy3.CROW) { if (!e.flung) Mat4.rotateZ(m, e.sx > 0 ? 0.42f : -0.42f); Mat4.scale(m, 1.5f, 1.5f, 1.5f); }
             else Mat4.scale(m, 1.35f, 1.35f, 1.35f);
             if (e.flung) Mat4.rotateX(m, e.anim * 6f);
-            float yy = e.y;
-            if (e.type == Enemy3.STORM) e.y = Skyfall.BOLT / 1.6f;     // il fulmine lungo quanto la scarica vera (il disegno usa la quota)
-            if (e.type == Enemy3.CROW) { e.mode = hash((int) e.x0 + (int) (s.time * 0.4f + e.reach)) < 0.4f ? 1 : 0; eagle.draw(g, m, e); } else foes.draw(g, m, e);
-            e.y = yy;
+            if (e.type == Enemy3.CROW) { e.mode = hash((int) e.x0 + (int) (s.time * 0.4f + e.reach)) < 0.4f ? 1 : 0; eagle.draw(g, m, e); } else if (e.type == Enemy3.ANGEL) cherub.angel(g, m, e); else foes.draw(g, m, e);
         }
         float spin = s.time * 3f;
         for (float[] gm : s.gems) {
@@ -459,19 +528,11 @@ final class SkyfallScene {
             float a = Math.min(1f, (over + 4f) / 22f);
             if (low > 0) a *= Math.min(1f, Math.max(0f, (over - 40f) / 60f));          // sotto il paracadute la telecamera si abbassa: solo le lontane
             if (a < 0.02f) continue;
-            float cg = 1f - 0.45f * Math.max(gl, s.gloom(slabY[q] - 20f));
-            if (slab[q] != null) g.draw(slab[q], id, cg, cg, cg * 1.05f, a, 1);
-            if (veil[q] != null) g.draw(veil[q], id, cg, cg, cg * 1.05f, a * 0.42f, 1);
+            if (slab[q] != null) g.draw(slab[q], id, 1f, 1f, 1.05f, a, 1);
+            if (veil[q] != null) g.draw(veil[q], id, 1f, 1f, 1.05f, a * 0.42f, 1);
         }
-        // aria, fuoco e pioggia: non lasciano traccia nella profondità, quindi dopo le nuvole che hanno sotto
+        // aria e fuoco: non lasciano traccia nella profondità, quindi dopo le nuvole che hanno sotto
         drawAir(s, g);
-        if (gl > 0.02f) for (int i = 0; i < 110 * gl; i++) {                       // la pioggia cade più in fretta di lui
-            float a = hash(i + 1100) * 6.283f, d = 2.5f + 17f * (float) Math.sqrt(hash(i + 1300)), off = (hash(i + 1500) * 44f + s.time * (12f + 5f * hash(i + 1700))) % 44f;
-            Mat4.setIdentity(m);
-            Mat4.translate(m, camX + (float) Math.cos(a) * d, s.y + 8f - off, camZ + (float) Math.sin(a) * d);
-            Mat4.scale(m, 0.7f, 1.3f, 0.7f);
-            g.draw(streak, m, 0.8f, 0.86f, 1f, 0.34f * gl, 1f);
-        }
         if (fx.any()) { fx.build(view); g.draw(fx.mesh, id, 1, 1, 1, 1, 1); }
         // scie di velocità: righe bianche che salgono attorno al robot (più fitte in caduta libera)
         if (!s.landed && s.chuteT < 0) {
@@ -596,6 +657,9 @@ final class SkyfallScene {
 
     /** Luce del tramonto, come nei livelli sopra le nuvole (Gfx3D.mood). */
     private static final float[] MOOD = java.util.Arrays.copyOf(new float[] {0.85f, 0.78f, 0.78f, 0.2f, 1f, 0.66f, 0.38f, 0.22f, 0.86f, 0.77f, 0.73f, 0.06f, 1f, 0.86f, 0.62f, 0.7f, 0, 0, 0, 0, 0, 0, 1, 1e6f}, Gfx3D.MOOD);
+
+    /** Quanto resta di una cosa che sta dy metri sopra il robot: intera fino alla sua altezza, sparita quattro metri più su. */
+    private static float fade(float dy) { return Math.max(0f, Math.min(1f, (4f - dy) / 3f)); }
 
     private static float hash(int i) {
         float h = (float) Math.sin(i * 127.1f + 311.7f) * 43758.5453f;

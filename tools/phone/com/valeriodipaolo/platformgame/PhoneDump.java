@@ -14,6 +14,12 @@ public class PhoneDump {
         GLES20.open(a[0], W, H);
         World3D w = new World3D(new MemorySave(), id); Level3DView v = new Level3DView(); GlRenderer r = new GlRenderer(w, v);
         w.px = Float.parseFloat(a[3]); w.pz = Float.parseFloat(a[2]); w.py = Math.max(0, w.topAt(w.px, w.pz)) + 0.01f;
+        if (w.sky != null) { w.sky.x = w.px; w.sky.z = 0f; w.sky.y = w.pz; }              // nella caduta z è la quota
+        if (w.mini != null && id == 71) {                                 // la gara di slitte: si comincia già in corsa, a z
+            w.mini.waiting = false; w.mini.clock = 9f; java.lang.reflect.Field fs = w.mini.getClass().getDeclaredField("sleds"); fs.setAccessible(true); int k = 0;
+            for (Object o : (Object[]) fs.get(w.mini)) { for (String[] q : new String[][] {{"z", "" + (w.pz + 3 * k)}, {"v", "15"}}) { java.lang.reflect.Field fz = o.getClass().getDeclaredField(q[0]); fz.setAccessible(true); fz.setFloat(o, Float.parseFloat(q[1])); } k++; }
+        }
+        if (w.mini != null && id == 74) { w.mini.waiting = false; java.lang.reflect.Field fz = w.mini.getClass().getDeclaredField("z"); fz.setAccessible(true); fz.setFloat(w.mini, w.pz); w.hp = 3; }      // il volo tra le stelle: z lungo la strada
         r.onSurfaceCreated(null, null); r.onSurfaceChanged(null, W, H);
         while (w.loading < 1f) r.onDrawFrame(null);                      // la prova generale, come durante il caricamento
         int[] n = {0};

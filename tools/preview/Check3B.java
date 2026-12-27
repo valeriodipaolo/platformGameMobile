@@ -180,21 +180,24 @@ public class Check3B {
         ok(!inside && p.sky.checkpoints.size() >= 3, "caduta " + id + ": nessuna gemma dentro le rocce, " + p.sky.checkpoints.size() + " quote di ripartenza");
         float[] rk = null;
         for (float[] r : p.sky.rocks) if (r[4] == 77) rk = r;
-        boolean withBrake = false, without = false;
-        for (int brake = 0; brake < 2; brake++) {
+        boolean[] got = new boolean[2]; int[] hurt = new int[2];
+        for (int aim = 0; aim < 2; aim++) {                             // 1: ci si infila nel pozzo; 0: le si passa accanto
             Skyfall s = new Skyfall(id);
             s.rocks.removeIf(r -> r[4] != 77);
-            s.foes.clear();
-            s.x = rk[0] + rk[3] + 1.3f; s.z = rk[2]; s.y = rk[1] + 25f;
-            float bottom = rk[1] - rk[3] * 0.55f;
-            for (int i = 0; i < 600 && !s.coinTaken && s.y > s.coin[1] - 3f; i++) {
-                float jx = 0, jy = 0;
-                if (s.y < bottom + 0.3f) { float dx = s.coin[0] - s.x, dz = s.coin[2] - s.z, l = (float) Math.hypot(dx, dz); if (l > 0.05f) { jx = dx / l; jy = dz / l; } }
-                s.step(1f / 60f, jx, jy, brake == 1 && s.y < bottom + 12f, false);
+            s.foes.clear(); s.meteors.clear();
+            s.x = rk[0] + rk[3] + 1.6f; s.z = rk[2]; s.y = rk[1] + 30f;
+            for (int i = 0; i < 600 && s.y > rk[1] - 12f; i++) {
+                float dx = s.coin[0] - s.x, dz = s.coin[2] - s.z, l = Math.max(1f, (float) Math.hypot(dx, dz) * 0.6f / 0.6f);
+                s.step(1f / 60f, aim == 1 ? dx / l : 0f, aim == 1 ? dz / l : 0f, false, false);
             }
-            if (brake == 1) withBrake = s.coinTaken; else without = s.coinTaken;
+            got[aim] = s.coinTaken; hurt[aim] = s.hits;
         }
-        ok(withBrake && !w.coinOwned, "caduta " + id + ": il gettone sotto il grande isolotto si prende infilandosi sotto (cadendo dritti no)");
+        ok(got[1] && hurt[1] == 0 && !got[0] && !w.coinOwned, "caduta " + id + ": il gettone sta nel pozzo dell'isola grande: chi si infila lo prende senza farsi male, chi passa accanto no");
+        World3D k = new World3D(new MemorySave(), id); Skyfall ks = k.sky; float[] r0 = null;
+        for (float[] r : ks.rocks) if (r[4] != 77 && r.length == 5 && (r0 == null || r[1] > r0[1])) r0 = r;
+        ks.foes.clear(); ks.x = r0[0] + 0.4f; ks.z = r0[2]; ks.y = r0[1] + 8f; int n0 = ks.rocks.size(), hp0 = k.hp; float y0 = 0f;
+        for (int i = 0; i < 60; i++) { k.setInput(0, 0, false, false); k.update(1f / 60f); }
+        ok(ks.rocks.size() == n0 - 1 && !ks.rocks.contains(r0) && k.hp == hp0 - 1 && ks.shards.size() > 5 && ks.y < r0[1] - 4f, "caduta " + id + ": l'isola colpita va in frantumi, costa un punto vita e si continua a cadere");
         World3D c = new World3D(new MemorySave(), id);
         boolean flipped = false;
         for (int i = 0; i < 240; i++) { c.setInput(0, -1, false, false); c.update(1f / 60f); if (c.camFacing()) flipped = true; }

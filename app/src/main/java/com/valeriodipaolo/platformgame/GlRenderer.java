@@ -407,6 +407,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
                 GLES20.glDisable(GLES20.GL_DEPTH_TEST);
                 GLES20.glDepthMask(false);
                 Mat4.mul(mv, view, ident);
+                GLES20.glUniformMatrix4fv(uLightMVP, 1, false, ident, 0);
                 submit(m, ident, ident, 1, 1, 1, 1, 1, false);
                 GLES20.glDepthMask(true);
                 GLES20.glEnable(GLES20.GL_DEPTH_TEST);

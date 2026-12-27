@@ -11,7 +11,7 @@ public final class Levels {
     public static final String[] NAMES = {null, "Il prato", "Bosco (3D)", "Prato d'autunno", "Bosco d'autunno (3D)", "Tundra boreale", "Lago gelato (3D)",
             "Prato in fiamme", "Bosco in fiamme (3D)", "Primavera", "Primavera e api (3D)", "Il cielo", "Sulle nuvole (3D)",
             "Tartarughe e istrici", "Radure (3D)", "Castagne e gufi", "Querceto (3D)", "Neve e pupazzi", "Ghiaccio (3D)",
-            "Brace e lapilli", "Rogo (3D)", "Rane e fiori", "Giardino (3D)", "Stelle e soli", "Cielo alto (3D)",
+            "Brace e serpenti", "Rogo (3D)", "Rane e fiori", "Giardino (3D)", "Stelle e soli", "Cielo alto (3D)",
             "Valle delle molle", "Labirinto (3D)", "Ghiaccio fragile", "Arcipelago (3D)", "Le due strade", "Rovi (3D)",
             "Pioggia di ricci", "Fuga dal rogo (3D)", "Scala celeste", "La vetta (3D)",
             "Isola: le casse", "Isola: il masso", "Isola: il fiume",
@@ -27,7 +27,7 @@ public final class Levels {
             "Le colline", "Lungo il fiume", "Fra le querce", "Casse sul lago",
             // il capitolo della batteria, in coda all'autunno: la frana, due livelli col solo salto singolo, due con l'acqua che ricarica (id 64-68)
             "La frana (3D)", "Il guado", "I due colli (3D)", "La sorgente", "Il bacino (3D)",
-            // i minigiochi, uno in fondo a ogni stagione (id 69-74)
+            // i minigiochi, uno in fondo a ogni stagione; quello del fuoco invece la apre, perché parte dalla primavera (id 69-74)
             "Raccolta", "Spaccacasse", "Gara di slitte (3D)", "Lo sciame", "Pompiere (3D)", "Volo tra le stelle (3D)"};
 
     /** "LIVELLO 7 · Querceto": numero nell'ordine di gioco e nome. */
@@ -44,7 +44,7 @@ public final class Levels {
             {3, 4, 15, 16, 31, 26, 70, 64, 65, 66, 67, 68},
             {5, 6, 17, 18, 27, 28, 44, 42, 71},
             {9, 10, 25, 22, 21, 30, 72, 46},
-            {7, 8, 19, 20, 32, 45, 73},
+            {73, 7, 8, 19, 20, 32, 45},
             {11, 12, 23, 24, 33, 34, 43, 48, 74},
             {35, 36, 37, 38, 39, 40},
             {49, 50, 51, 52, 53, 54, 55, 56}};

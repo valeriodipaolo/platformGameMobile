@@ -4,13 +4,18 @@ import com.valeriodipaolo.platformgame.core.Img;
 
 import java.util.Random;
 
-/** La scena della gara di slitte: la conca di neve che scende fra gli abeti sotto l'aurora, le slitte, i pinguini. */
+/** La scena della gara di slitte: la pista ghiacciata che scende a valle fra gli abeti carichi di neve, le lanterne e le baite accese, sotto l'aurora. */
 final class RaceScene extends MiniScene {
     private static final float CH = 40f, STEP = 2f, END = MiniRace.LEN + 200f;
-    private static final float[] LAT = {-60, -44, -32, -23, -17, -12.5f, -9.5f, -7.6f, -6.4f, -5.6f, -4.8f, -4.0f, -3f, -2f, -1f, 0, 1f, 2f, 3f, 4.0f, 4.8f, 5.6f, 6.4f, 7.6f, 9.5f, 12.5f, 17, 23, 32, 44, 60};
+    private static final float[] LAT = {-60, -44, -32, -23, -17, -12.5f, -9.5f, -7.6f, -6.4f, -5.6f, -4.8f, -4.2f, -3.6f, -3f, -2.4f, -1.8f, -1.2f, -0.6f, 0, 0.6f, 1.2f, 1.8f, 2.4f, 3f, 3.6f, 4.2f, 4.8f, 5.6f, 6.4f, 7.6f, 9.5f, 12.5f, 17, 23, 32, 44, 60};
     private MiniRace q;
     private final Arctic arctic = new Arctic();
-    private Mesh[] snow, trees;
+    private Mesh[] snow, ice, trees, firs;
+    private Mesh cabin, panes, lamp, flame, boulder;
+    /** Baite {z, di traverso, girata di}; lanterne ogni LAMP metri, ora da una parte ora dall'altra. */
+    private static final float[][] CABINS = {{46, 15.5f, 0.5f}, {238, -16f, -0.4f}, {420, 15f, 0.3f}, {610, -15.5f, -0.6f}, {742, 16f, 0.5f}, {1030, -15f, -0.3f}, {1180, 16f, 0.4f}, {1392, -15.5f, -0.5f}, {1512, 15.5f, 0.6f}, {1520, -16f, -0.5f}, {1546, 17f, 0.2f}, {1552, -17.5f, -0.2f}, {1578, 9f, 0.1f}, {1582, -10f, -0.1f}};
+    private static final float LAMP = 28f;
+    private static float lampSide(int i) { return (i & 1) == 0 ? -5.95f : 5.95f; }
     private final Mesh[] sled = new Mesh[4], scarf = new Mesh[4];
     private Mesh arrows, ramp, smallRamp, rock, pole, arch, wheel, stick, mountains, curtain, balls;
     private float camLat, fov = 60f;
@@ -29,27 +34,39 @@ final class RaceScene extends MiniScene {
 
     private void build() {
         int nc = (int) (END / CH) + 2;
-        snow = new Mesh[nc]; trees = new Mesh[nc];
+        snow = new Mesh[nc]; trees = new Mesh[nc]; ice = new Mesh[nc]; firs = new Mesh[nc];
         Random r = new Random(71);
         for (int c = 0; c < nc; c++) {
             float z0 = c * CH - CH;
-            MeshBuilder b = new MeshBuilder();
+            MeshBuilder b = new MeshBuilder(), track = new MeshBuilder();
             for (float z = z0; z < z0 + CH - 0.01f; z += STEP) for (int i = 0; i + 1 < LAT.length; i++) for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
                 float lat = LAT[k == 1 || k == 2 ? i + 1 : i], zz = z + (k >= 2 ? STEP : 0f), x = MiniRace.cx(zz) + lat, y = height(zz, lat), e = 0.4f;
                 float nx = height(zz, lat - e) - height(zz, lat + e), nz = height(zz - e, lat) - height(zz + e, lat), l = (float) Math.sqrt(nx * nx + nz * nz + 4f * e * e);
                 float a = Math.abs(lat), t = 0.9f + 0.18f * n(x * 0.35f, zz * 0.35f, 3);
-                if (a < 5f) { float groove = 0.5f + 0.5f * (float) Math.sin(lat * 5.2f + n(0, zz * 0.05f, 2) * 6f); t *= 0.70f + 0.20f * groove; b.colorf(t * 0.74f, t * 0.90f, t * 1.05f); }      // neve battuta: i solchi delle slitte
-                else b.colorf(t, t * 1.0f, t * 1.02f);
+                if (LAT[i] >= -4.9f && LAT[i + 1] <= 4.9f) {                       // la pista: ghiaccio lisciato dalle slitte, coi solchi dei pattini e la brina ai lati
+                    float line = n(lat * 1.9f, zz * 0.02f, 2), rut = line > 0.62f ? 0.72f : 1f, rime = Mini3.smooth((a - 3.3f) / 1.5f);
+                    t *= 0.92f * rut; track.colorf(t * (0.78f + 0.62f * rime), t * (0.95f + 0.30f * rime), t * (1.05f + 0.10f * rime));
+                    track.vert(x, y, zz, nx / l, 2f * e / l, nz / l, x * 0.16f, zz * 0.045f);      // la trama stirata nel verso della corsa
+                    continue;
+                }
+                float dip = 0.80f + 0.20f * Mini3.smooth((a - 5f) / 2.5f) + 0.10f * (n(x * 0.13f, zz * 0.13f, 4) - 0.5f);      // il gradino tra pista e neve fresca sta in ombra
+                b.colorf(t * dip * 0.96f, t * dip, t * 1.05f * dip);
                 b.vert(x, y, zz, nx / l, 2f * e / l, nz / l, x * 0.22f, zz * 0.22f);
             }
+            ice[c] = track.build(Img.R3B_ICE, false, true); ice[c].castShadow = false; ice[c].spec = 0.55f; ice[c].shine = 46f;
             snow[c] = b.build(Img.R3B_GRASS, false, true); snow[c].castShadow = false; snow[c].spec = 0.10f; snow[c].shine = 24f;
             b = new MeshBuilder();
-            for (int i = 0; i < 46; i++) {
-                float z = z0 + CH * r.nextFloat(), a = 9.4f + 40f * (float) Math.pow(r.nextFloat(), 1.5f), lat = r.nextBoolean() ? a : -a, h = 5f + 5f * r.nextFloat();
-                if (Math.abs(z - 862f) < 6f && lat < 0f && a < 13f) continue;
-                tree(b, MiniRace.cx(z) + lat, height(z, lat) - 0.25f, z, h, r.nextFloat() * 3f);
+            MeshBuilder fb = new MeshBuilder();
+            for (int i = 0; i < 50; i++) {                                       // vicino alla pista abeti veri, a palchi; più in là le sagome
+                float z = z0 + CH * r.nextFloat(), a = 9.0f + 42f * (float) Math.pow(r.nextFloat(), 1.45f), lat = r.nextBoolean() ? a : -a, h = 4.6f + 5.2f * r.nextFloat();
+                if (Math.abs(z - 862f) < 6f && lat < 0f && a < 13f || z > MiniRace.LEN + 5f && a < 22f) continue;
+                boolean hut = false; for (float[] q : CABINS) if (Math.hypot(z - q[0], lat - q[1]) < 5.5f || lat * q[1] > 0f && a < Math.abs(q[1]) && z < q[0] + 2f && z > q[0] - 12f) hut = true;
+                if (hut) continue;
+                float x = MiniRace.cx(z) + lat, y = height(z, lat) - 0.25f, an = r.nextFloat() * 3f;
+                if (a < 20f) fir(fb, x, y, z, h, a < 13f ? 8 : 6, r); else tree(b, x, y, z, h, an);
             }
-            if (z0 <= 853f && z0 + CH > 853f) tree(b, MiniRace.cx(853f) - 7.1f, height(853f, -7.1f) - 0.3f, 853f, 7.5f, 0.4f);      // l'abete che nasconde il gettone
+            if (z0 <= 853f && z0 + CH > 853f) fir(fb, MiniRace.cx(853f) - 7.1f, height(853f, -7.1f) - 0.3f, 853f, 7.5f, 9, r);      // l'abete che nasconde il gettone
+            firs[c] = fb.build(Img.R3B_BRANCH, false, true); firs[c].cutout = true;
             trees[c] = b.build(Img.R3B_TREE, false, true); trees[c].cutout = true; trees[c].castShadow = false;
         }
         int[][] col = {{66, 130, 220}, {214, 52, 44}, {240, 180, 30}, {52, 150, 66}};
@@ -64,7 +81,8 @@ final class RaceScene extends MiniScene {
         arrows = b.build(-1, false, true); arrows.castShadow = false;
         ramp = rampMesh(1.7f); smallRamp = rampMesh(0.95f);
         b = new MeshBuilder().color(210, 214, 224); b.rock(0, 0.35f, 0, 1.15f, 0.85f, 0.95f, 7, 18, 12); rock = b.build(Img.R3_ROCK, false, true); rock.snow = 0.75f;
-        pole = SkiModels.pistePole();
+        pole = SkiModels.pistePole(); cabinMesh(); lampMesh();
+        b = new MeshBuilder().color(190, 196, 210); b.rock(0, 0.2f, 0, 1.3f, 1.0f, 1.1f, 21, 20, 13); boulder = b.build(Img.R3_ROCK, false, true); boulder.snow = 0.85f;
         arch = archMesh(); wheel = wheelMesh();
         b = new MeshBuilder(); for (int i = 0; i < 6; i++) { if (i % 2 == 0) b.color(245, 245, 245); else b.color(60, 120, 215); b.cylinder(0, 0.25f * i, 0.25f * (i + 1), 0.06f, 0.05f, 0.05f, 12, true, false); }
         stick = b.build(-1, false, true);
@@ -83,6 +101,62 @@ final class RaceScene extends MiniScene {
             b.colorf(t, t, t * 1.04f);
             b.quad(x - c * w, y, z - s * w, x + c * w, y, z + s * w, x + c * w, y + h, z + s * w, x - c * w, y + h, z - s * w, 0, 0.8f, -0.6f, 0, 0, 1, 1);
         }
+    }
+
+    /** Un abete a palchi: rami carichi di neve che si piegano verso il basso, più corti salendo. */
+    private static void fir(MeshBuilder b, float x, float y, float z, float h, int tiers, Random r) {
+        float a0 = 6.283f * r.nextFloat();
+        for (int i = 0; i < tiers; i++) {
+            float u = i / (float) tiers, yy = y + h * (0.12f + 0.80f * u), L = h * (0.30f * (1f - u) + 0.035f), drop = L * (0.42f + 0.10f * r.nextFloat()); int n = Math.max(4, 8 - i / 2);
+            for (int k = 0; k < n; k++) {
+                float a = a0 + i * 0.9f + 6.283f * (k + 0.35f * r.nextFloat()) / n, c = (float) Math.cos(a), s = (float) Math.sin(a), len = L * (0.88f + 0.25f * r.nextFloat()), w = len * 0.36f, t = (0.72f + 0.38f * u) * (0.88f + 0.22f * r.nextFloat());
+                b.colorf(t * 0.95f, t, t * 1.06f); b.sway(0.25f);
+                b.quad(x - s * w - c * 0.12f * len, yy + drop * 0.55f, z + c * w - s * 0.12f * len, x + s * w - c * 0.12f * len, yy + drop * 0.55f, z - c * w - s * 0.12f * len, x + c * len + s * w, yy - drop, z + s * len - c * w, x + c * len - s * w, yy - drop, z + s * len + c * w, c * 0.45f, 0.85f, s * 0.45f, 0.45f, 0f, 1f, 1f);
+                b.sway(0f);
+            }
+        }
+        for (int k = 0; k < 3; k++) { float a = a0 + k * 1.047f, c = (float) Math.cos(a), s = (float) Math.sin(a), w = h * 0.030f, y0 = y + h * 0.80f, y1 = y + h * 0.99f; b.colorf(0.55f, 0.62f, 0.68f); b.quad(x - c * w, y0, z - s * w, x + c * w, y0, z + s * w, x + c * w * 0.2f, y1, z + s * w * 0.2f, x - c * w * 0.2f, y1, z - s * w * 0.2f, 0, 0.8f, -0.6f, 0.2f, 0.2f, 0.8f, 0.8f); }
+    }
+
+    /** Baita di tronchi col tetto sepolto dalla neve; le finestre accese sono una mesh a parte. Guarda la pista (-x). */
+    private void cabinMesh() {
+        MeshBuilder b = new MeshBuilder(), w = new MeshBuilder(); float X = 2.3f, Z = 2.9f, R = 0.17f;
+        for (int i = 0; i < 9; i++) {
+            float y = -0.5f + i * 0.31f, k = 0.86f + 0.24f * Mini3.hash(i * 7); FoeModels.Paint p = FoeModels.flat(new float[] {0.42f * k, 0.25f * k, 0.13f * k});
+            for (int s = -1; s <= 1; s += 2) { FoeModels.tube(b, s * X, y, -Z - 0.3f, s * X, y, Z + 0.3f, R, R, 9, p); FoeModels.tube(b, -X - 0.3f, y + 0.155f, s * Z, X + 0.3f, y + 0.155f, s * Z, R, R, 9, p); }
+        }
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 6; i++) { float y = 2.35f + i * 0.28f, hx = X * (1f - i / 6.2f); FoeModels.tube(b, -hx, y, s * Z, hx, y, s * Z, R, R, 8, FoeModels.flat(new float[] {0.38f, 0.23f, 0.12f})); }
+        float rise = 1.95f, over = 0.75f;                                       // il tetto: assi scure sotto, un palmo di neve sopra, col bordo tondo
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 8; i++) {
+            float u0 = i / 8f, u1 = (i + 1) / 8f, x0 = s * (X + over) * (1f - u0), x1 = s * (X + over) * (1f - u1), y0 = 2.0f + (rise + 0.35f) * u0, y1 = 2.0f + (rise + 0.35f) * u1, zz = Z + 0.7f, nx = s * 0.62f, th = 0.42f;
+            float s0 = th * (float) Math.sqrt(Math.min(1f, u0 * 5f + 0.05f)), s1 = th;
+            b.colorf(0.25f, 0.16f, 0.10f); b.quad(x0, y0, -zz, x0, y0, zz, x1, y1, zz, x1, y1, -zz, -nx, -0.78f, 0, 0, 0, 1, 1);
+            b.colorf(0.96f, 1.0f, 1.06f); b.quad(x0, y0 + s0, -zz, x0, y0 + s0, zz, x1, y1 + s1, zz, x1, y1 + s1, -zz, nx, 0.78f, 0, 0, 0, 1, 1);
+            for (int q = -1; q <= 1; q += 2) { b.colorf(0.80f, 0.88f, 1.0f); b.quad(x0, y0, q * zz, x0, y0 + s0, q * zz, x1, y1 + s1, q * zz, x1, y1, q * zz, 0, 0.2f, q, 0, 0, 1, 1); }
+            if (i == 0) { b.colorf(0.86f, 0.93f, 1.02f); b.quad(x0, y0 - 0.02f, -zz, x0, y0 - 0.02f, zz, x0, y0 + s0, zz, x0, y0 + s0, -zz, s, 0.2f, 0, 0, 0, 1, 1); }
+        }
+        b.colorf(0.45f, 0.43f, 0.44f); b.box(0.9f, 4.3f, 1.2f, 0.62f, 1.5f, 0.62f); b.colorf(0.97f, 1f, 1.05f); b.roundBox(0.9f, 5.1f, 1.2f, 0.8f, 0.22f, 0.8f, 0.1f);
+        for (float z : new float[] {-1.55f, 1.55f}) for (int s = -1; s <= 1; s += 2) {      // finestre a croce, sui due fianchi
+            w.colorf(1f, 0.74f, 0.34f); w.box(s * (X + 0.14f), 1.15f, z, 0.10f, 0.92f, 0.92f);
+            b.colorf(0.30f, 0.18f, 0.10f); b.box(s * (X + 0.20f), 1.15f, z, 0.07f, 1.0f, 0.08f); b.box(s * (X + 0.20f), 1.15f, z, 0.07f, 0.08f, 1.0f);
+            for (int q = -1; q <= 1; q += 2) { b.box(s * (X + 0.19f), 1.15f, z + q * 0.5f, 0.10f, 1.1f, 0.10f); b.box(s * (X + 0.19f), 1.15f + q * 0.5f, z, 0.10f, 0.10f, 1.1f); }
+            b.colorf(0.98f, 1.02f, 1.08f); b.roundBox(s * (X + 0.27f), 0.62f, z, 0.24f, 0.14f, 1.15f, 0.06f);
+        }
+        w.colorf(1f, 0.74f, 0.34f); w.box(0f, 1.3f, -Z - 0.14f, 0.9f, 0.8f, 0.10f);
+        b.colorf(0.30f, 0.18f, 0.10f); b.box(0f, 1.3f, -Z - 0.2f, 0.08f, 0.9f, 0.07f); b.box(0f, 1.3f, -Z - 0.2f, 1.0f, 0.08f, 0.07f);
+        cabin = b.build(-1, false, true); panes = w.build(-1, false, true); panes.castShadow = false;
+    }
+
+    /** Lanterna: palo di legno con la mensola, gabbietta di ferro, cappello di neve; la luce è una mesh a parte. */
+    private void lampMesh() {
+        MeshBuilder b = new MeshBuilder(), w = new MeshBuilder(); FoeModels.Paint wd = FoeModels.flat(new float[] {0.36f, 0.22f, 0.12f}), fe = FoeModels.flat(new float[] {0.14f, 0.13f, 0.14f});
+        FoeModels.tube(b, 0, -0.4f, 0, 0, 2.55f, 0, 0.085f, 0.07f, 9, wd); FoeModels.tube(b, -0.05f, 2.40f, 0, 0.72f, 2.46f, 0, 0.05f, 0.045f, 8, wd); FoeModels.tube(b, 0, 1.95f, 0, 0.42f, 2.40f, 0, 0.035f, 0.035f, 7, wd);
+        b.colorf(0.97f, 1f, 1.06f); b.ellipsoid(0, 2.60f, 0, 0.17f, 0.11f, 0.17f, 12, 8); b.ellipsoid(0.40f, 2.52f, 0, 0.32f, 0.055f, 0.075f, 12, 8);
+        FoeModels.tube(b, 0.62f, 2.42f, 0, 0.62f, 2.24f, 0, 0.012f, 0.012f, 5, fe);
+        for (int i = 0; i < 4; i++) { double a = Math.PI / 4 + i * Math.PI / 2; float x = 0.62f + 0.15f * (float) Math.cos(a), z = 0.15f * (float) Math.sin(a); FoeModels.tube(b, x, 1.84f, z, x, 2.18f, z, 0.014f, 0.014f, 5, fe); }
+        b.colorf(0.14f, 0.13f, 0.14f); b.box(0.62f, 1.83f, 0, 0.27f, 0.04f, 0.27f); b.cylinder(0.62f, 2.17f, 2.27f, 0, 0.21f, 0.05f, 12, true, false); b.colorf(0.97f, 1f, 1.06f); b.ellipsoid(0.62f, 2.265f, 0, 0.17f, 0.06f, 0.17f, 12, 6);
+        w.colorf(1f, 0.76f, 0.36f); w.ellipsoid(0.62f, 2.0f, 0, 0.115f, 0.145f, 0.115f, 12, 9);
+        lamp = b.build(-1, false, true); flame = w.build(-1, false, true); flame.castShadow = false;
     }
 
     /** Slitta di legno: due pattini ricurvi colorati, traverse e assi. */
@@ -162,10 +236,12 @@ final class RaceScene extends MiniScene {
         camera(MiniRace.cx(ez) + camLat + sx, ey + sy, ez, MiniRace.cx(lz) + camLat * 0.9f, ly, lz, k, fov, aspect, 420f);
         fx.clear();
         g.begin(view, proj, 0.20f, 0.38f, 0.56f, 40f, 190f, 0.92f);
-        g.grade(0.34f, 0.44f, 0.66f);
-        g.lights(DARK);
+        g.grade(0.32f, 0.40f, 0.62f);
+        float[] L = new float[16]; int near = Math.round((z + 5f) / LAMP);       // le lanterne più vicine illuminano neve e slitte
+        for (int i = 0; i < 4; i++) { int q2 = near + (i == 0 ? 0 : i == 1 ? 1 : i == 2 ? -1 : 2); float pz = q2 * LAMP, s = lampSide(q2); if (pz < 0f || pz > END - 30f) continue; L[i * 4] = MiniRace.cx(pz) + s - Math.signum(s) * 1.4f; L[i * 4 + 1] = height(pz, s) + 1.5f; L[i * 4 + 2] = pz; L[i * 4 + 3] = 2.6f + 0.08f * (float) Math.sin(t * 9f + q2 * 2f); }
+        g.lights(L);
         float a1 = 0.5f + 0.5f * (float) Math.sin(t * 0.21f);
-        float[] mood = java.util.Arrays.copyOf(new float[] {0.08f, 0.32f + 0.10f * a1, 0.42f, 0.5f, 0.3f, 0.7f, 0.9f, 0.40f, 0.80f, 0.90f, 1f, 0.1f, 0.86f, 0.95f, 1f, 0.8f, 0, 0, 0, 0, 0, 0, 0, 1e6f}, Gfx3D.MOOD);
+        float[] mood = java.util.Arrays.copyOf(new float[] {0.08f, 0.32f + 0.10f * a1, 0.42f, 0.5f, 1f, 0.60f, 0.26f, 0.03f, 0.80f, 0.90f, 1f, 0.1f, 0.86f, 0.95f, 1f, 0.8f, 0, 0, 0, 0, 0, 0, 0, 1e6f}, Gfx3D.MOOD);
         g.mood(mood);
         g.time(t);
         backdrop(g, Img.R3B_SKY, -1f);
@@ -180,7 +256,28 @@ final class RaceScene extends MiniScene {
         for (int c = 0; c < snow.length; c++) {
             float z0 = c * CH - CH;
             if (z0 + CH < ez - 4f || z0 > z + 215f) continue;
-            g.draw(snow[c], ident, 1, 1, 1, 1, 0f); g.draw(trees[c], ident, 1, 1, 1, 1, 0.12f);
+            g.draw(snow[c], ident, 1, 1, 1, 1, 0f); g.draw(ice[c], ident, 1, 1, 1, 1, 0f); g.draw(trees[c], ident, 0.46f, 0.56f, 0.68f, 1, 0.06f); g.draw(firs[c], ident, 1.05f, 1.08f, 1.12f, 1, 0.05f);
+        }
+        for (int i = Math.max(0, (int) (ez / LAMP)); i * LAMP < Math.min(z + 200f, END - 30f); i++) {
+            float pz = i * LAMP, s = lampSide(i), lx = MiniRace.cx(pz) + s, ly2 = height(pz, s);
+            Mat4.setIdentity(m); Mat4.translate(m, lx, ly2, pz); if (s > 0f) Mat4.rotateY(m, (float) Math.PI); Mat4.scale(m, 1.15f, 1.15f, 1.15f);
+            g.draw(lamp, m, 1, 1, 1, 1, 0.05f); g.draw(flame, m, 1, 1, 1, 1, 1f);
+            float gx = lx - Math.signum(s) * 0.71f, fl = 0.92f + 0.08f * (float) Math.sin(t * 11f + i * 3f);
+            fx.add(FireFx.GLOW, gx, ly2 + 2.3f, pz, 2.6f * fl, 2.6f * fl, 0.4f, 0f, 0.75f);
+        }
+        for (float[] c : CABINS) {
+            if (c[0] < ez - 5f || c[0] > z + 210f) continue;
+            float x = MiniRace.cx(c[0]) + c[1], y = Math.max(height(c[0], c[1]), Math.max(height(c[0] - 2.5f, c[1]), height(c[0] + 2.5f, c[1])) - 0.5f);
+            Mat4.setIdentity(m); Mat4.translate(m, x, y + 0.1f, c[0]); Mat4.rotateY(m, turn(c[0]) + c[2]);
+            g.draw(cabin, m, 1, 1, 1, 1, 0.04f); g.draw(panes, m, 1, 1, 1, 1, 1f);
+            float in = -Math.signum(c[1]);
+            fx.add(FireFx.GLOW, x + in * 2.8f, y + 1.3f, c[0] - 1f, 5.5f, 4.2f, 0.4f, 0f, 0.55f);
+            for (int k2 = 0; k2 < 5; k2++) { float u = (t * 0.16f + k2 / 5f) % 1f; fx.add(FireFx.SMOKE, x + 0.9f + 1.3f * u, y + 5.4f + 4f * u, c[0] + 1.2f, 0.8f + 1.8f * u, 0.8f + 1.8f * u, Mini3.hash(k2), u, 0.34f * (1f - u) * Math.min(1f, u * 6f)); }
+        }
+        for (int i = (int) (ez / 11f); i < (z + 170f) / 11f; i++) {                  // sassi e speroni ai lati
+            float pz = i * 11f + 5f * Mini3.hash(i + 40), la = (Mini3.hash(i + 70) < 0.5f ? -1f : 1f) * (7.6f + 7f * Mini3.hash(i + 90)), s = 0.5f + 1.5f * Mini3.hash(i + 110) * Mini3.hash(i + 130);
+            if (i < 0 || pz > MiniRace.LEN || Math.abs(pz - 860f) < 9f) continue;
+            Mat4.setIdentity(m); Mat4.translate(m, MiniRace.cx(pz) + la, height(pz, la) - 0.15f, pz); Mat4.rotateY(m, i * 1.7f); Mat4.scale(m, s, s * 0.9f, s); g.draw(boulder, m, 0.72f, 0.76f, 0.86f, 1, 0.03f);
         }
         for (int i = (int) (ez / 14f); i < (z + 130f) / 14f; i++) for (int s = -1; s <= 1; s += 2) {
             float pz = i * 14f; if (pz < 0f || pz > MiniRace.LEN + 60f) continue;

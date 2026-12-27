@@ -66,6 +66,17 @@ public final class CheckMini {
         for (float t = 0; t < 200f && z.state != Game.GAME_OVER; t += 1f / 60) { z.setInput(false, false, t > 1f && t < 1.1f); z.update(1f / 60); }
         boolean lost = z.state == Game.GAME_OVER; for (int i = 0; i < 120; i++) z.update(1f / 60); z.tap();
         if (!lost || z.state != Game.PLAYING || !z.mini.waiting) { ok = false; System.out.println("FALLITO raccolta: fermi si perde e si riprova"); }
+        {   // lo sciame: un pungiglione a segno costa un punto vita anche girando, e anche mentre si lampeggia per il colpo di prima
+            Game s = new Game(new MemorySave(), 72); s.viewW = 27f; s.mini.waiting = false; MiniSwarm q = (MiniSwarm) s.mini; int hp = s.hp, hits = 0;
+            for (int i = 0; i < 30; i++) { s.setInput(false, false, false); s.update(1f / 60); }
+            for (int k = 0; k < 2; k++) {
+                s.setInput(false, false, false, true); for (int i = 0; i < 6; i++) { q.stings.clear(); s.update(1f / 60); }
+                boolean turning = s.spinning(); q.stings.clear(); q.stings.add(new float[] {s.player.x + s.player.w / 2, s.player.y - 0.3f, 0f, 6f});
+                for (int i = 0; i < 12; i++) { s.update(1f / 60); while (q.stings.size() > 1) q.stings.remove(1); }
+                if (turning && s.hp == hp - 1) hits++; hp = s.hp; s.setInput(false, false, false, false); for (int i = 0; i < 45; i++) { q.stings.clear(); s.update(1f / 60); }
+            }
+            if (hits != 2) { ok = false; System.out.println("FALLITO sciame: il pungiglione toglie un punto vita anche girando (" + hits + " su 2)"); } else System.out.println("OK   sciame: la giravolta non ferma i pungiglioni, ogni colpo costa un punto vita");
+        }
         if (ok) System.out.println("TUTTO OK: minigiochi 2D");
     }
 }

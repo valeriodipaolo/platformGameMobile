@@ -169,6 +169,7 @@ public final class Renderer {
                 }
                 float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s);
                 float y0 = Math.round(ty * s), y1 = Math.round((ty + 1) * s);
+                if (c == Level.STONE) { Walls2D.tile(lv, p, tx, ty, x0, y0, x1, y1, s, 1f); continue; }
                 float ca = 1f, cj = 0f;
                 if (c == Level.CRUMBLE) {                  // sta per cedere: trema e svanisce
                     float age = g.crumbleAge(tx, ty);
@@ -183,6 +184,7 @@ public final class Renderer {
                     p.image(img, x0 - (ww2 - (x1 - x0)) / 2, y1 - hh, ww2, hh, false, 1);
                     continue;
                 }
+                if (c == Level.CRUMBLE && th == 5) { int q = tx & 3; p.quad(Img.W2_CRUMBLE, q / 4f, 0f, (q + 1) / 4f, 1f, x0 + cj, y0, x1 + cj, y0, y1 - y0, ca); continue; }
                 p.image(img, x0 + cj, y0 + off, x1 - x0, y1 - y0, false, ca);
                 if (img == Img.GRASS && !lv.ground(tx, ty - 1)) {
                     p.image(Img.FRINGE, x0, y0 - 0.27f * s, x1 - x0, 0.29f * s, false, 1);
@@ -320,7 +322,7 @@ public final class Renderer {
                 if (e.t < 0.35f && lv.get((int) (e.x + e.w / 2), (int) (e.y + e.h) - 1) != Level.FAKE_GROUND) p.image(Img.FX_BURST, x - 1.4f * s, (e.y + e.h) * s - 1.5f * s * (0.6f + e.t), 2.8f * s, 1.5f * s * (0.6f + e.t), false, 1f - e.t / 0.35f);
                 continue;
             }
-            if (e.type == Enemy.LAPILLO && e.mode == 0) continue;                                    // dentro la lava non si vede
+            if (e.type == Enemy.LAPILLO) { serpent(g, p, e, s, cam); continue; }
             if (e.type == Enemy.SALAMANDER && e.mode == 2 && e.flatTime <= 0) {                      // la fiammata davanti al muso
                 float fx0 = e.dir > 0 ? e.x + e.w : e.x - 2.2f;
                 p.image(Img.FX_BREATH, (fx0 - cam) * s, (e.y - 0.25f) * s, 2.2f * s, 0.8f * s, e.dir > 0, 0.85f + 0.15f * (float) Math.sin(g.time * 40f));
@@ -609,6 +611,22 @@ public final class Renderer {
         }
     }
 
+    /**
+     * Il serpentello di magma (Enemy.LAPILLO): prima di uscire fa ribollire la lava, poi guizza su a testa in avanti, si rovescia in cima e si rituffa.
+     */
+    private static void serpent(Game g, Painter p, Enemy e, float s, float cam) {
+        float per = e.lo > 0 ? e.lo : 2.6f, hgt = e.hi > 0 ? e.hi : 3f, c = e.t % per, u = (c - (per - 0.9f)) / 0.9f, x = (e.x + e.w / 2 - cam) * s, t = g.time, pool = Math.min(e.baseY - 0.2f, g.level.h - 0.4f);
+        float boil = u < 0f ? Math.max(0f, 1f + u / 0.75f) : u < 0.22f || u > 0.78f ? 1f : 0f;
+        if (boil > 0f) for (int i = 0; i < 7; i++) {                                            // spruzzi di lava: avvisano, e accompagnano l'uscita e il tuffo
+            float a = (t * 1.9f + i / 7f) % 1f, d = (i - 3) * 0.13f * (1f + a), k = (0.20f + 0.10f * hr(i, 3)) * boil * s;
+            p.image(Img.R3C_EMBER, x + d * s - k, (pool - (0.35f + 1.1f * boil) * 4f * a * (1f - a) * (0.6f + 0.5f * hr(i, 7))) * s - k, 2 * k, 2 * k, false, 0.95f);
+        }
+        if (e.mode == 0) return;
+        float turn = Math.max(0f, Math.min(1f, (u - 0.36f) / 0.28f)); turn = turn * turn * (3f - 2f * turn);
+        p.image(Img.R3C_EMBER, x - 0.95f * s, (e.y + 0.35f - 0.95f) * s, 1.9f * s, 1.9f * s, false, 0.35f);                    // alone caldo: si stacca dal bosco scuro
+        p.sprite(Img.FX_LAPILLO, x, (e.y + 0.35f) * s, 1.32f * s, 2.35f * s, 0.5f, 0.24f, 180f * turn * (((int) e.x0 & 1) == 0 ? 1f : -1f), ((int) (t * 9f) & 1) == 0, 1f);
+    }
+
     /** Il robot è dietro una finta parete? */
     static boolean behindFake(Level lv, Body pl) {
         for (int ty = (int) Math.floor(pl.y); ty <= (int) Math.floor(pl.y + pl.h); ty++)
@@ -632,6 +650,7 @@ public final class Renderer {
             }
             float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s);
             if (lv.deep && ty >= lv.surfaceH) { Under2D.fake(lv, p, tx, ty, x0, Math.round(ty * s), x1, Math.round((ty + 1) * s), s, a < 0.9f); continue; }
+            if (fc == Level.FAKE) { Walls2D.tile(lv, p, tx, ty, x0, Math.round(ty * s), x1, Math.round((ty + 1) * s), s, a); continue; }
             int im = img;
             if (fc == Level.FAKE_GROUND) {                    // finto prato: come la casella di terreno vera (erba sopra, terra sotto)
                 boolean under = lv.get(tx, ty - 1) == Level.GROUND || lv.get(tx, ty - 1) == Level.FAKE_GROUND;

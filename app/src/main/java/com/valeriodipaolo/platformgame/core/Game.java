@@ -263,7 +263,7 @@ public final class Game {
     private void respawn() {
         hp = MAX_HP;
         place(checkpointX, checkpointY);       // alla quota del punto sicuro, non a quella della partenza: su un rialzo si finirebbe dentro il terreno
-        invuln = 2.5f;
+        invuln = 2.5f; hurtT = 99f;
         if (mini != null) mini.again();
         if (room != null) restoreRoom();
         for (int[] c : collapsed) level.set(c[0], c[1], Level.CRUMBLE);      // i ponti crollati si ricostruiscono
@@ -702,6 +702,15 @@ public final class Game {
         hsx = x; hsy = y; hsOn = true;
         hurt();
         hsOn = false;
+    }
+
+    /**
+     * Un pungiglione a segno costa sempre un punto vita, anche girando o mentre si lampeggia per il colpo di prima. Resta solo la tregua di quando
+     * si riparte dopo aver perso una vita, e due pungiglioni arrivati insieme contano per uno.
+     */
+    void stung(float x, float y) {
+        if (invuln > 0f && hurtT < 9f && hurtT > 0.3f) invuln = 0f;
+        hurtFrom(x, y);
     }
 
     private float hsx, hsy;

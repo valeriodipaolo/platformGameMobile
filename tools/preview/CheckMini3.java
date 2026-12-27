@@ -15,17 +15,18 @@ public final class CheckMini3 {
             w.setInput(jx, jy, j, s); w.update(dt);
         }
 
+        /** Punta la levetta sulla prossima cosa da prendere (anello o gemma) e, se in quella corsia arriva qualcosa, si sposta di lato. */
         private void fly(MiniFlight q) {
-            float[] to = null; for (float[] o : q.rings) if (o[3] == 0f) { to = o; break; }
-            if (to == null) { jx = jy = 0; return; }
-            float tx = to[0], ty = to[1] - 0.4f;
-            if (hunt && !w.coinOwned && q.z > 735 && q.z < 790) { tx = q.coin[0]; ty = q.coin[1] - 0.6f; }
-            else for (float[] o : q.isles) if (o[2] > q.z && o[2] < q.z + 26 && Math.abs(o[0] - tx) < o[3] + 1f && ty < o[1] + 0.42f * o[3] + 1f && ty > o[1] - 1.85f * o[3]) ty = o[1] + o[3] * 0.42f + 1.8f;
-            boolean side = false; for (float[] o : q.gems) if (o[3] == 0f && o[2] > q.z + 1f && o[2] < to[2] && !side) { tx = o[0]; ty = o[1] - 0.6f; side = true; to = o; }
-            for (float[] o : q.storms) if (o[3] < 0 && Math.abs(o[2] - q.z) < 4f && Math.hypot(o[0] - q.x, o[1] - q.y) < 3f) s = true;
-            tx += off; ty += off * 0.7f;
-            float dx = tx - q.x, dy = ty - q.y, k = Math.max(0.35f, (to[2] - q.z) / 17f);
-            jx = Math.abs(dx) < 0.4f ? 0 : Math.max(-1, Math.min(1, dx / k / 7f)); jy = Math.abs(dy) < 0.4f ? 0 : Math.max(-1, Math.min(1, dy / k / 6f));
+            float tx = 0f, ty = 0f, near = 1e9f; boolean ring = false;
+            for (float[] o : q.rings) if (o[3] == 0f && o[2] > q.z + 0.5f && o[2] < near) { near = o[2]; tx = o[0] - MiniFlight.px(o[2]); ty = o[1] - 0.5f - MiniFlight.py(o[2]); ring = true; }
+            for (float[] o : q.gems) if (o[3] == 0f && o[2] > q.z + 0.5f && o[2] < near) { near = o[2]; tx = o[0] - MiniFlight.px(o[2]); ty = o[1] - 0.6f - MiniFlight.py(o[2]); ring = false; }
+            if (hunt && !w.coinOwned && q.z > 715 && q.z < 789) { jx = 0f; jy = -1f; return; }
+            for (float[] o : q.owls) if (o[3] < 0 && Math.abs(o[2] - q.z) < 4f && Math.hypot(o[0] - q.x, o[1] - q.y) < 3f) s = true;
+            java.util.List<float[]> bad = new java.util.ArrayList<float[]>();
+            for (float[] o : q.meteors) if (o[2] > q.z - 1f && o[2] < q.z + 13f && o[2] < near + 6f) bad.add(new float[] {o[0], o[1] - 0.5f});
+            for (float[] o : q.owls) if (o[3] < 0 && o[2] > q.z - 1f && o[2] < q.z + 13f && o[2] < near + 6f) bad.add(new float[] {o[0] - MiniFlight.px(o[2]), o[1] - 0.5f - MiniFlight.py(o[2])});
+            for (int k = 0; k < 2; k++) for (float[] b : bad) { float dx = tx - b[0], dy = ty - b[1], d = (float) Math.hypot(dx, dy); if (d < 2.6f) { if (d < 0.1f) { dx = q.ox < 0f ? -1f : 1f; dy = 0f; d = 1f; } tx = b[0] + dx / d * 2.9f; ty = b[1] + dy / d * 2.9f; } }
+            jx = Math.max(-1f, Math.min(1f, (tx + off) / MiniFlight.REACH_X)); jy = Math.max(-1f, Math.min(1f, (ty + off * 0.7f) / MiniFlight.REACH_Y));
         }
 
         private void fire(MiniFire q) {
@@ -54,6 +55,37 @@ public final class CheckMini3 {
         }
     }
 
+    static boolean say(boolean c, String s) { System.out.println((c ? "OK   " : "FALLITO ") + s); return c; }
+
+    /** Il volo (livello 59): i comandi e le corsie. */
+    static boolean flight() {
+        boolean ok = true;
+        World3D w = new World3D(new MemorySave(), 74); MiniFlight q = (MiniFlight) w.mini; q.waiting = false;
+        for (int i = 0; i < 60; i++) { w.setInput(0, 0, false, false); w.update(1f / 60f); }
+        float still = 0f; for (int i = 0; i < 300; i++) { w.setInput(0, 0, false, false); w.update(1f / 60f); still = Math.max(still, (float) Math.hypot(q.ox, q.oy)); }
+        int n = 0; while (q.ox < 0.9f * MiniFlight.REACH_X && n < 200) { w.setInput(1, 0, false, false); w.update(1f / 60f); n++; }
+        float over = 0f; for (int i = 0; i < 30; i++) { w.setInput(1, 0, false, false); w.update(1f / 60f); over = Math.max(over, q.ox); }
+        int b = 0; while (q.ox > 0.1f * MiniFlight.REACH_X && b < 200) { w.setInput(0, 0, false, false); w.update(1f / 60f); b++; }
+        ok &= say(still < 0.05f && n < 32 && b < 32 && over < MiniFlight.REACH_X * 1.03f, "volo: senza toccare niente resta in strada (" + still + " m); a fondo corsa in " + n / 60f + " s, in mezzo in " + b / 60f + " s, senza oltrepassare");
+        int gemsSafe = 0, ringsSafe = 0;
+        for (float[] m : q.meteors) {
+            for (float[] g : q.gems) if (Math.abs(g[2] - m[2]) < 7f && Math.hypot(g[0] - MiniFlight.px(g[2]) - m[0], g[1] - MiniFlight.py(g[2]) - m[1]) < 3f) gemsSafe++;
+            for (float[] g : q.rings) if (Math.abs(g[2] - m[2]) < 6f) ringsSafe++;
+        }
+        for (float[] m : q.owls) for (float[] g : q.gems) if (Math.abs(g[2] - m[2]) < 7f && Math.hypot(g[0] - m[0], g[1] - m[1]) < 3f) gemsSafe++;
+        ok &= say(gemsSafe == 0 && ringsSafe == 0, "volo: meteore e gufi non stanno mai nella corsia delle gemme, né sugli anelli (" + gemsSafe + ", " + ringsSafe + ")");
+        boolean same = true; for (float[] g : q.gems) if (Math.hypot((g[0] - MiniFlight.px(g[2])) / MiniFlight.REACH_X, (g[1] - 0.6f - MiniFlight.py(g[2])) / MiniFlight.REACH_Y) > 1.02) same = false;
+        ok &= say(same, "volo: ogni gemma si raggiunge con la levetta");
+        int best = 0, hit = 0; for (int k = 0; k < 8; k++) {
+            World3D v = new World3D(new MemorySave(), 74); v.charge = 0f; Bot t = new Bot(v, k, 0.16f, 0.35f); int hp = v.hp;
+            for (float s = 0; s < 200f && v.state != World3D.WON && v.state != World3D.GAME_OVER; s += 1f / 60) { t.step(1f / 60); if (v.hp < hp) hit++; hp = v.hp; }
+            if (v.gemOwned) best++;
+        }
+        ok &= say(best >= 6 && hit <= 6, "volo: puntando la levetta si prendono tutte le gemme (" + best + " volte su 8) e si schivano le meteore senza energia (colpi " + hit + " in 8 partite)");
+        World3D z = new World3D(new MemorySave(), 74); z.mini.waiting = false; int h0 = 0, hp = z.hp; for (float s = 0; s < 200f && z.state == World3D.PLAYING; s += 1f / 60) { z.setInput(0, 0, false, false); z.update(1f / 60); if (z.hp < hp) h0++; hp = z.hp; }
+        return say(h0 >= 3 && z.state != World3D.WON, "volo: chi non tocca niente viene colpito e non vince (colpi " + h0 + ", anelli " + ((MiniFlight) z.mini).taken + ")") & ok;
+    }
+
     private static final int[] IDS = {71, 73, 74};
 
     public static void main(String[] a) {
@@ -68,6 +100,9 @@ public final class CheckMini3 {
             System.out.printf("%-20s %-7s finiti %d/%d  gemma %d  gettone %d  durata %.0f s |%s%n", Levels.NAMES[id], lv == 0 ? "medio" : "scarso", won, n, gem, coin, dur / n, res);
             if (id == 74 && won < n || lv == 0 && won < n * 3 / 4 || won < n / 2 || lv == 0 && (gem < n / 24 || coin == 0)) { ok = false; System.out.println("FALLITO"); }
         }
+        float flat = 9f; for (float z = 12f; z < MiniRace.LEN; z += 0.5f) flat = Math.min(flat, MiniRace.slope(z));
+        ok &= say(flat > 0.02f && MiniRace.slope(1f) < 0.02f, "slitte: dal cancelletto al traguardo la pista scende sempre (pendenza minima " + flat + ")");
+        ok &= flight();
         if (ok) System.out.println("TUTTO OK: minigiochi 3D");
     }
 }

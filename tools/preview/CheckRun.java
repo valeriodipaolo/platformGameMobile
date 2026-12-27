@@ -65,6 +65,30 @@ public class CheckRun {
         System.exit(fails == 0 ? 0 : 1);
     }
 
+    /** Chi non salta mai sui gradini: a ognuno perde un punto vita, finisce sopra e la corsa continua, senza mai restare fermo. */
+    private static void stumble() {
+        World3D w = new World3D(new MemorySave(), ID);
+        w.enemies.clear();
+        int vaults = 0, lost = 0, hp = w.hp, bad = 0; float still = 0f, lastZ = w.pz, longest = 0f; boolean was = false; double hold = 0;
+        for (float t = 0; t < 200 && w.pz < 770f; t += 1f / 60f) {
+            boolean pit = w.onGround && hole(w, w.px, w.pz + 0.9f);
+            if (pit) hold = 0.35; hold -= 1 / 60.0;
+            float tx = 0f; for (float q = 0f; q <= 2f; q += 0.5f) { if (!hole(w, q, w.pz + 3f)) { tx = q; break; } if (!hole(w, -q, w.pz + 3f)) { tx = -q; break; } }
+            w.setInput(Math.max(-1f, Math.min(1f, (tx - w.px) * 3f)), 0, hold > 0, false);
+            float y0 = w.py; w.update(1f / 60f);
+            boolean v = w.vaultT >= 0f;
+            if (v && !was) { vaults++; if (w.hp < hp) lost++; }
+            if (!v && was && w.state == World3D.PLAYING && !w.onGround) bad++;
+            if (DBG && (v != was || w.state != World3D.PLAYING && w.stateTime < 0.02f)) System.out.printf("   %s z %.1f x %.1f y %.1f hp %d invuln %.1f stato %d%n", v ? "capriola" : "fine", w.pz, w.px, w.py, w.hp, w.invuln, w.state);
+            was = v; hp = w.hp; if (w.state == World3D.PLAYING) { if (w.hp < World3D.MAX_HP) { w.hp = World3D.MAX_HP; hp = w.hp; } }
+            w.lives = 100;
+            if (w.pz > lastZ + 0.02f || w.state != World3D.PLAYING) { still = 0f; lastZ = w.pz; } else still += 1f / 60f; if (w.state != World3D.PLAYING) lastZ = -99f;
+            longest = Math.max(longest, still);
+        }
+        ok(w.pz >= 770f && vaults >= 5 && bad == 0 && longest < 0.4f, "sui gradini presi in pieno si ruzzola sopra e si continua: " + vaults + " capriole, " + lost + " punti vita persi, fermo al massimo " + longest + " s");
+        ok(lost == vaults, "e ogni capriola costa un punto vita: " + lost + " su " + vaults);
+    }
+
     private static void test() {
         World3D w = new World3D(new MemorySave(), ID);
         ok(w.inCart() && (Levels3W.isRun(ID) || w.wood) && w.open, "il livello " + ID + " è una corsa, aperta ai lati");
@@ -78,6 +102,7 @@ public class CheckRun {
         ok(r[4] >= 100, "gemme " + (int) r[4] + ", durata " + (int) r[3] + " s");
         List<float[]> lost = new ArrayList<float[]>(); float[] q = go(0f, true, lost);
         if (ID == 59 || ID == 43) ok(lost.isEmpty(), "e prendendo il gettone non si perde nemmeno una gemma: " + lost.size());
+        if (ID == 43) stumble();
         ok(q[0] == 1 && q[2] == 0 && q[5] == 1, "il gettone si prende fuori strada, e poi si continua la corsa (preso " + q[0] + ", cadute " + q[2] + ", gemme perse " + lost.size() + ")");
     }
 }

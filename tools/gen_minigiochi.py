@@ -141,9 +141,13 @@ def ring():
 
 
 def fir():
-    """Abete verde: il conto degli alberi salvati."""
-    s, c = surf(84, 108); c.rectangle(35, 84, 14, 20); fill(c, "8a5a2c", 4.5)
-    for y, w in ((62, 36), (40, 29), (20, 21)): c.move_to(42, y - 16); c.line_to(42 + w, y + 25); c.curve_to(56, y + 31, 28, y + 31, 42 - w, y + 25); c.close_path(); fill(c, "3fae4c", 4.5)
+    """Ciliegio in fiore: il conto degli alberi salvati dal pompiere."""
+    s, c = surf(100, 108); c.move_to(42, 104); c.line_to(46, 66); c.line_to(56, 66); c.line_to(60, 104); c.close_path(); fill(c, "8a5a2c", 4.5)
+    for k in (0, 1):
+        for x, y, q in ((28, 52, 20), (72, 52, 20), (34, 30, 19), (66, 30, 19), (50, 22, 18), (50, 48, 24)): oval(c, x, y, q, q); fill(c, "f7a8c8", 9 if k == 0 else 0)
+    for x, y in ((28, 48), (44, 34), (64, 26), (74, 50), (54, 54), (36, 62), (50, 16)):
+        for n in range(5): a = n * 2 * math.pi / 5 + x; oval(c, x + 3.6 * math.cos(a), y + 3.6 * math.sin(a), 3.0, 3.0); fill(c, "ffe3ee", 0)
+        oval(c, x, y, 2, 2); fill(c, "ffc94d", 0)
     save(s, "mg_fir")
 
 

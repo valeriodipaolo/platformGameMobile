@@ -123,7 +123,7 @@ final class LevelEden {
 
         for (float[] q : STEPS) sight(w, SkyDecor.ISLE, q[0], q[1], q[2], q[3], q[2]);
         sight(w, SkyDecor.ISLE, SECRET[0], SECRET[1], SECRET[2], SECRET[3], 1.1f); for (float[] q : BACK) sight(w, SkyDecor.ISLE, q[0], q[1], q[2], q[3], 0.4f);
-        sight(w, SkyDecor.LIFT, 5.2f, 0f, 124f, 1.75f, 6.0f); sight(w, SkyDecor.LIFT, -5.0f, 0f, 319f, 1.75f, 6.2f);
+        sight(w, SkyDecor.LIFT, 5.2f, 0f, 124f, 1.75f, 6.0f); sight(w, SkyDecor.LIFT, -5.7f, 0f, 319f, 1.2f, 6.2f);      // piccola e un poco in fuori: non tocca la ghirlanda tra le colonne
         // fontane
         for (float[] q : new float[][] {{-4.8f, 23.6f}, {4.8f, 23.6f}, {4.9f, 30f}, {-4.9f, 40.5f}, {4.7f, 182.5f}, {-4.7f, 182.5f}, {-4.8f, 323f}, {4.8f, 325.5f}, {-5.0f, 390f}, {5.0f, 390f}, {-5.0f, 396f}, {5.0f, 396f}}) sight(w, SkyDecor.FOUNT, q[0], 0, q[1], 1.15f, 0);
         // festoni di bandierine, alberi in fiore

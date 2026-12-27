@@ -123,6 +123,11 @@ public class CheckCrates {
             ok(id == 2 ? above <= 6 : above == 0, "livello " + id + ": gemme sopra le casse: " + above);
             for (Enemy3 e : w.enemies) if (!e.flies()) { int x = (int) Math.floor(e.x + w.HALF), z = (int) Math.floor(e.z); if (x >= 0 && x < w.W && w.crate[z * w.W + x]) ok(false, "livello " + id + ": nemico " + e.type + " dentro una cassa a z " + e.z); }
         }
+        {   // il 44: due strade, sopra e sotto, e niente fuoco alle spalle: si torna sempre indietro a fare l'altra
+            Game g = new Game(new MemorySave(), 7); boolean in = Float.isNaN(g.fireX) && g.level.deep; int up = 0;
+            for (int s = 0; s < 60 * 60; s++) { g.player.x = 60f; g.player.y = 8.7f; g.invuln = 9f; g.setInput(false, false, false); g.update(1f / 60f); if (g.state == Game.PLAYING) up++; }
+            ok(in && up == 3600, "livello 44: niente muro di fuoco, si può restare e tornare indietro quanto si vuole");
+        }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI"); System.exit(bad == 0 ? 0 : 1);
     }
 }

@@ -211,27 +211,26 @@ final class Levels2N {
     /** Lapillo in fondo a un pozzo di lava del sottosuolo. */
     private static void lapDeep(LevelsB b, float x, float period, float height) { b.lv.enemies.add(new float[] {x + 0.15f, b.lv.h - 0.4f, Enemy.LAPILLO, period, height}); }
 
-    /** Prato in fiamme: il fuoco corre sul prato, e sottoterra non arriva. Sopra si va di corsa, sotto con calma; ci si cala da tre botole di casse. */
+    /** Prato in fiamme: due strade, sul prato bruciato e sottoterra; ci si cala da tre botole di casse, e si può sempre tornare a fare l'altra (niente muro di fuoco alle spalle). */
     private static Level shelter() {
         LevelsB b = start(388, 7, 3); Level lv = b.lv;
         b.g(0, 40); b.g(45, 86); b.g(105, 268); b.g(273, 306); b.g(326, 387);
-        lv.fireStart = -14f; lv.fireZones = new float[][] {{14, 1.4f, 26}, {60, 1.8f, 24}, {106, 2.1f, 23}, {240, 0f}, {286, 2.2f, 22}, {330, 2.5f, 20}, {366, 0f}};
         b.sh(6, 9, 4); pile(b, 14, G, "???", " ? "); b.en(22, Enemy.BEETLE, 18, 28); b.sh(18, 9, 5); jet(b, 31, 0f, 3.6f); b.row(33, 5, "???"); b.sh(33, 9, 4); b.arc(41, 4);
         b.sh(48, 9, 3); b.en(56, Enemy.SALAMANDER, 51, 62); b.row(54, 5, "???"); pile(b, 65, G, "??", "??"); b.sh(68, 9, 4); jet(b, 74, 0f, 3.4f); jet(b, 78, 1.7f, 3.4f); b.sh(75, 9, 3); b.sh(81, 9, 3);
         // la lava: casse larghe, e un lapillo che si vede arrivare
         hang(b, 88, "???"); hang(b, 93, "???"); hang(b, 98, "???"); hang(b, 102, "??"); b.lap(96.6f, 3.0f, 6f);
-        // sopra: la strada del fuoco
+        // sopra: la strada dei getti
         b.sh(107, 9, 3); b.en(114, Enemy.BEETLE, 110, 118); b.row(127, 5, "???"); b.sh(126, 9, 6); jet(b, 134, 0f, 3.4f); b.en(141, Enemy.SALAMANDER, 137, 147); b.row(139, 5, "????"); b.sh(148, 9, 4);
         pile(b, 155, G, "??", "??"); b.row(159, 6, "???"); b.en(165, Enemy.ACORN, 160, 170); b.sh(158, 9, 5); b.sh(166, 9, 5); jet(b, 173, 0f, 3.4f); b.hill(184, 195, 3); b.sh(186, 5, 7); b.en(190, Enemy.HOG, 187, 192);
         b.sh(198, 9, 4); b.en(208, Enemy.SALAMANDER, 203, 214); b.row(205, 5, "???"); b.row(211, 5, "???"); b.sh(205, 9, 8); pile(b, 218, G, "??", "??", "??"); b.crow(224, 4.5f, 217, 231); b.sh(222, 9, 5);
-        // sotto: il riparo. Pozze di lava coi lapilli, casse, salamandre; a sinistra della prima botola, dalla parte del fuoco, non guarda nessuno
+        // sotto: pozze di lava coi serpentelli, casse, salamandre; a sinistra della prima botola, dalla parte da cui si arriva, non guarda nessuno
         int f = gallery(lv, 112, 242); hatch(lv, 121, 4); hatch(lv, 177, 4); hatch(lv, 199, 3);
         for (int[] q : new int[][] {{136, 139}, {158, 169}, {204, 214}}) for (int x = q[0]; x <= q[1]; x++) for (int y = f; y < lv.h; y++) lv.set(x, y, Level.EMPTY);
         pile(b, 114, f, "?"); lv.coinCrate = new int[] {114, f - 1};
         b.sh(125, f - 1, 5); b.lv.enemies.add(new float[] {131, f - 1, Enemy.HOG, 127, 134}); lapDeep(b, 137.6f, 3.0f, 5.5f); b.sh(141, f - 1, 3); pile(b, 146, f, "??", "??"); b.lv.enemies.add(new float[] {151, f - 1, Enemy.SALAMANDER, 149, 156}); b.sh(149, f - 1, 7);
         b.row(160, f, "???"); b.row(165, f, "???"); lapDeep(b, 163.6f, 3.2f, 6f); b.sh(171, f - 1, 3); b.lv.enemies.add(new float[] {184, f - 1, Enemy.BEETLE, 180, 188}); b.sh(181, f - 1, 7); pile(b, 190, f, "???", "???"); b.row(192, f - 4, "???"); b.sh(195, f - 1, 5);
         b.row(206, f, "??"); b.row(211, f, "???"); lapDeep(b, 209.2f, 2.8f, 6f); b.sh(216, f - 1, 3); pile(b, 221, f, "??", "??", "??"); b.lv.enemies.add(new float[] {226, f - 1, Enemy.ACORN, 224, 229}); b.sh(224, f - 1, 5);
-        // la radura: qui il fuoco si ferma
+        // la radura
         b.sh(245, 9, 3); pile(b, 250, G, "????", " ?? ", " ?? "); b.en(258, Enemy.HOG, 255, 264); b.sh(256, 9, 7); b.arc(269, 4);
         b.sh(276, 9, 3); b.row(281, 6, "???"); b.en(286, Enemy.SALAMANDER, 281, 292); b.sh(281, 9, 6); jet(b, 296, 0f, 3.2f); jet(b, 300, 1.6f, 3.2f); b.sh(297, 9, 3); b.sh(303, 9, 3);
         hang(b, 308, "???"); b.plat(313, G, 3); hang(b, 318, "???"); hang(b, 323, "??"); b.lap(311.6f, 3.0f, 6f); b.lap(321.6f, 2.8f, 6f); b.gem(314, 9);
@@ -240,7 +239,7 @@ final class Levels2N {
         return end(b, 379);
     }
 
-    /** Brace e lapilli: i lapilli saltano dalla lava e bruciano la cassa che hanno sopra. Il ponte si consuma da solo; il ferro resta. */
+    /** Brace e serpenti: i serpentelli di magma guizzano dalla lava e bruciano la cassa che hanno sopra. Il ponte si consuma da solo; il ferro resta. */
     private static Level embers() {
         LevelsB b = start(396, 19, 3); Level lv = b.lv;
         b.g(0, 38); b.g(52, 88); b.g(105, 146); b.g(150, 176); b.g(201, 246); b.g(267, 304); b.g(333, 395);

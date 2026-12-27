@@ -8,13 +8,13 @@ import java.util.Random;
 final class FlightScene extends MiniScene {
     private static final float CH = 60f, SEA = -34f;
     private final MiniFlight q;
-    private final FoeModels foes = new FoeModels();
-    private final Enemy3 storm = new Enemy3(0, 0, true, 0, 0);
+    private final Critters critters = new Critters();
+    private final Enemy3 owl = new Enemy3(0, 0, true, 0, 0);
     private Mesh moon, sea, ring, puff, jewel;
     private Mesh[] rock, cap, clouds;
-    private float roll, pitch, under;
+    private float roll, pitch, under, cx, cy;
 
-    FlightScene(MiniFlight q) { this.q = q; storm.type = Enemy3.STORM; }
+    FlightScene(MiniFlight q) { this.q = q; owl.type = Enemy3.OWL; owl.mode = 3; }
 
     private void build() {
         MeshBuilder b = new MeshBuilder(); b.quad(-60, -60, 0, 60, -60, 0, 60, 60, 0, -60, 60, 0, 0, 0, -1, 0, 0, 1, 1);
@@ -72,8 +72,12 @@ final class FlightScene extends MiniScene {
         float low = 0f;                                                          // sotto un'isola la camera scende sotto il robot, se no ci finisce dentro
         for (float[] s : q.isles) if (q.y < s[1] && Math.abs(q.x - s[0]) < s[3] + 2f && z > s[2] - s[3] - 16f && z < s[2] + s[3] + 9f) low = 1f;
         under += (low - under) * Math.min(1f, d * 5f);
-        eye[2] = ez; look[2] = lz;
-        camera(q.x * 0.72f + bx * 0.28f + sx, (q.y * 0.78f + by * 0.22f + 2.1f) * (1f - under) + (q.y - 1.0f) * under + sy, ez, q.x * 0.62f + MiniFlight.px(lz) * 0.38f, (q.y * 0.70f + MiniFlight.py(lz) * 0.30f + 0.3f) * (1f - under) + (q.y + 0.6f) * under, lz, d >= 1f ? 1f : 1f - (float) Math.exp(-d * 9f), 60f, aspect, 900f);
+        // la camera segue la strada senza ritardo, e lo spostamento del robot solo in parte: lo si vede andare dove punta la levetta
+        float k2 = d >= 1f ? 1f : 1f - (float) Math.exp(-d * 5f);
+        float mx = Math.min(Math.abs(q.ox) * 0.38f, 2.4f), my = Math.min(Math.abs(q.oy) * 0.38f, q.oy < 0f ? 1.1f : 1.6f);      // quanto può scostarsi dal centro dello schermo: scendendo tanto non esce dall'inquadratura
+        cx += (q.ox - Math.copySign(mx, q.ox) - cx) * k2; cy += (q.oy - Math.copySign(my, q.oy) - cy) * k2;
+        cx = Math.max(q.ox - 4.5f, Math.min(q.ox + 4.5f, cx)); cy = Math.max(q.oy - 2.6f, Math.min(q.oy + 1.8f, cy));
+        camera(MiniFlight.px(ez) * 0.4f + bx * 0.6f + cx + sx, (by + cy + 2.3f) * (1f - under) + (q.y - 1.0f) * under + sy, ez, MiniFlight.px(lz) * 0.5f + bx * 0.5f + cx * 0.8f, (MiniFlight.py(lz) * 0.5f + by * 0.5f + cy - Math.max(-0.6f, Math.min(0.6f, cy * 0.25f)) + 0.3f) * (1f - under) + (q.y + 0.6f) * under, lz, 1f, 60f, aspect, 900f);
         fx.clear();
         g.begin(view, proj, 0.15f, 0.21f, 0.36f, 90f, 620f, 0.96f);
         g.grade(0.42f, 0.50f, 0.74f);
@@ -116,21 +120,32 @@ final class FlightScene extends MiniScene {
             g.draw(ring, m, dim, dim, dim, a, em);
             if (r[3] == 0f && i < next + 3) for (int k = 0; k < 6; k++) { double an = t * 1.6 + k * 1.047; fx.add(FireFx.SPARK, r[0] + MiniFlight.RING_R * (float) Math.cos(an), r[1] + MiniFlight.RING_R * (float) Math.sin(an), r[2] - 0.1f, 0.8f, 0.8f, 0.5f, 0f, 0.7f); }
         }
-        for (float[] s : q.storms) {
-            if (s[2] < ez || s[2] > z + 220f) continue;
-            float gone = s[3] < 0f ? 0f : (t - s[3]) / 0.35f; if (gone >= 1f) continue;
-            Mat4.setIdentity(m); Mat4.translate(m, s[0], s[1] + 0.25f * (float) Math.sin(t * 1.3f + s[2]), s[2]); Mat4.scale(m, 2.1f * (1f - gone), 2.1f * (1f - gone), 2.1f * (1f - gone));
-            storm.anim = t; storm.hopT = (t + s[2]) % 2f; storm.y = 0f; storm.x = s[0]; storm.z = s[2];
-            foes.draw(g, m, storm);
-            for (int k = 0; k < 3; k++) if (Mini3.hash((int) (t * 14f) + k * 77 + (int) s[2]) > 0.55f) fx.add(FireFx.SPARK, s[0] + 3f * (Mini3.hash((int) (t * 14f) + k) - 0.5f), s[1] - 0.4f + 1.6f * (Mini3.hash((int) (t * 14f) + k + 40) - 0.5f), s[2] - 1.2f, 1.0f, 1.0f, 0.5f, 0f, 0.9f);
+        for (float[] s : q.owls) {                                               // i gufi: fermi a mezz'aria, guardano verso chi arriva
+            if (s[2] < ez || s[2] > z + 200f) continue;
+            float gone = s[3] < 0f ? 0f : (t - s[3]) / 0.9f; if (gone >= 1f) continue;
+            float side = Math.signum(s[0] - q.x + 0.01f);
+            Mat4.setIdentity(m); Mat4.translate(m, s[0] + side * 9f * gone, s[1] - 0.5f + 0.22f * (float) Math.sin(t * 2.1f + s[2]) + 5f * gone * (1f - gone), s[2] + 6f * gone);
+            Mat4.rotateY(m, 3.1416f + 0.12f * (float) Math.sin(t * 1.3f + s[2])); if (gone > 0f) Mat4.rotateZ(m, side * gone * 9f);
+            Mat4.scale(m, 2.3f, 2.3f, 2.3f);
+            owl.anim = t + s[2]; owl.t = t; owl.x = s[0]; owl.z = s[2]; owl.y = s[1];
+            critters.owl(g, m, owl);
         }
         for (int i = 0; i < q.meteors.size(); i++) {
-            float[] e = q.meteors.get(i); if (e[5] < 0f || e[5] > 6f) continue;
-            float[] p = MiniFlight.meteor(e);
-            Mat4.setIdentity(m); Mat4.translate(m, p[0], p[1], p[2]); Mat4.rotateY(m, t * 2.1f + i); Mat4.rotateX(m, t * 2.7f); Mat4.scale(m, 1.05f, 1.05f, 1.05f);
-            g.draw(rock[i & 3], m, 0.7f, 0.45f, 0.35f, 1, 0.35f);
-            for (int k = 0; k < 22; k++) { float u = k / 22f, s = 2.5f * (1f - 0.6f * u); fx.add(FireFx.FLAME, p[0] - e[4] * MiniFlight.METEOR_V * 0.42f * u, p[1] + 7f * 0.42f * u, p[2], s, s, Mini3.hash(k + i * 31), (u + t * 1.7f) % 1f * 0.5f + 0.4f * u, 0.95f * (1f - u)); }
-            fx.add(FireFx.SPARK, p[0], p[1], p[2] - 0.5f, 3.4f, 3.4f, 0.5f, 0f, 0.5f);
+            float[] e = q.meteors.get(i); if (e[2] - z > MiniFlight.METEOR_SEEN || e[2] < z - 12f) continue;
+            float[] p = MiniFlight.meteor(e, z);
+            if (p[2] < ez - 2f) continue;
+            float in = Math.min(1f, (MiniFlight.METEOR_SEEN - (e[2] - z)) / 10f);
+            Mat4.setIdentity(m); Mat4.translate(m, p[0], p[1], p[2]); Mat4.rotateY(m, t * 2.1f + i); Mat4.rotateX(m, t * 2.7f); Mat4.scale(m, 1.35f * in, 1.35f * in, 1.35f * in);
+            g.draw(rock[i & 3], m, 0.75f, 0.45f, 0.32f, 1, 0.4f);
+            for (int k = 0; k < 24; k++) {                                       // la coda di fuoco, all'indietro lungo la corsia
+                float u = k / 24f, bz = p[2] + 13f * u, s = 3.4f * in * (1f - 0.6f * u) * Math.max(0f, Math.min(1f, (bz - ez - 2f) / 9f)), an = 6.283f * Mini3.hash(k + i * 31);
+                fx.add(FireFx.FLAME, MiniFlight.px(bz) + e[0] + 0.7f * u * (float) Math.cos(an), MiniFlight.py(bz) + e[1] + 0.7f * u * (float) Math.sin(an) + 0.8f * u, bz, s, s, Mini3.hash(k + i * 17), (u + t * 1.7f) % 1f * 0.5f + 0.4f * u, 0.95f);
+            }
+            fx.add(FireFx.GLOW, p[0], p[1], p[2] - 0.5f, 8f * in, 8f * in, 0.5f, 0f, 0.8f * Math.max(0f, Math.min(1f, (p[2] - ez - 2f) / 9f)));
+            for (float a = (float) Math.floor(p[2] / 3f) * 3f; a > z + 4f; a -= 3f) {            // le faville che la precedono: dicono in quale corsia arriva
+                float s = 0.75f + 0.25f * (float) Math.sin(a * 0.9f + t * 16f);
+                fx.add(FireFx.FLAME, MiniFlight.px(a) + e[0], MiniFlight.py(a) + e[1], a, s, s, Mini3.hash((int) a), 0.25f, 0.9f * in);
+            }
         }
         robot(g, t);
         for (int i = 0; i < 26; i++) {                                           // aria che scorre: dà il senso della velocità

@@ -4934,7 +4934,7 @@ public final class Scene3D {
 
     private void drawRobot(World3D w, Gfx3D g) {
         if (ski) drawPiste(w, g);                     // i paletti non lampeggiano col robot colpito
-        boolean blink = w.state == World3D.PLAYING && w.invuln > 0 && w.hurtT > 0.16f && !w.spinning() && ((int) (w.time * 14f) % 2 == 0);
+        boolean blink = w.state == World3D.PLAYING && w.vaultT < 0f && w.invuln > 0 && w.hurtT > 0.16f && !w.spinning() && ((int) (w.time * 14f) % 2 == 0);
         hero.flash = w.state == World3D.PLAYING && w.hurtT < 0.16f ? 1f - w.hurtT / 0.16f : 0f;   // lampo bianco del colpo subito
         if (blink) return;
         float[] b = m;
@@ -4969,6 +4969,7 @@ public final class Scene3D {
         } else Mat4.translate(b, w.px, baseY, w.pz);
         Mat4.rotateY(b, w.yaw + (w.spinning() ? w.spinAngle : 0) + (float) Math.atan(turnAt(w.pz + 0.5f) - turnAt(w.pz - 0.5f)) * (float) Math.cos(w.yaw));   // in curva guarda lungo il sentiero
         if (w.state == World3D.DYING) Mat4.rotateX(b, -w.stateTime * 5f);
+        if (w.vaultT >= 0f) { Mat4.translate(b, 0, 0.75f, 0); Mat4.rotateX(b, w.vaultAngle()); Mat4.translate(b, 0, -0.75f, 0); }      // la capriola sopra il gradino
         hero.still = riding;                          // nel carrello sta fermo, non corre
         noBend.g = g; noBend.lift = lift; swing(w.px, w.pz, sw); noBend.slide = turnAt(w.pz) + sw[0]; noBend.slideZ = sw[1];                 // il carrello segue i dossi vertice per vertice, il robot tutto intero
         hero.draw(noBend, b, w);

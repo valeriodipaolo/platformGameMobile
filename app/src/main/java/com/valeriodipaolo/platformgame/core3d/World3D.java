@@ -1296,7 +1296,47 @@ public final class World3D {
     /** Verso dell'ultimo comando laterale (0 = nessuno): la calamita di corsia non tira mai dalla parte opposta. */
     private float lastSide;
 
+    /** Durata della capriola con cui, nelle corse, si finisce sopra un gradino preso in pieno; vaultT = da quanto dura (-1 = niente capriola). */
+    public static final float VAULT = 0.62f;
+    public float vaultT = -1f;
+    private float vaultY, vaultZ, vaultTop, vaultEnd;
+
+    /** Quanto è girato in avanti il robot durante la capriola (radianti). */
+    public float vaultAngle() {
+        if (vaultT < 0f) return 0f;
+        float u = Math.max(0f, Math.min(1f, (vaultT / VAULT - 0.12f) / 0.82f));
+        return 6.2832f * u * u * (3f - 2f * u);
+    }
+
+    /**
+     * Nelle corse un gradino preso in pieno non ferma la corsa: il robot inciampa, perde un punto vita, rotola sopra lo spigolo e riparte dal
+     * livello più alto. Se ha toccato solo lo spigolo di fianco, lo scansa. Falso = niente gradino davanti (o sta già cadendo troppo in basso).
+     */
+    private boolean vault(float nz) {
+        float edge = (float) Math.floor(nz + R_WALL), end = edge + 0.8f, top = groundUnder(px, end, py + 7f);
+        if (top != top || top < py + 0.05f) { float d = slide(px, nz, true, 1f); if (d == 0f) return false; px += d; pz = nz; return true; }
+        float below = groundUnder(px, pz, py + 0.1f);
+        if (!onGround && below != below && py < top - 1.4f) return false;
+        hurtFrom(px, py + 0.4f, nz + 0.5f);
+        if (state != PLAYING) return true;
+        vaultT = 0f; vaultY = py; vaultZ = pz; vaultTop = top; vaultEnd = end; spinActive = false; onGround = false;
+        return true;
+    }
+
+    private void stepVault(float dt) {
+        vaultT += dt;
+        float u = Math.min(1f, vaultT / VAULT), a = Math.min(1f, u / 0.5f), b = Math.max(0f, Math.min(1f, (u - 0.22f) / 0.78f)), oy = py;
+        py = vaultY + (vaultTop - vaultY) * (float) Math.sin(1.5708f * a) + 0.85f * (float) Math.sin(3.1416f * Math.max(0f, (u - 0.12f) / 0.88f));
+        pz = vaultZ + (vaultEnd - vaultZ) * b;
+        vy = (py - oy) / Math.max(1e-3f, dt); vx = 0f; vz = cartSpeed(pz) * 0.5f; onGround = false; jumpBuffer = coyote = 0f; springBoost = bounceBoost = 0f;
+        if (u < 1f) return;
+        vaultT = -1f; py = groundY = vaultTop; vy = 0f; onGround = true; vz = cartSpeed(pz) * 0.75f;
+        invuln = 0.7f;                                                      // poco: il gradino dopo, se lo si prende in pieno, costa di nuovo
+        fx(px, py, pz, FX_STOMP, py);
+    }
+
     private void stepPlayer(float dt) {
+        if (vaultT >= 0f) { stepVault(dt); return; }
         if (sinkIn > 0f) {                                       // la nuvola cede piano sotto i piedi: si vede perché si perde la vita
             sinkIn += dt; py -= 1.5f * dt; vx = vz = vy = 0f; onGround = spinActive = false;
             if (sinkIn > SINK_IN) { sinkIn = 0f; die(); }
@@ -1423,6 +1463,7 @@ public final class World3D {
         if (!cart) for (float[] c : carts) if (pz >= c[1]) cartWall = Math.max(cartWall, c[1]);
         if (nz < pz && nz < cartWall + 0.35f && pz >= cartWall) { nz = pz; vz = 0; }   // muro invisibile alle spalle
         if (!blocked(px, nz, py)) pz = nz;
+        else if (cart && open && !wood && vault(nz)) { if (vaultT >= 0f || state != PLAYING) return; }
         else if (Math.abs(vz) > 0.5f && !cart) { float d = slide(px, nz, true, dt); if (d != 0) px += d; else vz = 0; }
         else vz = 0;
 
@@ -2997,6 +3038,7 @@ public final class World3D {
 
     private void die() {
         if (state != PLAYING) return;
+        vaultT = -1f;
         state = DYING;
         stateTime = 0;
         hp = 0;

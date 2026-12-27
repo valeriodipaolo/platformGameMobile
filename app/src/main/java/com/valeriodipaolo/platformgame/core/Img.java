@@ -144,7 +144,9 @@ public final class Img {
             BELL_HOOK = MG_APPLE + 16,
             /** Orlo e crepe delle nuvole che cedono, nel cielo 3D (tools/gen_crepe.py). */
             R3E_CREPE = BELL_HOOK + 1,
-            COUNT = BELL_HOOK + 2;
+            /** La pietra dei livelli 2D, un atlante per tema, e le lastre di marmo che cedono (tools/gen_pareti2d.py, disegnate da Walls2D). */
+            W2_WALLS = BELL_HOOK + 2, W2_CRUMBLE = W2_WALLS + 6,
+            COUNT = BELL_HOOK + 9;
 
     private static final int[] T2_OF = {HV_SKY, HV_MOUNTAINS, HV_HILLS, HV_FRINGE, HV_BRICK, HV_STONE, HV_SPRING, HV_CRUMBLE, HV_BOLT, HV_STORM, HV_STORM_C, HV_SEA};
 
@@ -266,7 +268,8 @@ public final class Img {
         "fx_charge",
         "u2_far", "u2_roots", "u2_mass", "u2_floor", "u2_ceil", "u2_wall", "u2_bridge", "u2_glow", "u2_stala", "u2_stalag", "u2_slope", "u2_web", "u2_ray", "u2_far_su", "u2_roots_su", "u2_mass_su", "u2_floor_su", "u2_ceil_su", "u2_wall_su", "u2_bridge_su", "u2_glow_su", "u2_stala_su", "u2_stalag_su", "u2_slope_su", "u2_far_wi", "u2_roots_wi", "u2_mass_wi", "u2_floor_wi", "u2_ceil_wi", "u2_wall_wi", "u2_bridge_wi", "u2_glow_wi", "u2_stala_wi", "u2_stalag_wi", "u2_slope_wi", "u2_far_sp", "u2_roots_sp", "u2_mass_sp", "u2_floor_sp", "u2_ceil_sp", "u2_wall_sp", "u2_bridge_sp", "u2_glow_sp", "u2_stala_sp", "u2_stalag_sp", "u2_slope_sp", "u2_far_fr", "u2_roots_fr", "u2_mass_fr", "u2_floor_fr", "u2_ceil_fr", "u2_wall_fr", "u2_bridge_fr", "u2_glow_fr", "u2_stala_fr", "u2_stalag_fr", "u2_slope_fr", "ar_crumble",
         "mg_apple", "mg_pear", "mg_peach", "mg_cone", "mg_ball", "mg_queen_0", "mg_queen_1", "mg_sting", "mg_nut", "mg_hive", "mg_basket", "mg_flower", "mg_ring", "mg_fir", "mg_hornet_0", "mg_hornet_1",
-        "fx_puleggia", "r3e_crepe"
+        "fx_puleggia", "r3e_crepe",
+        "w2_su", "w2_au", "w2_ar", "w2_fr", "w2_sp", "w2_hv", "w2_crumble"
     };
 
     /** L'immagine del sottosuolo (una delle U2_) nella serie della stagione th. */
