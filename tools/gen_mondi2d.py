@@ -512,5 +512,103 @@ def giochi():
         rr(c, 64, 116, 96, 144, 6); c.set_source_rgb(*np.array(lamp) * .9); c.fill_preserve(); st(c, 4); out(img(s, (160, 192)), name, False)
 
 
+# ================================================================ sottosuolo: pareti di fondo della stessa roccia di davanti (1024 = otto caselle), l'orlo del pavimento, gli arredi delle tane
+def tane():
+    Q = 1024; rk = wrap(tex("o2_cliff", 512 + 64), 64); lum = rk.mean(2); lum = np.tile(lum / lum.mean(), (2, 2)); r = np.random.default_rng(8)
+    def cloud(seed, cut):
+        n = np.random.default_rng(seed).random((Q, Q)); f = np.fft.fftfreq(Q); n = np.real(np.fft.ifft2(np.fft.fft2(n) * np.exp(-(f[:, None] ** 2 + f[None] ** 2) * cut))); return (n - n.mean()) / n.std()
+    A, B = cloud(3, 60000), cloud(4, 6000); shade = np.clip(1 + .13 * A + .06 * B, .6, 1.4)[..., None]
+    def put(base, s): a = np.asarray(img(s)).astype(np.float32) / 255; return base * (1 - a[..., 3:]) + a[..., :3] * a[..., 3:]
+    def nine(c, f):                                                    # ogni segno anche oltre i bordi, così la trama si ripete
+        for dx in (-Q, 0, Q):
+            for dy in (-Q, 0, Q): c.save(); c.translate(dx, dy); f(c); c.restore()
+    def stone(c, x, y, q, col, seed):
+        z = np.random.default_rng(seed); n = 9; P_ = [(x + q * (.82 + .3 * z.random()) * math.cos(a), y + q * .78 * (.82 + .3 * z.random()) * math.sin(a)) for a in np.arange(n) * 2 * math.pi / n]
+        c.move_to(*[(a + b) / 2 for a, b in zip(P_[-1], P_[0])])
+        for i in range(n): a, b = P_[i], P_[(i + 1) % n]; m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); c.curve_to(a[0], a[1], a[0], a[1], *m)
+        c.close_path(); g = cairo.LinearGradient(x, y - q, x, y + q); g.add_color_stop_rgb(0, *(np.array(col) * 1.25)); g.add_color_stop_rgb(1, *(np.array(col) * .7)); c.set_source(g); c.fill_preserve(); c.set_source_rgba(.05, .035, .03, .55); c.set_line_width(4); c.stroke()
+    # terra: calda, a strati, coi sassi dentro e le radici sottili
+    e = (lum ** .7)[..., None] * np.array([.255, .175, .118]) * shade; yy_ = np.arange(Q)[:, None]; st = .5 + .5 * np.sin(2 * math.pi * yy_ / Q * 5 + 1.3 * np.sin(2 * math.pi * np.arange(Q)[None] / Q * 2) + .9 * A); e = e * (.86 + .24 * st[..., None])
+    sf, c = surf(Q, Q); SS = [(r.random() * Q, r.random() * Q, 13 + 30 * r.random() ** 2, i) for i in range(34)]; nine(c, lambda c: [stone(c, x, y, q, (.27, .225, .185), i) for x, y, q, i in SS]); e = put(e, sf); out(np.dstack([np.clip(e, 0, 1), np.ones((Q, Q))]), "mo_back_earth")
+    # galleria: roccia fredda e scura coi segni di piccone
+    m = (lum ** 1.15)[..., None] * np.array([.190, .178, .182]) * shade; sf, c = surf(Q, Q); L = [(r.random() * Q, r.random() * Q, 16 + 26 * r.random(), .6 + .5 * r.random()) for _ in range(90)]
+    def cuts(c):
+        for x, y, l, a in L: c.move_to(x, y); c.line_to(x + l * math.cos(a), y + l * math.sin(a)); c.set_source_rgba(.05, .045, .05, .5); c.set_line_width(5); c.stroke(); c.move_to(x + 2, y - 4); c.line_to(x + 2 + l * math.cos(a), y - 4 + l * math.sin(a)); c.set_source_rgba(.42, .39, .38, .28); c.set_line_width(2.5); c.stroke()
+    nine(c, cuts); m = put(m, sf); out(np.dstack([np.clip(m, 0, 1), np.ones((Q, Q))]), "mo_back_mine")
+    # cristalli: roccia blu violetta con vene chiare e punte incastonate
+    k_ = (lum ** 1.05)[..., None] * np.array([.150, .160, .250]) * shade; vein = np.exp(-np.abs(B) * 9)[..., None]; k_ = k_ + vein * np.array([.05, .10, .15]); sf, c = surf(Q, Q); G = [(r.random() * Q, r.random() * Q, 44 + 46 * r.random(), r.random() * 6.28, int(r.integers(3))) for _ in range(11)]
+    def gems(c):
+        for x, y, q, a, t in G:
+            for j, (da, l) in enumerate(((-.55, .7), (.5, .75), (0, 1.1))):
+                b = a + da; ux, uy = math.cos(b), math.sin(b); w = q * .24; col = np.array(((.24, .50, .66), (.40, .34, .68), (.22, .58, .62))[t]) * (.72 + .16 * j)
+                for sg, f in ((-1, 1.18), (1, .72)): c.move_to(x, y); c.line_to(x - uy * w * sg, y + ux * w * sg); c.line_to(x + ux * q * l * .8 - uy * w * sg, y + uy * q * l * .8 + ux * w * sg); c.line_to(x + ux * q * l * 1.15, y + uy * q * l * 1.15); c.close_path(); c.set_source_rgb(*np.clip(col * f, 0, 1)); c.fill()
+    nine(c, gems); k_ = put(k_, sf); out(np.dstack([np.clip(k_, 0, 1), np.ones((Q, Q))]), "mo_back_crystal")
+    i_ = (.6 + .4 * lum)[..., None] * np.array([.27, .42, .56]) * shade; i_ = i_ + np.exp(-np.abs(B + .3 * A) * 5)[..., None] * np.array([.05, .07, .08]); out(np.dstack([np.clip(i_, 0, 1), np.ones((Q, Q))]), "mo_back_ice")
+    ink = (.12, .08, .06)
+    def st_(c, w=5, col=ink): c.set_source_rgb(*col); c.set_line_width(w); c.stroke()
+    s_, c = surf(96, 28, 4)                                            # orlo del pavimento: terra battuta e sassolini
+    c.move_to(0, 28); c.line_to(0, 15)
+    for i in range(13): c.line_to(i * 8, 14 + 3 * math.sin(i * 2.1) * (0 < i < 12))
+    c.line_to(96, 28); c.close_path(); c.set_source_rgb(.44, .34, .25); c.fill()
+    for i in range(13): c.move_to(i * 8 - 1, 15 + 3 * math.sin(i * 2.1) * (0 < i < 12)); c.line_to(i * 8 + 7, 15 + 3 * math.sin((i + 1) * 2.1) * (0 < i + 1 < 12)); c.set_source_rgb(.66, .53, .39); c.set_line_width(2.6); c.stroke()
+    for x, y, q in ((13, 13, 4.5), (30, 14, 3), (52, 12, 5), (61, 15, 3), (80, 13, 4)): c.arc(x, y, q, 0, 7); c.set_source_rgb(.55, .52, .49); c.fill_preserve(); st_(c, 1.4)
+    out(img(s_, (96, 28)), "mo_rim", False)
+    def wood(c, x0, y0, x1, y1, w):
+        a = math.atan2(y1 - y0, x1 - x0); l = math.hypot(x1 - x0, y1 - y0); c.save(); c.translate(x0, y0); c.rotate(a); c.rectangle(0, -w / 2, l, w); g = cairo.LinearGradient(0, -w / 2, 0, w / 2); g.add_color_stop_rgb(0, .66, .46, .27); g.add_color_stop_rgb(1, .36, .23, .13); c.set_source(g); c.fill_preserve(); st_(c, 5)
+        z = np.random.default_rng(int(x0 + y1))
+        for _ in range(int(l / 26)): q = z.random() * l * .85; y = (z.random() - .5) * w * .7; c.move_to(q, y); c.line_to(q + 14 + 20 * z.random(), y + 1.5); c.set_source_rgba(.17, .10, .05, .6); c.set_line_width(2.2); c.stroke()
+        c.restore()
+    s_, c = surf(400, 560, 1.5)                                        # armatura di legno: cinque caselle per sette
+    wood(c, 42, 60, 42, 556, 40); wood(c, 358, 60, 358, 556, 40); wood(c, 58, 150, 140, 62, 22); wood(c, 342, 150, 260, 62, 22); wood(c, 4, 38, 396, 38, 46)
+    for x in (42, 358): [(c.arc(x + d, 38, 5, 0, 7), c.set_source_rgb(.30, .30, .33), c.fill()) for d in (-10, 10)]
+    out(img(s_, (400, 560)), "mo_timber")
+    s_, c = surf(240, 280, 2); g = cairo.RadialGradient(120, 150, 6, 120, 150, 118)      # lanterna col suo alone
+    for t, a in ((0, .62), (.35, .26), (1, 0)): g.add_color_stop_rgba(t, 1, .78, .36, a)
+    c.arc(120, 150, 118, 0, 7); c.set_source(g); c.fill(); c.move_to(120, 0); c.line_to(120, 104); st_(c, 5, (.25, .20, .16)); c.arc(120, 114, 12, math.pi, 0); st_(c, 5)
+    c.rectangle(98, 122, 44, 54); c.set_source_rgb(1, .84, .42); c.fill(); c.move_to(120, 134); c.curve_to(134, 150, 130, 168, 120, 168); c.curve_to(110, 168, 106, 150, 120, 134); c.set_source_rgb(1, .97, .82); c.fill()
+    for x in (98, 120, 142): c.move_to(x, 122); c.line_to(x, 176); st_(c, 4)
+    for y, h in ((112, 12), (174, 12)): c.rectangle(92, y, 56, h); c.set_source_rgb(.42, .34, .28); c.fill_preserve(); st_(c, 4)
+    out(img(s_, (240, 280)), "mo_lantern")
+    s_, c = surf(280, 220, 2)                                          # radici che pendono dal soffitto
+    for x0, dx, l, w in ((60, -34, 150, 15), (110, 12, 205, 20), (150, 30, 130, 13), (190, -8, 175, 17), (228, 36, 120, 12), (92, -50, 95, 9), (170, 60, 88, 9)):
+        T_ = [(x0 + dx * t + 9 * math.sin(t * 7 + x0), -6 + l * t) for t in np.linspace(0, 1, 26)]
+        for extra, col in ((5, ink), (0, (.50, .35, .22)), (-.55, (.66, .49, .32))):
+            for i in range(25): ww = w * (1 - i / 26) ** .8; ww = ww + extra if extra >= 0 else ww * .32; c.move_to(T_[i][0] - (0 if extra >= 0 else ww * .8), T_[i][1]); c.line_to(T_[i + 1][0] - (0 if extra >= 0 else ww * .8), T_[i + 1][1]); c.set_source_rgb(*col); c.set_line_width(max(1, ww)); c.stroke()
+    out(img(s_, (280, 220)), "mo_root")
+    s_, c = surf(260, 200, 2)                                          # cristalli grandi che spuntano dal pavimento
+    g = cairo.RadialGradient(130, 130, 6, 130, 130, 128); g.add_color_stop_rgba(0, .45, .85, 1, .42); g.add_color_stop_rgba(1, .45, .85, 1, 0); c.arc(130, 130, 128, 0, 7); c.set_source(g); c.fill()
+    for x, h, w, a, col in ((84, 96, 32, -.35, (.36, .62, .90)), (182, 104, 34, .32, (.50, .46, .92)), (150, 82, 26, .10, (.34, .78, .86)), (118, 158, 44, -.06, (.42, .80, .98)), (60, 58, 22, -.6, (.52, .48, .94)), (212, 58, 22, .62, (.34, .78, .86))):
+        c.save(); c.translate(x, 198); c.rotate(a); c.move_to(-w / 2, 4); c.line_to(-w / 2, -h * .78); c.line_to(0, -h); c.line_to(w / 2, -h * .78); c.line_to(w / 2, 4); c.close_path(); c.set_source_rgb(*col); c.fill_preserve(); st_(c, 5, (.08, .12, .24))
+        for x0, x1, f in ((-w / 2 + 2, -w * .14, 1.32), (w * .16, w / 2 - 2, .66)): c.move_to(x0, 2); c.line_to(x0, -h * .77); c.line_to(0, -h + 4); c.line_to(x1, -h * .72); c.line_to(x1, 2); c.close_path(); c.set_source_rgba(*np.clip(np.array(col) * f, 0, 1), .85); c.fill()
+        c.restore()
+    out(img(s_, (260, 200)), "mo_crystals")
+    s_, c = surf(160, 110, 3)                                          # funghi
+    for x, h, w, col in ((44, 58, 56, (.86, .44, .30)), (104, 82, 76, (.92, .62, .30)), (136, 40, 40, (.86, .44, .30))):
+        c.move_to(x - w * .13, 110); c.curve_to(x - w * .08, 110 - h * .5, x - w * .1, 110 - h * .6, x - w * .1, 110 - h * .7); c.line_to(x + w * .1, 110 - h * .7); c.curve_to(x + w * .1, 110 - h * .5, x + w * .08, 110 - h * .4, x + w * .14, 110); c.close_path(); c.set_source_rgb(.93, .86, .72); c.fill_preserve(); st_(c, 4)
+        c.move_to(x - w / 2, 110 - h * .6); c.curve_to(x - w / 2, 110 - h * 1.12, x + w / 2, 110 - h * 1.12, x + w / 2, 110 - h * .6); c.curve_to(x + w * .25, 110 - h * .5, x - w * .25, 110 - h * .5, x - w / 2, 110 - h * .6); c.close_path(); c.set_source_rgb(*col); c.fill_preserve(); st_(c, 4)
+        for dx, dy, q in ((-.2, .78, .07), (.12, .86, .08), (.28, .7, .05)): c.arc(x + dx * w, 110 - h * dy, w * q, 0, 7); c.set_source_rgb(1, .95, .84); c.fill()
+    out(img(s_, (160, 110)), "mo_shrooms", False)
+    s_, c = surf(260, 150, 2); z = np.random.default_rng(4)            # mucchio di nocciole
+    for row in range(5):
+        for i in range(9 - 2 * row):
+            x, y = 130 + (i - (8 - 2 * row) / 2) * 27 + 5 * (z.random() - .5), 132 - row * 24 + 4 * z.random(); c.save(); c.translate(x, y); c.rotate((z.random() - .5) * 1.2); c.move_to(0, -17); c.curve_to(20, -10, 18, 16, 0, 17); c.curve_to(-18, 16, -20, -10, 0, -17); c.close_path(); g = cairo.LinearGradient(-14, -10, 14, 14); g.add_color_stop_rgb(0, .86, .58, .30); g.add_color_stop_rgb(1, .50, .28, .12); c.set_source(g); c.fill_preserve(); st_(c, 3.4); c.arc(0, 9, 9, .2, math.pi - .2); c.set_source_rgb(.80, .70, .52); c.fill(); c.restore()
+    out(img(s_, (260, 150)), "mo_nuts", False)
+    s_, c = surf(300, 130, 2); c.move_to(14, 126); c.curve_to(0, 78, 40, 62, 150, 62); c.curve_to(260, 62, 300, 78, 286, 126); c.close_path(); c.set_source_rgb(.80, .64, .32); c.fill_preserve(); st_(c, 5); z = np.random.default_rng(5)      # giaciglio di paglia, con la coperta e un cuscino
+    for _ in range(80): x, y = 16 + 268 * z.random(), 70 + 54 * z.random(); a = (z.random() - .5) * .9; c.move_to(x, y); c.line_to(x + 22 * math.cos(a), y + 22 * math.sin(a)); st_(c, 2.2, ((.95, .82, .48), (.60, .44, .18))[int(z.random() < .4)])
+    c.move_to(120, 66); c.curve_to(150, 34, 260, 36, 280, 74); c.line_to(286, 122); c.line_to(128, 122); c.close_path(); c.set_source_rgb(.74, .24, .20); c.fill_preserve(); st_(c, 5)
+    for i in range(3): c.move_to(160 + 44 * i, 44 + 2 * i); c.line_to(164 + 44 * i, 122); st_(c, 8, (.94, .80, .50))
+    c.save(); c.translate(68, 62); c.scale(44, 21); c.arc(0, 0, 1, 0, 7); c.restore(); c.set_source_rgb(.95, .92, .84); c.fill_preserve(); st_(c, 5); out(img(s_, (300, 130)), "mo_bed", False)
+    s_, c = surf(320, 260, 2)                                          # la dispensa: due ripiani con vasi e formaggi
+    for y in (120, 236):
+        for i, x in enumerate((40, 92, 150, 214, 276)):
+            t = (i + (y > 200)) % 4
+            if t == 0: c.rectangle(x - 19, y - 52, 38, 50); c.set_source_rgb(.78, .32, .22); c.fill_preserve(); st_(c, 4); c.rectangle(x - 23, y - 62, 46, 14); c.set_source_rgb(.90, .80, .58); c.fill_preserve(); st_(c, 4)
+            if t == 1: c.move_to(x - 28, y - 2); c.line_to(x - 28, y - 26); c.line_to(x + 28, y - 40); c.line_to(x + 28, y - 2); c.close_path(); c.set_source_rgb(.98, .80, .32); c.fill_preserve(); st_(c, 4); [(c.arc(x + dx, y - dy, 4.5, 0, 7), c.set_source_rgb(.80, .58, .16), c.fill()) for dx, dy in ((-12, 14), (8, 20), (18, 10))]
+            if t == 2: c.move_to(x - 15, y - 2); c.curve_to(x - 30, y - 36, x - 12, y - 46, x - 9, y - 58); c.line_to(x + 9, y - 58); c.curve_to(x + 12, y - 46, x + 30, y - 36, x + 15, y - 2); c.close_path(); c.set_source_rgb(.42, .56, .46); c.fill_preserve(); st_(c, 4)
+            if t == 3: [(c.arc(x + dx, y - dy, 13, 0, 7), c.set_source_rgb(.84, .26, .20), c.fill_preserve(), st_(c, 4)) for dx, dy in ((-14, 14), (14, 14), (0, 34))]
+        wood(c, 6, y + 9, 314, y + 9, 20)
+    wood(c, 18, 60, 18, 258, 18); wood(c, 302, 60, 302, 258, 18); out(img(s_, (320, 260)), "mo_shelf")
+
+
 if __name__ == "__main__":
-    for n in sys.argv[1:] or ("montagna", "isola", "deserto", "fabbrica", "cose", "macchine", "fondi", "giochi"): globals()[n]()
+    for n in sys.argv[1:] or ("montagna", "isola", "deserto", "fabbrica", "cose", "macchine", "fondi", "giochi", "tane"): globals()[n]()

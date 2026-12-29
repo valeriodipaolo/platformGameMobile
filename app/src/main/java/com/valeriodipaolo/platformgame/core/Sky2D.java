@@ -35,6 +35,9 @@ public final class Sky2D {
     static boolean slamming(float[] q, float t) { float u = t / q[4] + q[5]; u -= (float) Math.floor(u); return u >= 0.50f && u < 0.57f; }
     static boolean shaking(float[] q, float t) { float u = t / q[4] + q[5]; u -= (float) Math.floor(u); return u >= 0.36f && u < 0.50f; }
     /** Il raggio: 1 acceso, fra 0 e 1 sta per accendersi. */
+    /** Raggio del masso che rotola; a che punto della corsa è (0..1), o quanti secondi mancano alla prossima (negativo). */
+    static final float ROLL = 0.95f;
+    static float roll(float[] q, float t) { float run = Math.abs(q[1] - q[0]) / q[3], u = (t + q[5]) % q[4]; return u < run ? u / run : u - q[4]; }
     static float beam(float[] b, float t) { float u = t / b[3] + b[4]; u -= (float) Math.floor(u); return u < 0.45f ? 1f : u > 0.82f ? 0.5f : 0f; }
 
     /** Dove sta il masso m al tempo t: out = {x del bordo sinistro, y della cima}. */

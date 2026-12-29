@@ -252,6 +252,7 @@ public final class Game {
         startHold = mini == null && x == level.startX && x > 6f; if (startHold) camX = Math.max(0f, x - START_LEFT);
         camY = level.tall ? Math.max(0f, Math.min(level.h - 12f, y + player.h - 8f)) : 0;
         if (level.classic) { if (frame == null) frame = framePath(level); camV = 0f; camFeet = y + player.h; camY = camBase = frameAt(x + player.w / 2); }
+        if (level.still) { frameTo = Float.NaN; stepStill(0f); }
         ride = -1; hang = -1; hangOff = 0f; splash = null;
         fallFrom = y;
     }
@@ -556,6 +557,7 @@ public final class Game {
             if (in < 0.45f && !p.onGround && p.vy < 0f) { p.y = bot; p.vy = 0f; continue; }      // capocciata
             boolean l = p.x + p.w / 2 < (x0 + x1) / 2; p.x = l ? x0 + 0.03f - p.w : x1 - 0.03f; if (l ? p.vx > 0 : p.vx < 0) p.vx = 0f;
         }
+        for (float[] q : level.rollers) { float u = Sky2D.roll(q, time); if (u < 0f) continue; float cx = q[0] + (q[1] - q[0]) * u, cy = q[2] - Sky2D.ROLL, dx = Math.max(0f, Math.abs(p.x + p.w / 2 - cx) - p.w * 0.4f), dy = Math.max(0f, Math.max(p.y + 0.15f - cy, cy - p.y - p.h + 0.05f)); if (dx * dx + dy * dy < 0.72f && Math.min(u, 1f - u) * Math.abs(q[1] - q[0]) > 1f) hurtFrom(cx, cy); }
         for (float[] b : level.beams) if (Sky2D.beam(b, time) == 1f && p.x + p.w > b[0] + 0.32f && p.x < b[0] + 0.68f && p.y + p.h > b[1] && p.y < b[2]) hurtFrom(b[0] + 0.5f, p.y + p.h / 2);
     }
 
@@ -910,7 +912,27 @@ public final class Game {
     /** A che riga del quadro stanno i piedi, dove il quadro segue il robot: in basso quando la strada sale, più in alto quando scende, così si vede dove si va. */
     float feetRow(float x) { return 8.4f - Math.max(0f, Math.min(2f, 0.4f * (frameAt(x + 9f) - frameAt(x - 1f)))); }
 
+    /**
+     * Il quadro fermo. Sta su uno dei piani del livello (Level.frames) e da lì non si muove finché il robot, quando si appoggia, resta comodamente dentro: né i salti, né i gradini, né le casse lo
+     * spostano. Se ci si appoggia troppo vicino all'orlo, o si cade fuori, passa al piano giusto con un movimento solo.
+     */
+    private void stepStill(float dt) {
+        float feet = player.y + player.h, r = feet - frameTo; boolean on = player.onGround || ride >= 0 || hang >= 0;
+        boolean floors = level.frames != null; float hi = floors ? 2.4f : 4.4f, lo = floors ? 11.35f : 10.95f;
+        if (Float.isNaN(frameTo) || on && (r < hi || r > lo) || !on && player.vy > 0f && r > lo + 0.4f || !on && r < -0.6f) {
+            float best = Float.NaN, bd = 1e9f; float want = on || Float.isNaN(frameTo) ? 8f : player.vy > 0f ? 6.5f : 9f;
+            if (floors) { for (int f : level.frames) { float d = Math.abs(feet - f - want); if (d < bd) { bd = d; best = f; } } }
+            else for (int f = Math.floorMod((int) level.startY + 1 - 8, 4); f <= level.h - 12 + 3; f += 4) { float c = Math.max(0, Math.min(level.h - 12, f)), d = Math.abs(feet - c - want); if (d < bd) { bd = d; best = c; } }
+            if (best != frameTo) { if (Float.isNaN(frameTo)) camY = best; frameTo = best; }
+        }
+        float k = !on && player.vy > 12f ? 9f : 6.5f; camV += (k * k * (frameTo - camY) - 2f * k * camV) * dt; camY += camV * dt;
+        if (Math.abs(frameTo - camY) < 0.004f && Math.abs(camV) < 0.05f) { camY = frameTo; camV = 0f; }
+        camY = Math.max(0f, Math.min(level.h - 12f, Math.max(camY, feet - 12.4f)));
+    }
+    private float frameTo = Float.NaN;
+
     private void stepFrame(float dt) {
+        if (level.still) { stepStill(dt); return; }
         float base = frameAt(player.x + player.w / 2), feet = player.y + player.h, step = base - camBase, k = 3.4f;
         camBase = base;
         if (Math.abs(step) < 6f * dt) camY += step;                     // andando avanti segue il tracciato; un salto del tracciato (una rupe) lo raccorda la molla

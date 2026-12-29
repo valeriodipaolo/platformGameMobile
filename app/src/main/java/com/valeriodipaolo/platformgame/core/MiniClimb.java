@@ -119,7 +119,7 @@ final class MiniClimb extends Mini {
         for (float[] q : holds) {
             if (q[1] < -1.5f || q[1] > ROWS + 1f) continue;
             float jx = q[3] == PLANK && q[7] >= 0f && q[7] < 0.75f ? 0.05f * (float) Math.sin(clock * 80f) : 0f; int n = Math.max(1, Math.round(q[2])); float k = q[2] / n;
-            if (q[3] == CABIN) { for (float e : new float[] {0.3f, q[2] - 0.3f}) Renderer.rope(p, Img.FX_ROPE, (q[0] + e - cam) * s, -0.5f * s, (q[0] + e - cam) * s, (q[1] + 0.1f) * s, 0.14f * s); Classic2D.beam(p, Classic2D.LOG, q[0], q[1], q[2], cam, s); continue; }
+            if (q[3] == CABIN) { for (float e : new float[] {0.3f, q[2] - 0.3f}) Renderer.rope(p, Img.FX_ROPE, (q[0] + e - cam) * s, -0.5f * s, (q[0] + e - cam) * s, (q[1] + 0.1f) * s, 0.14f * s); Classic2D.beam(p, Classic2D.LOG, q[0], q[1], q[2], cam, s, (int) (q[4] * 3f)); continue; }
             for (int i = 0; i < n; i++) {
                 float xa = Math.round((q[0] + jx + i * k - cam) * s), xb = Math.round((q[0] + jx + (i + 1) * k - cam) * s), ya = Math.round(q[1] * s);
                 if (q[3] == PLANK) { p.image(Img.world(9, Img.L_CRUMBLE), xa, ya, xb - xa, k * s, false, 1f); continue; }

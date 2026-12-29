@@ -34,21 +34,21 @@ final class Walls2D {
     /** Il terreno dei mondi aggiunti: anche lui una superficie sola, col manto in cima. */
     static void ground(Level lv, Painter p, int x, int y, float x0, float y0, float x1, float y1, float s, float alpha) {
         boolean top = lv.get(x, y - 1) == Level.GROUND || lv.get(x, y - 1) == Level.FAKE_GROUND || lv.slope(x, y - 1);
-        int h = side(soil(lv, x - 1, y), soil(lv, x + 1, y)), v = side(top, soil(lv, x, y + 1) || lv.get(x, y + 1) == Level.STONE), i = h * 4 + (x & 3), j = v * 4 + (y & 3), sh = y <= lv.snow ? Img.NE_GROUND : Img.world(lv.theme, Img.L_GROUND); float e = 0.4f / 1280f;
+        int h = side(soil(lv, x - 1, y), soil(lv, x + 1, y)), v = side(top, soil(lv, x, y + 1) || lv.get(x, y + 1) == Level.STONE), i = h * 4 + (x & 3), sh = y <= lv.snow ? Img.NE_GROUND : Img.world(lv.theme, Img.L_GROUND); float e = 0.4f / 1280f; boolean dark = !top && lv.inner(x, y - 1) > 0; int j = (dark ? v == 3 ? 2 : 1 : v) * 4 + (y & 3);      // sotto terra il pavimento è di terra battuta: niente erba
         if (alpha >= 1f) p.cell(sh, i, j, 16, 16, x0, y0, x1 - x0, y1 - y0, false); else p.quad(sh, i / 16f + e, j / 16f + e, (i + 1) / 16f - e, (j + 1) / 16f - e, x0, y0, x1, y0, y1 - y0, alpha);
         if (top) return;
         float a = (h == 0 || h == 3) ? 0.07f * s : 0f, b = (h == 2 || h == 3) ? 0.07f * s : 0f;
-        p.image(fringe(lv, y), x0 + a, y0 - 0.27f * s, x1 - x0 - a - b, 0.31f * s, false, alpha);
+        if (dark) p.image(Img.MO_RIM, x0 + a, y0 - 0.13f * s, x1 - x0 - a - b, 0.30f * s, false, alpha); else p.image(fringe(lv, y), x0 + a, y0 - 0.27f * s, x1 - x0 - a - b, 0.31f * s, false, alpha);
     }
 
     static void tile(Level lv, Painter p, int x, int y, float x0, float y0, float x1, float y1, float s, float alpha) {
-        int h = side(joins(lv, x - 1, y), joins(lv, x + 1, y)), v = side(joins(lv, x, y - 1), joins(lv, x, y + 1)), i = h * 4 + (x & 3), j = v * 4 + (y & 3);
+        int h = side(joins(lv, x - 1, y), joins(lv, x + 1, y)), v = side(joins(lv, x, y - 1), joins(lv, x, y + 1)), i = h * 4 + (x & 3); boolean dark = lv.theme >= 6 && (v == 0 || v == 3) && lv.inner(x, y - 1) > 0; int j = (dark ? v == 3 ? 2 : 1 : v) * 4 + (y & 3);
         float e = 0.4f / 1280f;                                        // mezzo pixel dentro il pezzo: i vicini nell'atlante non si affacciano
         if (alpha >= 1f) p.cell(sheet(lv, y), i, j, 16, 16, x0, y0, x1 - x0, y1 - y0, false);
         else p.quad(sheet(lv, y), i / 16f + e, j / 16f + e, (i + 1) / 16f - e, (j + 1) / 16f - e, x0, y0, x1, y0, y1 - y0, alpha);
         if (lv.theme == 5 || v == 1 || v == 2) return;
         int f = lv.theme >= 6 ? fringe(lv, y) : lv.theme == 4 ? Img.SP_FRINGE : lv.theme == 3 ? Img.FR_FRINGE : lv.theme == 2 ? Img.AR_FRINGE : lv.theme == 1 ? Img.AU_FRINGE : Img.FRINGE;      // l'erba, le foglie o la neve che spuntano dal bordo
         float a = (h == 0 || h == 3) ? 0.07f * s : 0f, b = (h == 2 || h == 3) ? 0.07f * s : 0f;
-        p.image(f, x0 + a, y0 - 0.27f * s, x1 - x0 - a - b, 0.31f * s, false, alpha);
+        if (dark) p.image(Img.MO_RIM, x0 + a, y0 - 0.13f * s, x1 - x0 - a - b, 0.30f * s, false, alpha); else p.image(f, x0 + a, y0 - 0.27f * s, x1 - x0 - a - b, 0.31f * s, false, alpha);
     }
 }

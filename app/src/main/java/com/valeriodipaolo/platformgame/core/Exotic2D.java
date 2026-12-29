@@ -38,7 +38,6 @@ final class Exotic2D extends Worlds2D {
     private void crane(float x0, float x1, float rail, float drop, float per, float phase) { lv.magnets.add(new float[] {x0, x1, rail, per, phase, drop}); }
     private void beam(int c, int top, int bottom, float per, float phase) { lv.beams.add(new float[] {c, top, bottom, per, phase}); }
     private void vine(float x, float top, float len, float amp, float per, float phase) { lv.ropes.add(new float[] {x, top, len, amp, per, phase}); }
-    private void line(float x0, float y0, float x1, float y1, float w, float phase, float per, float top) { lv.movers.add(new float[] {Sky2D.LINE, x0, y0, w, phase, x1, y1, per, Classic2D.LIFT, top}); }
     /** Stanza scavata, con la parete di fondo. */
     private void room(int x0, int y0, int x1, int y1) { fill(x0, y0, x1, y1, Level.EMPTY); lv.hollows.add(new int[] {x0, y0, x1, y1, 1}); }
     private void spikes(int c, int r, int n) { for (int i = 0; i < n; i++) lv.thorns.add(new float[] {c + i, r - 1}); }

@@ -126,6 +126,29 @@ public final class Level {
     public int walls = -1;
     /** In montagna: da questa riga in su c'è la neve (-1 = da nessuna parte). */
     public int snow = -1;
+    /** Quadri fissi: la riga in cima al quadro, per ogni piano del livello. Il quadro sta fermo su uno di questi e passa a un altro solo quando si cambia piano. null = uno ogni quattro righe. */
+    public int[] frames;
+    /** Il quadro non insegue il robot: sta fermo, e si sposta (una volta sola) quando si va ad appoggiarsi troppo in alto o troppo in basso. */
+    public boolean still;
+    /** Massi che rotolano {colonna da cui partono, colonna d'arrivo, riga del pavimento, velocità, periodo, fase}. */
+    public final List<float[]> rollers = new ArrayList<float[]>();
+    private byte[] inner;
+    private boolean rock(int x, int y) { char c = get(x, y); return c == GROUND || c == STONE || c == FAKE_GROUND || c == FAKE || slope(x, y); }
+    /** Dentro la montagna: 0 = all'aperto, altrimenti il tipo di parete di fondo (hollows). Conta solo dove c'è un tetto sopra, o roccia da tutte e due le parti (i pozzi). */
+    public int inner(int x, int y) {
+        if (x < 0 || y < 0 || x >= w || y >= h) return 0;
+        if (inner == null) {
+            inner = new byte[w * h];
+            for (int pass = 0; pass < 2; pass++) for (int[] q : hollows) if (q.length > 4) for (int i = Math.max(0, q[0]); i <= Math.min(w - 1, q[2]); i++) for (int j = Math.max(0, q[1]); j <= Math.min(h - 1, q[3]); j++) {
+                boolean in = false; for (int k = j - 1; k >= 0 && k > j - 16 && !in; k--) in = rock(i, k);
+                if (!in) { int l = 1, r = 1; while (l < 8 && !rock(i - l, j)) l++; while (r < 8 && !rock(i + r, j)) r++; in = l + r <= 7; }
+                if (!in) in = j > 0 && inner[(j - 1) * w + i] > 0;                                             // sotto la bocca di un pozzo
+                if (!in) for (float[] t : tides) if (i >= t[0] && i < t[1] && j >= Math.floor(t[2])) in = true;      // sott'acqua
+                if (in) inner[j * w + i] = (byte) q[4];
+            }
+        }
+        return inner[y * w + x];
+    }
     /** Vani dentro il legno {x0, y0, x1, y1} compresi: dietro si vede la parete interna. */
     public final List<int[]> hollows = new ArrayList<int[]>();
     /** Massi {colonna, riga in cima, larghezza, altezza}; pali e telai di legno {x, riga in alto, riga in basso}. */
