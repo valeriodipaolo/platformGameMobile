@@ -47,6 +47,10 @@ final class Classic2D {
             p.quad(img, u + e, v + e, u + 1f / n - e, v + 1f / n - e, xa, ya, xb, ya, yb - ya, 1f);
             if (!in) continue;
             int m = (corner(lv, x, y) ? 1 : 0) + (corner(lv, x + 1, y) ? 2 : 0) + (corner(lv, x, y + 1) ? 4 : 0) + (corner(lv, x + 1, y + 1) ? 8 : 0); if (m > 0) p.cell(Img.MO_SHADE, m & 3, m >> 2, 4, 4, xa, ya, xb - xa, yb - ya, false);      // l'ombra della roccia, sfumata: gli spigoli delle caselle non si vedono
+            if (y > 0 && lv.inner(x, y - 1) == 0 && !hides(lv, x, y - 1) && lv.get(x, y - 1) != Level.THIN) for (int i = 0; i < 12; i++) {      // aperta in alto (un camino): il bordo di dietro è frastagliato
+                float xx = x + i / 12f, r = 0.34f + 0.16f * (float) Math.sin(xx * 2.3f + y) + 0.08f * (float) Math.sin(xx * 5.9f), xs = (xx - cam) * s, xe = (xx + 1f / 12f - cam) * s + 1f, h = r * s, ua = u + i / 12f / n; p.quad(img, ua, v + (1f - r) / n, ua + 1f / 12f / n, v + 1f / n - e, xs, ya - h, xe, ya - h, h + 1f, 1f);
+                p.rect(xs, ya - h, xe - xs, 0.13f * s, 0xFF8A8078); p.rect(xs, ya - h, xe - xs, 0.035f * s, 0xFF2A2320);
+            }
             for (int d = -1; d <= 1; d += 2) if (lv.inner(x + d, y) == 0 && !hides(lv, x + d, y)) for (int i = 0; i < 24; i++) {      // la bocca
                 float yy = y + i / 24f, r = 0.44f + 0.24f * (float) Math.sin(yy * 1.9f + x) + 0.10f * (float) Math.sin(yy * 4.7f) + 0.03f * (float) Math.sin(yy * 11f), xo = d > 0 ? x + 1 : x - r, vv = v + i / 24f / n;
                 float ua = Math.floorMod(x + d, n) / (float) n; ua = d > 0 ? ua : ua + (1f - r) / n; float xs = (xo - cam) * s, xe = (xo + r - cam) * s, h = s / 24f + 1f;

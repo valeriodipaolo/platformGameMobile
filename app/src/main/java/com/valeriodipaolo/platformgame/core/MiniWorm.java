@@ -81,7 +81,8 @@ final class MiniWorm extends Mini {
         // il terreno copre la parte del verme che è ancora sotto: una striscia di sabbia ridisegnata davanti
         if (mode == 2) for (float q : new float[] {x0, x1}) for (int c = (int) Math.floor(q) - 2; c <= (int) Math.floor(q) + 2; c++) { int xa = Math.round((c - cam) * s), xb = Math.round((c + 1 - cam) * s); for (int y = G; y < ROWS; y++) Walls2D.ground(g.level, p, c, y, xa, Math.round(y * s), xb, Math.round((y + 1) * s), s, 1f); }
         drawDrops(p, s, cam, 6f);
-        if (life > 0 && (mode < 2)) { float j = mode == 1 ? 0.10f * (float) Math.sin(clock * 60f) : 0f, h = mode == 1 ? 0.95f : 0.55f + 0.08f * (float) Math.sin(clock * 12f); at(p, Img.FX_MOUND, s, cam, x + j, G - h / 2 + 0.06f, 2.3f, h, 0f, false, 1f); if (mode == 1) p.text("!", (x - cam) * s, (G - 1.3f) * s, 1.0f * s, Painter.ALIGN_CENTER, (int) (clock * 14f) % 2 == 0 ? 0xFFFF4030 : 0xFFFFFFFF); }
+        if (life > 0 && (mode < 2)) { float j = mode == 1 ? 0.10f * (float) Math.sin(clock * 60f) : 0f, h = mode == 1 ? 0.95f : 0.55f + 0.08f * (float) Math.sin(clock * 12f); at(p, Img.FX_MOUND, s, cam, x + j, G - h / 2 + 0.06f, 2.3f, h, 0f, false, 1f); if (mode == 1) for (int k = 0; k < 14; k++) { float u = (clock * 2.4f + k * 0.0714f * 3f) % 1f, side = (k * 0.618f % 1f - 0.5f) * 2f, z = 0.12f + 0.10f * (k * 0.37f % 1f); p.rect((x + side * (0.5f + 0.9f * u) - z / 2 - cam) * s, (G - 0.3f - (2.2f + 1.2f * (k % 3)) * 1.6f * u * (1f - u)) * s, z * s, z * s, (int) (255 * (1f - u * u)) << 24 | (k % 2 == 0 ? 0xE8B870 : 0xC48A48)); }      // la sabbia che ribolle: sta per uscire
+        }
         for (float[] q : bits) p.rect((q[0] - 0.07f - cam) * s, (q[1] - 0.07f) * s, 0.15f * s, 0.15f * s, (int) (255 * (1f - q[4] / 0.8f)) << 24 | 0xE0A860);
     }
 }

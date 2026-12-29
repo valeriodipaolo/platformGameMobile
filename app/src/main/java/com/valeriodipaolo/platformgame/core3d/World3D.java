@@ -381,6 +381,7 @@ public final class World3D {
             Branches3D.apply(this);                      // tratti speciali: percorsi, il bivio del livello 2, la galleria del 18
         }
         if (open) { flatSpots(); fromHigh(); }
+        if (levelNo >= 75 && coin != null) gemsList.removeIf(g -> Math.hypot(Math.hypot(g[0] - coin[0], g[2] - coin[2]), g[1] - coin[1]) < 4f);      // niente gemme che portino al gettone
         seasonSkins();
         if (coinFoeIdx >= 0 && coinFoeIdx < enemies.size()) coinFoe = enemies.get(coinFoeIdx);
         gemsList.removeIf(g -> g[2] < 1.5f + 0.6f && g[1] < 2.5f);     // niente gemme dietro (o sotto) il punto di partenza: si parte e si va avanti

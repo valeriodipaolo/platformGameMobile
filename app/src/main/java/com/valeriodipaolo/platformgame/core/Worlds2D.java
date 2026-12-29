@@ -15,7 +15,9 @@ class Worlds2D {
 
     static boolean has(int id) { return id == 75 || id == 77 || id == 79 || id == 81 || id == 83 || Exotic2D.has(id); }
 
-    static Level build(int id) {
+    /** Il gettone premia chi guarda: niente gemme lì attorno, che ce lo porterebbero per mano. */
+    static Level build(int id) { Level l = draw(id); if (l.coin != null) l.shards.removeIf(q -> Math.hypot(q[0] - l.coin[0], q[1] - l.coin[1]) < 6f); return l; }
+    private static Level draw(int id) {
         switch (id) {
             case 75: return cherry();
             case 77: return puffs();
@@ -163,7 +165,7 @@ class Worlds2D {
     /** Buca larga tre dalla riga r al pavimento f: ha un appoggio ogni tre righe, una volta di qua e una di là, così ci si scende e ci si risale. */
     void hole(int c, int r, int f) { dig(c, r, c + 2, f - 1); for (int y = f - 3, k = 0; y > r + 1; y -= 3, k++) lv.set(k % 2 == 0 ? c + 2 : c, y, Level.STONE); }
     void fir(float x, int r, float h) { boolean n = r <= lv.snow; lv.decor.add(new float[] {n ? Img.NE_FIR : Img.MO_FIR, x, r - h + 0.06f, h * 300f / 460f, h, 0}); }
-    void firs(int r, float h, int... at) { for (int c : at) if (lv.get(c, r) == Level.GROUND && lv.get(c, r - 1) != Level.GROUND) fir(c + 0.5f - h * 0.326f, r, h * (0.85f + 0.06f * (c * 7 % 6))); }
+    void firs(int r, float h, int... at) { for (int c : at) if (lv.get(c, r) == Level.GROUND && lv.get(c, r - 1) != Level.GROUND && lv.inner(c, r - 1) == 0) fir(c + 0.5f - h * 0.326f, r, h * (0.85f + 0.06f * (c * 7 % 6))); }
     /** Cabina: un pianale di tronchi appeso alle funi, che va da un punto all'altro; top = riga a cui sono attaccate le funi. */
     void lift(float x0, float y0, float x1, float y1, float w, float phase, float period, float top) { lv.movers.add(new float[] {Sky2D.LINE, x0, y0, w, phase, x1, y1, period, Classic2D.LIFT, top}); }
     void planks(int c, int r, int n) { fill(c, r, c + n - 1, r, Level.CRUMBLE); }
@@ -244,9 +246,9 @@ class Worlds2D {
         b.land(0, R, 132); b.lay(6, R, 3, 1); b.pile(12, R, "???", " ? "); b.foe(20, R, Enemy.BEETLE, 16, 26); b.lay(17, R, 4, 2); b.ledge(28, R - 4, 5); b.pile(29, R - 4, "???"); b.foe(33, R, Enemy.ACORN, 29, 38); b.lay(29, R, 3, 2); b.fill(40, R - 3, 52, R, Level.GROUND); b.lay(42, R - 3, 3, 1); b.foe(48, R - 3, Enemy.HOG, 45, 51); b.fill(53, R - 7, 62, R, Level.GROUND); b.pile(55, R - 7, "??", "??"); b.lay(58, R - 7, 3, 1);
         b.box(65, R - 7, "???"); b.box(70, R - 6, "???"); b.box(75, R - 5, "???"); b.bee(71, R - 12, 63, 78); b.pile(66, R, "??", "???"); b.lay(72, R, 4, 1); b.foe(79, R, Enemy.HOG, 75, 84); b.lay(80, R, 3, 1); b.pile(87, R, "???", "???"); b.foe(95, R, Enemy.BEETLE, 91, 100); b.lay(92, R, 4, 2); b.box(97, R - 4, "???");
         // il primo camino: due pareti coi ferri, dall'una all'altra fino alla cengia di sopra; a metà due nicchie. Il gettone: nella parete di destra, in alto, mancano dei ferri
-        b.fill(112, 98, 117, R - 4, Level.GROUND); b.fill(123, 91, 131, R, Level.GROUND); lv.hollows.add(new int[] {112, R - 3, 122, R - 1, 2}); lv.hollows.add(new int[] {118, 99, 122, R - 4, 2}); b.lay(108, R, 3, 1);
+        b.fill(110, 98, 117, 108, Level.GROUND); b.fill(112, 98, 117, R - 4, Level.GROUND); b.fill(123, 91, 131, R, Level.GROUND); lv.hollows.add(new int[] {112, R - 3, 122, R - 1, 2}); lv.hollows.add(new int[] {118, 99, 122, R - 4, 2}); b.lay(108, R, 3, 1);
         lv.flues.add(new int[] {118, 122, 104, R - 4}); lv.flues.add(new int[] {118, 122, 97, 100}); b.flueL(118, 101, 103); for (int k = 0; k < 6; k++) b.gem(k % 2 == 0 ? 121.6f : 118.4f, 116.6f - 3.0f * k);
-        b.dig(123, 108, 127, 110); b.pile(125, 111, "???", "???"); b.dig(114, 104, 117, 106); b.pile(114, 107, "??", "??");
+        b.room(123, 108, 127, 110, 2); b.pile(125, 111, "???", "???"); b.room(114, 104, 117, 106, 2); b.pile(114, 107, "??", "??");
         b.fill(123, 101, 128, 103, Level.FAKE_GROUND); lv.hollows.add(new int[] {123, 101, 128, 103, 2}); lv.coin = new float[] {127.4f, 102.9f};
         // cengia 2, verso sinistra (riga 98): ponti di assi e massi che cadono
         final int A = 98; b.slab(84, A, 111, 105); b.lay(104, A, 3, 1); b.foe(98, A, Enemy.ACORN, 94, 103); b.pile(90, A, "??", "???"); b.lay(94, A, 4, 2); b.drop(87, A - 9); b.ledge(85, A - 10, 5); b.lay(85, A, 2, 1);
@@ -254,13 +256,13 @@ class Worlds2D {
         b.box(39, A, "???"); b.box(34, A - 1, "???"); b.box(29, A, "???"); b.bee(35, A - 6, 28, 43); b.slab(4, A, 26, 107); b.lay(21, A, 3, 1); b.foe(15, A, Enemy.BEETLE, 11, 20); b.lay(12, A, 4, 2); b.pile(6, A, "???", "???");
         // il secondo camino, a sinistra: i ferri ci sono a tratti, una volta di qua e una di là; dove la roccia è liscia si scivola
         b.fill(0, 74, 4, 107, Level.GROUND); b.fill(10, 77, 19, A - 4, Level.GROUND); lv.hollows.add(new int[] {5, 77, 9, A - 1, 2}); lv.hollows.add(new int[] {10, A - 3, 19, A - 1, 2});
-        lv.flues.add(new int[] {5, 9, 91, A - 2}); b.flueL(5, 86, 90); b.flueR(9, 81, 85); lv.flues.add(new int[] {5, 9, 76, 80}); for (int k = 0; k < 6; k++) b.gem(k % 2 == 0 ? 8.6f : 5.4f, A - 5.4f - 2.9f * k); b.dig(10, 84, 13, 86); b.pile(11, 87, "???", "??");
+        lv.flues.add(new int[] {5, 9, 91, A - 2}); b.flueL(5, 86, 90); b.flueR(9, 81, 85); lv.flues.add(new int[] {5, 9, 76, 80}); for (int k = 0; k < 6; k++) b.gem(k % 2 == 0 ? 8.6f : 5.4f, A - 5.4f - 2.9f * k); b.room(10, 84, 13, 86, 2); b.pile(11, 87, "???", "??");
         // cengia 3, verso destra (riga 77): cabine sopra i vuoti
         final int B = 77; b.slab(18, B, 36, 85); b.lay(20, B, 3, 1); b.foe(27, B, Enemy.BEETLE, 23, 32); b.lay(24, B, 4, 2); b.pile(33, B, "??", "??"); b.lift(38, B, 49, B - 3, 3.4f, 0f, 6.5f, B - 16); b.box(42, B - 7, "???"); b.slab(54, B - 3, 66, 83); b.lay(56, B - 3, 3, 1); b.foe(61, B - 3, Enemy.HOG, 57, 65); b.lift(68, B - 3, 79, B, 3.4f, 0.5f, 6.5f, B - 16); b.box(72, B - 8, "???"); b.bee(74, B - 11, 66, 84);
         b.slab(84, B, 112, 86); b.lay(86, B, 3, 1); b.foe(93, B, Enemy.ACORN, 89, 99); b.box(92, B - 4, "????"); b.pile(101, B, "???", "???"); b.foe(107, B, Enemy.BEETLE, 105, 111.5f); b.lay(105, B, 3, 2);
         // il terzo camino: tappi di casse da sfondare di testa, e i sassi che si staccano dall'alto
-        b.fill(115, 56, 119, B - 4, Level.GROUND); b.fill(125, 50, 131, 87, Level.GROUND); b.fill(113, B, 124, 87, Level.GROUND); lv.hollows.add(new int[] {113, B - 3, 124, B - 1, 2}); lv.hollows.add(new int[] {120, 57, 124, B - 4, 2}); lv.flues.add(new int[] {120, 124, 54, B - 4}); b.box(120, 68, "????"); b.box(121, 62, "????");
-        b.gem(123.6f, 71.4f); b.gem(120.4f, 65.6f); b.gem(123.6f, 59.6f); b.gem(120.4f, 57.6f); b.dig(125, 64, 128, 66); b.pile(126, 67, "???", "???");
+        b.fill(113, 56, 119, 66, Level.GROUND); b.fill(115, 56, 119, B - 4, Level.GROUND); b.fill(125, 50, 131, 87, Level.GROUND); b.fill(113, B, 124, 87, Level.GROUND); lv.hollows.add(new int[] {115, B - 3, 124, B - 1, 2}); lv.hollows.add(new int[] {120, 57, 124, B - 4, 2}); lv.flues.add(new int[] {120, 124, 54, B - 4}); b.box(120, 68, "????"); b.box(121, 62, "????");
+        b.gem(123.6f, 71.4f); b.gem(120.4f, 65.6f); b.gem(123.6f, 59.6f); b.gem(120.4f, 57.6f); b.room(125, 64, 128, 66, 2); b.pile(126, 67, "???", "???");
         // cengia 4, verso sinistra (riga 56): la neve. Cornici che cedono e ghiaccioli
         final int D = 56; b.slab(92, D, 118, 63); b.lay(112, D, 3, 1); b.foe(106, D, Enemy.HOG, 102, 111); b.ledge(96, D - 9, 12); b.drop(98, D - 8); b.drop(102, D - 8); b.drop(106, D - 8); b.lay(101, D, 4, 2); b.pile(94, D, "??", "??");
         b.planks(86, D, 5); b.planks(79, D - 1, 5); b.gem(87, D - 1.2f); b.gem(89, D - 1.2f); b.gem(80, D - 2.2f); b.gem(82, D - 2.2f); b.box(74, D - 1, "???"); b.slab(48, D, 72, 64); b.lay(68, D, 3, 1); b.foe(62, D, Enemy.ACORN, 58, 67); b.box(60, D - 4, "???"); b.lay(58, D, 4, 2); b.ledge(49, D - 9, 7); b.drop(51, D - 8); b.drop(54, D - 8); b.pile(50, D, "???");
@@ -321,8 +323,8 @@ class Worlds2D {
         b.lay(186, 14, 3, 1); b.foe(191, 14, Enemy.HOG, 188, 195); b.lay(198, T, 3, 1); b.pile(203, T, "??", "??");
         // 5. la cresta: cornici che cedono sul vuoto, il gracchio, e gli archi con gli aghi sopra i crepacci
         b.lay(214, T, 3, 1); b.foe(220, T, Enemy.ACORN, 216, 225); b.box(219, T - 4, "???"); b.fill(228, T, 262, 39, Level.EMPTY); b.planks(228, T, 5); b.planks(235, T - 1, 4); b.box(241, T - 1, "???"); b.planks(246, T - 2, 5); b.planks(253, T - 1, 4); b.box(258, T - 1, "???"); b.gem(229, 9.8f); b.gem(231, 9.8f); b.gem(236, 8.8f); b.gem(247, 7.8f); b.gem(249, 7.8f); b.gem(254, 8.8f); b.bee(244, 5.4f, 236, 254);
-        b.fill(263, T, 272, 39, Level.GROUND); b.lay(264, T, 3, 1); b.foe(269, T, Enemy.BEETLE, 266, 272); b.fill(273, T, 299, 39, Level.EMPTY); b.fill(273, 16, 299, 39, Level.GROUND); b.thorns(273, 15 + 1, 27);
-        b.fill(276, 0, 297, 1, Level.GROUND); for (int i = 0; i < 4; i++) { b.eave(275 + 6 * i, 3, 6); lv.needles.add(new float[] {277 + 6 * i, 4, 5f, 5.2f, 0f, 0f, 4}); b.gem(278 + 6 * i, 9.8f); if (i > 0) b.gem(275 + 6 * i, 8.8f); }
+        b.fill(263, T, 272, 39, Level.GROUND); b.lay(264, T, 3, 1); b.foe(269, T, Enemy.BEETLE, 266, 272); b.fill(273, T, 299, 39, Level.EMPTY); b.fill(273, 14, 299, 39, Level.GROUND); b.thorns(273, 14, 27);
+        b.fill(276, 0, 297, 1, Level.GROUND); for (int i = 0; i < 4; i++) { b.eave(275 + 6 * i, 3, 6); b.needle(277 + 6 * i, 4, 5.2f); b.gem(278 + 6 * i, 9.8f); if (i > 0) b.gem(275 + 6 * i, 8.8f); }
         b.fill(300, T, 345, 39, Level.GROUND); b.lay(302, T, 3, 1); b.foe(309, T, Enemy.HOG, 305, 314); b.box(307, T - 4, "???"); b.lay(306, T, 4, 2); b.pile(317, T, "???", "???"); b.lay(321, T, 3, 1); b.foe(326, T, Enemy.ACORN, 323, 330);
         b.firs(S, 3.6f, 3, 16, 24); b.firs(14, 3.2f, 38, 193); b.firs(T, 3.2f, 52, 70, 88, 110, 134, 158, 201, 217, 225, 265, 303, 314, 324, 331); b.firs(S, 3.2f, 173);
         return b.gate(337, T);

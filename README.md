@@ -62,6 +62,8 @@ Livelli 2D in `core/LevelsB.java`, 3D in `core3d/Levels3B.java`, modelli dei nem
 
 - **Primavera** (75–78), **Montagna** (79–85, al posto delle "Prove"), **Isola** (86–89), **Deserto** (90–93), **Fabbrica** (94–97). Ordine e gruppi in `core/Levels.java`.
 - Livelli 2D in `core/Worlds2D.java` (attrezzi comuni, ciliegio, soffioni, montagna) e `core/Exotic2D.java` (marea, liane, sabbie, piramide, nastri, gru); le macchine sono liste di `core/Level.java` (`tides`, `gusts`, `belts`, `magnets`, `presses`, `beams`) mosse da `core/Sky2D.java` e `core/Game.java`.
+- Azioni nate per la montagna: in 3D (`core3d/Alps.java` le regole, `core3d/AlpsArt.java` i disegni) arrampicarsi sui ferri, scorrere appesi ai cavi, spingere una palla di neve che cresce e riempie i crepacci; in 2D gli aghi di ghiaccio che cadono e restano piantati (`Level.needles`, `Level.THIN`) e i camini coi ferri, da salire a rimbalzi fra le pareti (`Level.flues`).
+- Regole: il gettone non sta mai sulla strada né vicino a gemme, è un particolare fuori posto per chi guarda; i pericoli si annunciano con qualcosa che succede nel mondo (pietruzze prima del masso), mai con un'icona.
 - Livelli 3D in `core3d/LevelSpring.java`, `core3d/LevelAlp.java`, `core3d/LevelLands.java`; montagna, laguna e canyon usano la macchina del bosco (`core3d/Wood.java`, varianti `alp` e `land`).
 - Minigiochi: `core/MiniClimb.java`, `MiniDig.java`, `MiniWorm.java`, `MiniSort.java`.
 - Immagini: `tools/gen_ciliegi.py`, `tools/gen_mondi2d.py`, `tools/gen_foes6.py`, `tools/gen_menu_temi.py`. Controlli: `CheckField`, `Check3N`, `CheckMini`.

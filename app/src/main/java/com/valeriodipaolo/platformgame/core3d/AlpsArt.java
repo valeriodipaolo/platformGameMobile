@@ -46,7 +46,7 @@ final class AlpsArt {
 
     /** Lastra di ghiaccio azzurra coi bordi irregolari e le tacche scavate dai ramponi. */
     private void ice(float[] c, int seed) {
-        Random r = new Random(701 + seed * 13); MeshBuilder b = s.mb(Scene3D.K_PROP, c[4] - 0.3f); float x0 = c[0] - 0.34f, x1 = c[1] + 0.34f, z = c[4]; int nx = Math.max(3, Math.round((x1 - x0) / 0.42f)), ny = Math.max(3, Math.round((c[3] - c[2] + 0.5f) / 0.42f)); float[][][] p = new float[nx + 1][ny + 1][];
+        Random r = new Random(701 + seed * 13); MeshBuilder b = s.mb(Scene3D.K_PROP, c[4] - 0.3f); float x0 = c[0] - 0.34f, x1 = c[1] + 0.34f, z = c[4] - 0.05f; int nx = Math.max(3, Math.round((x1 - x0) / 0.42f)), ny = Math.max(3, Math.round((c[3] - c[2] + 0.5f) / 0.42f)); float[][][] p = new float[nx + 1][ny + 1][];
         for (int i = 0; i <= nx; i++) for (int j = 0; j <= ny; j++) { boolean e = i == 0 || i == nx || j == 0 || j == ny; p[i][j] = new float[] {x0 + (x1 - x0) * i / nx + (r.nextFloat() - 0.5f) * 0.16f, c[2] - 0.3f + (c[3] - c[2] + 0.5f) * j / ny + (r.nextFloat() - 0.5f) * 0.2f - (j == 0 ? 0.35f * r.nextFloat() : 0f), z - (e ? -0.05f : 0.05f + 0.13f * r.nextFloat())}; }
         for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++) for (int[] t : new int[][] {{0, 0, 1, 1, 1, 0}, {0, 0, 0, 1, 1, 1}}) {
             float[] a = p[i + t[0]][j + t[1]], q = p[i + t[2]][j + t[3]], o = p[i + t[4]][j + t[5]]; float ux = q[0] - a[0], uy = q[1] - a[1], uz = q[2] - a[2], vx = o[0] - a[0], vy = o[1] - a[1], vz = o[2] - a[2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, zz = ux * vy - uy * vx, l = (float) Math.sqrt(x * x + y * y + zz * zz); if (zz > 0) l = -l; float k = 0.86f + 0.28f * r.nextFloat();

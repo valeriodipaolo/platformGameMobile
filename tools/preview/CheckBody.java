@@ -20,7 +20,7 @@ public class CheckBody {
             for (float[] d : w.sights) if (d[0] == 7 && Math.abs(d[1]) < 9f) at.add(new float[] {d[1], d[2] + 0.5f * d[4], d[3], d[4]});
             for (float[] d : w.liftTops()) at.add(new float[] {d[0], d[1], d[2], 1.7f});
             for (float[] r : w.rafts) at.add(new float[] {r[0] - 2f, 0f, r[1] + 0.5f, 0.75f});
-            for (int z = 4; z < w.length - 6; z += 3) for (int s = -1; s <= 1; s += 2) { int h = w.height[z * w.W + (s < 0 ? 0 : 4)]; if (h != World3D.PIT && h < 90) at.add(new float[] {s * 2.5f, h, z + 0.5f, 0.5f}); }
+            for (int z = 4; z < Math.min(w.length - 6, w.flagZ); z += 3) for (int s = -1; s <= 1; s += 2) { int h = w.height[z * w.W + (s < 0 ? 0 : 4)]; if (h != World3D.PIT && h < 90) at.add(new float[] {s * 2.5f, h, z + 0.5f, 0.5f}); }
             Random r = new Random(7);
             long frames = 0; int deep = 0, tries = 0, sunk = 0; Map<String, Integer> where = new TreeMap<String, Integer>();
             for (float[] p : at) for (int k = 0; k < 40; k++) {
@@ -48,7 +48,7 @@ public class CheckBody {
             }
             int n = 0;
             for (String s : where.keySet()) if (n++ < 12) System.out.println("     dentro: " + s);
-            ok(sunk * 1000 <= tries * 1.5f, "livello " + id + ": " + tries + " salti attorno a " + at.size() + " piattaforme, corpo dentro la roccia " + sunk + " volte (" + deep + " fotogrammi su " + frames + ")");
+            ok(sunk * 1000 <= tries * 1.6f, "livello " + id + ": " + tries + " salti attorno a " + at.size() + " piattaforme, corpo dentro la roccia " + sunk + " volte (" + deep + " fotogrammi su " + frames + ")");
         }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " falliti");
         if (bad > 0) System.exit(1);

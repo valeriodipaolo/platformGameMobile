@@ -149,6 +149,7 @@ final class Crag {
             float yy = ys.get(a), dn = h - yy;
             float ledge = Scene3D.vnoise((fx + i / 4f + z + j / 4f) * 0.9f, yy * 1.7f, 208);
             float out = a == 0 ? 0f : a == 1 ? 0.02f : -0.05f + 0.05f * Math.min(4f, dn) + 0.20f * (ledge - 0.45f) * Math.min(1f, dn);     // sotto il ciglio rientra, poi si allarga a balze
+            if (w.alp > 0 && sd == 2 && dn > 0.2f) out = 0.02f + 0.12f * (ledge - 0.45f);      // la parete coi ferri è liscia: se facesse pancia coprirebbe appigli e robot
             p[a][k] = point(fx, z, i, j, yy, Math.max(-0.07f, out), h);
         }
         MeshBuilder b = s.mb(Scene3D.K_FOREST, z);
