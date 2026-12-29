@@ -25,7 +25,7 @@ public class CheckBody {
             long frames = 0; int deep = 0, tries = 0, sunk = 0; Map<String, Integer> where = new TreeMap<String, Integer>();
             for (float[] p : at) for (int k = 0; k < 40; k++) {
                 double an = r.nextDouble() * 6.283, di = p[3] + 0.3 + 2.4 * r.nextDouble();
-                w.lives = 5; w.hp = 3; w.state = World3D.PLAYING;
+                w.hp = 3; w.state = World3D.PLAYING;
                 w.px = p[0] + (float) (di * Math.cos(an)); w.pz = p[2] + (float) (di * Math.sin(an)); w.py = p[1] - 2.2f + 4.5f * r.nextFloat();
                 boolean free = true;
                 for (int q = 0; q < 9 && free; q++) { float ox = q == 8 ? 0 : 0.35f * (float) Math.cos(q * 0.785), oz = q == 8 ? 0 : 0.35f * (float) Math.sin(q * 0.785); for (float h = 0.05f; h < 1.3f; h += 0.3f) if (in(w, w.px + ox, w.py + h, w.pz + oz)) free = false; }

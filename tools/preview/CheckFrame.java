@@ -38,7 +38,7 @@ public class CheckFrame implements Gfx3D {
                 float[] zs = w.sky != null ? new float[] {0f} : new float[] {-1f, w.length * 0.35f, w.length * 0.7f};
                 for (float z : zs) {
                     if (z > 0f) { w.pz = z; w.px = 0f; w.py = Math.max(0f, w.topAt(0f, z)) + 0.5f; }
-                    for (int i = 0; i < (w.sky != null ? 300 : 40); i++) { w.setInput(0f, 0.4f, false, false); w.hp = 99; w.lives = 9; w.update(1f / 60f); if (i % 20 == 0) sc.render(w, g, 2.2f); }
+                    for (int i = 0; i < (w.sky != null ? 300 : 40); i++) { w.setInput(0f, 0.4f, false, false); w.hp = 99; w.update(1f / 60f); if (i % 20 == 0) sc.render(w, g, 2.2f); }
                 }
                 need(g.draws > 100, "disegna solo " + g.draws + " pezzi");
                 need(g.bad == 0, g.bad + " pezzi con posizione non valida");

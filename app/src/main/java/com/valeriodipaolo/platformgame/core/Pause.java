@@ -98,7 +98,7 @@ public final class Pause {
             button(p, x, y(3, s), w, h, s, "ESCI", 0xFF37474F);
         } else {
             p.text(ask == RESTART ? "Riavviare il livello?" : "Uscire dal livello?", x, y(1, s) + 0.62f * s, 0.6f * s, Painter.ALIGN_LEFT, 0xFFFFE082);
-            p.text(ask == RESTART ? "Si ricomincia dall'inizio." : "Si torna alla scelta dei livelli.", x, y(1, s) + 1.25f * s, 0.4f * s, Painter.ALIGN_LEFT, 0xFFCFD8DC);
+            p.text(ask == RESTART ? "Si ricomincia dall'inizio." : Story.on ? "Si torna alla mappa: conta solo chi finisce il livello." : "Si torna alla scelta dei livelli.", x, y(1, s) + 1.25f * s, 0.4f * s, Painter.ALIGN_LEFT, 0xFFCFD8DC);
             button(p, x, y(2, s), w, h, s, ask == RESTART ? "S\u00CC, RIAVVIA" : "S\u00CC, ESCI", 0xFFB23B2E);
             button(p, x, y(3, s), w, h, s, "NO", 0xFF37474F);
         }

@@ -21,6 +21,8 @@ import com.valeriodipaolo.platformgame.core3d.World3D;
 final class MenuView extends View {
     interface Listener {
         void onLevel(int level);
+
+        void onHome();
     }
 
     private final AndroidPainter painter;
@@ -117,6 +119,9 @@ final class MenuView extends View {
         int[] hit = board.at(x, y, state);
         int id = Levels.ORDER[hit[1]];
         switch (hit[0]) {
+            case MenuBoard.HOME:
+                listener.onHome();
+                return;
             case MenuBoard.DEBUG:
                 Debug.on = !Debug.on;
                 prefs.edit().putBoolean("debug", Debug.on).apply();

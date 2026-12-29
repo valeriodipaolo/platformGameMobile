@@ -21,7 +21,7 @@ public class CheckSpring {
     /** Robot 2D: corre a destra, salta davanti ai buchi, ai rovi e ai muri. Restituisce {morti, x finale, secondi}. */
     static float[] bot2d(Game g, float maxSec, float stopX) {
         g.enemies.clear();
-        int deaths = 0, lives0 = g.lives;
+        int deaths = 0, lives0 = (-g.deaths);
         float jt = 0, rel = 0, stuck = 0, lastX = g.player.x, at = 0; boolean wide = false;
         for (float t = 0; t < maxSec; t += 1f / 60f) {
             Body p = g.player;
@@ -56,12 +56,12 @@ public class CheckSpring {
                 else if (!p.onGround && p.vy > 0 && !g.level.solid((int) Math.floor(p.x + p.w / 2), row + 1) && !g.level.solid((int) Math.floor(p.x + p.w / 2), row + 2)) jump = false;
             }
             g.setInput(false, true, jump);
-            if (System.getProperty("trace") != null && g.player.x > Float.parseFloat(System.getProperty("trace")) && g.player.x < Float.parseFloat(System.getProperty("trace")) + Float.parseFloat(System.getProperty("tw", "12"))) System.out.printf("x %.2f y %.2f vy %.1f og %b jump %b at %.2f jt %.2f wide %b lives %d%n", g.player.x, g.player.y, g.player.vy, g.player.onGround, jump, at, jt, wide, g.lives);
+            if (System.getProperty("trace") != null && g.player.x > Float.parseFloat(System.getProperty("trace")) && g.player.x < Float.parseFloat(System.getProperty("trace")) + Float.parseFloat(System.getProperty("tw", "12"))) System.out.printf("x %.2f y %.2f vy %.1f og %b jump %b at %.2f jt %.2f wide %b lives %d%n", g.player.x, g.player.y, g.player.vy, g.player.onGround, jump, at, jt, wide, (-g.deaths));
             g.update(1f / 60f);
-            if (g.state == Game.WON || g.player.x >= stopX) return new float[] {lives0 - g.lives, g.player.x, t};
-            if (Math.abs(g.player.x - lastX) < 0.01f && g.state == Game.PLAYING) { stuck += 1f / 60f; if (stuck > 5f) return new float[] {lives0 - g.lives, g.player.x, -t}; } else { stuck = 0; lastX = g.player.x; }
+            if (g.state == Game.WON || g.player.x >= stopX) return new float[] {lives0 - (-g.deaths), g.player.x, t};
+            if (Math.abs(g.player.x - lastX) < 0.01f && g.state == Game.PLAYING) { stuck += 1f / 60f; if (stuck > 5f) return new float[] {lives0 - (-g.deaths), g.player.x, -t}; } else { stuck = 0; lastX = g.player.x; }
         }
-        return new float[] {lives0 - g.lives, g.player.x, maxSec};
+        return new float[] {lives0 - (-g.deaths), g.player.x, maxSec};
     }
 
     public static void main(String[] a) {
@@ -167,17 +167,18 @@ public class CheckSpring {
         e.setInput(0, 0, false, false);
         e.update(1f / 60f);
         ok(e.hiveAt >= 0 && e.fireZ < e.hiveZ, "superato il ciliegio il nido cade e lo sciame parte alle spalle (z " + e.fireZ + ")");
-        int livesE = e.lives;
+        int livesE = (-e.deaths);
         for (int i = 0; i < 60 * 14; i++) e.update(1f / 60f);
-        ok(e.lives < livesE, "fermi abbastanza a lungo lo sciame raggiunge e punge");
+        ok((-e.deaths) < livesE, "fermi abbastanza a lungo lo sciame raggiunge e punge");
         ok(e.gemsList.size() >= 60 && e.gemsList.size() <= 140, "livello 10 intero: " + e.gemsList.size() + " gemme");
         ok(e.flagZ > e.hiveZ + 100, "il traguardo è dopo la fuga (z " + e.flagZ + ")");
         {   // ordine per tema: estate, autunno, inverno, primavera, incendio, cielo; in coda i mondi senza stagione
-            int[] rank = {0, 1, 2, 4, 3, 6, 9, 9, 9, 5};                       // tema (0 estate .. 5 cielo) -> posizione nell'ordine
+            int[] rank = {0, 1, 2, 4, 3, 6, 7, 8, 9, 5};                       // tema (0 estate .. 5 cielo) -> posizione nell'ordine
             int prev = -1; boolean sorted = true, tail = false; java.util.Set<Integer> seen = new java.util.HashSet<Integer>();
             for (int id : Levels.ORDER) {
                 seen.add(id);
-                if (!Levels.seasonal(id)) { tail = true; continue; }
+                if (id >= 98) continue;                            // le casse sospese: una per tema, al posto deciso nei gruppi
+                if (!Levels.seasonal(id) || id >= 86 && id <= 97 || id == 104 || id == 105) { tail = true; continue; }
                 if (tail) sorted = false;                          // un livello di stagione dopo la coda
                 int tth = id >= 79 && id <= 85 ? 9 : Levels.is3D(id) ? new World3D(new MemorySave(), id).ownTheme() / 2 - 1 : new Game(new MemorySave(), id).level.theme;      // 9 = montagna
                 int rr = rank[tth];
@@ -195,7 +196,7 @@ public class CheckSpring {
     static void bot3dCheck(int levelNo) {
         World3D b = new World3D(new MemorySave(), levelNo);
         b.enemies.clear();
-        int lives0 = b.lives;
+        int lives0 = (-b.deaths);
         float stuck = 0, lastZ = b.pz, jt = 0;
         boolean won = false;
         for (float time = 0; time < 300; time += 1f / 60f) {
@@ -225,9 +226,9 @@ public class CheckSpring {
             if (b.state == World3D.WON) { won = true; break; }
             if (Math.abs(b.pz - lastZ) < 0.005f && b.state == World3D.PLAYING) { stuck += 1f / 60f; if (stuck > 6f) break; } else { stuck = 0; lastZ = b.pz; }
         }
-        System.out.println("     livello " + levelNo + ": morti " + (lives0 - b.lives) + ", z finale " + b.pz + ", vinto " + won);
+        System.out.println("     livello " + levelNo + ": morti " + (lives0 - (-b.deaths)) + ", z finale " + b.pz + ", vinto " + won);
         ok(won, "il robot automatico completa il livello " + levelNo);
-        ok(lives0 - b.lives <= 2, "al massimo 2 morti del robot sul livello " + levelNo + ": " + (lives0 - b.lives));
+        ok(lives0 - (-b.deaths) <= 2, "al massimo 2 morti del robot sul livello " + levelNo + ": " + (lives0 - (-b.deaths)));
     }
 
     static int xi(float x) { return (int) Math.floor(x + World3D.HALF5); }

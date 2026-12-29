@@ -102,11 +102,11 @@ public class Preview {
                         && Math.abs(e.y - pl.y) < 2f) spin = true;
             }
             g.setInput(false, g.state == Game.PLAYING, jump, spin && !pl.onGround ? false : spin);
-            int livesBefore = g.lives;
+            int livesBefore = (-g.deaths);
             if (System.getProperty("trace") != null && pl.x > Float.parseFloat(System.getProperty("trace")) - 8 && pl.x < Float.parseFloat(System.getProperty("trace")) + 3 && f % 6 == 0)
                 System.out.printf("  t=%.2f x=%.2f y=%.2f vx=%.2f vy=%.2f suolo=%b salto=%b%n", f * dt, pl.x, pl.y, pl.vx, pl.vy, pl.onGround, jump);
             g.update(dt);
-            if (g.lives < livesBefore) System.out.printf("morte a x=%.1f y=%.1f (t=%.1fs)%n", pl.x, pl.y, f * dt);
+            if ((-g.deaths) < livesBefore) System.out.printf("morte a x=%.1f y=%.1f (t=%.1fs)%n", pl.x, pl.y, f * dt);
             int px = (int) pl.x;
             boolean shot = (px >= lastShotX + 40 && g.state == Game.PLAYING) || (g.state == Game.WON && g.stateTime > 1.6f && shots < 99);
             if (f == 30 || shot) {
@@ -122,7 +122,7 @@ public class Preview {
                 if (g.state == Game.WON) shots = 99;
             }
             if (g.state == Game.WON && g.stateTime > 2f) {
-                System.out.printf("LIVELLO COMPLETATO in %.1fs, punti=%d gemme=%d vite=%d%n", f * dt, g.score, g.gems, g.lives);
+                System.out.printf("LIVELLO COMPLETATO in %.1fs, punti=%d gemme=%d vite=%d%n", f * dt, g.score, g.gems, (-g.deaths));
                 return;
             }
             if (g.state == Game.GAME_OVER) { System.out.println("GAME OVER (bot)"); return; }

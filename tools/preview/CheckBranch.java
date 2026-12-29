@@ -17,16 +17,16 @@ public class CheckBranch {
       World3D w = new World3D(new MemorySave(), LV); w.enemies.clear();
       w.px = cx(la); w.pz = za + 0.5f; w.py = Math.max(0, w.cell(la, za)); w.vy = 0;
       for (int k = 0; k < 20; k++) { w.setInput(0, 0, false, false); w.update(1f / 60f); }
-      float t = 0; int air = 0, lives = w.lives;
+      float t = 0; int air = 0, lives = (-w.deaths);
       for (int f = 0; f < 400; f++) {
         t += 1f / 60f;
         w.setInput(Math.max(-1, Math.min(1, (cx(lb) - w.px) * 2.5f)), jy, t < hold, false); w.update(1f / 60f);
-        if (w.lives < lives) break;
+        if ((-w.deaths) < lives) break;
         if (!w.onGround) air++;
         if (air > 3 && w.onGround) break;
       }
       for (int k = 0; k < 30; k++) { w.setInput(0, 0, false, false); w.update(1f / 60f); }
-      if (w.lives == lives && World3D.xi5(w.px) == lb && (int) Math.floor(w.pz) == zb && Math.abs(w.py - Math.max(0, w.cell(lb, zb))) < 0.05f) { ok = true; break search; }
+      if ((-w.deaths) == lives && World3D.xi5(w.px) == lb && (int) Math.floor(w.pz) == zb && Math.abs(w.py - Math.max(0, w.cell(lb, zb))) < 0.05f) { ok = true; break search; }
     }
     cache.put(key, ok);
     return ok;

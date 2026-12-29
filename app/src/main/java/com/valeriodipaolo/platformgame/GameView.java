@@ -33,7 +33,7 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Runn
 
     private final Runnable onLevelComplete, onRestart, onExit;
     final com.valeriodipaolo.platformgame.core.Pause pause = new com.valeriodipaolo.platformgame.core.Pause();
-    private final AndroidSave save;
+    private final com.valeriodipaolo.platformgame.core.Save save;
     /** Dopo la pausa le dita ancora appoggiate non comandano: si riparte dal prossimo tocco. */
     private boolean lifted0 = true;
     private volatile float tapX, tapY;
@@ -41,12 +41,12 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Runn
     private boolean completed;
 
     /** onLevelComplete: chiamato (sul thread dell'interfaccia) quando si tocca lo schermo a livello completato. */
-    GameView(Context ctx, int levelNo, Runnable onLevelComplete, Runnable onRestart, Runnable onExit) {
+    GameView(Context ctx, com.valeriodipaolo.platformgame.core.Save save, int levelNo, Runnable onLevelComplete, Runnable onRestart, Runnable onExit) {
         super(ctx);
         this.onLevelComplete = onLevelComplete;
         this.onRestart = onRestart;
         this.onExit = onExit;
-        save = new AndroidSave(ctx);
+        this.save = save;
         game = new Game(save, levelNo);
         painter = new AndroidPainter(ctx);
         getHolder().addCallback(this);
@@ -118,8 +118,10 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback, Runn
                             completed = true;
                             post(b == com.valeriodipaolo.platformgame.core.EndButtons.NEXT ? onLevelComplete : onRestart);
                         }
-                    } else {
-                        game.tap();
+                    } else if (game.overAndReady()) {                         // finiti i punti vita: riprova o esci
+                        int b = com.valeriodipaolo.platformgame.core.EndButtons.hit(tapX, tapY, c.getWidth(), c.getHeight());
+                        if (b == com.valeriodipaolo.platformgame.core.EndButtons.RESTART) game.tap();
+                        else if (b == com.valeriodipaolo.platformgame.core.EndButtons.NEXT && !completed) { completed = true; post(onExit); }
                     }
                 }
                 boolean pressedJump = latchJump.getAndSet(false), pressedSpin = latchSpin.getAndSet(false);

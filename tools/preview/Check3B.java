@@ -82,7 +82,7 @@ public class Check3B {
         rel = id > 24;            // la terza serie ha piani rialzati: gli ostacoli si misurano rispetto al piano su cui si corre
         World3D b = new World3D(new MemorySave(), id);
         W = b.W; HALF = b.HALF;
-        int lives0 = b.lives;
+        int lives0 = (-b.deaths);
         float stuck = 0, lastZ = b.pz, lastX = b.px, jt = 0, time = 0;
         mazeTime = 0;
         int cur = 2;
@@ -122,7 +122,7 @@ public class Check3B {
                 jx = Math.max(-1f, Math.min(1f, (mw[0] - b.px) * 3f));
                 float jy = Math.max(-1f, Math.min(1f, (mw[1] - b.pz) * 3f));
                 b.setInput(jx, jy, false, false);
-                int lv0m = b.lives;
+                int lv0m = (-b.deaths);
                 b.update(1f / 60f);
                 mazeTime += 1f / 60f;
                 if (b.state == World3D.WON) { won = true; break; }
@@ -149,16 +149,16 @@ public class Check3B {
                     && b.py - Math.max(0, b.topAt(b.px, b.pz)) < 2.5f) fwd = 0f;
             b.setInput(jx, fwd, jump, false);
             if (System.getProperty("tr") != null && b.pz > Float.parseFloat(System.getProperty("tr")) && b.pz < Float.parseFloat(System.getProperty("tr")) + 20 && ((int) (time * 60)) % 6 == 0) System.out.printf("z %.2f x %.2f cur %d y %.2f og %b jt %.2f%n", b.pz, b.px, cur, b.py, b.onGround, jt);
-            int lv0 = b.lives;
+            int lv0 = (-b.deaths);
             b.update(1f / 60f);
-            if (b.lives < lv0 && System.getProperty("dbg") != null) { System.out.printf("MORTE z %.2f x %.2f py %.2f%n", b.pz, b.px, b.py); for (int z = (int) b.pz + 10; z >= (int) b.pz - 4; z--) { StringBuilder sb = new StringBuilder(); for (int c = 0; c < 5; c++) { int h = b.cell(c, z); sb.append(h == World3D.PIT ? '~' : b.crate[z * 5 + c] ? 'C' : h > 0 ? (char) ('0' + h) : '.'); } System.out.println("  " + z + " " + sb + (z == (int) b.pz ? " <" : "")); } if (lv0 - b.lives > 0 && lives0 - b.lives >= 3) { System.out.println("... fermo"); break; } }
+            if ((-b.deaths) < lv0 && System.getProperty("dbg") != null) { System.out.printf("MORTE z %.2f x %.2f py %.2f%n", b.pz, b.px, b.py); for (int z = (int) b.pz + 10; z >= (int) b.pz - 4; z--) { StringBuilder sb = new StringBuilder(); for (int c = 0; c < 5; c++) { int h = b.cell(c, z); sb.append(h == World3D.PIT ? '~' : b.crate[z * 5 + c] ? 'C' : h > 0 ? (char) ('0' + h) : '.'); } System.out.println("  " + z + " " + sb + (z == (int) b.pz ? " <" : "")); } if (lv0 - (-b.deaths) > 0 && lives0 - (-b.deaths) >= 3) { System.out.println("... fermo"); break; } }
             if (b.state == World3D.WON) { won = true; break; }
             if (Math.abs(b.pz - lastZ) < 0.005f && b.state == World3D.PLAYING) { stuck += 1f / 60f; if (stuck > 6f) break; } else { stuck = 0; lastZ = b.pz; }
         }
         if (mazeTime > 0) System.out.printf("     tempo nei labirinti: %.1f s%n", mazeTime);
-        System.out.println("     livello " + id + ": lunghezza " + b.length + ", morti " + (lives0 - b.lives) + ", z finale " + b.pz + ", vinto " + won + ", t " + time + ", nemici " + b.enemies.size());
+        System.out.println("     livello " + id + ": lunghezza " + b.length + ", morti " + (lives0 - (-b.deaths)) + ", z finale " + b.pz + ", vinto " + won + ", t " + time + ", nemici " + b.enemies.size());
         ok(won, "il robot automatico completa il livello " + id);
-        ok(lives0 - b.lives <= 2, "al massimo 2 cadute sul livello " + id + ": " + (lives0 - b.lives));
+        ok(lives0 - (-b.deaths) <= 2, "al massimo 2 cadute sul livello " + id + ": " + (lives0 - (-b.deaths)));
     }
 
     /** Caduta dal cielo: si atterra sull'isola, le gemme si prendono, nessuna dentro le rocce, il gettone vuole il freno. */

@@ -48,13 +48,7 @@ public final class Hud3D {
                     sw / 2, base + 0.7f * ts, 0.6f * ts, Painter.ALIGN_CENTER, cs == 1 ? 0xFFFF5252 : 0xFFFFEB3B);
         }
         float hr = com.valeriodipaolo.platformgame.core.Pause.hudRight(sw, s);      // più a destra c'è il tasto pausa
-        p.text("VITE " + w.lives, hr, base, ts, Painter.ALIGN_RIGHT, WHITE);
-        float pip = 0.36f * s, gap = 0.12f * s, py = base + 0.22f * s;
-        for (int i = 0; i < World3D.MAX_HP; i++) {
-            float px = hr - (World3D.MAX_HP - i) * pip - (World3D.MAX_HP - 1 - i) * gap;
-            p.rect(px - 0.04f * s, py - 0.04f * s, pip + 0.08f * s, pip + 0.08f * s, 0xB0000000);
-            p.rect(px, py, pip, pip, i < w.hp ? 0xFFE53935 : 0xFF4A4A4A);
-        }
+        com.valeriodipaolo.platformgame.core.Hearts.draw(p, hr, s, w.hp, w.maxHp, w.hpT);
         if (!Float.isNaN(w.fireZ)) {               // il fuoco è alle spalle: bagliore rosso in basso quando si avvicina
             float d = w.pz - w.fireZ;
             if (d < 20f) {
@@ -115,7 +109,7 @@ public final class Hud3D {
         if (w.state == World3D.GAME_OVER || (w.state == World3D.WON && w.stateTime > 1.4f)) {
             p.rect(0, 0, sw, sh, 0x99000000);
             boolean won = w.state == World3D.WON;
-            p.text(won ? "LIVELLO COMPLETATO!" : w.mini != null ? w.mini.lostText() : "PARTITA FINITA", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
+            p.text(won ? "LIVELLO COMPLETATO!" : w.mini != null ? w.mini.lostText() : "PUNTI VITA FINITI", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
             p.text(w.mini != null ? w.mini.summary() : "Punti: " + w.score + "   Gemme: " + w.gems + "/" + w.gemTotal, sw / 2, 4.6f * s, 0.6f * s, Painter.ALIGN_CENTER, WHITE);
             if (won) {
                 float sz = 1.1f * s, step = 3.6f * s, y0 = 5.3f * s;
@@ -129,8 +123,7 @@ public final class Hud3D {
                 }
             }
             if (w.stateTime > 1.2f) {
-                if (won) com.valeriodipaolo.platformgame.core.EndButtons.draw(p, sw, s, w.levelNo);   // ricomincia o vai avanti
-                else p.text("Tocca lo schermo per riprovare", sw / 2, 9.4f * s, 0.5f * s, Painter.ALIGN_CENTER, 0xFFFFE082);
+                com.valeriodipaolo.platformgame.core.EndButtons.draw(p, sw, s, w.levelNo, won);                 // da capo, o avanti (o fuori)
             }
         }
         if (error != null) {

@@ -12,4 +12,13 @@ public final class MemorySave implements Save {
 
     @Override
     public void set(String key) { keys.add(key); }
+
+    @Override
+    public void clear(String key) { keys.remove(key); }
+
+    @Override
+    public void begin() { }
+
+    @Override
+    public void won(String level) { }
 }

@@ -10,8 +10,8 @@ public class CheckStranded {
 
     /** Lasciato cadere lì e lasciato fermo: 1 = affonda e perde la vita, 0 = resta in piedi, -1 = non sta fermo lì (scivola, cade). */
     static int drop(World3D w, float x, float z, float y) {
-        w.enemies.clear(); w.px = x; w.pz = z; w.py = y + 0.1f; w.vx = w.vz = w.vy = 0f; w.hp = 3; w.state = World3D.PLAYING; int l = w.lives; boolean stood = false;
-        for (int i = 0; i < 110; i++) { w.setInput(0, 0, false, false); w.update(1 / 60f); if (w.sinkIn > 0f) stood = true; if (w.lives < l) { int r = stood ? 1 : -1; for (int k = 0; k < 160 && w.state != World3D.PLAYING; k++) w.update(1 / 60f); return r; } }
+        w.enemies.clear(); w.px = x; w.pz = z; w.py = y + 0.1f; w.vx = w.vz = w.vy = 0f; w.hp = 3; w.state = World3D.PLAYING; int l = (-w.deaths); boolean stood = false;
+        for (int i = 0; i < 110; i++) { w.setInput(0, 0, false, false); w.update(1 / 60f); if (w.sinkIn > 0f) stood = true; if ((-w.deaths) < l) { int r = stood ? 1 : -1; for (int k = 0; k < 160 && w.state != World3D.PLAYING; k++) w.update(1 / 60f); return r; } }
         return w.onGround ? 0 : -1;
     }
 

@@ -18,4 +18,13 @@ final class AndroidSave implements Save {
 
     @Override
     public void set(String key) { prefs.edit().putBoolean(key, true).apply(); }
+
+    @Override
+    public void clear(String key) { prefs.edit().remove(key).apply(); }
+
+    @Override
+    public void begin() { }
+
+    @Override
+    public void won(String level) { }
 }

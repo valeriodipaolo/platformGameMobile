@@ -35,16 +35,16 @@ final class Level3DView extends FrameLayout {
     private final Runnable onRestart, onMenu;
     private final Hud touch;
     final com.valeriodipaolo.platformgame.core.Pause pause = new com.valeriodipaolo.platformgame.core.Pause();
-    private final AndroidSave save;
+    private final com.valeriodipaolo.platformgame.core.Save save;
     private int whereN;
     private final AtomicBoolean latchJump = new AtomicBoolean(), latchSpin = new AtomicBoolean();
 
-    Level3DView(Context ctx, int levelNo, Runnable onExit, Runnable onRestart, Runnable onMenu) {
+    Level3DView(Context ctx, com.valeriodipaolo.platformgame.core.Save save, int levelNo, Runnable onExit, Runnable onRestart, Runnable onMenu) {
         super(ctx);
         this.onExit = onExit;
         this.onRestart = onRestart;
         this.onMenu = onMenu;
-        save = new AndroidSave(ctx);
+        this.save = save;
         com.valeriodipaolo.platformgame.core3d.World3D.fastFall = true;     // dopo il salto si torna a terra in fretta
         world = new World3D(save, levelNo);
         gl = new GLSurfaceView(ctx);
@@ -102,8 +102,10 @@ final class Level3DView extends FrameLayout {
                     exited = true;
                     post(b == com.valeriodipaolo.platformgame.core.EndButtons.NEXT ? onExit : onRestart);
                 }
-            } else {
-                w.tapRestart();
+            } else if (w.overAndReady()) {               // finiti i punti vita: riprova o esci
+                int b = com.valeriodipaolo.platformgame.core.EndButtons.hit(tapX, tapY, viewW, viewH);
+                if (b == com.valeriodipaolo.platformgame.core.EndButtons.RESTART) w.tapRestart();
+                else if (b == com.valeriodipaolo.platformgame.core.EndButtons.NEXT && !exited) { exited = true; post(onMenu); }
             }
         }
         boolean j = latchJump.getAndSet(false), s = latchSpin.getAndSet(false);

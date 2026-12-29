@@ -115,21 +115,21 @@ public class Check {
 
         // punti vita
         Game d = fresh();
-        d.enemies.clear();
+        d.enemies.clear(); d.hp = 3;
         Enemy e = new Enemy(d.player.x + 3, 9);
         d.enemies.add(e);
         for (int k = 1; k <= 3; k++) {
             e.x = d.player.x; e.y = d.player.y + d.player.h - e.h; e.dead = false; e.flatTime = 0; e.active = true;
             d.setInput(false, false, false);
-            int livesBefore = d.lives;
+            int livesBefore = (-d.deaths);
             d.invuln = 0;
             d.update(1f / 60f);
-            if (k < 3) ok(d.hp == 3 - k && d.lives == livesBefore && d.state == Game.PLAYING, "colpo " + k + ": hp=" + d.hp + " vite=" + d.lives);
-            else ok(d.hp == 0 && d.lives == livesBefore - 1 && d.state == Game.DYING, "colpo 3: perde una vita, vite=" + d.lives);
+            if (k < 3) ok(d.hp == 3 - k && (-d.deaths) == livesBefore && d.state == Game.PLAYING, "colpo " + k + ": hp=" + d.hp + " vite=" + (-d.deaths));
+            else ok(d.hp == 0 && (-d.deaths) == livesBefore - 1 && d.state == Game.DYING, "colpo 3: perde una vita, vite=" + (-d.deaths));
             run(d, 0.1f, false, false, false);
         }
-        run(d, 2.5f, false, false, false);
-        ok(d.state == Game.PLAYING && d.hp == 3 && d.invuln > 0, "dopo la morte si riparte con 3 punti vita e invulnerabilità");
+        run(d, 4f, false, false, false);
+        ok(d.state == Game.GAME_OVER, "finiti i punti vita la partita finisce"); d.tap(); ok(d.state == Game.PLAYING && d.hp == d.maxHp && d.gems == 0, "e riprovando si riparte dall'inizio col massimo");
         // gettone d'oro del livello 1: in fondo alla galleria di sfida della grotta, sotto la superficie
         Game b = fresh();
         ok(b.coin != null && b.level.underground(b.coin[0]) && b.coin[1] > b.level.surfaceH, "il gettone è in fondo alla grotta: " + (b.coin == null ? "-" : (int) b.coin[0] + "," + (int) b.coin[1]));
@@ -227,7 +227,7 @@ public class Check {
         ok(sp.spinning(), "premendo la trottola il robot gira");
         en.x = sp.player.x + 0.5f; en.y = 10 - en.h; en.dead = false; en.flung = false;
         for (int i = 0; i < 10; i++) { sp.setInput(false, false, false, true); sp.update(1f / 60f); }
-        ok(en.flung && sp.hp == 3, "la trottola travolge il nemico senza fare danno: hp=" + sp.hp);
+        ok(en.flung && sp.hp == sp.maxHp, "la trottola travolge il nemico senza fare danno: hp=" + sp.hp);
         run(sp, 0.9f, false, false, false);
         ok(!sp.spinning(), "la trottola finisce dopo meno di un secondo");
         sp.setInput(false, false, false, true);

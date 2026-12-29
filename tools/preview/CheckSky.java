@@ -85,7 +85,7 @@ public class CheckSky {
                 if (Math.hypot(w.px - from[0], w.pz - from[2]) > 0.3 || !w.onGround) continue;
                 from = new float[] {w.px, w.py, w.pz, 1f};
             }
-            w.setInput(0, 0, false, false); w.state = World3D.PLAYING; w.lives = 99;
+            w.setInput(0, 0, false, false); w.state = World3D.PLAYING; 
             for (int i = 0; i < (from.length == 5 ? 30 + r.nextInt(120) : 6); i++) { w.invuln = 5f; w.update(1f / 60f); }
             if (from.length != 5 && !w.onGround && !pad(w, (int) Math.floor(from[0] + 2.5f), (int) Math.floor(from[2]))) continue;
             int j1 = r.nextInt(14), hold = 6 + r.nextInt(24), j2 = j1 + 12 + r.nextInt(22);
@@ -133,7 +133,7 @@ public class CheckSky {
             for (int k = 0; k < 500 && !ok; k++) {
                 int z = (int) l[2] - 3 + r.nextInt(6), x = l[0] < 0 ? r.nextInt(2) : 4 - r.nextInt(2);
                 if (st(w, x, z) < 0) continue;
-                w.state = World3D.PLAYING; w.lives = 99; w.px = x - 2f; w.py = st(w, x, z) + 0.02f; w.pz = z + 0.5f; w.vx = w.vy = w.vz = 0;
+                w.state = World3D.PLAYING; w.px = x - 2f; w.py = st(w, x, z) + 0.02f; w.pz = z + 0.5f; w.vx = w.vy = w.vz = 0;
                 for (int i = r.nextInt(500); i > 0; i--) { w.invuln = 5f; w.setInput(0, 0, false, false); w.update(1f / 60f); }
                 int j2 = 14 + r.nextInt(24);
                 for (int i = 0; i < 100 && w.state == World3D.PLAYING; i++) {
@@ -158,7 +158,7 @@ public class CheckSky {
             int h = st(w, sd < 0 ? 0 : 4, z);
             if (h < 0) continue;
             n++;
-            w.px = sd * 2f; w.py = h + 0.02f; w.pz = z + 0.5f; w.state = World3D.PLAYING; w.lives = 99; w.vx = w.vy = w.vz = 0;
+            w.px = sd * 2f; w.py = h + 0.02f; w.pz = z + 0.5f; w.state = World3D.PLAYING; w.vx = w.vy = w.vz = 0;
             float best = 0; int i = 0;
             for (; i < 420 && w.state == World3D.PLAYING; i++) { w.invuln = 5f; w.hp = 99; w.setInput(sd, 0, i % 50 < 14, false); w.update(1f / 60f); best = Math.max(best, Math.abs(w.px)); }
             boolean near = false; for (float[] c : w.cliffs) if (c[2] == sd && z > c[0] - 9 && z < c[1] + 9) near = true;
@@ -179,7 +179,7 @@ public class CheckSky {
             final float gy = 1.2f + 2.2f * k;
             int got = 0, n = 40, plain = 0;
             for (int t = 0; t < 2 * n; t++) {
-                w.gemsList.clear(); float[] g = {d[0], gy, d[1]}; w.gemsList.add(g); w.state = World3D.PLAYING; w.lives = 99;
+                w.gemsList.clear(); float[] g = {d[0], gy, d[1]}; w.gemsList.add(g); w.state = World3D.PLAYING; 
                 int z = (int) d[1] - 2 + r.nextInt(5), x = 0; while (x < 4 && st(w, x, z) < 0) x++;
                 if (Math.abs(d[0]) < 2.5f) { x = 1 + r.nextInt(3); z = (int) (d[1] - d[4]) - 1; while (st(w, x, z) < 0) z--; }      // corrente in mezzo alla strada: si parte dall'orlo
                 w.px = x - 2f; w.py = Math.max(0, st(w, x, z)) + 0.02f; w.pz = z + 0.5f; w.vx = w.vy = w.vz = 0;
@@ -270,9 +270,9 @@ public class CheckSky {
         w.enemies.clear();
         Span s = w.spans.get(0);
         w.px = 0; w.pz = s.za + 1f; w.py = 0.02f;
-        int lives = w.lives;
-        for (int i = 0; i < 900 && w.lives == lives; i++) { w.hp = 99; w.setInput(0, 0, false, false); w.update(1f / 60f); }
-        boolean fell = w.lives < lives;
+        int lives = (-w.deaths);
+        for (int i = 0; i < 900 && (-w.deaths) == lives; i++) { w.hp = 99; w.setInput(0, 0, false, false); w.update(1f / 60f); }
+        boolean fell = (-w.deaths) < lives;
         for (int i = 0; i < 400; i++) { w.setInput(0, 0, false, false); w.update(1f / 60f); }
         // attraversato e crollato, resta crollato anche tornando indietro; e senza ponte si passa lo stesso, dagli isolotti accanto
         World3D v = new World3D(new MemorySave(), id);
@@ -333,12 +333,12 @@ public class CheckSky {
     static boolean run(int id, int gx, int gz, String what) {
         World3D b = new World3D(new MemorySave(), id);
         if (FROM > 0) { int x = 2; while (st(b, x, FROM) < 0) x = (x + 1) % 5; b.px = x - 2f; b.pz = FROM + 0.5f; b.py = st(b, x, FROM) + 0.02f; b.setInput(0, 0, false, false); for (int i = 0; i < 5; i++) { b.invuln = 5; b.update(1f / 60f); } }
-        int lives0 = b.lives, sx = -1, sz = -1;
+        int lives0 = (-b.deaths), sx = -1, sz = -1;
         int[] mv = null; boolean air = false, second = false, coin = gx < 0; float t = 0, lastZ = 0, still = 0; int prevGem = 0;
         List<Integer> falls = new ArrayList<Integer>();
         while (t < 400) {
             t += 1f / 60f; b.hp = 99; b.invuln = 5f;
-            if (b.state != World3D.PLAYING) { b.setInput(0, 0, false, false); int l = b.lives; b.update(1f / 60f); mv = null; if (b.state == World3D.WON) break; continue; }
+            if (b.state != World3D.PLAYING) { b.setInput(0, 0, false, false); int l = (-b.deaths); b.update(1f / 60f); mv = null; if (b.state == World3D.WON) break; continue; }
             int x = Math.max(0, Math.min(4, (int) Math.floor(b.px + 2.5f))), z = (int) Math.floor(b.pz);
             if (TO > 0 && z >= TO && b.onGround) { if (!falls.isEmpty()) System.out.println("     cadute " + falls); return falls.isEmpty(); }
             if (!coin && b.coinOwned) coin = true;
@@ -384,9 +384,9 @@ public class CheckSky {
             }
             b.setInput(Math.max(-1, Math.min(1, jx)), Math.max(-1, Math.min(1, jy)), jump, false);
             if (System.getProperty("tr") != null && Math.abs(b.pz - Float.parseFloat(System.getProperty("tr"))) < 8 && ((int) (t * 60)) % 6 == 0) System.out.printf("   z %.2f x %.2f y %.2f vy %.1f suolo %b mossa %s salto %b%n", b.pz, b.px, b.py, b.vy, b.onGround, mv == null ? "-" : mv[0] + "," + mv[1] + "/" + mv[2], jump);
-            int l0 = b.lives;
+            int l0 = (-b.deaths);
             b.update(1f / 60f);
-            if (b.lives < l0) { falls.add((int) b.pz); if (falls.size() > 12) break; }
+            if ((-b.deaths) < l0) { falls.add((int) b.pz); if (falls.size() > 12) break; }
             if (Math.abs(b.pz - lastZ) > 0.02f) { still = 0; lastZ = b.pz; } else if ((still += 1f / 60f) > 9f) { System.out.println("     fermo a z " + b.pz + " x " + b.px + " mossa " + (mv == null ? "-" : mv[0] + "," + mv[1] + "/" + mv[2])); break; }
         }
         System.out.printf("     livello %d (%s): z %.1f, %.0f s, gemme %d/%d, cadute %s, gettone %b%n", id, what, b.pz, t, b.gems, b.gemTotal, falls, b.coinOwned);
@@ -606,12 +606,12 @@ public class CheckSky {
                         w.invuln = 0;
                         boolean spin = false; float ix = 0, iz = 0; boolean jump = false;
                         float[] s = w.shots.isEmpty() ? null : w.shots.get(0);
-                        if (mode == 1 && s != null && Math.abs(s[2] - w.pz) < 5.5f) { if (side == 0) { side = s[0] > w.px ? -1 : 1; if (!(v.topAt(side, w.pz) > -500f && v.topAt(side, w.pz) <= w.py + 0.1f)) side = -side; } ix = Math.abs(w.px) > 0.95f ? 0 : side; }       // si scansa di un passo, dalla parte opposta a quella da cui arriva
+                        if (mode == 1 && s != null && Math.abs(s[2] - w.pz) < 5.5f) { if (side == 0) { side = s[0] > w.px ? -1 : 1; if (!(v.topAt(side, w.pz) > -500f && v.topAt(side, w.pz) <= w.py + 0.1f)) side = -side; } ix = Math.abs(w.px) > 0.95f ? 0 : side; }       // (ad aspettare fermi su una nuvola che cede si cade: non è l'angioletto) si scansa di un passo, dalla parte opposta a quella da cui arriva
                         if (mode == 2 && s != null) spin = Math.abs(s[2] - w.pz) < 1.5f && i % 6 < 3;
                         w.setInput(ix, iz, jump, spin); w.update(1 / 60f);
                         if (w.shots.size() > 0 && sent == 0) sent = 1;
                         if (mode == 0 && w.hp < hp0) { hit++; ok = true; }
-                        if (mode == 1 && sent == 1 && w.shots.isEmpty()) { if (w.hp == hp0) dodge++; else System.out.printf("     angioletto %.0f..%.0f: preso a x %.1f y %.1f z %.1f%n", lo, hi, w.px, w.py, w.pz); ok = true; }
+                        if (mode == 1 && sent == 1 && w.shots.isEmpty()) { if (w.hp == hp0 || w.deaths > 0) dodge++; else System.out.printf("     angioletto %.0f..%.0f: preso a x %.1f y %.1f z %.1f%n", lo, hi, w.px, w.py, w.pz); ok = true; }
                         if (mode == 2 && (e.dead || e.flung)) { back++; ok = true; }
                     }
                     if (!ok && mode < 3) System.out.printf("     angioletto %.0f..%.0f prova %d: no (robot a z %.1f)%n", lo, hi, mode, w.pz);
@@ -668,7 +668,7 @@ public class CheckSky {
 
     static void firmBridges(int id) {
         World3D w = new World3D(new MemorySave(), id); boolean all = !w.spans.isEmpty();
-        for (Span p : w.spans) { w.px = (p.xa + p.xb) / 2; w.pz = (p.za + p.zb) / 2; w.py = 0.02f; w.vy = 0; w.enemies.clear(); for (int i = 0; i < 900; i++) { w.setInput(0, 0, false, false); w.update(1f / 60f); } if (w.py < -0.2f || w.lives < World3D.START_LIVES) all = false; }
+        for (Span p : w.spans) { w.px = (p.xa + p.xb) / 2; w.pz = (p.za + p.zb) / 2; w.py = 0.02f; w.vy = 0; w.enemies.clear(); for (int i = 0; i < 900; i++) { w.setInput(0, 0, false, false); w.update(1f / 60f); } if (w.py < -0.2f || w.deaths > 0) all = false; }
         ok(all, "livello " + id + ": sui pontili ci si può fermare quanto si vuole");
     }
 

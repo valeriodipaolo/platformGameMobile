@@ -71,9 +71,9 @@ public class CheckIsland {
         // masso (36): se ci si ferma, raggiunge il robot; la camera guarda da davanti fino a fine fuga
         w = new World3D(new MemorySave(), 36);
         w.enemies.clear();
-        int lives0 = w.lives;
+        int lives0 = (-w.deaths);
         run(w, 6f, 0, 0, false);
-        ok(w.lives < lives0, "fermi, il masso travolge il robot");
+        ok((-w.deaths) < lives0, "fermi, il masso travolge il robot");
         ok(w.camBackUntil > 200 && w.chase == 2, "nella fuga dal masso la camera è girata");
 
         // granchi, totem, piranha: aspetto nuovo con un comportamento noto
@@ -86,9 +86,9 @@ public class CheckIsland {
         float z0 = w.pz;
         run(w, 0.5f, 0, 1, false);
         ok(w.pz - z0 < 2.2f, "nelle sabbie mobili si arranca: " + (w.pz - z0) + " caselle in mezzo secondo");
-        w = at(38, 0, 31.5f); lives0 = w.lives;
+        w = at(38, 0, 31.5f); lives0 = (-w.deaths);
         run(w, 3.6f, 0, 0, false);
-        ok(w.lives < lives0, "fermi nelle sabbie mobili si sprofonda");
+        ok((-w.deaths) < lives0, "fermi nelle sabbie mobili si sprofonda");
         // vento (38, z 40-60): la raffica sposta di lato
         w = at(38, -1f, 50f);
         float maxPush = 0;

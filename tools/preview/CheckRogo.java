@@ -14,7 +14,7 @@ public class CheckRogo {
         w.time = shift;
         for (Enemy3 e : w.enemies) e.t += shift * 1.37f + e.z * 0.11f * shift;
         java.util.List<float[]> todo = new java.util.ArrayList<float[]>(w.gemsList);
-        int lives = w.lives, hits = 0, lastHp = w.hp;
+        int lives = (-w.deaths), hits = 0, lastHp = w.hp;
         float cz = w.coin[2], cx = w.coin[0], t = 0, hold = 0, prevVy = 0;
         boolean second = false, toCoin = false, back = false;
         for (; t < 120 && w.state != World3D.WON; t += 1f / 60f) {
@@ -41,12 +41,12 @@ public class CheckRogo {
             if (second && !w.onGround && hold < -0.02f && w.vy < 1.5f) { j = true; second = false; hold = 0.3f; }
             w.setInput(jx, 0, j, false);
             w.update(1f / 60f);
-            if (w.hp < lastHp) { hits++; if (dbg) System.out.printf("   colpo a z=%.1f x=%.1f y=%.1f%n", w.pz, w.px, w.py); w.hp = World3D.MAX_HP; }
+            if (w.hp < lastHp) { hits++; if (dbg) System.out.printf("   colpo a z=%.1f x=%.1f y=%.1f%n", w.pz, w.px, w.py); w.hp = w.maxHp; }
             lastHp = w.hp;
-            if (w.lives < lives) { if (dbg) System.out.printf("   caduto/raggiunto a z=%.1f x=%.1f fuoco=%.1f%n", w.pz, w.px, w.fireZ); break; }
+            if ((-w.deaths) < lives) { if (dbg) System.out.printf("   caduto/raggiunto a z=%.1f x=%.1f fuoco=%.1f%n", w.pz, w.px, w.fireZ); break; }
         }
         if (dbg) for (float[] g : w.gemsList) System.out.printf("   gemma mancata x=%.1f y=%.1f z=%.1f%n", g[0], g[1], g[2]);
-        return new float[] {w.gemsList.size(), w.coin == null || w.coinOwned ? 1 : 0, hits, lives - w.lives, t, todo.size(), w.gemTotal};
+        return new float[] {w.gemsList.size(), w.coin == null || w.coinOwned ? 1 : 0, hits, lives - (-w.deaths), t, todo.size(), w.gemTotal};
     }
 
     public static void main(String[] a) {

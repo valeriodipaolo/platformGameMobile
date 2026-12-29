@@ -106,12 +106,12 @@ public class Check3 {
             }
             boolean j = jump && !(w.onGround && held);
             held = j;
-            int lives = w.lives;
+            int lives = (-w.deaths);
             w.setInput(jx, jy, j, spin && (f % 90 < 80));
             w.update(1f / 60f);
-            if (w.lives < lives && verbose) System.out.printf("  bot: vita persa a x=%.1f z=%.1f y=%.1f%n", w.px, w.pz, w.py);
+            if ((-w.deaths) < lives && verbose) System.out.printf("  bot: vita persa a x=%.1f z=%.1f y=%.1f%n", w.px, w.pz, w.py);
             if (w.state == World3D.WON) {
-                if (verbose) System.out.printf("  bot: livello completato in %.1fs, gemme %d/%d, vite %d%n", f / 60f, w.gems, w.gemTotal, w.lives);
+                if (verbose) System.out.printf("  bot: livello completato in %.1fs, gemme %d/%d, vite %d%n", f / 60f, w.gems, w.gemTotal, (-w.deaths));
                 return true;
             }
             if (w.state == World3D.GAME_OVER) { if (verbose) System.out.println("  bot: partita finita a z=" + w.pz); return false; }
@@ -153,9 +153,9 @@ public class Check3 {
         w = fresh();
         w.px = 0; w.pz = 15.5f; w.py = 0.5f;
         run(w, 1.2f, 0, 0, false, false);
-        ok(w.state == World3D.DYING && w.lives == World3D.START_LIVES - 1, "cadendo nel burrone si perde una vita");
+        ok(w.state == World3D.DYING && w.deaths == 1, "cadendo nel burrone si perde una vita");
         run(w, 2f, 0, 0, false, false);
-        ok(w.state == World3D.PLAYING && w.hp == 3 && w.pz < 15, "poi si riparte dal punto sicuro prima del burrone");
+        ok(w.state == World3D.PLAYING && w.hp == w.maxHp - 1 && w.pz < 15, "poi si riparte dal punto sicuro prima del burrone");
 
         // un salto con rincorsa supera il burrone di 3 caselle
         w = fresh();
@@ -167,7 +167,7 @@ public class Check3 {
             w.update(1f / 60f);
             if (w.onGround && w.pz > 18) crossed = true;
         }
-        ok(crossed && w.lives == World3D.START_LIVES, "il salto con rincorsa supera il primo burrone");
+        ok(crossed && w.deaths == 0, "il salto con rincorsa supera il primo burrone");
 
         // blocchi: contro un muretto ci si ferma, saltando ci si sale
         w = fresh();
@@ -194,12 +194,12 @@ public class Check3 {
         e.x = 0.2f; e.z = 31.5f;
         run(w, 0.05f, 0, 0, false, false);
         run(w, 0.2f, 0, 1, false, true);
-        ok(e.flung && w.hp == 3, "la giravolta fa volare via lo scarabeo senza danni");
+        ok(e.flung && w.hp == w.maxHp, "la giravolta fa volare via lo scarabeo senza danni");
         w = fresh();
         e = w.enemies.get(0);
         w.px = 0; w.pz = 30.6f; e.x = 0.1f; e.z = 31.2f;
         run(w, 0.3f, 0, 1, false, false);
-        ok(w.hp == 2, "toccando lo scarabeo senza giravolta si perde un punto vita");
+        ok(w.hp == w.maxHp - 1, "toccando lo scarabeo senza giravolta si perde un punto vita");
         w = fresh();
         run(w, 0.3f, 0, 0, false, false);
         run(w, 0.45f, 0, 0, true, false);

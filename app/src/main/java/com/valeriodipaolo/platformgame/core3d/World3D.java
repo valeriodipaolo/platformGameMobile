@@ -28,7 +28,6 @@ public final class World3D {
     /** Animazioni scattanti: dopo il salto il robot torna a terra più in fretta. */
     public static boolean fastFall;
     private static final float FAST_FALL_G = 1.6f;
-    public static final int MAX_HP = 3;
 
     private static final float STEP = 1f / 120f;
     private static final float MAX_SPEED = 7f, ACCEL = 70f, FRICTION = 70f, AIR_ACCEL = 62f, AIR_FRICTION = 48f;          // in aria si comanda quasi come a terra: ci si gira e si torna indietro, lasciando la levetta si cade dritti
@@ -265,8 +264,12 @@ public final class World3D {
 
     public float px, py, pz, vx, vy, vz, yaw, runPhase;
     public boolean onGround;
-    public static final int START_LIVES = 100;
-    public int state, score, lives, hp, gems, gemTotal;
+    public int state, score, hp, gems, gemTotal;
+    /** Come nel 2D (core.Game): quante cadute, il massimo dei punti vita, da quanto si è guadagnato un punto vita. */
+    public int deaths;
+    public int maxHp = 1;
+    public float hpT = 9f;
+    private void heart(boolean had) { if (had) return; maxHp++; hp++; hpT = 0f; }
     public boolean coinOwned, gemOwned;
     public String toast;
     public float toastTime, invuln, stateTime, time, spinT, spinCool, spinAngle, djTime, djX, djY, djZ;
@@ -280,6 +283,8 @@ public final class World3D {
     float cartWall = -1e9f;
     boolean jump, jumpWas, spin, spinWas, spinActive;
     int airJumps;
+    /** A che punto sono le due abilità (vedi core.Charge). */
+    private int spinLv = 2, jumpLv = 2;
 
     public World3D(Save save) {
         this(save, 2);
@@ -314,11 +319,11 @@ public final class World3D {
 
 
     public void newGame() {
+        deaths = 0; hpT = 9f; save.begin(); hp = maxHp = com.valeriodipaolo.platformgame.core.Story.hearts(save);
         if (com.valeriodipaolo.platformgame.core.Levels.mini(levelNo)) { newMini(); return; }
         if (Skyfall.is(levelNo)) { newFall(); return; }
         score = 0;
         gems = 0;
-        lives = START_LIVES;
         sealed = false;
         crateKind = null; crateT = null; crateN = null; crateB = null; crateDrop = null; crateRoutes.clear(); wrecks.clear(); booms.clear(); petals.clear(); shots.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; raftSides = null; camBackUntil = -1f;
         firm = false;
@@ -392,7 +397,7 @@ public final class World3D {
         charge = com.valeriodipaolo.platformgame.core.Charge.start(); chargeT = 9f; drained = charge < 1f;
         gemTotal = gemsList.size() + loose.size();
         stranded = open && !wood && mini == null && sky == null && props != null ? new Stranded(this) : null; strandT = sinkIn = 0f;
-        for (int k = 0; k < crate.length; k++) if (crate[k] && !(drained && pools.isEmpty() && crateKind != null && crateKind[k] == C_STEEL) && (k != coinCrate || crateCount(k) > 1) && (crateKind == null || crateKind[k] != C_BOUNCE) && !hazardOnly(k)) gemTotal += crateCount(k) - (k == coinCrate ? 1 : 0);
+        for (int k = 0; k < crate.length; k++) if (crate[k] && !(!com.valeriodipaolo.platformgame.core.Charge.spins(charge) && pools.isEmpty() && crateKind != null && crateKind[k] == C_STEEL) && (k != coinCrate || crateCount(k) > 1) && (crateKind == null || crateKind[k] != C_BOUNCE) && !hazardOnly(k)) gemTotal += crateCount(k) - (k == coinCrate ? 1 : 0);
         cpCrate = null; saveCrates();
         for (Pool p : pools) p.reset(charge < 1f); if (slide != null) slide.reset();
         if (crateKind != null) crateT = new float[crate.length];
@@ -404,7 +409,7 @@ public final class World3D {
         cpX = 0;
         cpZ = 1.5f;
         fireZ = fireStart;
-        hp = MAX_HP;
+        hp = maxHp;
         invuln = 0;
         place();
     }
@@ -413,8 +418,7 @@ public final class World3D {
     private void flatPath() {
         score = 0;
         gems = 0;
-        lives = START_LIVES;
-        hp = MAX_HP;
+        hp = maxHp;
         coinOwned = gemOwned = false;
         toast = null;
         toastTime = 0;
@@ -447,21 +451,23 @@ public final class World3D {
     private void stepMini(float dt) {
         if (shake > 0f) shake = Math.max(0f, shake - 1.6f * dt);
         if (state == DYING && stateTime > 1.6f) {
-            if (lives > 0) { state = PLAYING; stateTime = 0f; hp = MAX_HP; invuln = 2.5f; mini.again(); } else { state = GAME_OVER; stateTime = 0f; }
+            if (hp > 0) { state = PLAYING; stateTime = 0f; invuln = 2.5f; mini.again(); } else { state = GAME_OVER; stateTime = 0f; }
         }
         mini.tick(dt, joyX, joyY, jump, spin, jump && !jumpWas, spin && !spinWas);
         spinActive = mini.spinning();
     }
 
     /** Per i minigiochi: la gemma, il gettone, il colpo subito, la fine. */
-    void miniGem() { if (gemOwned) return; gemOwned = true; save.set(id + "_gem"); score += 1000; }
+    void miniGem() { if (gemOwned) return; gemOwned = true; fullGem(); score += 1000; }
+    /** La gemma completa: se è la prima volta, un punto vita in più, per sempre. */
+    private void fullGem() { boolean had = save.has(id + "_gem"); save.set(id + "_gem"); heart(had); showToast(had ? "Gemma completa!" : "Gemma completa! Un punto vita in pi\u00F9"); }
     void miniCoin() { if (coinOwned) return; coinOwned = true; save.set(id + "_coin"); score += 1000; showToast("Gettone d'oro trovato!"); }
-    void miniWin() { if (state != PLAYING) return; state = WON; stateTime = 0f; }
+    void miniWin() { if (state != PLAYING) return; state = WON; stateTime = 0f; save.won(id); }
     void miniLose() { if (state != PLAYING) return; state = GAME_OVER; stateTime = 0f; }
     void miniHurt() {
         if (invuln > 0f || state != PLAYING) return;
         hurtT = 0f; invuln = 1.6f; shake = 0.4f;
-        if (--hp <= 0) { lives--; state = DYING; stateTime = 0f; }
+        if (--hp <= 0) { deaths++; state = DYING; stateTime = 0f; }
     }
 
     private void newFall() {
@@ -482,20 +488,16 @@ public final class World3D {
         if (s.hits > h0) {
             hp--;
             if (hp <= 0) {
-                lives--;
-                hp = MAX_HP;
-                s.die();
-                if (lives <= 0) { state = GAME_OVER; stateTime = 0; }
+                hp = 0; deaths++;
+                state = GAME_OVER; stateTime = 0;
             }
         }
         gems = s.gemsTaken;
         score = gems * 100 + s.kills * 200 + (coinOwned ? 2000 : 0);
         if (!gemOwned && gems >= gemTotal) {
             gemOwned = true;
-            save.set(id + "_gem");
+            fullGem();
             score += 1000;
-            toast = "Gemma completa!";
-            toastTime = 2f;
         }
         if (s.coinTaken && !coinOwned) {
             coinOwned = true;
@@ -503,12 +505,12 @@ public final class World3D {
             toast = "Gettone d'oro trovato!";
             toastTime = 2f;
         }
-        if (s.landed && s.landT > 1.0f) { state = WON; stateTime = 0; }
+        if (s.landed && s.landT > 1.0f) { state = WON; stateTime = 0; save.won(id); }
     }
 
     /** Per gli strumenti di prova: il robot fermo in (x, y, z), pieno di vita, senza salti in sospeso. */
     public void put(float x, float y, float z) {
-        px = x; py = y; pz = z; vx = vy = vz = 0f; onGround = false; state = PLAYING; stateTime = 0f; hp = MAX_HP; lives = START_LIVES;
+        px = x; py = y; pz = z; vx = vy = vz = 0f; onGround = false; state = PLAYING; stateTime = 0f; hp = maxHp;
         jumpBuffer = coyote = springBoost = bounceBoost = 0f; spinActive = false; spinT = spinCool = 0f; airJumps = 0; jumpWas = spinWas = false; swim = false; cpX = x; cpZ = z;
     }
 
@@ -562,12 +564,15 @@ public final class World3D {
 
     /** Tocco a fine partita: dopo la sconfitta ricomincia il livello. Restituisce true se ha ricominciato. */
     public boolean tapRestart() {
-        if (state == GAME_OVER && stateTime > 1.2f) {
+        if (overAndReady()) {
             newGame();
             return true;
         }
         return false;
     }
+
+    /** Finiti i punti vita: si può scegliere se riprovare o uscire. */
+    public boolean overAndReady() { return state == GAME_OVER && stateTime > 1.2f; }
 
     public boolean wonAndReady() {
         return state == WON && stateTime > 1.6f;
@@ -975,7 +980,7 @@ public final class World3D {
         time += dt;
         if (props != null) for (Solid s : props.lifts) s.dy = SkyProps.lift(s.amp, s.z, time);
         if (props != null && !props.trips.isEmpty()) ride();
-        stateTime += dt;
+        stateTime += dt; hpT += dt;
         if (toastTime > 0) toastTime -= dt;
         if (invuln > 0) invuln -= dt;
         if (djTime > 0) djTime -= dt;
@@ -1027,8 +1032,7 @@ public final class World3D {
             py += vy * dt;
             stepEnemies(dt);
             if (stateTime > 1.6f) {
-                if (lives > 0) {
-                    hp = MAX_HP;
+                if (hp > 0) {
                     place();
                     invuln = 2.5f;
                     if (!Float.isNaN(fireZ)) fireZ = Math.min(fireZ, cpZ - 14f);
@@ -1376,11 +1380,12 @@ public final class World3D {
             if (sinkIn > SINK_IN) { sinkIn = 0f; die(); }
             return;
         }
+        spinLv = com.valeriodipaolo.platformgame.core.Charge.spin(charge, false); jumpLv = com.valeriodipaolo.platformgame.core.Charge.jump(charge, false);
         // giravolta: un tocco dura almeno SPIN_MIN, tenendo premuto continua fino a SPIN_MAX
         if (spinActive) {
             spinT += dt;
             spinAngle += SPIN_RATE * dt;
-            if (spinT >= SPIN_MAX || (spinT >= SPIN_MIN && !spin)) {
+            if (spinT >= com.valeriodipaolo.platformgame.core.Charge.lasts(spinLv, SPIN_MAX) || (spinT >= SPIN_MIN && !spin)) {
                 spinActive = false;
                 spinCool = SPIN_COOLDOWN;
             }
@@ -1451,7 +1456,7 @@ public final class World3D {
             if (pad < 99f) vy = Math.min(vy, 0.46f * GRAVITY_HOLD * Math.max(0f, pad - 0.2f) / cartSpeed(pz));
             jumpBuffer = coyote = 0;
             onGround = false;
-        } else if (press && !onGround && airJumps > 0 && pad > 90f && !(springBoost > 0 && vy > AIR_JUMP_V) && !(vy < 0 && py - footAt(px, pz, py) < 0.45f)) {
+        } else if (press && !onGround && airJumps > 0 && (jumpLv > 1 || vy > 0f) && pad > 90f && !(springBoost > 0 && vy > AIR_JUMP_V) && !(vy < 0 && py - footAt(px, pz, py) < 0.45f)) {
             // doppio salto: sempre, salendo o cadendo, anche dopo essere caduti da un bordo. Solo a un palmo da terra il tocco aspetta
             // l'atterraggio e diventa un salto pieno (jumpBuffer), invece di sprecare il doppio
             vy = AIR_JUMP_V;
@@ -1464,7 +1469,7 @@ public final class World3D {
         if (swim) {
             float want = jump ? 3.6f : -1.9f;
             if (vy <= 4f) vy += Math.max(-(vy < want - 2f ? 40f : 9f) * dt, Math.min((vy < -3f ? 45f : 13f) * dt, want - vy)); else vy -= GRAVITY_HOLD * dt;
-        } else if (spinActive && !onGround && vy <= 0) {     // planata
+        } else if (spinActive && spinLv > 1 && !onGround && vy <= 0) {     // planata
             if (vy < -GLIDE_FALL) vy = Math.min(-GLIDE_FALL, vy + 40f * dt);
             else vy = Math.max(-GLIDE_FALL, vy - GRAVITY * dt);
         } else {
@@ -3019,9 +3024,8 @@ public final class World3D {
     private void checkGem() {
         if (gems >= gemTotal && !gemOwned) {
             gemOwned = true;
-            save.set(id + "_gem");
+            fullGem();
             score += 1000;
-            showToast("Gemma completa!");
         }
     }
 
@@ -3078,8 +3082,8 @@ public final class World3D {
         vaultT = -1f;
         state = DYING;
         stateTime = 0;
-        hp = 0;
-        lives--;
+        hp = Math.max(0, hp - 1);                           // una caduta costa come un colpo
+        deaths++;
         vx = vz = 0;
         vy = 9f;
     }
@@ -3105,6 +3109,7 @@ public final class World3D {
     private void win() {
         state = WON;
         stateTime = 0;
+        save.won(id);
         score += 500;
         vx = 0;
         vz = inCart() ? Math.max(2.5f, cartSpeed(pz)) : 2.5f;      // continua nel buio: a piedi camminando, nelle corse alla stessa velocità

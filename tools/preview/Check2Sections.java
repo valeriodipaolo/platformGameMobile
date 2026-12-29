@@ -19,7 +19,7 @@ public class Check2Sections {
     static float[] run(Game g, float x, float feet, int stopX, boolean stayHigh) {
         Level lv = g.level; Body p = g.player;
         p.x = x; p.y = feet - p.h - 0.01f; p.vx = p.vy = 0;
-        int lives = g.lives, deaths = 0, gems0 = g.shards.size();
+        int lives = (-g.deaths), deaths = 0, gems0 = g.shards.size();
         float jt = 0, stuck = 0, lastX = p.x, swimCd = 0, spinHold = 0;
         for (int f = 0; f < 60 * 90 && p.x < stopX; f++) {
             boolean jump = false, spin = false;
@@ -46,7 +46,7 @@ public class Check2Sections {
             g.setInput(false, true, jump, spin);
             g.update(1f / 60f); g.hp = 3;
             if (TRACE && f % 3 == 0) System.out.printf("    t %.2f x %.2f piedi %.2f vy %.1f terra %b salto %b%n", f / 60f, p.x, p.y + p.h, p.vy, p.onGround, jump);
-            if (g.lives < lives) { deaths++; lives = g.lives; if (deaths > 3) break; }
+            if ((-g.deaths) < lives) { deaths++; lives = (-g.deaths); if (deaths > 3) break; }
             if (Math.abs(p.x - lastX) < 0.002f) { stuck += 1f / 60f; if (stuck > 5) break; } else { stuck = 0; lastX = p.x; }
         }
         if (VERBOSE) for (float[] s : g.shards) if (s[0] >= x - 2 && s[0] <= stopX) System.out.println("    non presa: " + s[0] + "," + s[1]);
@@ -63,18 +63,18 @@ public class Check2Sections {
 
     /** Salto da fermo verso la colonna tx: salto tenuto hold frame, spinta da push frame in poi, rincorsa di pre frame. */
     static boolean exec(Game g, int tx, float tfeet, int hold, int push, int pre) {
-        int lives = g.lives;
+        int lives = (-g.deaths);
         boolean left = tx + 0.5f < cxp(g);
         if (pre > 0) step(g, left, !left, false, pre);
         for (int f = 0; f < 240; f++) {
             float dx = tx + 0.5f - cxp(g);
             boolean mv = f >= push && Math.abs(dx) > 0.12f;
             step(g, mv && dx < 0, mv && dx > 0, f < hold, 1);
-            if (g.lives < lives || g.state != Game.PLAYING) return false;
+            if ((-g.deaths) < lives || g.state != Game.PLAYING) return false;
             if (f > 6 && g.player.onGround) break;
         }
         step(g, false, false, false, 25);
-        return g.lives == lives && cxp(g) > tx - 0.25f && cxp(g) < tx + 1.25f && Math.abs(feet(g) - tfeet) < 0.05f && g.player.onGround;
+        return (-g.deaths) == lives && cxp(g) > tx - 0.25f && cxp(g) < tx + 1.25f && Math.abs(feet(g) - tfeet) < 0.05f && g.player.onGround;
     }
 
     /** Cerca un comando semplice che porti da (ax, afeet) alla colonna tx; null se nessuno ci riesce. */
@@ -187,9 +187,9 @@ public class Check2Sections {
                         int x0 = sc[0], s = lv0.surfaceH, floor = s + 10, plateau = sg - 4;
                         Game g = fresh(id); Body p = g.player;
                         place(g, x0 + 3.5f, sg);
-                        int lives = g.lives;
+                        int lives = (-g.deaths);
                         for (int f = 0; f < 60 * 4; f++) { g.setInput(false, p.x < x0 + 9, false, false); g.update(1f / 60f); }
-                        ok(g.lives == lives && Math.abs(p.y + p.h - floor) < 0.05f, name + ": ci si cala sul fondo del pozzo senza farsi male");
+                        ok((-g.deaths) == lives && Math.abs(p.y + p.h - floor) < 0.05f, name + ": ci si cala sul fondo del pozzo senza farsi male");
                         int[][] hs = {{x0 + 10, floor, x0 + 13, floor - 4}, {x0 + 13, floor - 4, x0 + 7, floor - 8}, {x0 + 7, floor - 8, x0 + 11, floor - 12}, {x0 + 12, floor - 12, x0 + 15, plateau}};
                         ok(hops(id, hs, name), name + ": dal fondo si risale sporgenza dopo sporgenza fino al poggio");
                         break;
@@ -197,12 +197,12 @@ public class Check2Sections {
                     case Level.D_SPRINGS: {                             // si cammina sul fiore e ci si lascia lanciare: di piazzola in piazzola
                         Game g = fresh(id); Body p = g.player;
                         place(g, sc[0] - 2.5f, sg);
-                        int gems = left(g, sc[0], sc[1], sg), lives = g.lives;
+                        int gems = left(g, sc[0], sc[1], sg), lives = (-g.deaths);
                         boolean launched = false;
                         for (int f = 0; f < 60 * 8 && p.x < sc[1] + 2; f++) { g.setInput(false, !launched, false, false); g.update(1f / 60f); if (p.vy < -10f) launched = true; if (launched && p.onGround && g.level.get((int) (p.x + p.w / 2), (int) (p.y + p.h + 0.05f)) != Level.SPRING) g.setInput(false, true, false, false); }
                         for (int f = 0; f < 60 * 2 && p.x < sc[1] + 2; f++) { g.setInput(false, true, false, false); g.update(1f / 60f); }
                         int got = gems - left(g, sc[0], sc[1], sg);
-                        ok(g.lives == lives && p.x >= sc[1] + 1, name + ": i fiori lanciano di piazzola in piazzola fino al prato senza toccare nulla");
+                        ok((-g.deaths) == lives && p.x >= sc[1] + 1, name + ": i fiori lanciano di piazzola in piazzola fino al prato senza toccare nulla");
                         ok(got == gems, name + ": le gemme degli archi si prendono da sole (" + got + " su " + gems + ")");
                         break;
                     }

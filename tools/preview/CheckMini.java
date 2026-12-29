@@ -98,7 +98,7 @@ public final class CheckMini {
                 float t = 0; for (; t < 480f && g.state != Game.WON && g.state != Game.GAME_OVER; t += 1f / 60) b.step(1f / 60);
                 if (g.mini instanceof MiniHarvest) fr += ((MiniHarvest) g.mini).fruits + " ";
                 if (g.mini instanceof MiniClimb && g.state == Game.WON && ((MiniClimb) g.mini).placed() != MiniClimb.GEMS) fr += "MESSE " + ((MiniClimb) g.mini).placed() + " ";
-                if (g.state == Game.WON) won++; if (g.gemOwned) gem++; if (g.coinOwned) coin++; dur += t; got += g.gems; min = Math.min(min, g.gems); dead += Game.START_LIVES - g.lives;
+                if (g.state == Game.WON) won++; if (g.gemOwned) gem++; if (g.coinOwned) coin++; dur += t; got += g.gems; min = Math.min(min, g.gems); dead += g.deaths;
             }
             System.out.printf("%-14s %-7s finiti %d/%d  gemma %d  gettone %d  durata %.0f s  presi %.0f (min %d) di %d  vite perse %.1f %s%n", Levels.NAMES[id], lv == 0 ? "medio" : lv == 1 ? "scarso" : "pessimo", won, n, gem, coin, dur / n, got / n, min, new Game(new MemorySave(), id).gemTotal, dead / n, fr);
             if (lv < 2 && won < (id == 85 ? n - 2 : n) || lv < 2 && coin == 0 || lv == 0 && (id == 85 ? min < g0(id) * 0.25f : id == 97 ? min < g0(id) / 2 : gem < n / 6)) { ok = false; System.out.println("FALLITO"); }

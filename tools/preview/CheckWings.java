@@ -18,7 +18,7 @@ public class CheckWings {
                 if (mode == 2) { set(e, "ax", e.x + e.w / 2); set(e, "bx", e.x + e.w / 2); set(e, "ay", e.y); set(e, "by", e.y + 4f); }
                 Body p = g.player; p.y = e.y - p.h - 0.7f; p.vy = v; boolean done = false;
                 for (int i = 0; i < 40 && !done; i++) { p.x = e.x + e.w / 2 + off - p.w / 2; p.vx = 0; g.setInput(false, false, false, false); g.update(1 / 60f); if (e.flatTime > 0) done = true; if (p.y > e.y + e.h + 0.6f) break; }
-                n++; if (done && p.vy < 0 && g.hp == 3) hit++; else why = " [modo " + mode + " scarto " + off + " velocità " + v + "]";
+                n++; if (done && p.vy < 0 && g.hp == g.maxHp) hit++; else why = " [modo " + mode + " scarto " + off + " velocità " + v + "]";
             }
             ok(hit == n, (type == Enemy.EAGLE ? "aquila" : "angelo") + ": ci si rimbalza sopra " + hit + " volte su " + n + why);
         }

@@ -84,7 +84,7 @@ public abstract class Mini3 {
     /** Una gemma in più nel conto; con l'ultima si ha la gemma del livello. */
     final void gem(float x, float y, float z, int kind) {
         burst(x, y, z, kind); w.score += 50;
-        if (++w.gems == w.gemTotal) { w.miniGem(); w.showToast("Gemma completa!"); }
+        if (++w.gems == w.gemTotal) w.miniGem();
     }
 
     /** Il conto dell'obiettivo, accanto a quello delle gemme. */

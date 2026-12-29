@@ -18,7 +18,6 @@ public final class Game {
     private static final float AIR_JUMP_V = 17.5f;
     // Planata: con la giravolta in aria si scende lentamente.
     private static final float GLIDE_FALL = 2.5f;
-    public static final int MAX_HP = 3;
     private static final float INVULN = 2f;
     private static final float ENEMY_SPEED = 2.0f;
     public static final float BUMP_TIME = 0.18f;
@@ -81,8 +80,15 @@ public final class Game {
     public int bumpTx = -1, bumpTy = -1;
     public float bumpAge;
 
-    public static final int START_LIVES = 100;
-    public int state, score, lives, hp;
+    public int state, score, hp;
+    /** Quante volte si è caduti (o si è finiti i punti vita) in questa partita. */
+    public int deaths;
+    /** Il massimo dei punti vita (vedi Story.hearts): a ogni livello si riparte da qui. */
+    public int maxHp = 1;
+    /** La gemma completa: se è la prima volta, un punto vita in più, per sempre. */
+    private void heart(boolean had) { if (had) return; maxHp++; hp++; hpT = 0f; }
+    /** Da quanto si è guadagnato un punto vita (il cuore in alto ha un guizzo). */
+    public float hpT = 9f;
     /** Pezzi di gemma presi in questa partita, e quanti ce ne sono in tutto (monete sparse più casse bonus). */
     public int gems, gemTotal;
     /**
@@ -104,6 +110,8 @@ public final class Game {
     private float jumpBuffer, coyote, acc, checkpointX, checkpointY;
     private boolean spinActive;
     private int airJumps;
+    /** A che punto sono le due abilità (vedi Charge). */
+    private int spinLv = 2, jumpLv = 2;
 
     public Game() {
         this(new MemorySave(), 1);
@@ -122,7 +130,8 @@ public final class Game {
     public void newGame() {
         score = 0;
         gems = 0;
-        lives = START_LIVES;
+        deaths = 0;
+        save.begin(); maxHp = Story.hearts(save);
         loadLevel();
     }
 
@@ -191,7 +200,7 @@ public final class Game {
         shards.clear();
         for (float[] c : level.shards) shards.add(new float[] {c[0], c[1]});
         charge = mini != null ? 1f : Charge.start(); drained = charge < 1f; chargeT = 9f;
-        boolean spins = !drained || !level.sparks.isEmpty();         // chi è senza energia e non trova bolle non può girare
+        boolean spins = Charge.spins(charge) || !level.sparks.isEmpty();         // chi è senza energia e non trova bolle non può girare
         gemTotal = shards.size();
         sparks.clear(); if (drained) for (float[] q : level.sparks) sparks.add(new float[] {q[0], q[1], -1f});
         leaves.clear(); rubble = null; cracked = level.cracked;
@@ -226,7 +235,7 @@ public final class Game {
         springBoost = 0;
         springAge = 9f;
         place(level.startX, level.startY);
-        hp = MAX_HP;
+        hp = maxHp; hpT = 9f;
         invuln = 0;
     }
 
@@ -292,11 +301,10 @@ public final class Game {
     private void resetNeedles() { for (float[] q : level.needles) { if (q[4] == 3f) for (int x = (int) q[0]; x < q[0] + 2; x++) if (level.get(x, (int) q[6]) == Level.CLOUD) level.set(x, (int) q[6], Level.EMPTY); q[4] = q[5] = 0f; q[6] = q[1]; } for (int[] c : level.broken) level.set(c[0], c[1], Level.THIN); level.broken.clear(); }
 
     /** Per gli strumenti di prova: vivo e fermo, dovunque lo si metta. */
-    public void newLife() { entering = false; if (!level.needles.isEmpty()) resetNeedles(); if (room != null) restoreRoom(); hp = MAX_HP; lives = START_LIVES; place(checkpointX, checkpointY); for (int[] c : collapsed) level.set(c[0], c[1], Level.CRUMBLE); collapsed.clear(); crumbling.clear(); fallFrom = 1e9f; }
+    public void newLife() { entering = false; if (!level.needles.isEmpty()) resetNeedles(); if (room != null) restoreRoom(); hp = maxHp; place(checkpointX, checkpointY); for (int[] c : collapsed) level.set(c[0], c[1], Level.CRUMBLE); collapsed.clear(); crumbling.clear(); fallFrom = 1e9f; }
 
-    /** Dopo aver perso una vita si riparte dall'ultimo punto sicuro, tenendo gemme e nemici già eliminati. */
+    /** Dopo una caduta si riparte dall'ultimo punto sicuro coi punti vita rimasti, tenendo gemme e nemici già eliminati. */
     private void respawn() {
-        hp = MAX_HP;
         place(checkpointX, checkpointY);       // alla quota del punto sicuro, non a quella della partenza: su un rialzo si finirebbe dentro il terreno
         invuln = 2.5f; hurtT = 99f;
         if (mini != null) mini.again();
@@ -320,8 +328,11 @@ public final class Game {
 
     /** Tocco sullo schermo: dopo la sconfitta ricomincia il livello (a livello completato decide chi ospita il gioco). */
     public void tap() {
-        if (state == GAME_OVER && stateTime > 1.2f) newGame();
+        if (overAndReady()) newGame();
     }
+
+    /** Finiti i punti vita: si può scegliere se riprovare o uscire. */
+    public boolean overAndReady() { return state == GAME_OVER && stateTime > 1.2f; }
 
     public boolean spinning() {
         return spinActive;
@@ -341,7 +352,7 @@ public final class Game {
 
     private void step(float dt) {
         time += dt;
-        stateTime += dt;
+        stateTime += dt; hpT += dt;
         if (toastTime > 0) toastTime -= dt;
         if (djTime > 0) djTime -= dt;
         if (invuln > 0) invuln -= dt;
@@ -382,7 +393,7 @@ public final class Game {
             player.y += player.vy * dt;
             if (mini == null) stepEnemies(dt);
             if (stateTime > 1.8f) {
-                if (lives > 0) {
+                if (hp > 0) {
                     respawn();
                 } else {
                     state = GAME_OVER;
@@ -611,11 +622,12 @@ public final class Game {
         Body p = player;
         if (entering) { left = false; right = true; jump = false; spin = false; spinActive = false; }   // entra da solo nel portone
 
+        spinLv = Charge.spin(charge, mini != null); jumpLv = Charge.jump(charge, mini != null);
         // giravolta: parte con un tocco, dura almeno SPIN_MIN e continua finché si tiene premuto (al massimo SPIN_MAX)
         if (spinActive) {
             spinT += dt;
             spinAngle += SPIN_RATE * dt;
-            if (spinT >= SPIN_MAX || (spinT >= SPIN_MIN && !spin)) {
+            if (spinT >= Charge.lasts(spinLv, SPIN_MAX) || (spinT >= SPIN_MIN && !spin)) {
                 spinActive = false;
                 spinCool = SPIN_COOLDOWN;
             }
@@ -669,13 +681,13 @@ public final class Game {
             swimPhase += dt * (0.8f + 0.9f * Math.abs(p.vx) / SWIM_SPEED + (spinActive ? 0.8f : 0f));   // bracciate più svelte se si va
             if (spinActive) {
                 boolean headOut = !wet(p.x + p.w / 2, p.y + 0.15f);
-                if (headOut && spinT < 0.25f) { p.vy = -SWIM_LEAP; spinT = SPIN_MAX; }      // testa fuori: un balzo sulla riva
+                if (headOut && spinT < 0.25f) { p.vy = -SWIM_LEAP; spinT = 9f; }      // testa fuori: un balzo sulla riva
                 else p.vy = Math.min(p.vy, -SWIM_RISE);
             }
         } else if (jumpBuffer > 0 && coyote > 0) {
             p.vy = Math.min(p.vy, mini != null && mini.hops() ? -11f : -JUMP_V);              // appena lanciati dal fiore a molla il salto non deve frenare la spinta
             jumpBuffer = coyote = 0;
-        } else if (press && !p.onGround && airJumps > 0 && p.vy > -AIR_JUMP_V
+        } else if (press && !p.onGround && airJumps > 0 && p.vy > -AIR_JUMP_V && (jumpLv > 1 || p.vy < 0)
                 && !(p.vy > 0 && level.solid((int) Math.floor(p.x + p.w / 2), (int) Math.floor(p.y + p.h + 0.5f)))) {   // salendo più veloci (molla) il doppio salto resta da parte
             // doppio salto: sempre, salendo o cadendo; solo a mezzo passo da terra il tocco aspetta l'atterraggio e diventa un salto pieno
             p.vy = -AIR_JUMP_V;
@@ -688,7 +700,7 @@ public final class Game {
 
         if (inWater) {                                             // in acqua si sale piano e si affonda piano
             if (!spinActive) p.vy = Math.min(SWIM_SINK, p.vy + (p.vy < 0 ? 15f : 9f) * dt);
-        } else if (spinActive && !p.onGround && p.vy >= 0) {              // planata
+        } else if (spinActive && spinLv > 1 && !p.onGround && p.vy >= 0) {              // planata
             if (p.vy > GLIDE_FALL) p.vy = Math.max(GLIDE_FALL, p.vy - 60f * dt);
             else p.vy = Math.min(GLIDE_FALL, p.vy + GRAVITY * dt);
         } else {
@@ -1148,7 +1160,7 @@ public final class Game {
     boolean crash(int tx, int ty, boolean steel) {
         char c = level.get(tx, ty);
         if (!(c == Level.BONUS || steel && c == Level.STEEL)) return false;
-        if (c == Level.STEEL && drained && level.sparks.isEmpty() && !(coinCrate != null && coinCrate[0] == tx && coinCrate[1] == ty)) gemTotal++;      // senza energia non era nel conto
+        if (c == Level.STEEL && !Charge.spins(charge) && level.sparks.isEmpty() && !(coinCrate != null && coinCrate[0] == tx && coinCrate[1] == ty)) gemTotal++;      // senza energia non era nel conto
         openCrate(tx, ty, c); fx(tx + 0.5f, ty + 0.5f, FX_SPIN); return true;
     }
 
@@ -1430,9 +1442,10 @@ public final class Game {
     private void checkGem() {
         if (gems >= gemTotal && !gemOwned) {
             gemOwned = true;
-            save.set(level.id + "_gem");
+            boolean had = save.has(level.id + "_gem");
+            save.set(level.id + "_gem"); heart(had);
             score += 1000;
-            showToast("Gemma completa!");
+            showToast(had ? "Gemma completa!" : "Gemma completa! Un punto vita in pi\u00F9");
         }
     }
 
@@ -1445,8 +1458,8 @@ public final class Game {
         if (state != PLAYING || entering) return;
         state = DYING;
         stateTime = 0;
-        hp = 0;
-        lives--;
+        hp = Math.max(0, hp - 1);                           // una caduta costa come un colpo
+        deaths++;
         player.vx = 0;
         player.vy = -15f;
     }
@@ -1468,6 +1481,7 @@ public final class Game {
     void win() {
         state = WON;
         stateTime = 0;
+        save.won(level.id);
         score += 1000;
         player.vx = player.vy = 0;
         facing = 1;

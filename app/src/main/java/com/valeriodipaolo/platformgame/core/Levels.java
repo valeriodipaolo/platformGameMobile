@@ -111,10 +111,4 @@ public final class Levels {
         int s = slot(id);
         return s + 1 < ORDER.length ? ORDER[s + 1] : 0;
     }
-
-    /** Testo di fine livello vinto. */
-    public static String wonText(int id) {
-        int n = next(id);
-        return n == 0 ? "Tocca lo schermo per tornare al menu" : "Tocca lo schermo per il livello " + (slot(n) + 1);
-    }
 }

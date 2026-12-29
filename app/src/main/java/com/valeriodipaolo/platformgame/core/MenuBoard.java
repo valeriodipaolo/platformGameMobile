@@ -13,7 +13,7 @@ public final class MenuBoard {
         boolean old(int id);
     }
 
-    public static final int NOTHING = 0, LEVEL = 1, VERSION = 2, SKIN = 3, DEBUG = 4, ENERGY = 5;
+    public static final int NOTHING = 0, LEVEL = 1, VERSION = 2, SKIN = 3, DEBUG = 4, ENERGY = 5, HOME = 6;
     private static final int PER_ROW = 8;
     private static final int[] TINT = {0xFF66BB6A, 0xFFFF9830, 0xFF4FC3F7, 0xFFF48FB1, 0xFFFF6A3D, 0xFFA9B7C6, 0xFF90B4FF, 0xFF4DD0C0, 0xFFE8B45A, 0xFFB0A0C8};
 
@@ -38,6 +38,7 @@ public final class MenuBoard {
     }
 
     private float skinW() { return w * 0.12f; }
+    private float homeW() { return w * 0.09f; }
     private float ctlH() { return h * 0.095f; }
     private float ctlY() { return h * 0.028f; }
 
@@ -56,9 +57,12 @@ public final class MenuBoard {
         p.text("ROBO JUMP", w / 2, bar() * 0.68f, 0.95f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
         boolean dbg = Debug.on;
         float cy = ctlY(), ch = ctlH(), dx = w - left() - skinW();
-        p.rect(left(), cy, skinW(), ch, 0xFF2E2A50);
-        p.text("ASPETTO", left() + skinW() / 2, cy + ch * 0.38f, 0.26f * s, Painter.ALIGN_CENTER, 0xFFB39DDB);
-        p.text(Skin.NAMES[Skin.hero], left() + skinW() / 2, cy + ch * 0.82f, 0.34f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
+        p.rect(left(), cy, homeW(), ch, 0xFF37474F);
+        p.text("MENU", left() + homeW() / 2, cy + ch * 0.64f, 0.36f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
+        float ax = left() + homeW() * 1.12f;
+        p.rect(ax, cy, skinW(), ch, 0xFF2E2A50);
+        p.text("ASPETTO", ax + skinW() / 2, cy + ch * 0.38f, 0.26f * s, Painter.ALIGN_CENTER, 0xFFB39DDB);
+        p.text(Skin.NAMES[Skin.hero], ax + skinW() / 2, cy + ch * 0.82f, 0.34f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
         p.rect(dx, cy, skinW(), ch, dbg ? 0xFFFF7043 : 0xFF3A2414);
         p.text(dbg ? "DEBUG ON" : "DEBUG OFF", dx + skinW() / 2, cy + ch * 0.64f, 0.36f * s, Painter.ALIGN_CENTER, dbg ? 0xFF1A0E05 : 0xFFFFCCBC);
         boolean on = !Charge.off;                                    // con o senza energia, per tutti i livelli
@@ -129,7 +133,8 @@ public final class MenuBoard {
     /** Cosa c'è sotto il dito: {NOTHING} | {LEVEL o VERSION, posizione} | {SKIN} | {DEBUG}. */
     public int[] at(float px, float py, State st) {
         if (py < bar()) {
-            if (px <= left() + skinW() * 1.1f) return new int[] {SKIN, 0};
+            if (px <= left() + homeW() * 1.06f) return new int[] {HOME, 0};
+            if (px <= left() + homeW() * 1.12f + skinW() * 1.1f) return new int[] {SKIN, 0};
             if (px >= w - left() - skinW() * 1.06f) return new int[] {DEBUG, 0};
             if (px >= w - left() - skinW() * 2.2f) return new int[] {ENERGY, 0};
             return new int[] {NOTHING, 0};

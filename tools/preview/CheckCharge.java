@@ -60,7 +60,7 @@ public class CheckCharge {
     static void slide() {
         World3D w = new World3D(new MemorySave(), 64); w.enemies.clear(); w.put(0, w.slide.H + 0.01f, w.slide.z0 - 2f); float hold = 0f; boolean fell = false;
         for (int f = 0; f < 60 * 12 && w.pz < w.slide.z1 + 6f; f++) { w.setInput(0, 1, false, false); w.update(1 / 60f); fell |= w.slide.phase == Slide.FALLING; hold = Math.max(hold, w.pz * (w.py > 4f ? 1 : 0)); if (w.state != World3D.PLAYING) break; }
-        ok(fell && w.slide.phase == Slide.DOWN && w.hp == 3, "la terra frana sotto il robot, senza danni"); ok(hold < w.slide.z1, "non si scappa di là dalla frana (z " + hold + ")");
+        ok(fell && w.slide.phase == Slide.DOWN && w.hp == w.maxHp, "la terra frana sotto il robot, senza danni"); ok(hold < w.slide.z1, "non si scappa di là dalla frana (z " + hold + ")");
         ok(w.pz >= w.slide.z1 + 6f && w.py < 0.1f, "si prosegue in galleria (z " + w.pz + ", y " + w.py + ")");
         w = new World3D(new MemorySave(), 64); w.enemies.clear(); w.put(0, w.slide.H + 0.01f, w.slide.z0 - 2f);
         for (int f = 0; f < 60 * 20 && !w.coinOwned; f++) { boolean d = w.slide.phase == Slide.DOWN; float dx = w.coinCrate % 5 - 2 - w.px, dz = w.slide.z0 + 0.5f - w.pz, l = Math.max(0.6f, (float) Math.hypot(dx, dz)); w.setInput(d ? dx / l : 0, d ? dz / l : 1, d && w.onGround && f % 30 < 14 || d && w.vy > 0, false); w.update(1 / 60f); }

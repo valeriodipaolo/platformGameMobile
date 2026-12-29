@@ -19,7 +19,7 @@ public class CheckRun {
         World3D w = new World3D(new MemorySave(), ID);
         w.time = shift;
         for (Enemy3 e : w.enemies) { e.t += e.type == Enemy3.STAR ? 0 : shift * 1.37f + e.z * 0.11f * shift; if (e.type != Enemy3.BELL) e.hopT += shift * 0.7f; if (e.type == Enemy3.STAR && e.mode == 0) { float u = (shift * 0.61f + e.z * 0.37f) % 1f; e.x = e.x0 + (e.x - e.x0) * u; e.y = e.y0 + (e.y - e.y0) * u; } }
-        int hits = 0, falls = 0, lastHp = w.hp, lives = w.lives; float t = 0, hold = 0; boolean second = false, got = false; float side = shift % 1f - 0.5f;
+        int hits = 0, falls = 0, lastHp = w.hp, lives = (-w.deaths); float t = 0, hold = 0; boolean second = false, got = false; float side = shift % 1f - 0.5f;
         float[] c = w.coin.clone(); int leap = 0;
         for (; t < 150 && w.state != World3D.WON; t += 1f / 60f) {
             float v = w.cartSpeed(w.pz), tx = w.px, best = 1e9f;
@@ -49,9 +49,9 @@ public class CheckRun {
             if (second && !w.onGround && hold < -0.02f && (w.vy < 1.5f || leap == 1)) { j = true; second = false; hold = 0.3f; leap = 2; }
             w.setInput(jx, 0, j, false);
             w.update(1f / 60f);
-            if (w.hp < lastHp) { hits++; if (DBG) System.out.printf("   colpo a z %.1f x %.1f y %.1f%n", w.pz, w.px, w.py); w.hp = World3D.MAX_HP; }
+            if (w.hp < lastHp) { hits++; if (DBG) System.out.printf("   colpo a z %.1f x %.1f y %.1f%n", w.pz, w.px, w.py); w.hp = w.maxHp; }
             lastHp = w.hp;
-            if (w.lives < lives) { falls++; if (DBG) System.out.printf("   caduto a z %.1f x %.1f%n", w.pz, w.px); lives = w.lives; if (falls > 4) break; }
+            if ((-w.deaths) < lives) { falls++; if (DBG) System.out.printf("   caduto a z %.1f x %.1f%n", w.pz, w.px); lives = (-w.deaths); if (falls > 4) break; }
             if (w.coin == null || w.coinOwned) got = true;
         }
         lost.addAll(w.gemsList);
@@ -80,8 +80,8 @@ public class CheckRun {
             if (v && !was) { vaults++; if (w.hp < hp) lost++; }
             if (!v && was && w.state == World3D.PLAYING && !w.onGround) bad++;
             if (DBG && (v != was || w.state != World3D.PLAYING && w.stateTime < 0.02f)) System.out.printf("   %s z %.1f x %.1f y %.1f hp %d invuln %.1f stato %d%n", v ? "capriola" : "fine", w.pz, w.px, w.py, w.hp, w.invuln, w.state);
-            was = v; hp = w.hp; if (w.state == World3D.PLAYING) { if (w.hp < World3D.MAX_HP) { w.hp = World3D.MAX_HP; hp = w.hp; } }
-            w.lives = 100;
+            was = v; hp = w.hp; if (w.state == World3D.PLAYING) { if (w.hp < w.maxHp) { w.hp = w.maxHp; hp = w.hp; } }
+            
             if (w.pz > lastZ + 0.02f || w.state != World3D.PLAYING) { still = 0f; lastZ = w.pz; } else still += 1f / 60f; if (w.state != World3D.PLAYING) lastZ = -99f;
             longest = Math.max(longest, still);
         }
