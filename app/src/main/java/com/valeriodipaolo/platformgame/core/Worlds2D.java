@@ -13,7 +13,7 @@ class Worlds2D {
         lv.startX = 3; lv.startY = row - 1.25f;
     }
 
-    static boolean has(int id) { return id == 75 || id == 77 || id == 79 || id == 81 || id == 83 || Exotic2D.has(id); }
+    static boolean has(int id) { return id == 75 || id == 77 || id == 79 || id == 81 || id == 83 || Exotic2D.has(id) || Boxes2D.has(id); }
 
     /** Il gettone premia chi guarda: niente gemme lì attorno, che ce lo porterebbero per mano. */
     static Level build(int id) { Level l = draw(id); if (l.coin != null) l.shards.removeIf(q -> Math.hypot(q[0] - l.coin[0], q[1] - l.coin[1]) < 6f); return l; }
@@ -24,7 +24,7 @@ class Worlds2D {
             case 79: return burrows();
             case 81: return face();
             case 83: return cornices();
-            default: return Exotic2D.build(id);
+            default: return Boxes2D.has(id) ? Boxes2D.build(id) : Exotic2D.build(id);
         }
     }
 
@@ -51,7 +51,7 @@ class Worlds2D {
     void seed(float x, float y, float v, float g, float t) { lv.movers.add(new float[] {Sky2D.SEED, x, y, 3f, x, v, g, t, 0f}); }
     void clock(float x, int r, float h) { lv.decor.add(new float[] {Img.CH_CLOCK, x, r - h + 0.05f, h * 200f / 420f, h, 0}); }
     /** Ciuffi d'erba e cespugli, dove il terreno è piano e non c'è niente da leggere. */
-    void bloom(int from, int to) {
+    void bloom(int from, int to) { if (lv.theme == 2 || lv.theme == 3 || lv.theme == 5 || lv.theme == 7 || lv.theme == 8) return;      // neve, cenere, nuvole, sabbia e cemento non fioriscono
         java.util.Random q = new java.util.Random(lv.w * 31L + from);
         for (int c = from; c < to; c += 4 + q.nextInt(6)) for (int y = 1; y < lv.h; y++) {
             if (lv.get(c, y) != Level.GROUND || lv.get(c, y - 1) != Level.EMPTY) continue;

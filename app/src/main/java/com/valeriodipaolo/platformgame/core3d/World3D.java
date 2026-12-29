@@ -381,6 +381,9 @@ public final class World3D {
             Branches3D.apply(this);                      // tratti speciali: percorsi, il bivio del livello 2, la galleria del 18
         }
         if (open) { flatSpots(); fromHigh(); }
+        if (coinFoeIdx < 0) for (int i = enemies.size() - 1; i > 0; i--) for (int j = 0; j < i; j++) {      // due uguali sullo stesso posto: uno di troppo
+            Enemy3 p = enemies.get(i), q = enemies.get(j); if (p.type == q.type && p.type != Enemy3.EAGLE && Math.abs(p.x - q.x) < 0.8f && Math.abs(p.z - q.z) < 0.8f && Math.abs(p.y - q.y) < 1f) { enemies.remove(i); break; }
+        }
         if (levelNo >= 75 && coin != null) gemsList.removeIf(g -> Math.hypot(Math.hypot(g[0] - coin[0], g[2] - coin[2]), g[1] - coin[1]) < 4f);      // niente gemme che portino al gettone
         seasonSkins();
         if (coinFoeIdx >= 0 && coinFoeIdx < enemies.size()) coinFoe = enemies.get(coinFoeIdx);

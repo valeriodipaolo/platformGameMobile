@@ -149,7 +149,8 @@ final class Crates2D {
         Crates2D b = new Crates2D(lv, 10);
         for (int y = 0; y < lv.h; y++) for (int x = 0; x < lv.w; x++) if (lv.get(x, y) == Level.STEEL) lv.set(x, y, Level.BONUS);
         b.guide = id == 1;
-        if (id == 1) b.one(); else if (id == 13) b.three(); else if (id == 29) b.five(); else if (id == 3) b.leaves(); else if (id == 15) b.owls(); else b.burrs();
+        if (id == 1) { b.one(); for (int y = 0; y < lv.h; y++) for (int x = 0; x < lv.w; x++) if (lv.get(x, y) == Level.SPRING) lv.set(x, y, Level.GROUND); }      // niente fiori a molla: i rialzi si raggiungono anche senza
+         else if (id == 13) b.three(); else if (id == 29) b.five(); else if (id == 3) b.leaves(); else if (id == 15) b.owls(); else b.burrs();
         if (lv.theme == 1) b.burrsUp();
         lv.shards.removeIf(q -> { int x = Math.round(q[0]), y = Math.round(q[1]); if (lv.solid(x, y)) return true;      // dove ora c'è una cassa: la gemma è dentro
             if (lv.theme == 1) for (int k = 1; k <= 3; k++) if (Level.crate(lv.get(x, y + k))) return true;      // e niente gemme sopra le casse

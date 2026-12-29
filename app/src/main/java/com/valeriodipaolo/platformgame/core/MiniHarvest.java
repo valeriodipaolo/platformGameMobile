@@ -100,8 +100,7 @@ final class MiniHarvest extends Mini {
                 else { bounce = 0f; g.score += 10; if (++fruits == FRUITS) g.showToast("Frutti raccolti: livello superato!"); }
             }
         }
-        boolean all = fruits >= FRUITS && g.gemOwned && g.coinOwned;     // non c'è più niente da prendere: inutile aspettare
-        if (left <= 0f && items.isEmpty() || left < -4f || all) { if (fruits >= FRUITS) g.win(); else g.lose(); }
+        if (left <= 0f && items.isEmpty() || left < -4f) { if (fruits >= FRUITS) g.win(); else g.lose(); }      // decide solo il tempo: aver preso tutte le gemme non chiude la partita
     }
 
     @Override void behind(Painter p, float s, float cam) {

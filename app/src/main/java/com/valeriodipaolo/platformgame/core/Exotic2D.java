@@ -37,6 +37,8 @@ final class Exotic2D extends Worlds2D {
     private void walk(int c, int r, int n) { fill(c, r, c + n - 1, r, Level.CLOUD); lv.decks.add(new int[] {c, r, n, Classic2D.STEEL}); }
     private void crane(float x0, float x1, float rail, float drop, float per, float phase) { lv.magnets.add(new float[] {x0, x1, rail, per, phase, drop}); }
     private void beam(int c, int top, int bottom, float per, float phase) { lv.beams.add(new float[] {c, top, bottom, per, phase}); }
+    /** Terne di casse, una ogni cinque colonne, alla quota data sopra la riga r; fra l'una e l'altra una gemma in cima al salto. */
+    private void chainAt(int c, int r, int... up) { for (int i = 0; i < up.length; i++) { box(c + 5 * i, r - up[i], "???"); if (i > 0) gem(c - 1.4f + 5 * i, r - 5.0f - 0.9f * Math.max(up[i], up[i - 1])); } }
     private void vine(float x, float top, float len, float amp, float per, float phase) { lv.ropes.add(new float[] {x, top, len, amp, per, phase}); }
     /** Stanza scavata, con la parete di fondo. */
     private void room(int x0, int y0, int x1, int y1) { fill(x0, y0, x1, y1, Level.EMPTY); lv.hollows.add(new int[] {x0, y0, x1, y1, 1}); }
@@ -74,27 +76,27 @@ final class Exotic2D extends Worlds2D {
     }
 
     /**
-     * Di liana in liana (87). Le liane oscillano sopra i burroni: ci si aggrappa passandoci accanto e si salta quando vanno dalla parte giusta. Sotto c'è il tempio coi pestelli: due strade, tre incroci.
-     * Il gettone: la prima liana, quando va all'indietro, passa accanto a una mensola che da terra non si vede.
+     * Casse nella giungla (87). Prima c'erano le liane, che rompevano il gioco: al loro posto casse sospese, da un burrone all'altro. Sotto c'è il tempio coi pestelli: due strade, tre incroci.
+     * Il gettone: sopra il primo burrone c'è una cassa in più, alle spalle, che non porta avanti.
      */
     private static Level vines() {
         final int R = 26; Exotic2D b = new Exotic2D(87, 6, 368, 50, R); Level lv = b.lv;
-        b.land(0, R, 38); b.lay(6, R, 3, 1); b.pile(12, R, "??", "??"); b.foe(21, R, Enemy.ACORN, 17, 27); b.lay(18, R, 4, 2); b.lay(31, R, 4, 1);
-        // 1. la prima liana, sopra gli spuntoni; in alto a sinistra la mensola del segreto
-        b.land(38, 34, 12); b.spikes(39, 34, 10); b.ledge(38, 31, 1); b.deck(36, 13, 16, Classic2D.LOG); b.vine(44, 13.6f, 9.6f, 0.62f, 2.8f, 0f); b.gem(43.5f, 21.4f); b.gem(47.5f, 20.4f); b.fill(25, 16, 34, 17, Level.STONE); lv.coin = new float[] {27.5f, 14.9f}; b.lay(30, 16, 3, 1);
+        b.land(0, R, 38); b.lay(6, R, 3, 1); b.pile(12, R, "??", "??"); b.foe(21, R, Enemy.ACORN, 17, 27); b.lay(18, R, 4, 2); b.lay(31, R, 3, 1);
+        // 1. il primo burrone, sopra gli spuntoni
+        b.land(38, 34, 12); b.spikes(39, 34, 10); b.ledge(38, 31, 1); b.box(39, R, "???"); b.box(44, R - 2, "???"); b.gem(42.6f, 20.6f); b.gem(47.6f, 19.4f); b.box(39, 20, "??"); b.fill(25, 16, 34, 17, Level.STONE); lv.coin = new float[] {27.5f, 14.9f};
         b.fill(50, R, 66, 49, Level.GROUND); b.lay(52, R, 3, 1); b.foe(59, R, Enemy.HOG, 55, 64); b.pile(62, R, "??", "??");
-        // 2. due liane di fila, e casse in mezzo per chi arriva corto
-        b.brook(67, 26, R); b.deck(66, 13, 28, Classic2D.LOG); b.vine(73, 13.6f, 9.6f, 0.62f, 2.8f, 0f); b.vine(86, 13.6f, 9.6f, 0.62f, 2.8f, 0.5f); b.box(70, R, "???"); b.box(78, R, "???"); b.box(86, R, "???"); b.gem(72.5f, 21.6f); b.gem(79, 20.4f); b.gem(80, 20.4f); b.gem(85.5f, 21.6f); b.bee(80, 16.5f, 70, 91);
+        // 2. l'arco sul fiume
+        b.brook(67, 26, R); b.chainAt(68, R, 0, 2, 4, 2, 0); b.bee(80, 14.5f, 70, 91);
         b.fill(93, R, 106, 49, Level.GROUND); b.lay(95, R, 3, 1); b.foe(101, R, Enemy.BEETLE, 98, 105.5f);
-        // 3. il bivio: sotto il tempio, sopra le liane e i ciuffi delle palme, sul tetto
+        // 3. il bivio: sotto il tempio, sopra le casse e i ciuffi delle palme, sul tetto
         b.fill(107, 30, 206, 49, Level.STONE); b.fill(107, R, 206, 29, Level.EMPTY); b.fill(107, 30, 206, 31, Level.STONE); b.room(107, 32, 206, 38); b.fill(107, 39, 206, 49, Level.STONE); for (int i = 0; i < 4; i++) b.fill(107 + 3 * i, 27 + 3 * i, 109 + 3 * i, 49, Level.STONE); b.fill(107, R, 109, 26, Level.STONE); b.room(110, 27, 121, 38); for (int i = 0; i < 5; i++) b.fill(107 + 3 * i, 27 + 3 * i, 109 + 3 * i, 49, Level.STONE); b.fill(119, 39, 121, 49, Level.STONE); b.fill(110, 27, 121, 29, Level.EMPTY);
         b.press(127, 39, 4.4f, 3.4f, 0f); b.lay(124, 39, 2, 1); b.lay(131, 39, 3, 1); b.foe(138, 39, Enemy.BEETLE, 134, 142); b.pile(143, 39, "??", "??"); b.press(148, 39, 4.4f, 3.0f, 0.3f); b.press(152, 39, 4.4f, 3.0f, 0.65f); b.lay(156, 39, 3, 1); b.spikes(161, 39, 6); b.box(161, 36, "???"); b.box(165, 36, "??"); b.foe(172, 39, Enemy.HOG, 169, 177); b.lay(169, 39, 4, 2); b.press(180, 39, 4.4f, 2.8f, 0f); b.press(184, 39, 4.4f, 2.8f, 0.33f); b.press(188, 39, 4.4f, 2.8f, 0.66f); b.lay(192, 39, 3, 1); b.pile(196, 39, "??", "??");
         for (int i = 0; i < 4; i++) b.fill(200 + 2 * i, 36 - 3 * i, 206, 49, Level.STONE); b.fill(200, 27, 206, 29, Level.EMPTY); b.fill(200, 30, 203, 31, Level.EMPTY); lv.hollows.add(new int[] {200, 30, 205, 31, 1});
-        b.deck(112, 17, 38, Classic2D.LOG); b.vine(118, 17.6f, 7.6f, 0.66f, 2.6f, 0f); b.vine(130, 17.6f, 7.6f, 0.66f, 2.6f, 0.5f); b.vine(142, 17.6f, 7.6f, 0.66f, 2.6f, 0f); b.gem(117.5f, 23.9f); b.gem(124, 22.7f); b.gem(129.5f, 23.9f); b.gem(136, 22.7f); b.gem(141.5f, 23.9f); b.bee(134, 20f, 122, 148);
+b.chainAt(110, R, 2, 4, 3, 5, 3, 5, 3, 2); b.bee(134, 17f, 122, 148);
         b.palm(152, 24, 30); b.lay(152, 24, 3, 1); b.box(158, 23, "???"); b.palm(164, 21, 30); b.pile(164, 21, "???"); b.box(170, 20, "???"); b.palm(176, 21, 30); b.lay(176, 21, 3, 1); b.box(182, 22, "???"); b.palm(188, 24, 30); b.pile(188, 24, "???"); b.foe(160, 30, Enemy.ACORN, 154, 168); b.lay(155, 30, 4, 2); b.foe(180, 30, Enemy.HOG, 174, 188); b.lay(172, 30, 4, 2); b.lay(192, 30, 4, 1);
-        // 4. l'altopiano, poi il burrone grande: tre liane e un albero
+        // 4. l'altopiano, poi il burrone grande: casse e un albero
         b.fill(207, R, 226, 49, Level.GROUND); b.lay(209, R, 3, 1); b.foe(216, R, Enemy.ACORN, 212, 222); b.box(214, R - 4, "???"); b.pile(222, R, "??", "??");
-        b.brook(227, 44, R); b.deck(226, 13, 46, Classic2D.LOG); b.vine(233, 13.6f, 9.6f, 0.62f, 2.8f, 0f); b.vine(246, 13.6f, 9.6f, 0.62f, 2.8f, 0.5f); b.box(239, R, "???"); b.palm(254, 22, 32); b.fill(254, 31, 256, 49, Level.GROUND); b.lay(254, 22, 3, 1); b.vine(264, 13.6f, 9.6f, 0.62f, 2.8f, 0f); b.box(229, R, "???"); b.box(247, R, "???"); b.box(260, R, "???"); b.box(266, R, "???"); b.bee(243, 16.5f, 232, 252); b.gem(232.5f, 21.6f); b.gem(239, 20.4f); b.gem(240, 20.4f); b.gem(245.5f, 21.6f); b.gem(263.5f, 21.6f);
+        b.brook(227, 44, R); b.chainAt(229, R, 0, 2, 4, 5, 4); b.palm(254, 22, 32); b.fill(254, 31, 256, 49, Level.GROUND); b.lay(254, 22, 3, 1); b.chainAt(259, R, 5, 3); b.box(268, R - 1, "???"); b.bee(243, 14.5f, 232, 252);
         // 5. il secondo tempio, corto: sotto di corsa, sopra le casse
         b.fill(271, R, 338, 49, Level.GROUND); b.lay(273, R, 3, 1); b.pile(279, R, "???", " ? "); b.hole2(286, R, 36); b.room(286, 32, 322, 35); b.hole2(320, R, 36); b.press(294, 36, 3.6f, 3.0f, 0f); b.press(300, 36, 3.6f, 3.0f, 0.5f); b.press(306, 36, 3.6f, 3.0f, 0f); b.lay(291, 36, 2, 1); b.lay(297, 36, 3, 1); b.lay(303, 36, 3, 1); b.lay(310, 36, 3, 1); b.pile(315, 36, "??", "??");
         b.foe(294, R, Enemy.BEETLE, 290, 299); b.lay(291, R, 4, 2); b.pile(302, R, "???", "???"); b.foe(310, R, Enemy.HOG, 306, 316); b.box(308, R - 4, "????"); b.lay(307, R, 4, 2); b.lay(325, R, 3, 1); b.foe(332, R, Enemy.ACORN, 328, 337);

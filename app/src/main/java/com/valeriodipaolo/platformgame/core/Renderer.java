@@ -138,9 +138,9 @@ public final class Renderer {
                 boolean softEdge = false;
                 switch (c) {
                     case Level.GROUND:
-                        boolean under = lv.get(tx, ty - 1) == Level.GROUND || lv.slope(tx, ty - 1) || lv.get(tx, ty - 1) == Level.FAKE_GROUND && th == 5;     // sotto un pendio è terra
+                        boolean under = lv.get(tx, ty - 1) == Level.GROUND || lv.slope(tx, ty - 1) || lv.get(tx, ty - 1) == Level.FAKE_GROUND && (th == 5 || lv.still);     // sotto un pendio è terra
                         if (au) {      // d'autunno gli spigoli del terreno sono arrotondati dove finisce il burrone o la collina
-                            boolean el = !lv.ground(tx - 1, ty) && !(th == 5 && lv.get(tx - 1, ty) == Level.FAKE_GROUND), er = !lv.ground(tx + 1, ty) && !(th == 5 && lv.get(tx + 1, ty) == Level.FAKE_GROUND);
+                            boolean el = !lv.ground(tx - 1, ty) && !((th == 5 || lv.still) && lv.get(tx - 1, ty) == Level.FAKE_GROUND), er = !lv.ground(tx + 1, ty) && !((th == 5 || lv.still) && lv.get(tx + 1, ty) == Level.FAKE_GROUND);
                             img = under ? (el ? Img.AU_DIRT_L : er ? Img.AU_DIRT_R : Img.AU_DIRT)
                                     : (el ? Img.AU_GRASS_L : er ? Img.AU_GRASS_R : Img.AU_GRASS);
                             if (th == 2) img = img == Img.AU_DIRT_L ? Img.AR_DIRT_L : img == Img.AU_DIRT_R ? Img.AR_DIRT_R : img == Img.AU_DIRT ? Img.AR_DIRT
@@ -192,7 +192,7 @@ public final class Renderer {
                 p.image(img, x0 + cj, y0 + off, x1 - x0, y1 - y0, false, ca);
                 if (img == Img.GRASS && !lv.ground(tx, ty - 1)) {
                     p.image(Img.FRINGE, x0, y0 - 0.27f * s, x1 - x0, 0.29f * s, false, 1);
-                } else if ((img == Img.AU_GRASS || img == Img.AR_GRASS || img == Img.FR_GRASS || img == Img.SP_GRASS || img == Img.HV_GRASS) && !lv.ground(tx, ty - 1) && !(th == 5 && lv.get(tx, ty - 1) == Level.FAKE_GROUND)) {
+                } else if ((img == Img.AU_GRASS || img == Img.AR_GRASS || img == Img.FR_GRASS || img == Img.SP_GRASS || img == Img.HV_GRASS) && !lv.ground(tx, ty - 1) && !((th == 5 || lv.still) && lv.get(tx, ty - 1) == Level.FAKE_GROUND)) {
                     p.image(th == 5 ? Img.HV_FRINGE : th == 4 ? Img.SP_FRINGE : th == 3 ? Img.FR_FRINGE : th == 2 ? Img.AR_FRINGE : Img.AU_FRINGE, x0, y0 - 0.27f * s, x1 - x0, 0.29f * s, false, 1);
                 }
             }
@@ -664,8 +664,12 @@ public final class Renderer {
             if (fc == Level.FAKE) { Walls2D.tile(lv, p, tx, ty, x0, Math.round(ty * s), x1, Math.round((ty + 1) * s), s, a); continue; }
             int im = img;
             if (fc == Level.FAKE_GROUND) {                    // finto prato: come la casella di terreno vera (erba sopra, terra sotto)
-                boolean under = lv.get(tx, ty - 1) == Level.GROUND || lv.get(tx, ty - 1) == Level.FAKE_GROUND;
-                im = th == 5 ? (lv.get(tx + 1, ty) == Level.FAKE_GROUND || lv.ground(tx + 1, ty) && lv.get(tx + 1, ty) != Level.STONE && !Level.crate(lv.get(tx + 1, ty)) ? Img.HV_DIRT : Img.HV_DIRT_R) : au ? (under ? Img.AU_DIRT : Img.AU_GRASS) : under ? Img.DIRT : Img.GRASS;
+                boolean under = lv.get(tx, ty - 1) == Level.GROUND || lv.get(tx, ty - 1) == Level.FAKE_GROUND || lv.get(tx, ty - 1) == Level.THIN;
+                if (lv.still && au && th != 5) {      // uguale alla terra vera anche sugli spigoli, stagione per stagione
+                    boolean gl = lv.ground(tx - 1, ty) || lv.get(tx - 1, ty) == Level.FAKE_GROUND, gr = lv.ground(tx + 1, ty) || lv.get(tx + 1, ty) == Level.FAKE_GROUND; int e = !gl ? 1 : !gr ? 2 : 0;
+                    int[] row = th == 2 ? new int[] {Img.AR_DIRT, Img.AR_DIRT_L, Img.AR_DIRT_R, Img.AR_GRASS} : th == 3 ? new int[] {Img.FR_DIRT, Img.FR_DIRT_L, Img.FR_DIRT_R, Img.FR_GRASS} : th == 4 ? new int[] {Img.SP_DIRT, Img.SP_DIRT_L, Img.SP_DIRT_R, Img.SP_GRASS} : new int[] {Img.AU_DIRT, Img.AU_DIRT_L, Img.AU_DIRT_R, Img.AU_GRASS};
+                    im = under ? row[e] : row[3];
+                } else im = th == 5 ? (lv.get(tx + 1, ty) == Level.FAKE_GROUND || lv.ground(tx + 1, ty) && lv.get(tx + 1, ty) != Level.STONE && !Level.crate(lv.get(tx + 1, ty)) ? Img.HV_DIRT : Img.HV_DIRT_R) : au ? (under ? Img.AU_DIRT : Img.AU_GRASS) : under ? Img.DIRT : Img.GRASS;
             }
             p.image(im, x0, Math.round(ty * s), x1 - x0, Math.round((ty + 1) * s) - Math.round(ty * s), false, a);
         }

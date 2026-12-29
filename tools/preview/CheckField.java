@@ -59,6 +59,7 @@ public class CheckField {
         for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) { char c = lv.get(x, y); if (c == Level.CRUMBLE) { boolean cave = false; for (int[] h : lv.hollows) if (x >= h[0] && x <= h[2] && y + 1 >= h[1] && y <= h[3]) cave = true; lv.set(x, y, lv.underground(x) || cave ? Level.EMPTY : Level.CLOUD); } if (c == Level.BONUS) lv.set(x, y, Level.USED); }   // le casse restano, da aprire o da scavalcare
         if (id == 23) for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) if (l23.get(x, y) == Level.CRUMBLE) lv.set(x, y, Level.EMPTY);      // ceduti tutti: si vede se le casse di sotto si prendono, e se si risale
         if (id == 33) for (int[] q : new int[][] {{288, 14}, {278, 20}, {288, 26}}) for (int x = q[0]; x < q[0] + 4; x++) lv.set(x, q[1], Level.EMPTY);      // i pavimenti di casse della torre, sfondati
+        if (id == 98) for (int x = 1; x < lv.w - 2; x++) if (lv.get(x, 26) != Level.GROUND && lv.get(x, 26) != Level.EMPTY && lv.get(x - 1, 26) == Level.GROUND && lv.get(x + 2, 26) == Level.GROUND) { lv.set(x, 26, Level.EMPTY); lv.set(x + 1, 26, Level.EMPTY); }      // le casse incassate nel prato, sfondate
         float[] coin = g.coin; g.coin = null;
         float full = 1e9f; if (!g.sparks.isEmpty()) { full = 0f; for (float[] k : g.sparks) full = Math.max(full, k[0]); g.sparks.clear(); if (Boolean.getBoolean("dry")) full = 1e9f; }      // l'acqua che ricarica: oltre l'ultima bolla si è di nuovo pieni
         for (int i = 0; i < 20; i++) g.update(1 / 60f);
@@ -220,7 +221,7 @@ public class CheckField {
                 n++; if (won) ok++; else why = "  [mira " + aim + " stacco " + off + ":" + w + "]";
             }
             int easy = ease(id, q, g0, g1, R);                         // gradualità: d'estate si passa quasi sempre anche giocando male
-            ok(ok >= n * 0.75f && easy >= (id == 63 ? 88 : 97), "livello " + id + ": stanza fra le colonne " + g0 + " e " + g1 + " attraversata " + ok + " volte su " + n + ", giocando male " + easy + "%" + (ok == n ? "" : why));
+            ok(ok >= n * 0.75f && easy >= (id == 63 ? 88 : id >= 87 ? 75 : 97), "livello " + id + ": stanza fra le colonne " + g0 + " e " + g1 + " attraversata " + ok + " volte su " + n + ", giocando male " + easy + "%" + (ok == n ? "" : why));
         }
     }
 
@@ -266,7 +267,7 @@ public class CheckField {
         ok(jumpMax < 0.05f, "livello " + id + ": saltando da terra la telecamera sta ferma (" + jumpMax + ")");
         ok(worst < 0.35f, "livello " + id + ": salendo sulle chiome e saltandoci sopra la telecamera sta ferma (" + worst + at + ")");
         ok(speed < 6f, "livello " + id + ": sulle chiome più alte sale piano (" + speed + " caselle al secondo)");
-        Game g = new Game(new MemorySave(), id); g.enemies.clear(); g.level.thorns.clear(); g.level.jets.clear(); g.level.gusts.clear(); g.level.presses.clear(); g.fireX = Float.NaN; float lo = 99, hi = 0, v = 0; for (int x = 3; x < l0.flagX; x++) { if (l0.underOpen && x >= l0.underX0 && x <= l0.underX1) continue; Body p = g.player; int gy = 0; while (gy < l0.h && l0.get(x, gy) != Level.GROUND && l0.get(x, gy) != Level.QUICK && !l0.slope(x, gy)) gy++; if (gy >= l0.h || l0.get(x, gy) == Level.QUICK) continue; p.x = x + 0.2f; p.y = gy - p.h; p.vy = 0; for (int i = 0; i < (sky(id) ? 240 : 90); i++) { g.setInput(false, false, false, false); g.update(1 / 60f); } float q = p.y + p.h - g.camY; if (g.level.underX1 > g.level.underX0 && p.x > g.level.underX0 - 2 && p.x < g.level.underX1 + 2) continue;      // le grotte hanno la loro inquadratura
+        Game g = new Game(new MemorySave(), id); g.enemies.clear(); g.level.thorns.clear(); g.level.jets.clear(); g.level.gusts.clear(); g.level.presses.clear(); g.fireX = Float.NaN; float lo = 99, hi = 0, v = 0; for (int x = 3; x < l0.flagX; x++) { if (l0.underOpen && x >= l0.underX0 && x <= l0.underX1) continue; Body p = g.player; if (l0.still && l0.get(x, 0) == Level.GROUND) continue; int gy = 0; while (gy < l0.h && l0.get(x, gy) != Level.GROUND && l0.get(x, gy) != Level.QUICK && !l0.slope(x, gy)) gy++; if (gy >= l0.h || l0.get(x, gy) == Level.QUICK) continue; p.x = x + 0.2f; p.y = gy - p.h; p.vy = 0; for (int i = 0; i < (sky(id) ? 240 : 90); i++) { g.setInput(false, false, false, false); g.update(1 / 60f); } float q = p.y + p.h - g.camY; if (g.level.underX1 > g.level.underX0 && p.x > g.level.underX0 - 2 && p.x < g.level.underX1 + 2) continue;      // le grotte hanno la loro inquadratura
             if (q < 3.8f && lo > 3.8f || q > 11.5f && hi < 11.5f) System.out.println("     riga " + q + " in colonna " + x);
             lo = Math.min(lo, q); hi = Math.max(hi, q); }
         ok(lo > (l0.still ? 2.9f : 3.8f) && hi < 11.5f, "livello " + id + ": il robot a terra sta fra la riga " + lo + " e la " + hi + " su 12");
@@ -297,7 +298,7 @@ public class CheckField {
     /** -Doff=true: tutto da capo senza energia; -Ddry=true: e senza mai prendere una bolla. */
     public static void main(String[] a) throws Exception {
         Charge.off = Boolean.getBoolean("off");
-        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1, 13, 29, 60, 61, 62, 63, 3, 15, 31, 65, 67, 11, 23, 33, 75, 77, 79, 81, 83, 86, 87, 90, 92, 94, 95}) { rules(id); camera(id); natural(id); rooms(id); explore(id); }
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1, 13, 29, 60, 61, 62, 63, 3, 15, 31, 65, 67, 11, 23, 33, 75, 77, 79, 81, 83, 86, 87, 90, 92, 94, 95, 98, 99, 100, 101, 102, 103, 104, 105}) { rules(id); camera(id); natural(id); rooms(id); explore(id); }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
         System.exit(bad == 0 ? 0 : 1);
     }

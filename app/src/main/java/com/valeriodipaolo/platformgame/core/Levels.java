@@ -34,9 +34,11 @@ public final class Levels {
             // la montagna dello sfondo (id 79-85)
             "Tane e marmotte", "La via ferrata (3D)", "La parete", "Appesi al cavo (3D)", "Aghi di ghiaccio", "La palla di neve (3D)", "Arrampicata",
             // l'isola (86-89), il deserto (90-93), la fabbrica (94-97)
-            "La marea", "Di liana in liana", "La laguna (3D)", "Tesoro sepolto",
+            "La marea", "Casse nella giungla", "La laguna (3D)", "Tesoro sepolto",
             "Sabbie mobili", "Il canyon (3D)", "Dentro la piramide", "Il verme delle sabbie",
-            "Catena di montaggio", "Le gru", "La fonderia (3D)", "Controllo qualit\u00E0"};
+            "Catena di montaggio", "Le gru", "La fonderia (3D)", "Controllo qualit\u00E0",
+            // le casse sospese, un livello per tema come "Casse sul lago" (98-105)
+            "Casse fra le foglie", "Casse sul ghiaccio", "Casse e soffioni", "Casse sulla lava", "Casse nel vuoto", "Casse fra le nuvole", "Casse nel canyon", "Catena di casse"};
 
     /** "LIVELLO 7 · Querceto": numero nell'ordine di gioco e nome. */
     public static String title(int id) { return "LIVELLO " + (slot(id) + 1) + "  \u00B7  " + NAMES[id].replace(" (3D)", ""); }
@@ -49,15 +51,15 @@ public final class Levels {
     /** Gli stessi livelli divisi per tema: nel menu ogni tema è un riquadro a sé. */
     public static final int[][] GROUPS = {
             {1, 2, 13, 14, 29, 41, 60, 57, 61, 58, 62, 59, 63, 69},
-            {3, 4, 15, 16, 31, 26, 70, 64, 65, 66, 67, 68},
-            {5, 6, 17, 18, 27, 28, 44, 42, 71},
-            {9, 10, 25, 22, 75, 76, 21, 30, 77, 78, 72, 46},
-            {73, 7, 8, 19, 20, 32, 45},
-            {79, 80, 81, 82, 83, 84, 85},
-            {11, 12, 23, 24, 33, 34, 43, 48, 74},
+            {3, 4, 15, 16, 31, 26, 98, 70, 64, 65, 66, 67, 68},
+            {5, 6, 17, 18, 27, 28, 99, 44, 42, 71},
+            {9, 10, 25, 22, 75, 76, 21, 30, 77, 78, 100, 72, 46},
+            {73, 7, 8, 19, 20, 101, 32, 45},
+            {79, 80, 81, 82, 83, 84, 102, 85},
+            {11, 12, 23, 24, 33, 34, 103, 43, 48, 74},
             {35, 86, 36, 87, 37, 89, 88},
-            {38, 90, 91, 92, 93},
-            {39, 94, 40, 95, 96, 97}};
+            {38, 90, 91, 92, 104, 93},
+            {39, 94, 40, 95, 96, 105, 97}};
     public static final String[] GROUP_NAMES = {"Estate", "Autunno", "Inverno", "Primavera", "Fuoco", "Montagna", "Cielo", "Isola", "Deserto", "Fabbrica"};
     static {
         int n = 0; for (int[] g : GROUPS) n += g.length;
@@ -72,7 +74,7 @@ public final class Levels {
                 || id == 5 || id == 6 || id == 17 || id == 18 || id == 27 || id == 28
                 || id == 9 || id == 10 || id == 25 || id == 22 || id == 21 || id == 30
                 || id == 7 || id == 8 || id == 19 || id == 32
-                || id == 11 || id == 12 || id == 23 || id == 24 || id == 33 || id == 34 || id >= 75 && id <= 96 && !mini(id);
+                || id == 11 || id == 12 || id == 23 || id == 24 || id == 33 || id == 34 || id >= 75 && id <= 105 && !mini(id);
     }
 
     /** Per gli strumenti da PC: rj.old = tutte le versioni vecchie, rj.nocrates = solo l'estate senza casse. */

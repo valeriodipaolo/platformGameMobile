@@ -640,6 +640,8 @@ def ghiaccio():
     for m in range(16):
         k = [(m >> b) & 1 for b in range(4)]; v = (k[0] * (1 - X) + k[1] * X) * (1 - Y) + (k[2] * (1 - X) + k[3] * X) * Y; at[m // 4 * T:(m // 4 + 1) * T, m % 4 * T:(m % 4 + 1) * T, 3] = .62 * v
     out(at, "mo_shade", False)
+    for n in "ab":                                                     # la quercia d'autunno: la stessa chioma, dal verde all'arancio
+        a = np.asarray(Image.open(find("o2_crown_" + n)).convert("RGBA")).astype(np.float32) / 255; L = a[..., :3].max(2, keepdims=True); t = np.clip(L / .75, 0, 1); a[..., :3] = np.array([.30, .10, .03]) * (1 - t) + np.array([.98, .56, .14]) * t; out(a, "au_crown_" + n)
 
 
 if __name__ == "__main__":
