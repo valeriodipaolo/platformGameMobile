@@ -119,7 +119,7 @@ public final class Renderer {
                 if (tx < 0 || tx >= lv.w) continue;
                 char c = lv.get(tx, ty);
                 if (c == Level.EMPTY && ty >= lv.surfaceH && !lv.underground(tx)) c = Level.ROCK;   // fuori dalla grotta, sotto terra: roccia (solo disegnata)
-                if (c == Level.EMPTY || c == Level.UNDER || c == Level.DOOR || c == Level.FAKE || c == Level.FAKE_GROUND || c == Level.WATER) continue;      // la finta parete e l'acqua si disegnano dopo il robot
+                if (c == Level.EMPTY || c == Level.UNDER || c == Level.DOOR || c == Level.FAKE || c == Level.FAKE_GROUND || c == Level.WATER || c == Level.THIN) continue;      // la finta parete e l'acqua si disegnano dopo il robot
                 if (g.cracked != null && tx >= g.cracked[0] && tx <= g.cracked[0] + 1 && ty >= g.cracked[1] && ty <= g.cracked[1] + 1) {
                     if (tx == g.cracked[0] && ty == g.cracked[1] || tx == tx0 && ty == g.cracked[1]) p.image(Img.FX_BOULDER, (g.cracked[0] - 0.08f - cam) * s, (ty - 0.1f) * s, 2.16f * s, 2.13f * s, false, 1);
                     continue;
@@ -244,6 +244,7 @@ public final class Renderer {
 
         if (lv.snow > g.camY + 6f) for (int i = 0; i < 60; i++) {          // in quota nevica piano
             float ph = (g.time * (0.05f + 0.03f * (i % 5)) + i * 0.173f) % 1f, ex = ((i * 89 % 197) / 197f * (g.viewW + 8f) - cam * 0.5f % (g.viewW + 8f) + (g.viewW + 8f)) % (g.viewW + 8f) - 1f + 1.6f * ph, sz = (0.09f + 0.05f * (i % 3)) * s;
+            if (!lv.hollows.isEmpty() && lv.inner((int) (ex + cam), (int) (g.camY + ph * 12.4f)) > 0 || lv.solid((int) (ex + cam), (int) (g.camY + ph * 12.4f))) continue;      // dentro la montagna no
             p.image(Img.HV_SPARK, (ex + 0.4f * (float) Math.sin(g.time * 1.4f + i)) * s, (g.camY + ph * 12.4f - 0.3f) * s, sz * 1.8f, sz * 1.8f, false, 0.95f);
         }
 

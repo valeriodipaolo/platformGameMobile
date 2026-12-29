@@ -46,10 +46,7 @@ final class Classic2D {
             int img = back(lv, k, y), n = lv.theme == 9 ? 8 : 4; float xa = Math.round((x - cam) * s), xb = Math.round((x + 1 - cam) * s), ya = Math.round(y * s), yb = Math.round((y + 1) * s), e = 0.3f / 1024f, u = Math.floorMod(x, n) / (float) n, v = Math.floorMod(y, n) / (float) n;
             p.quad(img, u + e, v + e, u + 1f / n - e, v + 1f / n - e, xa, ya, xb, ya, yb - ya, 1f);
             if (!in) continue;
-            if (hides(lv, x, y - 1)) for (int i = 0; i < 5; i++) p.rect(xa, ya, xb - xa, (0.22f + 0.24f * i) * s, 0x22000000);
-            else if (hides(lv, x, y - 2)) for (int i = 0; i < 2; i++) p.rect(xa, ya, xb - xa, (0.18f - 0.0f + 0.12f * i) * s, 0x12000000);
-            if (hides(lv, x - 1, y)) for (int i = 0; i < 4; i++) p.rect(xa, ya, (0.12f + 0.14f * i) * s, yb - ya, 0x1C000000);
-            if (hides(lv, x + 1, y)) for (int i = 0; i < 4; i++) { float w = (0.12f + 0.14f * i) * s; p.rect(xb - w, ya, w, yb - ya, 0x1C000000); }
+            int m = (corner(lv, x, y) ? 1 : 0) + (corner(lv, x + 1, y) ? 2 : 0) + (corner(lv, x, y + 1) ? 4 : 0) + (corner(lv, x + 1, y + 1) ? 8 : 0); if (m > 0) p.cell(Img.MO_SHADE, m & 3, m >> 2, 4, 4, xa, ya, xb - xa, yb - ya, false);      // l'ombra della roccia, sfumata: gli spigoli delle caselle non si vedono
             for (int d = -1; d <= 1; d += 2) if (lv.inner(x + d, y) == 0 && !hides(lv, x + d, y)) for (int i = 0; i < 24; i++) {      // la bocca
                 float yy = y + i / 24f, r = 0.44f + 0.24f * (float) Math.sin(yy * 1.9f + x) + 0.10f * (float) Math.sin(yy * 4.7f) + 0.03f * (float) Math.sin(yy * 11f), xo = d > 0 ? x + 1 : x - r, vv = v + i / 24f / n;
                 float ua = Math.floorMod(x + d, n) / (float) n; ua = d > 0 ? ua : ua + (1f - r) / n; float xs = (xo - cam) * s, xe = (xo + r - cam) * s, h = s / 24f + 1f;
@@ -57,6 +54,8 @@ final class Classic2D {
             }
         }
     }
+    /** Una delle quattro caselle attorno a quello spigolo è roccia? */
+    private static boolean corner(Level lv, int x, int y) { return hides(lv, x, y) || hides(lv, x - 1, y) || hides(lv, x, y - 1) || hides(lv, x - 1, y - 1); }
     private static boolean dry(Level lv, int x, int y, boolean seen) { char c = lv.get(x, y); return lv.solid(x, y) || !seen && (c == Level.FAKE || c == Level.FAKE_GROUND); }
     private static boolean hides(Level lv, int x, int y) { char c = lv.get(x, y); return y >= lv.h || c == Level.GROUND || c == Level.STONE || c == Level.FAKE_GROUND || c == Level.FAKE || lv.slope(x, y); }
 
@@ -110,6 +109,18 @@ final class Classic2D {
         for (int[] q : lv.boulders) if (q[0] + q[2] > a && q[0] < b)
             p.image(Img.O2_ROCK + (q[3] == 1 ? 0 : q[2] == 2 ? 1 : q[3] == 2 ? 2 : 3), (q[0] - cam - 14f / 96f) * s, (q[1] - 23f / 96f) * s, (q[2] + 28f / 96f) * s, (q[3] + 25f / 96f) * s, (q[0] & 1) == 1, 1f);
         machines(g, p, s, a, b);
+        for (float[] q : lv.needles) if (q[0] + 2 > a && q[0] < b) {
+            boolean set = q[4] == 3f; float j = q[4] == 1f ? 0.07f * (float) Math.sin(t * 75f) : set && q[5] < 0.3f ? 0.05f * (float) Math.sin(t * 60f) * (1f - q[5] / 0.3f) : 0f, y = q[6] - (set ? 0.12f : 0.28f);
+            p.image(Img.NE_NEEDLE, (q[0] - 0.08f + j - cam) * s, y * s, 2.16f * s, (q[2] + 0.1f) * s, false, 1f);
+            if (q[4] == 1f) for (int k = 0; k < 5; k++) { float u = (t * 2.6f + k * 0.2f) % 1f; p.rect((q[0] + 0.2f + 0.36f * k - cam) * s, (q[1] + 0.2f + 3.6f * u * u) * s, 0.09f * s, 0.09f * s, 0xFFF4FBFF); }
+            if (set && q[5] < 0.5f) for (int k = 0; k < 9; k++) { float u = q[5] / 0.5f, dx = (k - 4) * 0.42f * u * 1.7f, yy = q[6] + q[2] - 1f - 1.5f * u * (1f - u) * (1.2f + 0.5f * (k % 3)); p.rect((q[0] + 0.93f + dx - cam) * s, yy * s, 0.15f * s, 0.15f * s, (int) (255 * (1f - u)) << 24 | 0xF4FBFF); }
+        }
+        for (int[] q : lv.flues) if (q[1] + 2 > a && q[0] - 1 < b) for (int d = 0; d < 2; d++) for (float y = q[2] + 0.30f + 0.36f * d; y < q[3] + 1f; y += 0.80f) {      // i ferri: gli stessi della via ferrata in 3D, arancioni dove passano le mani
+            if (y < y0 - 1 || y > y1 + 1 || !lv.solid(d == 0 ? q[0] - 1 : q[1] + 1, (int) y)) continue; float xw = d == 0 ? q[0] : q[1] + 1, l = 0.44f, xa = (d == 0 ? xw - 0.06f : xw - l) - cam;
+            p.rect(xa * s, (y - 0.02f) * s, (l + 0.06f) * s, 0.23f * s, 0xFF2A1C14); p.rect((xa + 0.03f) * s, (y + 0.01f) * s, l * s, 0.17f * s, 0xFFD98A3A); p.rect((xa + 0.03f) * s, (y + 0.02f) * s, l * s, 0.055f * s, 0xFFFFCF8A);
+        }
+        for (int y = y0; y < y1; y++) for (int x = x0; x <= x1; x++) if (lv.get(x, y) == Level.THIN) { boolean top = lv.get(x, y - 1) != Level.THIN; float xa = Math.round((x - cam) * s), xb = Math.round((x + 1 - cam) * s), ya = Math.round(y * s), yb = Math.round((y + 1) * s), u = (x & 1) * 0.5f, v = top ? 0f : 0.5f; p.quad(Img.NE_THIN, u, v, u + 0.5f, v + 0.5f, xa, ya, xb, ya, yb - ya, 1f); }
+        if (g.thinT < 0.7f) for (int k = 0; k < 16; k++) { float u = g.thinT / 0.7f, vx = (k * 0.618f % 1f - 0.5f) * 9f, vy = -5f - 4f * (k * 0.37f % 1f); p.rect((g.thinX + 0.5f + vx * g.thinT - cam) * s, (g.thinY + vy * g.thinT + 16f * g.thinT * g.thinT) * s, 0.26f * s, 0.2f * s, (int) (235 * (1f - u)) << 24 | 0xBFE6FA); }
         for (float[] r : lv.ropes) {
             if (r[0] < a - 8 || r[0] > b + 8) continue;
             float an = Game.ropeAngle(r, t), kx = r[0] + r[2] * (float) Math.sin(an), ky = r[1] + r[2] * (float) Math.cos(an);
@@ -223,6 +234,10 @@ final class Classic2D {
             }
             for (int x = (int) Math.floor(x0); x < x1; x++) { float l = Math.max(x0, x), rr = Math.min(x1, x + 1); if (dry(lv, x, (int) Math.floor(y + 0.2f), seen)) continue; float u = ((x * 64 - ((int) (t * 40f) & 255)) & 255) / 256f, k = Math.min(1f, (1f - u) / 0.25f), xl = Math.round((l - cam) * s), xr = Math.round((rr - cam) * s), xm = Math.round(xl + (xr - xl) * k), yy = (y - 0.12f + 0.05f * (float) Math.sin(t * 1.9f + x * 0.7f)) * s;
                 if (xm > xl) p.quad(Img.SP_WATER, u, 0f, u + 0.25f * k, 0.5f, xl, yy, xm, yy, 0.75f * s, 0.9f); if (xr > xm) p.quad(Img.SP_WATER, 0f, 0f, 0.25f * (1f - k), 0.5f, xm, yy, xr, yy, 0.75f * s, 0.9f); }
+        }
+        for (float[] q : lv.bubbles) if (q[0] > cam - 1 && q[0] < cam + g.viewW + 1) for (int i = 0; i < 9; i++) {      // bollicine: dove c'è aria dietro, qualcosa filtra
+            float top = 1e9f; for (float[] w : lv.tides) if (q[0] > w[0] - 1 && q[0] < w[1] + 1) top = Math.min(top, Sky2D.tide(w, t)); if (top > q[1]) continue; float ph = t * 0.42f + i / 9f + 0.06f * (i % 3), u = ph % 1f, z = (0.12f + 0.10f * (i * 0.37f % 1f)) * (0.6f + 0.6f * u), y = q[1] - (q[1] - top - 0.15f) * u, x = q[0] + 0.16f * (float) Math.sin(t * 3f + i * 2f) + 0.35f * u * (i % 2 == 0 ? 1f : 0.4f);
+            if (ph % 3f < 2.2f) p.image(Img.HIT_RING, (x - z - cam) * s, (y - z) * s, 2 * z * s, 2 * z * s, false, 0.9f * (1f - u * u * u));
         }
         for (float[] q : lv.gusts) if (q[1] > cam && q[0] < cam + g.viewW) {                              // sabbia (o neve) portata dalla raffica
             float f = Sky2D.gust(q, t), so = Sky2D.soon(q, t), per = q[2], ph = t / per + q[3], n = (float) Math.floor(ph), u = ph - n, run = n * 2f + (u < 0.5f ? 1f - (float) Math.cos(Math.PI * u / 0.5f) : 2f), dir = Math.signum(q[4]); int col = lv.snow > 0 ? 0xFFFFFF : 0xF6D79A;

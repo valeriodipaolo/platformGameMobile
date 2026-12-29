@@ -132,6 +132,15 @@ public final class Level {
     public boolean still;
     /** Massi che rotolano {colonna da cui partono, colonna d'arrivo, riga del pavimento, velocità, periodo, fase}. */
     public final List<float[]> rollers = new ArrayList<float[]>();
+    /** Aghi di ghiaccio, larghi due: {colonna, riga del soffitto, lunghezza, da quante colonne di distanza si staccano, stato (0 appeso, 1 trema, 2 cade, 3 piantato), tempo o velocità, riga della cima}. Piantati, ci si sale sopra. */
+    public final List<float[]> needles = new ArrayList<float[]>();
+    /** Ghiaccio sottile: regge il robot, ma un ago che ci cade sopra lo sfonda. */
+    public static final char THIN = 'I';
+    /** Camini: fra le colonne x0 e x1, dalla riga y0 alla y1, le pareti hanno i ferri: {x0, x1, y0, y1}. Ci si tiene, si scivola piano, e saltando ci si dà la spinta verso l'altra parete. */
+    public final List<int[]> flues = new ArrayList<int[]>();
+    /** Bollicine che salgono da un punto sott'acqua: {x, y}. */
+    public final List<float[]> bubbles = new ArrayList<float[]>();
+    public final List<int[]> broken = new ArrayList<int[]>();
     private byte[] inner;
     private boolean rock(int x, int y) { char c = get(x, y); return c == GROUND || c == STONE || c == FAKE_GROUND || c == FAKE || slope(x, y); }
     /** Dentro la montagna: 0 = all'aperto, altrimenti il tipo di parete di fondo (hollows). Conta solo dove c'è un tetto sopra, o roccia da tutte e due le parti (i pozzi). */

@@ -609,6 +609,38 @@ def tane():
         wood(c, 6, y + 9, 314, y + 9, 20)
     wood(c, 18, 60, 18, 258, 18); wood(c, 302, 60, 302, 258, 18); out(img(s_, (320, 260)), "mo_shelf")
 
+    ghiaccio()
+
+
+def ghiaccio():
+    """L'ago di ghiaccio che si stacca e resta piantato (in cima è largo e piatto, con un cuscino di neve), e la lastra sottile che l'ago sfonda."""
+    s, c = surf(200, 400, 3); r = np.random.default_rng(12); ink = (.10, .27, .42)
+    L = [(8, 26), (16, 90), (30, 150), (40, 214), (62, 282), (78, 336), (99, 396)]; R = [(192, 26), (186, 84), (170, 150), (162, 220), (138, 280), (122, 338), (101, 396)]; M = [(78, 26), (88, 96), (84, 170), (96, 240), (98, 310), (100, 396)]; N = [(140, 26), (134, 110), (128, 190), (116, 262), (108, 330), (100, 396)]
+    def poly(P_, col, a=1): c.move_to(*P_[0]); [c.line_to(*q) for q in P_[1:]]; c.close_path(); c.set_source_rgba(*col, a); c.fill()
+    poly(L + M[::-1], (.74, .91, .99)); poly(M + N[::-1], (.52, .80, .97)); poly(N + R[::-1], (.30, .60, .86))
+    for y0, y1, k in ((60, 120, 0), (150, 206, 1), (172, 222, 1), (110, 160, 2), (190, 250, 2)): P_ = [(L, M, N)[k][i] for i in (1, 2, 3)]; x = (28, 92, 136)[k] + 8 * r.random(); poly([(x, y0), (x + 16, y0 + 14), (x + 13, y1), (x + 3, y1 - 10)], (.95, .99, 1), .55)
+    for a, b in (((18, 100), (86, 128)), ((86, 170), (166, 150)), ((44, 226), (96, 244)), ((96, 250), (150, 236)), ((68, 300), (128, 312))): c.move_to(*a); c.line_to(*b); c.set_source_rgba(1, 1, 1, .6); c.set_line_width(3); c.stroke()
+    c.move_to(*L[0]); [c.line_to(*q) for q in L[1:] + R[::-1]]; c.close_path(); c.set_source_rgb(*ink); c.set_line_width(7); c.stroke()
+    c.move_to(4, 24); c.curve_to(2, 6, 30, 2, 60, 6); c.curve_to(100, 0, 150, 2, 176, 6); c.curve_to(200, 8, 200, 22, 195, 32); c.curve_to(186, 48, 172, 46, 164, 34); c.curve_to(150, 54, 124, 52, 114, 36); c.curve_to(100, 50, 78, 50, 70, 36); c.curve_to(56, 56, 34, 50, 28, 36); c.curve_to(18, 46, 6, 40, 4, 24); c.close_path()
+    g = cairo.LinearGradient(0, 2, 0, 50); g.add_color_stop_rgb(0, 1, 1, 1); g.add_color_stop_rgb(1, .76, .87, .97); c.set_source(g); c.fill_preserve(); c.set_source_rgb(*ink); c.set_line_width(5); c.stroke(); out(img(s, (200, 400)), "ne_needle")
+    s, c = surf(192, 192, 3); g = cairo.LinearGradient(0, 0, 0, 192); g.add_color_stop_rgba(0, .84, .96, 1, .96); g.add_color_stop_rgba(.35, .56, .82, .96, .90); g.add_color_stop_rgba(1, .28, .54, .78, .92); c.rectangle(0, 0, 192, 192); c.set_source(g); c.fill()
+    for P_ in ([(96, 20), (84, 62), (104, 96), (88, 140), (98, 192)], [(84, 62), (46, 78), (30, 116), (0, 124)], [(104, 96), (142, 108), (160, 146), (192, 152)], [(30, 116), (40, 158), (26, 192)], [(142, 108), (158, 70), (192, 60)], [(46, 78), (20, 50), (0, 56)]):
+        for col, w, dx in ((ink, 5, 0), ((1, 1, 1), 2.4, 3)): c.move_to(P_[0][0] + dx, P_[0][1]); [c.line_to(x + dx, y) for x, y in P_[1:]]; c.set_source_rgba(*col, .85); c.set_line_width(w); c.stroke()
+    c.rectangle(0, 0, 192, 13); c.set_source_rgb(.98, 1, 1); c.fill(); c.rectangle(0, 13, 192, 4); c.set_source_rgba(*ink, .55); c.fill(); out(img(s, (192, 192)), "ne_thin", False)
+    s, c = surf(260, 126, 3); r = np.random.default_rng(21); ink = (.16, .09, .05)      # nido di rametti, con tre ovetti che spuntano
+    for x, col in ((96, (.80, .90, .92)), (166, (.72, .86, .88))): c.save(); c.translate(x, 44); c.scale(20, 26); c.arc(0, 0, 1, 0, 7); c.restore(); c.set_source_rgb(*col); c.fill_preserve(); c.set_source_rgb(*ink); c.set_line_width(5); c.stroke(); [(c.arc(x + dx, 34 + dy, 2.4, 0, 7), c.set_source_rgb(.42, .46, .42), c.fill()) for dx, dy in ((-7, 0), (5, -6), (8, 6), (-2, 9))]
+    c.move_to(10, 62); c.curve_to(40, 50, 220, 50, 250, 62); c.curve_to(244, 104, 200, 124, 130, 124); c.curve_to(60, 124, 16, 104, 10, 62); c.close_path(); g = cairo.LinearGradient(0, 50, 0, 124); g.add_color_stop_rgb(0, .62, .42, .22); g.add_color_stop_rgb(1, .30, .18, .09); c.set_source(g); c.fill_preserve(); c.set_source_rgb(*ink); c.set_line_width(6); c.stroke()
+    for i in range(62):
+        x, y, a, l = 26 + 208 * r.random(), 58 + 56 * r.random(), (r.random() - .5) * .9, 26 + 36 * r.random(); y = min(y, 118 - abs(x - 130) * .34); k = .7 + .6 * r.random(); dx, dy = math.cos(a) * l / 2, math.sin(a) * l / 2
+        for w, col in ((7, ink), (3.8, (.70 * k, .48 * k, .25 * k))): c.move_to(x - dx, y - dy); c.line_to(x + dx, y + dy); c.set_source_rgb(*col); c.set_line_width(w); c.stroke()
+    for x, y, x1, y1 in ((8, 70, -4, 52), (246, 74, 258, 50), (40, 58, 26, 40), (222, 58, 236, 42)): c.move_to(x, y); c.line_to(x1, y1); c.set_source_rgb(*ink); c.set_line_width(5); c.stroke()
+    out(img(s, (260, 126)), "mo_nest")
+    a = np.asarray(Image.open(find("mo_rim")).convert("RGBA")).astype(np.float32) / 255; L = a[..., :3].mean(2, keepdims=True); L = np.clip((L - .10) / .45, 0, 1); a[..., :3] = np.array([.34, .56, .78]) * (1 - L) + np.array([.92, .97, 1.0]) * L; out(a, "ne_rim", False)      # il ciglio dei ripiani dentro il ghiacciaio: brina
+    T = 64; at = np.zeros((4 * T, 4 * T, 4), np.float32); u = (np.arange(T) + .5) / T; u = u * u * (3 - 2 * u); X, Y = np.meshgrid(u, u)      # ombra sfumata: un riquadro per ogni combinazione di spigoli vicini alla roccia
+    for m in range(16):
+        k = [(m >> b) & 1 for b in range(4)]; v = (k[0] * (1 - X) + k[1] * X) * (1 - Y) + (k[2] * (1 - X) + k[3] * X) * Y; at[m // 4 * T:(m // 4 + 1) * T, m % 4 * T:(m % 4 + 1) * T, 3] = .62 * v
+    out(at, "mo_shade", False)
+
 
 if __name__ == "__main__":
-    for n in sys.argv[1:] or ("montagna", "isola", "deserto", "fabbrica", "cose", "macchine", "fondi", "giochi", "tane"): globals()[n]()
+    for n in sys.argv[1:] or ("montagna", "isola", "deserto", "fabbrica", "cose", "macchine", "fondi", "giochi", "tane", "ghiaccio"): globals()[n]()

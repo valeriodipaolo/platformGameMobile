@@ -32,7 +32,7 @@ public final class Levels {
             // la primavera allungata (id 75-78)
             "Il grande ciliegio", "Le ninfee (3D)", "Soffioni", "Bufera di petali (3D)",
             // la montagna dello sfondo (id 79-85)
-            "Tane e marmotte", "La cengia (3D)", "La parete", "Il ponte sospeso (3D)", "Cornici di neve", "La cima (3D)", "Arrampicata",
+            "Tane e marmotte", "La via ferrata (3D)", "La parete", "Appesi al cavo (3D)", "Aghi di ghiaccio", "La palla di neve (3D)", "Arrampicata",
             // l'isola (86-89), il deserto (90-93), la fabbrica (94-97)
             "La marea", "Di liana in liana", "La laguna (3D)", "Tesoro sepolto",
             "Sabbie mobili", "Il canyon (3D)", "Dentro la piramide", "Il verme delle sabbie",

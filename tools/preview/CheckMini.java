@@ -39,7 +39,13 @@ public final class CheckMini {
                 MiniClimb c = (MiniClimb) m; spin = false; float feet = g.player.y + g.player.h; Body bd = g.player;
                 if (!bd.onGround && to != null && to[1] < 14f) { aim = to[0] + to[2] / 2; return; }      // in volo si tiene la mira scelta da terra
                 to = null; boolean den = false;
-                if (hunt && !g.coinOwned) for (float[] q : c.dens) if (q[1] < feet + 0.5f && q[1] > feet - 4.4f && Math.abs(q[0] - cx) < 6f) { den = Math.abs(q[1] - feet) < 0.4f; to = new float[] {q[0] - 0.4f - (q[2] > 0 ? 0.3f : -0.3f), q[1], 0.8f}; }
+                float[] nest = null; if (hunt && !g.coinOwned) for (float[] q : c.nests) if (q[2] == 1f && q[1] < feet + 1.5f && q[1] > feet - 7f && q[1] < 11f) nest = q;
+                if (nest != null) {                       // verso il nido, di appoggio in appoggio
+                    if (Math.abs(nest[1] - feet) < 0.4f && Math.abs(nest[0] - cx) < 2f) { aim = nest[0]; return; }
+                    float near = 1e9f; for (float[] q : c.holds) { float mid = q[0] + q[2] / 2, gapx = Math.max(0f, Math.abs(mid - cx) - q[2] / 2), up = feet - q[1]; if (up > 4.3f || up < -2.6f || gapx > (up > 3.2f ? 4.2f : 5.4f) || q[7] >= 0f || Math.abs(up) < 0.1f && gapx < 0.1f || q[1] > 11.5f) continue; float v = Math.abs(mid - nest[0]) + 0.6f * Math.abs(q[1] - nest[1]); if (v < near) { near = v; to = q; } }
+                    if (to != null) { aim = to[0] + to[2] / 2; jump = true; hold = 0.6f; return; }
+                }
+                if (feet < 9.5f && bd.onGround && rnd.nextInt(3) > 0) for (float[] q : c.crates) if (q[1] > feet - 4f && q[1] < feet + 0.2f && Math.abs(q[0] - cx) < 4.4f && c.up > 1f) { to = new float[] {q[0] - 0.4f, q[1] - 0.5f, 0.8f}; aim = q[0]; jump = true; hold = 0.6f; return; }      // le casse: ci si salta sopra (o ci si batte la testa)
                 float[] gem = null; for (float[] q : c.gems) if (Math.abs(q[1] + 0.75f - feet) < 0.5f && Math.abs(q[0] - cx) < 2.2f) gem = q;
                 if (gem != null && c.up > 1f && feet < 9f) { aim = gem[0]; return; }      // la gemma su questo stesso appoggio
                 if (to == null) for (int pass = 0; pass < 2 && to == null; pass++) for (float[] q : c.holds) if (q[1] < feet - 0.5f && q[1] > feet - 4.3f && q[1] > 0.8f && q[7] < 0f && Math.abs(q[0] + q[2] / 2 - cx) - q[2] / 2 < (feet - q[1] > 3.4f ? 4.4f : 5.2f)) {
@@ -91,10 +97,11 @@ public final class CheckMini {
                 Bot b = new Bot(g, k * 31 + 7, lv == 0 ? 0.12f : lv == 1 ? 0.30f : 0.55f, lv == 0 ? 0.15f : lv == 1 ? 0.55f : 1.3f, lv < 2);
                 float t = 0; for (; t < 480f && g.state != Game.WON && g.state != Game.GAME_OVER; t += 1f / 60) b.step(1f / 60);
                 if (g.mini instanceof MiniHarvest) fr += ((MiniHarvest) g.mini).fruits + " ";
+                if (g.mini instanceof MiniClimb && g.state == Game.WON && ((MiniClimb) g.mini).placed() != MiniClimb.GEMS) fr += "MESSE " + ((MiniClimb) g.mini).placed() + " ";
                 if (g.state == Game.WON) won++; if (g.gemOwned) gem++; if (g.coinOwned) coin++; dur += t; got += g.gems; min = Math.min(min, g.gems); dead += Game.START_LIVES - g.lives;
             }
             System.out.printf("%-14s %-7s finiti %d/%d  gemma %d  gettone %d  durata %.0f s  presi %.0f (min %d) di %d  vite perse %.1f %s%n", Levels.NAMES[id], lv == 0 ? "medio" : lv == 1 ? "scarso" : "pessimo", won, n, gem, coin, dur / n, got / n, min, new Game(new MemorySave(), id).gemTotal, dead / n, fr);
-            if (lv < 2 && won < (id == 85 ? n - 2 : n) || lv < 2 && coin == 0 || lv == 0 && (id == 85 || id == 97 ? min < g0(id) / 2 : gem < n / 6)) { ok = false; System.out.println("FALLITO"); }
+            if (lv < 2 && won < (id == 85 ? n - 2 : n) || lv < 2 && coin == 0 || lv == 0 && (id == 85 ? min < g0(id) * 0.25f : id == 97 ? min < g0(id) / 2 : gem < n / 6)) { ok = false; System.out.println("FALLITO"); }
         }
         Game z = new Game(new MemorySave(), 69); z.viewW = 27f;                    // chi sta fermo non lo supera, e un tocco lo fa ricominciare da capo
         for (float t = 0; t < 200f && z.state != Game.GAME_OVER; t += 1f / 60) { z.setInput(false, false, t > 1f && t < 1.1f); z.update(1f / 60); }

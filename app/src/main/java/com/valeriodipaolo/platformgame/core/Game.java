@@ -257,8 +257,42 @@ public final class Game {
         fallFrom = y;
     }
 
+    /** Per gli strumenti di prova: gli aghi non cadono, si segna solo quali si staccherebbero (stato -1). */
+    public boolean probing;
+    public float thinT = 9f, thinX, thinY;
+
+    private void stepNeedles(float dt) {
+        Body p = player; float cx = p.x + p.w / 2; thinT += dt;
+        for (float[] q : level.needles) {
+            if (q[4] == 0f) {
+                q[6] = q[1]; if (Math.abs(cx - q[0] - 1f) > 1f + q[3] || p.y + p.h < q[1] || p.y > q[1] + q[2] + 9f) continue;
+                int f = needleFloor((int) q[0], (int) q[1]); if (p.y + p.h > f + 1.5f + (q[3] > 1f ? 0f : 0f)) continue;      // sotto un altro pavimento non lo si disturba
+                if (probing) { q[4] = -1f; continue; } q[4] = 1f; q[5] = q[3] > 1f ? 0.28f : 0.45f;
+            } else if (q[4] == 1f) { if ((q[5] -= dt) <= 0f) { q[4] = 2f; q[5] = 0f; } }
+            else if (q[4] == 2f) {
+                q[5] = Math.min(24f, q[5] + 58f * dt); q[6] += q[5] * dt; float tip = q[6] + q[2]; int fy = (int) Math.floor(tip - 0.9f);
+                if (p.x + p.w > q[0] + 0.35f && p.x < q[0] + 1.65f && p.y + p.h > q[6] + 0.8f && p.y < tip) hurtFrom(q[0] + 1f, p.y);
+                for (Enemy e : enemies) if (!e.dead && e.active && e.x + e.w > q[0] + 0.2f && e.x < q[0] + 1.8f && e.y + e.h > q[6] + 0.8f && e.y < tip) { e.dead = true; e.flung = true; e.vy = -9f; e.vx = e.x + e.w / 2 > q[0] + 1f ? 4f : -4f; score += 100; }
+                boolean hit = false; for (int x = (int) q[0]; x < q[0] + 2; x++) { char c = level.get(x, fy); if (c == Level.THIN) { shatter(x, fy); q[5] *= 0.55f; } else if (level.solid(x, fy)) hit = true; }
+                if (hit) plant(q, fy); else if (q[6] > level.h + 2) q[4] = 3f;
+            } else if (q[4] == 3f) q[5] += dt;
+        }
+    }
+    private int needleFloor(int x, int y) { int f = y; while (f < level.h && level.solid(x, f)) f++; while (f < level.h && (!level.solid(x, f) || level.get(x, f) == Level.THIN)) f++; return f; }
+    private void plant(float[] q, int fy) {
+        int top = fy - (int) q[2] + 1; q[6] = top; q[4] = 3f; q[5] = 0f; for (int x = (int) q[0]; x < q[0] + 2; x++) if (level.get(x, top) == Level.EMPTY) level.set(x, top, Level.CLOUD);
+    }
+    /** La lastra va in pezzi tutta insieme. */
+    private void shatter(int x, int y) {
+        thinT = 0f; thinX = x; thinY = y; java.util.ArrayDeque<int[]> open = new java.util.ArrayDeque<int[]>(); open.add(new int[] {x, y});
+        while (!open.isEmpty()) { int[] c = open.poll(); if (level.get(c[0], c[1]) != Level.THIN) continue; level.set(c[0], c[1], Level.EMPTY); level.broken.add(c); open.add(new int[] {c[0] + 1, c[1]}); open.add(new int[] {c[0] - 1, c[1]}); open.add(new int[] {c[0], c[1] + 1}); open.add(new int[] {c[0], c[1] - 1}); }
+    }
+    /** Per gli strumenti di prova: l'ago cade subito fino in fondo. */
+    public void fell(float[] q) { int x = (int) q[0], y = (int) q[1]; while (y < level.h && level.solid(x, y)) y++; for (; y < level.h; y++) { if (level.get(x, y) == Level.THIN) shatter(x, y); else if (level.solid(x, y)) { plant(q, y); return; } } q[4] = 3f; q[6] = 99f; }
+    private void resetNeedles() { for (float[] q : level.needles) { if (q[4] == 3f) for (int x = (int) q[0]; x < q[0] + 2; x++) if (level.get(x, (int) q[6]) == Level.CLOUD) level.set(x, (int) q[6], Level.EMPTY); q[4] = q[5] = 0f; q[6] = q[1]; } for (int[] c : level.broken) level.set(c[0], c[1], Level.THIN); level.broken.clear(); }
+
     /** Per gli strumenti di prova: vivo e fermo, dovunque lo si metta. */
-    public void newLife() { entering = false; if (room != null) restoreRoom(); hp = MAX_HP; lives = START_LIVES; place(checkpointX, checkpointY); for (int[] c : collapsed) level.set(c[0], c[1], Level.CRUMBLE); collapsed.clear(); crumbling.clear(); fallFrom = 1e9f; }
+    public void newLife() { entering = false; if (!level.needles.isEmpty()) resetNeedles(); if (room != null) restoreRoom(); hp = MAX_HP; lives = START_LIVES; place(checkpointX, checkpointY); for (int[] c : collapsed) level.set(c[0], c[1], Level.CRUMBLE); collapsed.clear(); crumbling.clear(); fallFrom = 1e9f; }
 
     /** Dopo aver perso una vita si riparte dall'ultimo punto sicuro, tenendo gemme e nemici già eliminati. */
     private void respawn() {
@@ -561,6 +595,18 @@ public final class Game {
         for (float[] b : level.beams) if (Sky2D.beam(b, time) == 1f && p.x + p.w > b[0] + 0.32f && p.x < b[0] + 0.68f && p.y + p.h > b[1] && p.y < b[2]) hurtFrom(b[0] + 0.5f, p.y + p.h / 2);
     }
 
+    /** Nei camini: 0 = no, altrimenti da che parte è la parete a cui ci si tiene; wallT = ancora per quanto si può spingersi via, kickT = appena spinti (la levetta verso la stessa parete non conta). */
+    public int cling;
+    private int wallSide;
+    private float wallT, kickT;
+    private void flue(float dt, float dir) {
+        Body p = player; cling = 0; wallT -= dt; if (kickT > 0f) kickT -= dt; if (p.onGround || swimming) { wallT = 0f; return; }
+        float mid = p.y + p.h * 0.45f, cx = p.x + p.w / 2;
+        for (int[] q : level.flues) if (cx > q[0] - 0.1f && cx < q[1] + 1.1f && mid > q[2] && mid < q[3] + 1f)
+            for (int d = -1; d <= 1; d += 2) { int tx = (int) Math.floor(d > 0 ? p.x + p.w + 0.10f : p.x - 0.10f); if (dir != -d && kickT <= 0f && level.solid(tx, (int) Math.floor(mid))) { wallSide = d; wallT = 0.13f; if (p.vy > 0f) { cling = d; p.vy = Math.min(p.vy, 2.6f); if (p.vy < 1f) p.vy = 1f; facing = -d; } } }
+        if (wallT > 0f && jumpBuffer > 0f) { p.vy = -17.5f; p.vx = -wallSide * MAX_SPEED; facing = -wallSide; jumpBuffer = coyote = wallT = 0f; kickT = 0.18f; cling = 0; fallFrom = p.y; fx(cx + wallSide * 0.3f, p.y + p.h * 0.7f, FX_STOMP); }
+    }
+
     private void stepPlayer(float dt) {
         Body p = player;
         if (entering) { left = false; right = true; jump = false; spin = false; spinActive = false; }   // entra da solo nel portone
@@ -594,7 +640,7 @@ public final class Game {
         if (flung) maxSpeed = Math.max(maxSpeed, SPRING_VX);
         if (entering) maxSpeed = ENTER_SPEED;                     // camminando, non di corsa
 
-        float dir = (right ? 1 : 0) - (left ? 1 : 0);
+        float dir = (right ? 1 : 0) - (left ? 1 : 0); if (kickT > 0f && dir == wallSide) dir = 0;
         if (dir != 0) {
             float a = inWater ? SWIM_ACCEL : p.onGround ? ACCEL : AIR_ACCEL;
             if (dir * p.vx < 0) a *= p.onGround ? 2f : 1.5f;      // inversione più reattiva
@@ -614,6 +660,7 @@ public final class Game {
         coyote = p.onGround ? 0.14f : coyote - dt;
         if (p.onGround || inWater) airJumps = 1;
         if (!Charge.doubles(charge) || mini != null && mini.hops()) airJumps = 0;
+        if (!level.flues.isEmpty()) { flue(dt, (right ? 1 : 0) - (left ? 1 : 0)); if (kickT == 0.18f) press = false; }
         if (inWater) {                                          // a nuoto il salto non c'è: si sale con la giravolta
             boolean out = !wet(p.x + p.w / 2, p.y + 0.15f);
             if (jump && out) p.vy = -SWIM_LEAP;                          // anche col salto: a testa fuori è il balzo sulla riva, sotto è una bracciata in su
@@ -679,6 +726,7 @@ public final class Game {
         p.vx -= drift;
         if (!level.movers.isEmpty()) landRocks(before);
         if (!level.presses.isEmpty() || !level.beams.isEmpty()) stepPresses(dt);
+        if (!level.needles.isEmpty()) stepNeedles(dt);
         for (float[] r : level.rivers) if (p.x + p.w / 2 >= r[0] && p.x + p.w / 2 < r[1] && p.y + p.h > r[2] + 0.55f) { splash = new float[] {p.x + p.w / 2, r[2], 0f}; die(); return; }
         if (level.tall) { if (p.onGround || p.vy < 0f) fallFrom = p.y; else if (p.y - fallFrom > 24f) die(); }
         if (p.headTx >= 0) {                                        // capocciata: il colpo sotto la cassa (sulla rinforzata, a vuoto)

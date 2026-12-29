@@ -38,7 +38,7 @@ final class Walls2D {
         if (alpha >= 1f) p.cell(sh, i, j, 16, 16, x0, y0, x1 - x0, y1 - y0, false); else p.quad(sh, i / 16f + e, j / 16f + e, (i + 1) / 16f - e, (j + 1) / 16f - e, x0, y0, x1, y0, y1 - y0, alpha);
         if (top) return;
         float a = (h == 0 || h == 3) ? 0.07f * s : 0f, b = (h == 2 || h == 3) ? 0.07f * s : 0f;
-        if (dark) p.image(Img.MO_RIM, x0 + a, y0 - 0.13f * s, x1 - x0 - a - b, 0.30f * s, false, alpha); else p.image(fringe(lv, y), x0 + a, y0 - 0.27f * s, x1 - x0 - a - b, 0.31f * s, false, alpha);
+        if (dark) p.image(y <= lv.snow ? Img.NE_RIM : Img.MO_RIM, x0 + a, y0 - 0.13f * s, x1 - x0 - a - b, 0.30f * s, false, alpha); else p.image(fringe(lv, y), x0 + a, y0 - 0.27f * s, x1 - x0 - a - b, 0.31f * s, false, alpha);
     }
 
     static void tile(Level lv, Painter p, int x, int y, float x0, float y0, float x1, float y1, float s, float alpha) {
@@ -49,6 +49,6 @@ final class Walls2D {
         if (lv.theme == 5 || v == 1 || v == 2) return;
         int f = lv.theme >= 6 ? fringe(lv, y) : lv.theme == 4 ? Img.SP_FRINGE : lv.theme == 3 ? Img.FR_FRINGE : lv.theme == 2 ? Img.AR_FRINGE : lv.theme == 1 ? Img.AU_FRINGE : Img.FRINGE;      // l'erba, le foglie o la neve che spuntano dal bordo
         float a = (h == 0 || h == 3) ? 0.07f * s : 0f, b = (h == 2 || h == 3) ? 0.07f * s : 0f;
-        if (dark) p.image(Img.MO_RIM, x0 + a, y0 - 0.13f * s, x1 - x0 - a - b, 0.30f * s, false, alpha); else p.image(f, x0 + a, y0 - 0.27f * s, x1 - x0 - a - b, 0.31f * s, false, alpha);
+        if (dark) p.image(y <= lv.snow ? Img.NE_RIM : Img.MO_RIM, x0 + a, y0 - 0.13f * s, x1 - x0 - a - b, 0.30f * s, false, alpha); else p.image(f, x0 + a, y0 - 0.27f * s, x1 - x0 - a - b, 0.31f * s, false, alpha);
     }
 }

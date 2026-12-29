@@ -41,8 +41,19 @@ public class CheckField {
     static boolean atGate(Game g) { return !g.level.follow || Math.abs(g.player.y + g.player.h - g.level.flagBaseY) < 6f; }
     static boolean sky(int id) { return id == 11 || id == 23 || id == 33; }
 
+    /** Gli aghi di ghiaccio che si sono fatti cadere finora: ogni giro si esplora con quelli piantati, e si segnano gli altri a cui si arriva sotto. */
+    static final Set<Integer> felled = new TreeSet<Integer>();
     static void explore(int id) throws Exception {
-        Game g = new Game(new MemorySave(), id);
+        if (!new Game(new MemorySave(), id).level.needles.isEmpty()) {
+            felled.clear();
+            for (int round = 0; round < 12; round++) { int was = felled.size(); java.io.PrintStream o = System.out; int b0 = bad; System.setOut(new java.io.PrintStream(new java.io.ByteArrayOutputStream())); try { walk(id); } finally { System.setOut(o); bad = b0; } System.out.println("     aghi raggiunti " + felled.size() + " " + felled); if (felled.size() == was) break; }
+            ok(felled.size() == new Game(new MemorySave(), id).level.needles.size(), "livello " + id + ": ogni ago si può far cadere");
+        }
+        walk(id);
+    }
+    static void walk(int id) throws Exception {
+        Game g = new Game(new MemorySave(), id); g.probing = true;
+        if (!g.level.needles.isEmpty()) for (int k : felled) g.fell(g.level.needles.get(k));
         Level lv = g.level, l23 = new Game(new MemorySave(), id).level;
         g.enemies.clear(); g.shards.clear();
         for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) { char c = lv.get(x, y); if (c == Level.CRUMBLE) { boolean cave = false; for (int[] h : lv.hollows) if (x >= h[0] && x <= h[2] && y + 1 >= h[1] && y <= h[3]) cave = true; lv.set(x, y, lv.underground(x) || cave ? Level.EMPTY : Level.CLOUD); } if (c == Level.BONUS) lv.set(x, y, Level.USED); }   // le casse restano, da aprire o da scavalcare
@@ -83,6 +94,7 @@ public class CheckField {
                 if (seen.add(key(g, timed))) q.add(save(g));
             }
         }
+        for (int k = 0; k < lv.needles.size(); k++) if (lv.needles.get(k)[4] == -1f) felled.add(k);
         int miss = 0; StringBuilder sb = new StringBuilder(); for (int k = 0; k < got.length; k++) if (!got[k]) { miss++; sb.append(String.format(" (%.1f, %.1f)", lv.shards.get(k)[0], lv.shards.get(k)[1])); }
         ok(gate, "livello " + id + ": il portone si raggiunge (posti visitati " + n + ", colonna più lontana " + (int) far + " su " + lv.flagX + ")");
         if (id == 65) {                                 // la via alta di "Scarico": solo rimbalzando in testa a un nemico (prova con quello vero)
