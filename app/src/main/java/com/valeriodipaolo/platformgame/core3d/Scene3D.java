@@ -90,7 +90,8 @@ public final class Scene3D {
     private float lip;
     private Mesh flame, ember, logMesh, vent;
     private Mesh[] thornMesh;
-    private Mesh crate, gem, coin, shadow, ring, gateStone, gateDoor, gateGold, gateLight;
+    Mesh crate, shadow;
+    private Mesh gem, coin, ring, gateStone, gateDoor, gateGold, gateLight;
     private final HeroModel hero = new HeroModel();
     private int builtFor = -1;
     /** Inquadrature provate (il gioco usa la 4, "Alta"; le altre restano per le anteprime): distanza dietro il robot, altezza dell'occhio, quanto avanti guarda e a che quota. */
@@ -3286,6 +3287,7 @@ public final class Scene3D {
      * si è fermato davvero a un altro piano (o ne è lontano), e lo fa piano.
      */
     private AlpsArt alpsArt;
+    private float slotK; private float[] slot;
 
     private float steadyBase(World3D w) {
         if (camEyeInit && (w.grip || w.cable >= 0)) { steadyWant = w.py + (w.grip ? 0.15f : -0.4f); steady = damp(steady, steadyWant, 2, 0.34f); steadyT = 0f; return steady; }
@@ -3493,13 +3495,19 @@ public final class Scene3D {
             if (Float.isNaN(turnK) || Math.abs(sl - turnK) > 0.5f) turnK = sl;
             turnK += (sl - turnK) * (w.open ? 0.05f : 0.12f);
             float top = eyeY + lift, ex = camX;
-            if (w.open) {
+            float[] sl0 = null; for (float[] q : w.slots) if (w.pz > q[0] - 0.4f && w.pz < q[1] + 0.3f) sl0 = q;
+            slotK += ((sl0 != null ? sm((sl0[3] - 0.8f - w.py) / 2.6f) : 0f) - slotK) * 0.07f; if (sl0 != null) slot = sl0;
+            if (w.open && slotK < 0.25f) {
                 seeHero(w, at, here, top, eyeZ);
                 ex += eyeAdj[0]; top += eyeAdj[1]; eyeZ += eyeAdj[2];
             }
+            float lookY = camY + CAM_LOOKY[cp] + lift;
+            if (slot != null && slotK > 0.002f) {      // in fondo alla fenditura: l'occhio passa sopra il varco, quasi a picco; dietro le spalle avrebbe la roccia
+                float k = sm(slotK); eyeZ += (slot[0] + 0.25f - eyeZ) * k; top += (slot[3] + 3.4f - top) * k; ex += (0.5f * w.px - ex) * k; lookZ += (slot[0] + 2.1f - lookZ) * k; lookY += (slot[2] + 0.4f - lookY) * k;
+            }
             float sk = hill[256] * turnK / (float) Math.sqrt(1f + turnK * turnK);       // curva vera: chi sta di lato gira col sentiero, e la camera con lui
             Mat4.lookAt(view, ex + shx + here + turnK * (eyeZ - at), top + shk + bendAt(eyeZ), eyeZ - sk * arm(ex),
-                    camX * 0.95f + here + turnK * (lookZ - at), camY + CAM_LOOKY[cp] + lift + bendAt(lookZ), lookZ - sk * arm(camX) * 0.95f);
+                    camX * 0.95f + here + turnK * (lookZ - at), lookY + bendAt(lookZ), lookZ - sk * arm(camX) * 0.95f);
         }
         ski = Levels3W.isSki(w.levelNo);
         if (ski) {                                                    // discesa: il mondo si inclina attorno al robot, davanti la pista scende

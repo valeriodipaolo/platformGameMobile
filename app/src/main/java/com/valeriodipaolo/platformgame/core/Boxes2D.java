@@ -63,9 +63,9 @@ final class Boxes2D extends Worlds2D {
     /** Il passo lungo: buchi di quattro, si tiene premuto. */
     private void stride(int n) { int g = gap(7 * n + 1); float[] q = new float[2 * n]; for (int i = 0; i < n; i++) { box(g + 2 + 7 * i, R - 1 - i % 2, "???"); q[2 * i] = g + 2 + 7 * i; q[2 * i + 1] = R - 1 - i % 2; if (i > 0) gem(g + 7 * i, R - 6.2f); } route(1, q); }
     /** Su di gradino in gradino fino al piano di sopra (l'isolotto dopo comincia nove righe più su). */
-    private void rise() { int g = gap(22); float[] q = new float[8]; for (int i = 0; i < 4; i++) { box(g + 2 + 5 * i, R - 1 - 2 * i, "???"); q[2 * i] = g + 2 + 5 * i; q[2 * i + 1] = R - 1 - 2 * i; gem(g + 5.6f + 5 * i, R - 6.2f - 2 * i); } route(1, q); }
+    private void rise() { int g = gap(22); lv.wells.add(new int[] {g, g + 21, HIGH, R}); float[] q = new float[8]; for (int i = 0; i < 4; i++) { box(g + 2 + 5 * i, R - 1 - 2 * i, "???"); q[2 * i] = g + 2 + 5 * i; q[2 * i + 1] = R - 1 - 2 * i; gem(g + 5.6f + 5 * i, R - 6.2f - 2 * i); } route(1, q); }
     /** Giù dal piano di sopra, a grandi balzi. */
-    private void fall() { int g = gap(23); box(g + 3, HIGH + 2, "???"); box(g + 9, HIGH + 5, "???"); box(g + 14, HIGH + 8, "???"); box(g + 19, R, "???"); gem(g + 7, HIGH - 0.6f); gem(g + 12.6f, HIGH + 2.6f); gem(g + 17.6f, HIGH + 5.4f); }
+    private void fall() { int g = gap(23); lv.wells.add(new int[] {g, g + 22, HIGH, R}); box(g + 3, HIGH + 2, "???"); box(g + 9, HIGH + 5, "???"); box(g + 14, HIGH + 8, "???"); box(g + 19, R, "???"); gem(g + 7, HIGH - 0.6f); gem(g + 12.6f, HIGH + 2.6f); gem(g + 17.6f, HIGH + 5.4f); }
     /** In quota: terne sul filo del piano di sopra. */
     private void ridge(int... up) { int n = up.length, g = gap(5 * n + 3); for (int i = 0; i < n; i++) { box(g + 2 + 5 * i, HIGH - up[i], "???"); if (i > 0) gem(g + 0.6f + 5 * i, HIGH - 4.6f - Math.max(up[i], up[i - 1]) * 0.6f); } }
     /** La torre a zigzag su un isolotto: piani sfalsati, si sale rompendo quello da cui si parte. */

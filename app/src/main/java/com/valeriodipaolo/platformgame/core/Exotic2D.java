@@ -105,7 +105,7 @@ b.chainAt(110, R, 2, 4, 3, 5, 3, 5, 3, 2); b.bee(134, 17f, 122, 148);
         return b.gate(359, R);
     }
     /** Pozzo largo tre nella roccia, con gli appoggi di legno alternati. */
-    private void hole2(int c, int r, int f) { room(c, r, c + 2, f - 1); for (int y = f - 3, k = 0; y > r + 1; y -= 3, k++) lv.set(k % 2 == 0 ? c + 2 : c, y, Level.STONE); }
+    private void hole2(int c, int r, int f) { lv.wells.add(new int[] {c, c + 2, r, f}); room(c, r, c + 2, f - 1); for (int y = f - 3, k = 0; y > r + 1; y -= 3, k++) lv.set(k % 2 == 0 ? c + 2 : c, y, Level.STONE); }
 
     // ================================================================== deserto
 

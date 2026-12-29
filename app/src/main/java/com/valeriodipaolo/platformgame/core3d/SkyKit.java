@@ -20,10 +20,10 @@ final class SkyKit {
             if (s.length() != 5) throw new IllegalStateException("riga " + z + ": \"" + s + "\"");
             for (int x = 0; x < 5; x++) {
                 char c = s.charAt(x);
-                int h = c == ' ' || c == 'r' || c == 'R' ? World3D.PIT : c >= '1' && c <= '9' ? c - '0' : c >= 'j' && c <= 'n' ? c - 'j' + 10 : c >= 'A' && c <= 'N' ? c - 'A' + 1 : 0;
+                int h = c == ' ' || c == 'r' || c == 'R' ? World3D.PIT : c >= '1' && c <= '9' ? c - '0' : c >= 'j' && c <= 'n' ? c - 'j' + 10 : c >= 'A' && c <= 'N' ? c - 'A' + 1 : c == 'p' || c == 'P' ? 15 : 0;
                 w.height[z * w.W + x] = h;
                 float cx = x - 2f;
-                if (c == 'g' || c >= 'A' && c <= 'N' || c == 'h') gem(w, cx, h + 0.7f, z + 0.5f);
+                if (c == 'g' || c >= 'A' && c <= 'N' || c == 'P' || c == 'h') gem(w, cx, h + 0.7f, z + 0.5f);
                 if (c == '=' || c == 'h') w.look[z * w.W + x] = World3D.LOOK_BRIDGE;
                 if (c == 'R') gem(w, cx, 0.7f, z + 0.5f);
                 if (c == 'r' || c == 'R') w.rafts.add(new float[] {x, z, -1f, 3.0f});

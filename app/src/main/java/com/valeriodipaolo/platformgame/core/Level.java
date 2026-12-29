@@ -136,6 +136,8 @@ public final class Level {
     public final List<float[]> needles = new ArrayList<float[]>();
     /** Ghiaccio sottile: regge il robot, ma un ago che ci cade sopra lo sfonda. */
     public static final char THIN = 'I';
+    /** Pozzi e scale di ripiani: {x0, x1, y0, y1}. Lì il quadro accompagna chi sale o scende, un ripiano alla volta. */
+    public final List<int[]> wells = new ArrayList<int[]>();
     /** Camini: fra le colonne x0 e x1, dalla riga y0 alla y1, le pareti hanno i ferri: {x0, x1, y0, y1}. Ci si tiene, si scivola piano, e saltando ci si dà la spinta verso l'altra parete. */
     public final List<int[]> flues = new ArrayList<int[]>();
     /** Bollicine che salgono da un punto sott'acqua: {x, y}. */

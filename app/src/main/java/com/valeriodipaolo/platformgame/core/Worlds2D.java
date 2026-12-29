@@ -74,6 +74,7 @@ class Worlds2D {
     private static Level cherry() {
         final int R = 50; Worlds2D b = new Worlds2D(75, 4, 332, 62, R); Level lv = b.lv; lv.walls = Img.W2_CHERRY;
 
+        lv.wells.add(new int[] {43, 57, 33, R}); lv.wells.add(new int[] {102, 125, 13, R});
         // 1. il prato, e un ciliegio giovane per imparare a salire
         b.land(0, R, 201); b.lay(6, R, 3, 1); b.pile(12, R, "???", " ? "); b.foe(22, R, Enemy.BEETLE, 17, 27); b.lay(18, R, 4, 2); b.tree(27, 46, 3, R); b.lay(27, 46, 3, 1); b.foe(36, R, Enemy.HOG, 32, 41); b.lay(32, R, 4, 2);
         lv.posts.add(new float[] {50f, 36f, R + 0.12f, 1f});
@@ -163,7 +164,7 @@ class Worlds2D {
     /** Galleria scavata nella roccia: colonne x0..x1, righe y0..y1 vuote; dietro si vede la parete della tana. */
     void dig(int x0, int y0, int x1, int y1) { fill(x0, y0, x1, y1, Level.EMPTY); lv.hollows.add(new int[] {x0, y0, x1, y1, 1}); }
     /** Buca larga tre dalla riga r al pavimento f: ha un appoggio ogni tre righe, una volta di qua e una di là, così ci si scende e ci si risale. */
-    void hole(int c, int r, int f) { dig(c, r, c + 2, f - 1); for (int y = f - 3, k = 0; y > r + 1; y -= 3, k++) lv.set(k % 2 == 0 ? c + 2 : c, y, Level.STONE); }
+    void hole(int c, int r, int f) { lv.wells.add(new int[] {c, c + 2, r, f}); dig(c, r, c + 2, f - 1); for (int y = f - 3, k = 0; y > r + 1; y -= 3, k++) lv.set(k % 2 == 0 ? c + 2 : c, y, Level.STONE); }
     void fir(float x, int r, float h) { boolean n = r <= lv.snow; lv.decor.add(new float[] {n ? Img.NE_FIR : Img.MO_FIR, x, r - h + 0.06f, h * 300f / 460f, h, 0}); }
     void firs(int r, float h, int... at) { for (int c : at) if (lv.get(c, r) == Level.GROUND && lv.get(c, r - 1) != Level.GROUND && lv.inner(c, r - 1) == 0) fir(c + 0.5f - h * 0.326f, r, h * (0.85f + 0.06f * (c * 7 % 6))); }
     /** Cabina: un pianale di tronchi appeso alle funi, che va da un punto all'altro; top = riga a cui sono attaccate le funi. */
@@ -173,7 +174,7 @@ class Worlds2D {
     void drop(float x, float y) { lv.enemies.add(new float[] {x + 0.1f, y, Enemy.CHESTNUT, 0, 0}); }
 
     /** Pozzo largo quattro fra due piani, coi ripiani di assi: da sotto ci si salta attraverso. rungs = righe dei ripiani, dall'alto, una volta a sinistra e una a destra. */
-    void shaft(int c, int r, int f, int kind, int... rungs) { fill(c, r, c + 3, f - 1, Level.EMPTY); lv.hollows.add(new int[] {c, r, c + 3, f - 1, kind}); for (int i = 0; i < rungs.length; i++) deck(i % 2 == 0 ? c : c + 2, rungs[i], 2, Classic2D.PLANK); }
+    void shaft(int c, int r, int f, int kind, int... rungs) { lv.wells.add(new int[] {c, c + 3, r, f}); fill(c, r, c + 3, f - 1, Level.EMPTY); lv.hollows.add(new int[] {c, r, c + 3, f - 1, kind}); for (int i = 0; i < rungs.length; i++) deck(i % 2 == 0 ? c : c + 2, rungs[i], 2, Classic2D.PLANK); }
     /** Stanza sotto terra: kind = parete di fondo (1 terra, 2 galleria, 3 cristalli, 4 ghiaccio). */
     void room(int x0, int y0, int x1, int y1, int kind) { fill(x0, y0, x1, y1, Level.EMPTY); lv.hollows.add(new int[] {x0, y0, x1, y1, kind}); }
     /** Roccia che scende dal soffitto, a gradini irregolari: larga n dalla colonna c, dalla riga y, profonda al massimo d. */
@@ -241,7 +242,7 @@ class Worlds2D {
      * la neve coi ghiaccioli, e in cima il portone.
      */
     private static Level face() {
-        final int R = 122; Worlds2D b = new Worlds2D(81, 9, 132, 134, R); Level lv = b.lv; lv.snow = 62;
+        final int R = 122; Worlds2D b = new Worlds2D(81, 9, 132, 134, R); Level lv = b.lv; lv.snow = 62; lv.wells.add(new int[] {0, 14, 40, 56});
         // cengia 1, verso destra: il prato ai piedi della parete
         b.land(0, R, 132); b.lay(6, R, 3, 1); b.pile(12, R, "???", " ? "); b.foe(20, R, Enemy.BEETLE, 16, 26); b.lay(17, R, 4, 2); b.ledge(28, R - 4, 5); b.pile(29, R - 4, "???"); b.foe(33, R, Enemy.ACORN, 29, 38); b.lay(29, R, 3, 2); b.fill(40, R - 3, 52, R, Level.GROUND); b.lay(42, R - 3, 3, 1); b.foe(48, R - 3, Enemy.HOG, 45, 51); b.fill(53, R - 7, 62, R, Level.GROUND); b.pile(55, R - 7, "??", "??"); b.lay(58, R - 7, 3, 1);
         b.box(65, R - 7, "???"); b.box(70, R - 6, "???"); b.box(75, R - 5, "???"); b.bee(71, R - 12, 63, 78); b.pile(66, R, "??", "???"); b.lay(72, R, 4, 1); b.foe(79, R, Enemy.HOG, 75, 84); b.lay(80, R, 3, 1); b.pile(87, R, "???", "???"); b.foe(95, R, Enemy.BEETLE, 91, 100); b.lay(92, R, 4, 2); b.box(97, R - 4, "???");
@@ -304,7 +305,7 @@ class Worlds2D {
         b.fill(60, S, 70, 22, Level.EMPTY); lv.hollows.add(new int[] {60, S, 70, 22, 4}); b.thorns(60, 23, 11); b.needle(64, 13, 5.2f); b.gem(65, 18.4f); b.gem(62, 17.6f); b.gem(68, 17.6f);
         b.lay(72, S, 3, 1); b.pile(75, S, "??", "??"); b.fill(79, S, 99, 22, Level.EMPTY); lv.hollows.add(new int[] {79, S, 99, 22, 4}); b.thorns(79, 23, 21); b.needle(83, 13, 5.2f); b.needle(89, 13, 5.2f); b.needle(95, 13, 5.2f); for (int i = 0; i < 3; i++) { b.gem(84 + 6 * i, 18.4f); b.gem(81 + 6 * i, 17.4f); }
         // 3. il ghiaccio sottile: l'ago lo sfonda e apre il pozzo per il fondo. Oppure si tira dritto
-        b.lay(101, S, 2, 1); b.foe(105, S, Enemy.BEETLE, 102, 109); b.fill(100, S, 170, 24, Level.GROUND); b.thin(112, S, 6, 2); b.fill(112, 22, 117, 26, Level.EMPTY); lv.hollows.add(new int[] {112, S, 117, 26, 4}); b.needle(114, 13, 0.2f); b.lay(110, S, 2, 1); b.lay(118, S, 2, 1);
+        b.lay(101, S, 2, 1); b.foe(105, S, Enemy.BEETLE, 102, 109); b.fill(100, S, 170, 24, Level.GROUND); b.thin(112, S, 6, 2); b.fill(112, 22, 117, 26, Level.EMPTY); lv.wells.add(new int[] {112, 117, S, U}); lv.hollows.add(new int[] {112, S, 117, 26, 4}); b.needle(114, 13, 0.2f); b.lay(110, S, 2, 1); b.lay(118, S, 2, 1);
         // di qua: la galleria dei guardiani, uno per ago, e il gradone che dà sulla cresta
         b.foe(127, S, Enemy.HOG, 123, 131); b.needle(126, 13, 1.2f); b.lay(123, S, 4, 2); b.pile(133, S, "???", "???"); b.foe(142, S, Enemy.ACORN, 138, 147); b.needle(139, 13, 0.8f); b.needle(144, 13, 0.8f); b.lay(138, S, 4, 2.4f); b.hang(130, 13, 5, 2); b.hang(149, 13, 6, 3);
         b.fill(150, S, 160, 22, Level.EMPTY); lv.hollows.add(new int[] {150, S, 160, 22, 4}); b.thorns(150, 23, 11); b.planks(150, S, 4); b.planks(157, S - 1, 4); b.gem(151, 18.8f); b.gem(158, 17.8f); b.gem(155, 16.9f); b.lay(162, S, 3, 1); b.pile(166, S, "??", "??");

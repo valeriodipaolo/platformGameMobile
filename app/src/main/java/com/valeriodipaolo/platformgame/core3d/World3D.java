@@ -326,7 +326,7 @@ public final class World3D {
         theme = wood ? 12 : baseTheme;
         eden = !wood && theme == 12 && !com.valeriodipaolo.platformgame.core.Levels.trial(levelNo);
         open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = eden ? SkyHour.EDEN : wood ? alp == 1 ? SkyHour.DAWN : alp == 2 ? SkyHour.SUNSET : SkyHour.SUMMER : SkyHour.DAY; snow = null;
-        climbs.clear(); cables.clear(); stones.clear(); balls.clear(); fills.clear(); filled = 0; ballAt = -1; ballState = 0; grip = false; cable = -1; mantT = gripCool = 0f;
+        loose.clear(); slots.clear(); climbs.clear(); cables.clear(); stones.clear(); holes.clear(); balls.clear(); fills.clear(); filled = 0; ballAt = -1; ballState = 0; grip = false; cable = -1; mantT = gripCool = 0f;
         belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); gustK = 1f; carts.clear(); mazes.clear(); crateMaze = null; caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
         slide = null; pools.clear(); earth = null; grade = null; swim = false;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
@@ -390,7 +390,7 @@ public final class World3D {
         gemsList.removeIf(g -> g[2] < 1.5f + 0.6f && g[1] < 2.5f);     // niente gemme dietro (o sotto) il punto di partenza: si parte e si va avanti
         for (float[] d : drafts) gemsList.removeIf(g -> Math.hypot(g[0] - d[0], g[2] - d[1]) < d[2] + 0.4f);      // regola: nelle correnti d'aria che salgono mai gemme
         charge = com.valeriodipaolo.platformgame.core.Charge.start(); chargeT = 9f; drained = charge < 1f;
-        gemTotal = gemsList.size();
+        gemTotal = gemsList.size() + loose.size();
         stranded = open && !wood && mini == null && sky == null && props != null ? new Stranded(this) : null; strandT = sinkIn = 0f;
         for (int k = 0; k < crate.length; k++) if (crate[k] && !(drained && pools.isEmpty() && crateKind != null && crateKind[k] == C_STEEL) && (k != coinCrate || crateCount(k) > 1) && (crateKind == null || crateKind[k] != C_BOUNCE) && !hazardOnly(k)) gemTotal += crateCount(k) - (k == coinCrate ? 1 : 0);
         cpCrate = null; saveCrates();
@@ -706,6 +706,7 @@ public final class World3D {
         }
         if (open) best = Math.max(best, outside(x, z, feet + 0.6f));
         if (ballState == 1) best = Math.max(best, Alps.ballTop(this, x, z, feet));
+        if (!loose.isEmpty()) best = Math.max(best, Loose.top(this, x, z, feet));
         return best == PIT ? -1000f : best;
     }
 
@@ -908,7 +909,7 @@ public final class World3D {
                 if (h > feet + 0.05f && !beneath(cx, cz, feet)) return true;
             }
         }
-        return open && walled(x, z, feet);
+        return open && walled(x, z, feet) || !loose.isEmpty() && Loose.blocks(this, x, z, feet);
     }
 
     /**
@@ -1010,6 +1011,7 @@ public final class World3D {
             swim = !pools.isEmpty() && swimming();
             if (twist != null) stepTwist(dt); else stepPlayer(dt);
             if (slide != null) slide.step(this, dt);
+            if (!loose.isEmpty() && state == PLAYING) Loose.step(this, dt);
             if (alp > 0 && state == PLAYING) { Alps.ball(this, dt); Alps.stones(this); }
             for (Pool p : pools) p.step(this);
             chargeT += dt;
@@ -1320,7 +1322,13 @@ public final class World3D {
     public static final float VAULT = 0.62f;
     public float vaultT = -1f;
     /** Le azioni della montagna (Alps): pannelli di ferri, cavi, pietre che cadono, palle di neve e crepacci che riempiono. */
-    public final java.util.List<float[]> climbs = new java.util.ArrayList<float[]>(), cables = new java.util.ArrayList<float[]>(), stones = new java.util.ArrayList<float[]>(), balls = new java.util.ArrayList<float[]>(), fills = new java.util.ArrayList<float[]>();
+    public final java.util.List<float[]> climbs = new java.util.ArrayList<float[]>(), cables = new java.util.ArrayList<float[]>(), holes = new java.util.ArrayList<float[]>(), stones = new java.util.ArrayList<float[]>(), balls = new java.util.ArrayList<float[]>(), fills = new java.util.ArrayList<float[]>();
+    /** Casse libere, fuori dalle caselle della strada (Loose). */
+    public final java.util.List<float[]> loose = new java.util.ArrayList<float[]>();
+    void bounceOff() { vy = JUMP_V; bounceBoost = com.valeriodipaolo.platformgame.core.Fx.bounce3D(); onGround = false; coyote = jumpBuffer = 0; airJumps = com.valeriodipaolo.platformgame.core.Charge.doubles(charge) ? 1 : 0; fx(px, py, pz, FX_STOMP, py - 0.02f); }
+    void looseGem(float x, float y, float z, float ground) { wrecks.add(new float[] {x, y, z, 0f, 0f, ground, (int) (x * 31 + z * 17)}); if (wrecks.size() > 8) wrecks.remove(0); gems++; score += 200; pops.add(new float[] {x, y + 0.3f, z, 0}); checkGem(); }
+    /** Fenditure strette fra due pareti alte, dove si scende: {z0, z1, fondo, ciglio}. Lì la camera guarda dall'alto. */
+    public final java.util.List<float[]> slots = new java.util.ArrayList<float[]>();
     public boolean grip;
     public int gripIdx, cable = -1, ballAt = -1, ballState, filled;
     public float gripCool, mantT, mantY, mantTop, mantZ, swing, ballX, ballY, ballZ, ballR, ballVx, ballVy, ballVz, ballT, ballRoll, ballTilt, fillT;

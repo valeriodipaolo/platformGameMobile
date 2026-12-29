@@ -970,6 +970,21 @@ public final class Game {
         boolean floors = level.frames != null; float hi = floors ? 2.4f : 3.0f, lo = floors ? 11.5f : 10.95f, goal = feet;
         boolean chimney = false; if (!on) for (int[] q : level.flues) if (player.x + player.w / 2 > q[0] - 1f && player.x + player.w / 2 < q[1] + 2f && feet > q[2] - 1f && feet < q[3] + 1f) chimney = true;
         boolean go = first || on && (r < hi || r > lo) || aloft > 0.75f || chimney && r < 4.6f;      // nel camino si sale senza mai posarsi: il quadro passa al piano di sopra quando il robot è in alto
+        // salite e discese a ripiani (Level.wells): appena ci si appoggia, o si rimbalza, se il ripiano dopo, dalla parte in cui si sta andando, è fuori dal quadro, il quadro si sposta una volta e lo mostra
+        boolean touch = on || player.vy < -12f && fell > 3f; fell = player.vy;
+        if (touch && !first) {
+            if (Math.abs(feet - stood) > 1.2f) { int h = feet < stood ? -1 : 1; steps = h == heading ? steps + 1 : 1; heading = h; stood = feet; rest = 0f; }
+            rest += dt; boolean sure = steps > 1 || on && rest > 0.3f;      // chi scavalca il pozzo toccando un ripiano e riparte non sta salendo né scendendo
+            boolean well = false; float cx = player.x + player.w / 2; for (int[] q : level.wells) if (cx > q[0] - 0.5f && cx < q[1] + 1.5f && feet > q[2] - 0.5f && feet < q[3] + 0.5f) well = true;
+            if (!well) { steps = 0; heading = 0; }
+            float to = Float.NaN;
+            if (well && sure && heading < 0 && perch(feet, -1, frameTo + 2.2f)) to = feet - 8f; else if (well && sure && heading > 0 && perch(feet, 1, frameTo + 11.2f)) to = feet - 5f;
+            if (floors) {
+                boolean odd = true; for (int f : level.frames) if (Math.abs(f - frameTo) < 0.1f) odd = false;
+                for (int f : level.frames) if (to == to ? Math.abs(to - f) < 2.1f : odd && on && Math.abs(feet - f - 8f) < 1.1f) { to = f; break; }      // usciti dal pozzo su un piano del livello: il suo quadro
+            }
+            if (to == to) { to = Math.max(0f, Math.min(level.h - 12f, (float) Math.floor(to))); if (Math.abs(to - frameTo) > 0.1f) { panDir = Math.signum(to - frameTo); panned = 0f; frameTo = to; } go = false; }
+        } else if (first) { stood = feet; heading = steps = 0; rest = 0f; }
         if (!go && !on && player.vy > 0f && r > lo + 0.4f) {              // cade fuori dal quadro: si guarda subito dove andrà a finire; se sotto non c'è niente il quadro resta dov'è
             int c = (int) Math.floor(player.x + player.w / 2), y = (int) Math.floor(feet + 0.2f); while (y < level.h && !level.solid(c, y) && level.get(c, y) != Level.CLOUD && level.get(c, y) != Level.CRUMBLE && !level.slope(c, y)) y++;
             for (float[] t : level.tides) if (c >= t[0] && c < t[1]) y = Math.min(y, Math.max((int) feet, (int) Math.ceil(t[2]) + 1));
@@ -988,7 +1003,21 @@ public final class Game {
         if (go || on) camY = Math.max(camY, feet - 12.4f);                // nel vuoto senza fondo non lo si accompagna
         camY = Math.max(0f, Math.min(level.h - 12f, camY));
     }
-    private float frameTo = Float.NaN, aloft, panned, panDir;
+    /** C'è un posto dove stare, a portata di salto dalla parte dir (-1 sopra, 1 sotto), oltre la riga limit del livello (cioè fuori dal quadro)? */
+    private boolean perch(float feet, int dir, float limit) {
+        int cx = (int) Math.floor(player.x + player.w / 2), fy = Math.round(feet);
+        for (int k = 2; k <= 6; k++) {
+            int y = fy + dir * k; if (dir < 0 ? y >= limit : y <= limit) continue; if (y < 1 || y >= level.h) return false;
+            for (int x = cx - 5; x <= cx + 5; x++) {
+                if (!stand(x, y) || level.solid(x, y - 1) || level.solid(x, y - 2)) continue;
+                int q = dir < 0 ? cx : x; boolean open = true; for (int v = Math.min(y, fy) - 1; v < Math.max(y, fy) - 1 && open; v++) if (level.solid(q, v)) open = false;      // sopra la testa (o sotto l'orlo) si passa davvero
+                if (open) return true;
+            }
+        }
+        return false;
+    }
+    private boolean stand(int x, int y) { char c = level.get(x, y); return level.solid(x, y) || c == Level.CLOUD; }
+    private float frameTo = Float.NaN, aloft, panned, panDir, stood, fell, rest; private int heading, steps;
 
     private void stepFrame(float dt) {
         if (level.still) { stepStill(dt); return; }

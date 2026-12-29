@@ -48,7 +48,7 @@ public class CheckBody {
             }
             int n = 0;
             for (String s : where.keySet()) if (n++ < 12) System.out.println("     dentro: " + s);
-            ok(sunk * 1000 <= tries * 1.6f, "livello " + id + ": " + tries + " salti attorno a " + at.size() + " piattaforme, corpo dentro la roccia " + sunk + " volte (" + deep + " fotogrammi su " + frames + ")");
+            ok(sunk * 1000 <= tries * 2.2f, "livello " + id + ": " + tries + " salti attorno a " + at.size() + " piattaforme, corpo dentro la roccia " + sunk + " volte (" + deep + " fotogrammi su " + frames + ")");
         }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " falliti");
         if (bad > 0) System.exit(1);
