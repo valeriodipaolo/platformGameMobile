@@ -34,7 +34,12 @@ final class Wood {
     /** I livelli rifatti: nel menu hanno la targhetta NUOVO/VECCHIO finché Valerio non sceglie. */
     public static boolean has(int id) { return id >= 57 && id <= 59 || alp(id) > 0 || land(id) > 0; }
     /** La montagna: pascoli d'alta quota (1), neve (2). */
-    static int alp(int id) { return id == 80 || id == 82 ? 1 : id == 84 ? 2 : 0; }
+    static int alp(int id) { return id == 80 ? 1 : id == 82 ? 3 : id == 84 ? 2 : 0; }
+    /** In alta quota l'erba non arriva: granito, ghiaia, neve; sotto, un mare di nuvole. */
+    static final int[] K_TEX_ALP = {Img.R3H_ROCK, Img.R3H_ROCK, Img.R3H_ROCK, Img.R3H_ROCK, Img.R3H_ROCK, Img.R3_BARK, Img.R3W_LEAVES, Img.R3A_TUFT, Img.R3_FERN, Img.R3B_FLOWERS, Img.R3H_ROCK, Img.R3_RAY, Img.R3B_TREE, Img.R3A_FOLIAGE, -1, Img.R3M_TIMBER};
+    static final int[] K_TEX_PEAK = K_TEX_ALP.clone();
+    static { K_TEX_PEAK[0] = K_TEX_PEAK[3] = Img.R3B_GRASS; K_TEX_PEAK[7] = Img.R3B_TUFT; }
+    static final float[] ROCK_ALP = {0.80f, 0.80f, 0.84f};
 
     /** L'isola (1), il canyon del deserto (2). */
     static int land(int id) { return id == 88 ? 1 : id == 91 ? 2 : 0; }
@@ -135,7 +140,7 @@ final class Wood {
                 p.pieces.add(new float[] {SkyProps.ROCK, x, y, z, rx, ry, rz, sd, tone, k});
                 if (ry > 0.25f) p.solids.add(new Solid(Solid.DOME, x, z, y - 0.2f, y + k * 0.12f + ry * 0.95f, (rx + rz) * 0.52f, 0, 0));
             }
-            if (run) continue;
+            if (run || w.alp > 0) continue;
             for (float z = 12f + 9f * r.nextFloat(); z < w.flagZ - 8f; z += 17f + 19f * r.nextFloat()) {      // un ceppo o un tronco caduto, su cui salire
                 boolean log = r.nextFloat() < 0.45f;
                 float d = 1.5f + 1.9f * r.nextFloat(), x = H + side * d, y = f.y(x, z);
@@ -170,7 +175,7 @@ final class Wood {
             if (fine == 0 || q > 0.62f) return; float hh = q < 0.34f ? 1.9f + 1.5f * r.nextFloat() : 0.9f; p.pieces.add(new float[] {TREE, x, y, z, hh, q < 0.34f ? 3 : q < 0.42f ? 5 : 4, sd, fine}); if (q < 0.42f) p.solids.add(new Solid(Solid.CYL, x, z, y - 1f, y + hh * 0.9f, 0.30f, 0, 0)); return;
         }
         if (w.land == 1) { if (fine == 0 && q > 0.45f || fine == 1 && q > 0.75f) return; p.pieces.add(new float[] {TREE, x, y, z, 3.6f + 3.2f * r.nextFloat(), q < 0.62f || fine < 2 ? 2 : 0, sd, Math.min(fine, 1)}); p.solids.add(new Solid(Solid.CYL, x, z, y - 1f, y + 2f, 0.22f, 0, 0)); return; }
-        if (w.alp > 0 && (fine == 2 ? q > 0.55f : q > 0.8f)) return;                                       // in alto il bosco si dirada
+        if (w.alp > 0) return;                                       // in alto il bosco si dirada
         boolean fir = q < 0.38f || w.alp > 0;
         p.pieces.add(new float[] {TREE, x, y, z, fir ? h * 1.18f : h, fir ? 1 : 0, sd, fine});
         p.solids.add(new Solid(Solid.CYL, x, z, y - 1f, y + 0.5f * h, 0.14f + 0.02f * h, 0, 0));
@@ -323,12 +328,12 @@ final class Wood {
     /** Erba, fiori, felci, cespugli, canne sulla riva. */
     private void ground(World3D w, int z0, int z1, Random r) {
         final float H = w.HALF;
-        float thin = w.length > 450 ? 1.9f : 1f; if (w.land == 2) thin = 9f;
+        float thin = w.length > 450 ? 1.9f : 1f; if (w.land == 2) thin = 9f; if (w.alp > 0) thin = w.alp == 2 ? 14f : 5f;
         for (float z = 0; z < w.length; z += 0.5f * thin) for (float xx = -H; xx < H; xx += 0.5f) {              // sul sentiero erba bassa, rada dove si cammina
             float x = xx + 0.5f * r.nextFloat(), zz = z + 0.5f * r.nextFloat();
             int xi = (int) Math.floor(x + H), zi = (int) Math.floor(zz);
             if (xi < 0 || xi >= w.W || zi >= w.flagZ || Scene3D.vis(w, xi, zi) != 0 || w.look != null && w.look[zi * w.W + xi] != 0) continue;
-            if (w.land > 0) continue;                                 // sulla sabbia del sentiero non cresce niente
+            if (w.land > 0 || w.alp > 0) continue;                                 // sulla sabbia del sentiero non cresce niente
             if (Math.abs(x - Scene3D.trailX(zz)) < 0.55f || !w.carts.isEmpty() && Math.abs(x) < 1.6f) continue;
             s.tuft(r.nextFloat() < 0.05f ? Scene3D.K_FLOWER : Scene3D.K_TUFT, x, s.groundAt(x, zz), zz, 0.20f + 0.15f * r.nextFloat(), 3, 0.35f, r);
         }
@@ -344,7 +349,7 @@ final class Wood {
                 else if (d > 1.6f && q < 0.17f) s.fern(x, y, z, 0.5f + 0.5f * r.nextFloat(), r);
                 else s.tuft(Scene3D.K_TUFT, x, y, z, 0.28f + 0.40f * r.nextFloat(), d < 3f ? 3 : 4, 0.32f, r);
             }
-            if (w.land == 2) continue;
+            if (w.land == 2 || w.alp > 0) continue;
             for (float z = z0 + 3f; z < w.flagZ - 3f; z += (4f + 6f * r.nextFloat()) * thin) {
                 float d = 2.4f + 5f * r.nextFloat(), x = side * (H + d), y = s.meshAt(x, z);
                 if (y < lake(w, z) + 0.5f || Ridge.gap(w, x, z) < 1.6f || w.props.taken(x, z, 0.9f) || !flat(x, z)) continue;
@@ -390,14 +395,14 @@ final class Wood {
             b.colorf(lr * t * rock[0], lg * t * rock[1], lb * t * rock[2]);
             b.vert(v[0], v[1], v[2], nx / l, ny / l, nz / l, 0, 0);
         }
-        int tufts = w.land == 2 ? 0 : Math.round(10 * k);
+        int tufts = w.land == 2 || w.alp > 0 ? 0 : Math.round(10 * k);
         for (int i = 0; i < tufts; i++) {
             float an = 6.283f * r.nextFloat(), q = (float) Math.sqrt(r.nextFloat()) * 0.98f; float[] c = capAt(o, an, q);
             s.tuft(i % 6 == 0 ? Scene3D.K_FLOWER : Scene3D.K_TUFT, c[0], c[1] - 0.02f, c[2], 0.24f + 0.28f * r.nextFloat(), 3, 0.3f, r);
         }
         if (k > 3f) for (int i = 0; i < 4; i++) {                                                          // un boschetto in cima
             float an = (o.x > 0 ? 0f : 3.1416f) + 0.9f * (i - 1.5f); float[] c = capAt(o, an, 0.55f + 0.2f * (i % 2));
-            if (w.land < 2 || i == 0) grow(c[0], c[1] - 0.1f, c[2], w.land == 2 ? 2.4f : 3.6f + 2.4f * r.nextFloat(), w.land == 1 ? 2 : w.land == 2 ? 3 : w.alp > 0 ? 1 : i % 2, r.nextInt(9999), 0);
+            if (w.alp == 0 && (w.land < 2 || i == 0)) grow(c[0], c[1] - 0.1f, c[2], w.land == 2 ? 2.4f : 3.6f + 2.4f * r.nextFloat(), w.land == 1 ? 2 : w.land == 2 ? 3 : w.alp > 0 ? 1 : i % 2, r.nextInt(9999), 0);
         }
     }
 
@@ -599,6 +604,7 @@ final class Wood {
     // ------------------------------------------------------------------ il lago e le colline lontane
 
     private void lake(World3D w, int z0, int z1) {
+        if (w.alp > 0) { clouds(w, z0, z1); return; }
         MeshBuilder b = new MeshBuilder();
         float[] X = {-520, -200, -80, -40, -26, -20, -17, -15, -13.5f, -12, -10.5f, -9, -8, -7, -6, -5, -4, -3.2f, -2.5f, -1.5f, -0.5f, 0.5f, 1.5f, 2.5f, 3.2f, 4, 5, 6, 7, 8, 9, 10.5f, 12, 13.5f, 15, 17, 20, 26, 40, 80, 200, 520};
         float za = z0 - 40, zb = z1 + 20;
@@ -617,6 +623,21 @@ final class Wood {
         lake = b.build(-1, false, true);
         lake.spec = WATER; lake.shine = w.land == 1 ? 1f : 0f; lake.castShadow = false; lake.noBend = true;      // piatto: le curve sono già nei vertici
     }
+
+    /** Il mare di nuvole sotto l'alta quota, coi cumuli che ne escono. */
+    private void clouds(World3D w, int z0, int z1) {
+        MeshBuilder b = new MeshBuilder(); final float T = 56f, y = LAKE - 1.0f;
+        for (float z = z0 - 60f; z < z1 + 700f; z += 40f) for (float x = -520f; x < 520f; x += 80f) b.quad(x, y, z, x + 80f, y, z, x + 80f, y, z + 40f, x, y, z + 40f, 0, 1, 0, x / T, -(z + 40f) / (T * 0.62f), (x + 80f) / T, -z / (T * 0.62f));
+        lake = b.build(Img.R3H_SEA, false, true); lake.spec = FireFx.CLOUDS; lake.shine = 0.0026f; lake.castShadow = false; lake.noBend = true;
+        b = new MeshBuilder(); Random r = new Random(41); final float cp = (float) Math.cos(0.30f), sp = (float) Math.sin(0.30f);
+        for (float z = z1 + 330f; z > z0 - 10f; z -= 6f + 6f * r.nextFloat()) for (int side = -1; side <= 1; side += 2) {
+            if (r.nextFloat() < 0.25f) continue; float k = r.nextFloat(), size = 9f + 22f * r.nextFloat() * (0.35f + k), x = side * (size * 0.38f + 14f + 110f * k * k) + s.turnAt(z); int cell = r.nextInt(4); boolean flip = r.nextBoolean();
+            float u0 = (cell % 2) * 0.5f + 0.002f, u1 = u0 + 0.496f, v0 = (cell / 2) * 0.5f + 0.002f, v1 = v0 + 0.496f; if (flip) { float q = u0; u0 = u1; u1 = q; }
+            Ridge.puff(b, x, y + 0.05f, z, size * 0.5f, y + size * 0.66f * cp, z + size * 0.66f * sp, 0.92f + 0.12f * r.nextFloat(), u0, v0, u1, v1);
+        }
+        puffs = b.build(Img.R3H_CUMULI, true, true); puffs.spec = FireFx.CLOUDS; puffs.shine = 0.0026f; puffs.castShadow = false; puffs.noBend = true;
+    }
+    private Mesh puffs;
 
     /** Quanta acqua c'è in quel punto (negativo = terra emersa). */
     private float depth(World3D w, float x, float z) {
@@ -658,16 +679,17 @@ final class Wood {
             for (int z = za; z < zb; z += 4) for (int i = 0; i + 1 < X.length; i++) {
                 float[][] v = {{X[i], z}, {X[i + 1], z}, {X[i + 1], z + 4}, {X[i], z + 4}};
                 float lz = lake(w, z); if (land(w, side * X[i], z) < lz - 1f && land(w, side * X[i + 1], z) < lz - 1f && land(w, side * X[i + 1], z + 4) < lz - 1f) continue;
+                float mxq = side * 0.5f * (X[i] + X[i + 1]); boolean face = w.alp > 0 && Math.abs(land(w, mxq + 1f, z + 2f) - land(w, mxq - 1f, z + 2f)) > 1.5f;
                 for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
                     float x = side * v[k][0], zz = v[k][1], y = land(w, x, zz), nx = y - land(w, x + 1f, zz), nz = y - land(w, x, zz + 1f), l = (float) Math.sqrt(nx * nx + nz * nz + 1f), c = y < lake(w, zz) + 0.5f ? 0.55f : 0.42f;
                     if (w.land == 2) { float up = y - lake(w, zz), st = 6.5f, band = (up * 0.55f + 0.6f * Scene3D.vnoise(x * 0.05f, zz * 0.05f, 123)) % 1f, k2 = Math.min(1f, 1.6f / l), q = 0.62f + 0.24f * k2; q *= 0.72f; b.colorf(q * 1.22f, q * (0.70f + 0.16f * k2 + (band < 0.3f ? 0.10f : 0f)), q * (0.46f + 0.14f * k2 + (band < 0.3f ? 0.12f : 0f))); } else
-                    if (w.alp > 0) { float up = y - lake(w, zz), rk = sm((up - 20f + 9f * (Scene3D.vnoise(x * 0.06f, zz * 0.06f, 121) - 0.5f)) / 9f), sn = Math.max(w.alp == 2 ? 0.75f * sm(up / 6f) : 0f, sm((up - 37f + 14f * (Scene3D.vnoise(x * 0.09f, zz * 0.09f, 122) - 0.5f)) / 5f) * (0.55f + 0.45f * Math.min(1f, 1.4f / l))); float R0 = c + (0.62f - c) * rk, G0 = c * (1f - rk) + 0.42f * rk, B0 = c * (1f - rk) + 1.25f * rk; b.colorf(R0 + (2.0f - R0) * sn, G0 + (1.35f - G0) * sn, B0 + (4.2f - B0) * sn); } else
-                    b.colorf(c, c, c); b.vert(x, y, zz, nx / l, 1f / l, nz / l, x * 0.22f, zz * 0.22f);
+                    if (w.alp > 0) { float up = y - lake(w, zz), k2 = Math.min(1f, 1.5f / l), sn = sm((up - (w.alp == 2 ? 4f : 20f) + 16f * (Scene3D.vnoise(x * 0.07f, zz * 0.07f, 122) - 0.5f)) / 7f) * sm((k2 - 0.42f) / 0.30f), t0 = 0.62f + 0.34f * k2; b.colorf(t0 * 0.86f + (1.9f - t0) * sn, t0 * 0.90f + (1.95f - t0) * sn, t0 * 1.06f + (2.25f - t0) * sn); } else
+                    b.colorf(c, c, c); boolean st = w.alp > 0; float cu = 0.075f, su = st ? (face ? zz : x) * cu : x * 0.22f, sv = st ? (face ? y + 0.35f * x : 1.15f * zz) * cu : zz * 0.22f; b.vert(x, y, zz, nx / l, 1f / l, nz / l, su, sv);
                 }
             }
             Random r = new Random(41 + side);
             float[] R = {18.2f, 20.5f, 23.5f, 27.5f, 32f, 38f, 45f, 54f, 65f, 80f, 100f, 128f};
-            if (w.land != 2) for (float x0 : R) for (float z = za; z < zb; ) {
+            if (w.land != 2 && w.alp == 0) for (float x0 : R) for (float z = za; z < zb; ) {
                 float size = 7.5f + 0.035f * x0 + 4f * r.nextFloat(), x = side * (x0 + 1.6f * (r.nextFloat() - 0.5f)), y = land(w, x, z), c = 0.92f + 0.18f * r.nextFloat();
                 int cell = w.land == 1 ? r.nextBoolean() ? 0 : 3 : w.alp > 0 || r.nextFloat() < 0.12f ? 2 : new int[] {0, 1, 3}[r.nextInt(3)];
                 boolean flip = r.nextBoolean();
@@ -680,13 +702,15 @@ final class Wood {
                 for (int k : new int[] {0, 1, 2, 0, 2, 3}) { float q = k < 2 ? 0.72f * c : c; if (w.alp == 2) t.colorf(q * 1.5f, q * 1.35f, q * 1.75f); else t.colorf(q, q, q); t.vert(p[k][0], p[k][1], z, 0, 0.80f, -0.60f, p[k][2], p[k][3]); }
             }
         }
-        hills = b.build(w.land == 2 ? Img.R3S_SAND : w.land == 1 ? Img.R3J_GRASS : Img.R3W_TURF, false, true); hills.castShadow = false;
+        hills = b.build(w.alp > 0 ? Img.R3H_ROCK : w.land == 2 ? Img.R3S_SAND : w.land == 1 ? Img.R3J_GRASS : Img.R3W_TURF, false, true); hills.castShadow = false;
         woods = t.build(Img.R3W_WOODS, false, true); woods.cutout = true; woods.castShadow = false;
     }
 
     void draw(Gfx3D g, float[] ident) {
+        if (puffs != null) g.draw(lake, ident, s.hour.sea[0], s.hour.sea[1], s.hour.sea[2], 1, 0); else
         g.draw(lake, ident, 1, 1, 1, 1, 0);
         g.draw(hills, ident, 1, 1, 1, 1, 0);
+        if (puffs != null) { float[] c = s.hour.cumuli; g.draw(puffs, ident, c[0], c[1], c[2], 1, 0); return; }
         g.draw(woods, ident, 1, 1, 1, 1, 0);
     }
 
@@ -695,7 +719,11 @@ final class Wood {
     static final float WALL_H = 15f, WALL_W = 40f;
 
     /** Mura di pietra viva da una riva all'altra, più alte dell'inquadratura: oltre la porta non si vede niente. Origine al centro della soglia. */
-    static void wall(MeshBuilder b, float gy) {
+    static void wall(MeshBuilder b, float gy) { wall(b, gy, false); }
+
+    /** hut = in alta quota non una muraglia ma il rifugio: facciata di pietra con lo stesso portone, tetto spiovente carico di neve, finestre accese. */
+    static void wall(MeshBuilder b, float gy, boolean hut) {
+        final float WALL_W = hut ? 5.6f : Wood.WALL_W, WALL_H = hut ? 6.2f : Wood.WALL_H;
         Random r = new Random(77);
         float top = gy + WALL_H, y = Math.min(-6f, gy - 7f);
         for (int row = 0; y < top; row++) {
@@ -722,17 +750,38 @@ final class Wood {
         b.colorf(0.40f, 0.38f, 0.35f);                                                              // dietro alle pietre un muro pieno
         b.box(-WALL_W / 2 - 0.65f, mid, 0.55f, WALL_W - 1.3f, hh, 0.4f); b.box(WALL_W / 2 + 0.65f, mid, 0.55f, WALL_W - 1.3f, hh, 0.4f);
         b.box(0, (gy + 3.6f + top) / 2, 0.55f, 2.7f, top - gy - 3.6f, 0.4f); b.box(0, (gy + bot) / 2, 0.55f, 2.7f, gy - bot, 0.4f);
-        for (int sd = -1; sd <= 1; sd += 2) for (int k = 0; k < 16; k++) for (int j = 0; j < 5; j++) {      // e continua a perdita d'occhio
+        if (hut) roof(b, gy, top, WALL_W);
+        if (!hut) for (int sd = -1; sd <= 1; sd += 2) for (int k = 0; k < 16; k++) for (int j = 0; j < 5; j++) {      // e continua a perdita d'occhio
             float t = 0.62f + 0.14f * r.nextFloat(); b.colorf(t, t * 0.97f, t * 0.90f);
             int mk = b.mark(); b.box(sd * (WALL_W + 5f + 10f * k), bot + (j + 0.5f) * hh / 5f, 0.1f, 10f, hh / 5f, 1.1f); b.rough(mk, 0.10f, 0.6f, 40 + k);
         }
-        for (float mx = -WALL_W; mx < WALL_W; mx += 1.9f) { float t = 0.66f + 0.18f * r.nextFloat(); b.colorf(t, t * 0.96f, t * 0.88f); int mk = b.mark(); b.roundBox(mx, top + 0.55f, 0f, 1.1f, 1.3f, 1.2f, 0.08f, 63, 1); b.rough(mk, 0.07f, 1.4f, 510 + (int) (mx * 3)); }
+        if (!hut) for (float mx = -WALL_W; mx < WALL_W; mx += 1.9f) { float t = 0.66f + 0.18f * r.nextFloat(); b.colorf(t, t * 0.96f, t * 0.88f); int mk = b.mark(); b.roundBox(mx, top + 0.55f, 0f, 1.1f, 1.3f, 1.2f, 0.08f, 63, 1); b.rough(mk, 0.07f, 1.4f, 510 + (int) (mx * 3)); }
         for (int sd = -1; sd <= 1; sd += 2) for (int k = 0; k < 5; k++) { b.colorf(1.0f, 0.98f, 0.92f); int mk = b.mark(); b.roundBox(sd * 1.62f, gy + 0.38f + k * 0.76f, -0.18f, 0.66f, 0.74f, 1.3f, 0.08f, 63, 1); b.rough(mk, 0.045f, 2f, 400 + k + sd * 9); }
         for (int i = 0; i < 9; i++) { float an = 3.1416f * (i + 0.5f) / 9f, q = 1.72f; b.colorf(1.0f, 0.98f, 0.92f); int mk = b.mark(); b.roundBox(-q * (float) Math.cos(an), gy + 3.72f + 0.62f * (float) Math.sin(an), -0.20f, 0.60f, 0.72f, 1.35f, 0.08f, 63, 1); b.rough(mk, 0.045f, 2f, 420 + i); }      // l'arco
-        for (int sd = -1; sd <= 1; sd += 2) for (int k = 0; k < 11; k++) { float t = 0.80f + 0.12f * r.nextFloat(); b.colorf(t, t * 0.96f, t * 0.9f); int mk = b.mark(); b.roundBox(sd * 5.6f, gy - 0.4f + k * 1.05f, -0.55f, 1.9f - 0.04f * k, 1.03f, 1.5f - 0.05f * k, 0.12f, 63, 1); b.rough(mk, 0.07f, 1.4f, 600 + k); }      // contrafforti
+        for (int sd = -1; sd <= 1; sd += 2) for (int k = 0; k < (hut ? 6 : 11); k++) { float t = 0.80f + 0.12f * r.nextFloat(); b.colorf(t, t * 0.96f, t * 0.9f); int mk = b.mark(); b.roundBox(sd * 5.6f, gy - 0.4f + k * 1.05f, -0.55f, 1.9f - 0.04f * k, 1.03f, 1.5f - 0.05f * k, 0.12f, 63, 1); b.rough(mk, 0.07f, 1.4f, 600 + k); }      // contrafforti
         b.colorf(0.16f, 0.15f, 0.14f);
         b.box(-1.45f, gy + 1.9f, 3.2f, 0.3f, 3.8f, 6.4f); b.box(1.45f, gy + 1.9f, 3.2f, 0.3f, 3.8f, 6.4f);
         b.box(0, gy + 3.75f, 3.2f, 2.9f, 0.3f, 6.4f); b.box(0, gy + 0.03f, 3.3f, 2.9f, 0.1f, 6.2f);
+    }
+
+    /** Timpano di tronchi, spioventi con la neve, camino, due finestre accese con le imposte rosse, i fianchi della casa. */
+    private static void roof(MeshBuilder b, float gy, float top, float hw) {
+        final float D = 9f, over = 0.9f, up = 3.4f;
+        for (int k = 0; k < 9; k++) { float u = (k + 0.5f) / 9f, w = (hw + 0.2f) * (1f - u) * 2f, t = 0.85f + 0.2f * ((k * 7) % 3) / 2f; b.colorf(0.52f * t, 0.34f * t, 0.21f * t); b.roundBox(0, top + up * u, 0.25f, w, up / 9f + 0.02f, 0.5f, 0.1f, 63, 1); }
+        for (int sd = -1; sd <= 1; sd += 2) {
+            float x0 = sd * (hw + over), y0 = top - up * over / hw, l = (float) Math.sqrt(hw * hw + up * up), nx = sd * up / l, ny = hw / l;
+            for (int q = 0; q < 2; q++) {                                             // assi scure e, sopra, un palmo di neve
+                float th = q == 0 ? 0.16f : 0.52f, z0 = q == 0 ? -1.1f : -0.95f, a = q == 0 ? 0f : 0.16f; if (q == 0) b.colorf(0.34f, 0.23f, 0.16f); else b.colorf(1.32f, 1.38f, 1.52f);
+                float ax = x0 + nx * a, ay = y0 + ny * a, cx = nx * a, cy = top + up + ny * a, tx = nx * (th - a), ty = ny * (th - a);
+                if (sd > 0) { b.quad(cx + tx, cy + ty, z0, ax + tx, ay + ty, z0, ax + tx, ay + ty, D, cx + tx, cy + ty, D, nx, ny, 0, 0, 0, 1, 1); } else b.quad(ax + tx, ay + ty, z0, cx + tx, cy + ty, z0, cx + tx, cy + ty, D, ax + tx, ay + ty, D, nx, ny, 0, 0, 0, 1, 1);
+                if (sd > 0) b.quad(cx, cy, z0, ax, ay, z0, ax + tx, ay + ty, z0, cx + tx, cy + ty, z0, 0, 0, -1, 0, 0, 1, 1); else b.quad(ax, ay, z0, cx, cy, z0, cx + tx, cy + ty, z0, ax + tx, ay + ty, z0, 0, 0, -1, 0, 0, 1, 1);
+                b.quad(ax, ay, z0, ax + tx, ay + ty, z0, ax + tx, ay + ty, D, ax, ay, D, sd, 0, 0, 0, 0, 1, 1); b.quad(ax + tx, ay + ty, z0, ax, ay, z0, ax, ay, D, ax + tx, ay + ty, D, sd, 0, 0, 0, 0, 1, 1);
+            }
+            b.colorf(0.50f, 0.47f, 0.44f); b.box(sd * (hw - 0.2f), gy + (top - gy) / 2 - 1f, D / 2, 0.4f, top - gy + 2f, D);
+            float wx = sd * 3.7f, wy = gy + 2.9f; b.colorf(1.9f, 1.35f, 0.62f); b.box(wx, wy, -0.42f, 1.0f, 1.2f, 0.2f); b.colorf(0.30f, 0.20f, 0.14f); b.box(wx, wy, -0.55f, 0.09f, 1.25f, 0.07f); b.box(wx, wy, -0.55f, 1.05f, 0.09f, 0.07f); b.box(wx, wy - 0.68f, -0.60f, 1.3f, 0.14f, 0.35f); b.box(wx, wy + 0.68f, -0.55f, 1.25f, 0.14f, 0.2f);
+            for (int q = -1; q <= 1; q += 2) { b.colorf(0.80f, 0.16f, 0.12f); b.box(wx + q * 0.86f, wy, -0.55f, 0.52f, 1.3f, 0.1f); b.colorf(1f, 0.96f, 0.88f); b.box(wx + q * 0.86f, wy, -0.62f, 0.30f, 0.12f, 0.05f); }
+        }
+        b.colorf(0.62f, 0.58f, 0.55f); b.roundBox(-2.6f, top + 3.1f, 3.4f, 1.1f, 3.0f, 1.1f, 0.08f, 63, 1); b.colorf(1.3f, 1.36f, 1.5f); b.roundBox(-2.6f, top + 4.7f, 3.4f, 1.25f, 0.35f, 1.25f, 0.14f, 63, 2);
     }
 
     /** L'edera sulle mura. */

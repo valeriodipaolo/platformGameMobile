@@ -23,8 +23,8 @@ public class PhoneDump {
         r.onSurfaceCreated(null, null); r.onSurfaceChanged(null, W, H);
         while (w.loading < 1f) r.onDrawFrame(null);                      // la prova generale, come durante il caricamento
         int[] n = {0};
-        v.go = () -> { float x = 0, y = 0; for (String s : script) { String[] q = s.split(":"); if (q.length < 2) continue; String[] t = q[0].split("-"), c = q[1].split(","); if (n[0] >= Integer.parseInt(t[0]) && n[0] < Integer.parseInt(t[1])) { x = Float.parseFloat(c[0]); y = Float.parseFloat(c[1]); } }
-            w.hp = 3; w.setInput(x, y, false, false); w.update(1 / 60f); };
+        v.go = () -> { float x = 0, y = 0; boolean j = false; for (String s : script) { String[] q = s.split(":"); if (q.length < 2) continue; String[] t = q[0].split("-"), c = q[1].split(","); if (n[0] >= Integer.parseInt(t[0]) && n[0] < Integer.parseInt(t[1])) { x = Float.parseFloat(c[0]); y = Float.parseFloat(c[1]); j = c.length > 2; } }
+            w.hp = 3; w.setInput(x, y, j, false); w.update(1 / 60f); };
         for (int i = 0, last = shot[shot.length - 1]; i <= last; i++) {
             n[0] = i; boolean rec = false; for (int s : shot) if (s == i) rec = true;
             GLES20.rec = rec; if (rec) GLES20.op("frame"); r.onDrawFrame(null); if (rec) GLES20.op("shot"); GLES20.rec = false;

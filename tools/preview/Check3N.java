@@ -23,10 +23,30 @@ public class Check3N {
         return (t & 0xFFFF) << 40 | a << 32 | b << 16 | c << 4 | v;
     }
 
+    /** Le palle di neve si portano davvero dove servono, camminandoci dietro. */
+    static void push(int id) throws Exception {
+        Charge.off = true; int n = new World3D(new MemorySave(), id).balls.size();
+        for (int i = 0; i < n; i++) {
+            World3D w = new World3D(new MemorySave(), id); w.enemies.clear(); float[] b = w.balls.get(i); for (int k = 0; k < 3; k++) w.update(1 / 60f);
+            w.px = b[0]; w.pz = b[1] - 1.4f; w.py = Math.max(0f, w.topAt(w.px, w.pz)); int was = w.filled; boolean done = false; float edge = b.length > 3 ? b[4] : 1e9f; w.ballX = b[0]; boolean steel0 = steel(w, b[1], b[1] + 24f); int f = 0;
+            for (; f < 60 * 14 && !done; f++) {
+                float jx = Math.max(-1f, Math.min(1f, (w.ballX - w.px) * 2f)); w.setInput(Math.abs(jx) < 0.1f ? 0f : jx * 0.5f, 1f, false, false); w.hp = 3; w.update(1 / 60f); if (w.state != World3D.PLAYING) break;
+                done = b.length > 3 ? w.ballAt == i && w.ballState == 1 && w.ballZ > edge - 0.35f : w.filled != was || w.ballAt == i && w.ballZ > b[1] + 9f && !steel(w, b[1], b[1] + 24f) && steel0;
+            }
+            ok(done, "livello " + id + ": la palla " + (i + 1) + " arriva dove serve (" + String.format("%.1f %.1f r %.2f", w.ballX, w.ballZ, w.ballR) + ", " + f / 60 + " s)");
+        }
+    }
+    static boolean steel(World3D w, float a, float b) { for (int z = (int) a; z <= b; z++) { int x = w.xi(w.ballX); if (w.crate[z * w.W + x] && w.crateKind[z * w.W + x] == World3D.C_STEEL) return true; } return false; }
+
     static void explore(int id, boolean single) throws Exception {
         Charge.off = single;
         World3D w = new World3D(new MemorySave(), id); w.enemies.clear(); w.crushers.clear(); w.lasers.clear();
         if (w.crateKind != null) for (int k = 0; k < w.crateKind.length; k++) if (w.crateKind[k] != World3D.C_BOUNCE) w.crateKind[k] = World3D.C_STEEL;
+        if (!w.balls.isEmpty()) {                                  // la palla di neve: crepacci già riempiti, sbarramenti già sfondati, la palla già accostata al suo gradino
+            w.filled = -1; for (int[] q : w.steels) for (int z = q[2]; z <= q[3]; z++) for (int x = q[0]; x <= q[1]; x++) w.crate[z * w.W + x] = false;
+            for (int z = 0; z < w.length; z++) { boolean all = true; for (int x = 0; x < w.W; x++) all &= w.crate[z * w.W + x] && w.crateKind[z * w.W + x] == World3D.C_STEEL && w.crateN[z * w.W + x] >= 3; if (all) for (int x = 0; x < w.W; x++) w.crate[z * w.W + x] = false; }
+            for (float[] b : w.balls) if (b.length > 3) { b[0] = b[3]; b[1] = b[4]; b[2] = 0.95f; }
+        }
         int cc = w.coinCrate; w.coinCrate = -1; float[] coin = w.coin; w.coin = null;
         List<float[]> gems = new ArrayList<float[]>(w.gemsList); w.gemsList.clear(); boolean[] got = new boolean[gems.size()]; boolean gotCoin = cc >= 0 || coin == null, gate = false; float far = 0;
         for (int i = 0; i < 20; i++) w.update(1 / 60f);
@@ -56,7 +76,7 @@ public class Check3N {
     public static void main(String[] a) throws Exception {
         for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {76, 78, 80, 82, 84, 88, 91, 96}) {
             Charge.off = false; World3D w = new World3D(new MemorySave(), id); ok(w.gemTotal >= 100, "livello " + id + ": gemme " + w.gemTotal + ", nemici " + w.enemies.size() + ", lungo " + w.length);
-            explore(id, true); if (a.length > 1) explore(id, false);
+            if (!w.balls.isEmpty()) push(id); explore(id, true); if (a.length > 1) explore(id, false);
         }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI"); System.exit(bad == 0 ? 0 : 1);
     }

@@ -37,7 +37,7 @@ final class Ridge {
     /** Quota dei fianchi: spalla erbosa di larghezza variabile, poi giù a balze rocciose fin dentro le nuvole. d = metri dal bordo. */
     static float height(World3D w, float x, float z, float d) {
         if (w.eden) return Eden.height(w, x, z, d);
-        if (w.wood) return Wood.height(w, x, z, d);
+        if (w.wood && w.alp == 0) return Wood.height(w, x, z, d);
         float side = x < 0 ? 40f : 0f;
         float sh = 0.5f + 2.6f * Scene3D.vnoise(z * 0.07f + side, 3.3f, 91), u = Math.max(0f, d - sh);
         int fl0 = w.flagZ;
@@ -51,7 +51,7 @@ final class Ridge {
         float g = gap(w, x, z);
         // accanto a un vuoto il fianco non c'è: sprofonda nelle nuvole già dal bordo; dove il sentiero riprende, risale a scarpata
         g += 0.9f * (Scene3D.vnoise(x * 0.8f, z * 0.8f, 98) - 0.5f) * sm(g);
-        y -= 11f * sm((2.7f - g) / 2.7f) * sm((d + 0.02f) / (0.9f * g + 0.02f));
+        y -= (w.alp > 0 ? 42f : 11f) * sm((2.7f - g) / 2.7f) * sm((d + 0.02f) / (0.9f * g + 0.02f));
         for (float[] c : w.cliffs) {                                       // pareti: la montagna sale a picco di fianco al sentiero
             if (c[2] * x < 0 || z < c[0] - 7f || z > c[1] + 7f) continue;
             float k = sm((z - c[0] + 6f) / 9f) * sm((c[1] + 6f - z) / 9f);
@@ -70,7 +70,7 @@ final class Ridge {
             if (e > 0f) q = Math.max(q, e - (0.10f + 0.22f * Scene3D.vnoise(x * 1.3f, z * 1.3f, 109)) * sm((d - 0.2f) / 0.9f) + 0.9f * sm((d - 1.0f) / 2f) * Scene3D.vnoise(z * 0.6f, 2f, 110) - 9f * Math.max(0f, d - 5f));
             y += (q - y) * k;
         }
-        return Math.max(-19f, y);
+        return Math.max(w.alp > 0 ? Wood.lake(w, z) - 3f : -19f, y);
     }
 
     /** Quota della corsia di bordo in z (tra due caselle, la più bassa); 0 se è a terra o c'è il vuoto. */
@@ -127,7 +127,7 @@ final class Ridge {
     }
 
     /** Un cumulo: in cima prende il sole, alla base è in ombra e azzurrato dal cielo. */
-    private static void puff(MeshBuilder b, float x, float y, float z, float hw, float ty, float tz, float c, float u0, float v0, float u1, float v1) {
+    static void puff(MeshBuilder b, float x, float y, float z, float hw, float ty, float tz, float c, float u0, float v0, float u1, float v1) {
         float[][] p = {{x - hw, y, z, u0, v1}, {x + hw, y, z, u1, v1}, {x + hw, ty, tz, u1, v0}, {x - hw, ty, tz, u0, v0}};
         for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
             if (k < 2) b.colorf(0.74f * c, 0.73f * c, 0.82f * c); else b.colorf(1.04f * c, 0.97f * c, 0.90f * c);

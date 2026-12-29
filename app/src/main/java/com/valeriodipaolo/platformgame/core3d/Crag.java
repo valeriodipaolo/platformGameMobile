@@ -73,7 +73,7 @@ final class Crag {
         if (n) side(w, x, z, h, 2);
         if (f) side(w, x, z, h, 3);
         Random rr = new Random(x * 131 + z * 17);
-        for (int k = w.land == 2 ? 3 : 0; k < 3 && !(w.wood && z >= w.flagZ); k++) s.tuft(Scene3D.K_TUFT, fx + 0.1f + 0.8f * rr.nextFloat(), h - 0.02f, z + 0.1f + 0.8f * rr.nextFloat(), 0.16f + 0.16f * rr.nextFloat(), 3, 0.3f, rr);
+        for (int k = w.land == 2 || w.alp == 2 || w.alp > 0 && rr.nextFloat() < 0.8f ? 3 : w.alp > 0 ? 2 : 0; k < 3 && !(w.wood && z >= w.flagZ); k++) s.tuft(Scene3D.K_TUFT, fx + 0.1f + 0.8f * rr.nextFloat(), h - 0.02f, z + 0.1f + 0.8f * rr.nextFloat(), 0.16f + 0.16f * rr.nextFloat(), 3, 0.3f, rr);
         if (rr.nextFloat() < 0.16f) pebble(fx + 0.15f + 0.7f * rr.nextFloat(), h, z + 0.15f + 0.7f * rr.nextFloat(), 0.07f + 0.08f * rr.nextFloat(), rr);
     }
 
@@ -162,13 +162,13 @@ final class Crag {
                 if (mx * sx + mz * sz < 0) m = -m;
                 s.lightAt(v[0], v[2], 1f);
                 float foot = base > -10f ? 0.38f + 0.42f * sm((v[1] - base) / 1.0f) : 0.85f, lip = q[0] <= 1 ? 1.25f : 0.90f;
-                float t = foot * lip * 0.98f;
+                float t = foot * lip * 0.98f; if (w.alp > 0) t = (sd == 2 ? 1.75f : 1.15f) * (0.55f + 0.45f * foot) * lip * (0.86f + 0.28f * Scene3D.vnoise(v[0] * 1.1f, v[1] * 0.8f, 211));      // la parete che si scala guarda chi arriva: deve leggersi
                 if (w.wood) b.colorf(s.lt[0] * t * Wood.rock[0], s.lt[1] * t * Wood.rock[1], s.lt[2] * t * Wood.rock[2]); else
                 b.colorf(s.lt[0] * t, s.lt[1] * t, s.lt[2] * t);
                 b.vert(v[0], v[1], v[2], mx / m, my / m, mz / m, 0, 0);
             }
         }
-        for (int k = 0; k < SUB; k++) {                                          // erba che pende dal ciglio, a chiazze
+        if (w.alp == 0) for (int k = 0; k < SUB; k++) {                                          // erba che pende dal ciglio, a chiazze
             float[] a = p[0][k], c = p[0][k + 1];
             float hang = Scene3D.vnoise(a[0] * 1.3f + 5f, a[2] * 1.3f + h, 209);
             if (hang > 0.42f) s.fringeAt(a[0], a[2], c[0], c[2], sx, sz, Math.min(a[1], c[1]) + 0.03f, 0.35f + 0.9f * (hang - 0.42f) / 0.58f);

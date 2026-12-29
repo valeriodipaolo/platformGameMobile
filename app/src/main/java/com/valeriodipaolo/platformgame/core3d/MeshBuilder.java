@@ -31,6 +31,12 @@ public final class MeshBuilder {
     public int mark() { return n; }
 
     /** Al posto delle coordinate della trama, x e z nel mondo: la trama la proietta lo shader dai tre assi (Ridge.TRIPLANAR). */
+    /** L'ultimo triangolo prende la normale della sua faccia: sulle pareti a picco quella del terreno guarda in su, e la trama si stirava in verticale. */
+    void faceLast() {
+        int a = n - 3 * Mesh.STRIDE, b = a + Mesh.STRIDE, c = b + Mesh.STRIDE; float ux = d[b] - d[a], uy = d[b + 1] - d[a + 1], uz = d[b + 2] - d[a + 2], vx = d[c] - d[a], vy = d[c + 1] - d[a + 1], vz = d[c + 2] - d[a + 2];
+        float x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = (float) Math.sqrt(x * x + y * y + z * z); if (l < 1e-7f) return; if (y < 0f) l = -l;
+        for (int i : new int[] {a, b, c}) { float p = d[i + 3] * 0.35f + 0.65f * x / l, q = d[i + 4] * 0.35f + 0.65f * y / l, r = d[i + 5] * 0.35f + 0.65f * z / l, m = (float) Math.sqrt(p * p + q * q + r * r) + 1e-9f; d[i + 3] = p / m; d[i + 4] = q / m; d[i + 5] = r / m; }
+    }
     void worldUV() { for (int i = 0; i < n; i += Mesh.STRIDE) { d[i + 6] = d[i]; d[i + 7] = d[i + 2]; } }
 
     /**

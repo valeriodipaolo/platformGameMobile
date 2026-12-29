@@ -1371,7 +1371,7 @@ public final class Scene3D {
             standing = new int[w.height.length];
             for (int i = 0; i < w.height.length; i++) { standing[i] = w.height[i]; if (w.breakH[i] != 0) w.height[i] = w.breakFloor[i]; }
         }
-        heaven = w.theme == 12; Wood.rock = w.land == 1 ? Wood.ROCK_ISLE : w.land == 2 ? Wood.ROCK_CANYON : Wood.ROCK; Wood.soil = w.land == 2 ? 0.80f : 1.05f; Wood.soilG = w.land == 2 ? 0.88f : 1f; Wood.soilB = w.land == 2 ? 0.76f : 1f;
+        heaven = w.theme == 12; Wood.rock = w.land == 1 ? Wood.ROCK_ISLE : w.land == 2 ? Wood.ROCK_CANYON : w.alp > 0 ? Wood.ROCK_ALP : Wood.ROCK; Wood.soil = w.land == 2 ? 0.80f : 1.05f; Wood.soilG = w.land == 2 ? 0.88f : 1f; Wood.soilB = w.land == 2 ? 0.76f : 1f;
         pitD = heaven ? 20f : PIT_DEPTH;
         spring = w.theme == 10;
         jungle = w.theme == 14 || w.theme == 16 || w.theme == 18;
@@ -1380,7 +1380,7 @@ public final class Scene3D {
         autumn = w.theme == 4 || spring || jungle;       // la primavera (e la giungla) usano gli alberi a chioma larga dell'autunno, con altri colori
         aurora = w.theme == 6;
         fire = w.theme == 8;
-        ktex = dry == 20 ? K_TEX_DESERT : dry == 22 ? K_TEX_FACTORY : dry == 24 ? K_TEX_MINE : jungle ? K_TEX_JUNGLE : heaven ? w.eden ? Eden.K_TEX : w.wood ? w.alp == 2 ? Wood.K_TEX_SNOW : w.land == 1 ? Wood.K_TEX_ISLE : w.land == 2 ? Wood.K_TEX_CANYON : Wood.K_TEX : K_TEX_HEAVEN : spring ? K_TEX_SPRING : fire ? K_TEX_FIRE : aurora ? K_TEX_AURORA : autumn ? K_TEX_AUTUMN : K_TEX_SUMMER;
+        ktex = dry == 20 ? K_TEX_DESERT : dry == 22 ? K_TEX_FACTORY : dry == 24 ? K_TEX_MINE : jungle ? K_TEX_JUNGLE : heaven ? w.eden ? Eden.K_TEX : w.wood ? w.alp == 2 ? Wood.K_TEX_PEAK : w.alp > 0 ? Wood.K_TEX_ALP : w.land == 1 ? Wood.K_TEX_ISLE : w.land == 2 ? Wood.K_TEX_CANYON : Wood.K_TEX : K_TEX_HEAVEN : spring ? K_TEX_SPRING : fire ? K_TEX_FIRE : aurora ? K_TEX_AURORA : autumn ? K_TEX_AUTUMN : K_TEX_SUMMER;
         if (!autumn && !heaven) { fogR = 0.56f; fogG = 0.62f; fogB = 0.38f; }      // estate: luce verde-oro tra i tronchi
         if (heaven) { hour = SkyHour.of(w.hour); fogR = hour.fog[0]; fogG = hour.fog[1]; fogB = hour.fog[2]; lip = 0.5f; }
         else if (spring) { fogR = 0.88f; fogG = 0.68f; fogB = 0.74f; lip = 0.5f; }
@@ -1612,6 +1612,7 @@ public final class Scene3D {
                             boolean rk = nd * nd + nz * nz > 0.95f * ny * ny;
                             MeshBuilder t = mb(rk ? K_FOREST : w.land == 1 && Math.min(ya, Math.min(yb, yc)) < Wood.lake(w, z) + 1.1f + 0.7f * vnoise(z * 0.3f, side * 5f, 124) ? K_DIRT : K_BANK, z);
                             for (float[] v : new float[][] {A, B, C}) ground(t, side * (HALF + v[0]), v[1], side * (HALF + v[0]) * 0.5f, v[1] * 0.5f, rk ? Wood.rock[0] : Wood.soil, rk ? Wood.rock[1] : Wood.soil * Wood.soilG, rk ? Wood.rock[2] : Wood.soil * Wood.soilB);
+                            if (w.alp > 0 && rk) t.faceLast();
                         }
                         continue;
                     }
@@ -1721,7 +1722,7 @@ public final class Scene3D {
         hot.clear();
         atmos.build(w, z0, z1);
         buildTrees();
-        if (heaven) { ridge.build(w, z0, z1); crag.bridges(w); skyDecor.build(w); skyFx.rubble(w); }
+        if (heaven) { ridge.build(w, z0, z1); crag.bridges(w); skyDecor.build(w); skyFx.rubble(w); if (w.alp > 0) { alpsArt = new AlpsArt(this); alpsArt.build(w); } }
         else if (dry != 0) buildDry(w, z0, z1);
         else {
             buildUndergrowth(w, z0, z1);
@@ -1742,7 +1743,7 @@ public final class Scene3D {
         for (int k = 0; k < K_N; k++) {
             for (int c = 0; c < nChunks; c++) {
                 if (mbs[k][c] == null) continue;
-                boolean steep = heaven && !w.eden && (k == K_BANK && !w.wood || k == K_FOREST);
+                boolean steep = heaven && !w.eden && (k == K_BANK && (!w.wood || w.alp > 0) || k == K_FOREST);
                 boolean vapor = w.eden && (k == K_GRASS || k == K_BANK || k == K_FOREST);
                 if (steep || vapor) mbs[k][c].worldUV();
                 Mesh mesh = mbs[k][c].build(k == K_TRAIL ? Img.R3_TRAIL : k == K_FROND ? w.wood ? w.land > 0 ? Img.R3J_FROND : w.alp == 2 ? Img.R3B_BRANCH : Img.R3_BRANCH : Img.R3J_FROND : k < ktex.length ? ktex[k] : -1, k == K_RAY || k == K_TRAIL, true);
@@ -3055,9 +3056,9 @@ public final class Scene3D {
             Eden.wall(b, gateY);
         } else if (lvl.wood) {
             MeshBuilder q = new MeshBuilder();
-            wood.ivy(q, gateY);
+            if (lvl.alp == 0) wood.ivy(q, gateY);
             gateGold = q.build(Img.R3A_FOLIAGE, false, true); gateGold.castShadow = false; gateGold.fogK = 0.45f;
-            Wood.wall(b, gateY);
+            Wood.wall(b, gateY, lvl.alp > 0);
         } else if (heaven) Ridge.temple(b, gateY);
         else {
             final float gy = gateY;
@@ -3284,7 +3285,10 @@ public final class Scene3D {
      * Quota di riferimento della camera nei livelli aperti: ferma mentre si salta e si passa su gradini e massi, si sposta solo quando il robot
      * si è fermato davvero a un altro piano (o ne è lontano), e lo fa piano.
      */
+    private AlpsArt alpsArt;
+
     private float steadyBase(World3D w) {
+        if (camEyeInit && (w.grip || w.cable >= 0)) { steadyWant = w.py + (w.grip ? 0.15f : -0.4f); steady = damp(steady, steadyWant, 2, 0.34f); steadyT = 0f; return steady; }
         float at = Math.max(-1f, w.py);
         if (!camEyeInit) { steady = steadyWant = Math.max(0f, w.groundY); steadyT = 0f; java.util.Arrays.fill(camVel, 0f); return steady; }
         float off = at - steadyWant;
@@ -3597,7 +3601,7 @@ public final class Scene3D {
 
         for (int c = 0; c < nChunks; c++) {
             float cz0 = zBase + c * CH;
-            if (!ski && land[K_TRAIL][c] != null && cz0 + CH >= vz0 && cz0 <= vz1) g.draw(land[K_TRAIL][c], ident, 1, 1, 1, 1, 0);
+            if (!ski && land[K_TRAIL][c] != null && cz0 + CH >= vz0 && cz0 <= vz1) { if (w.alp == 2) { } else if (w.alp > 0) g.draw(land[K_TRAIL][c], ident, 0.92f, 1.06f, 1.52f, 1, 0); else g.draw(land[K_TRAIL][c], ident, 1, 1, 1, 1, 0); }
         }
         freeBehind(w, g);
         earth.draw(w, g, ident);
@@ -3774,6 +3778,7 @@ public final class Scene3D {
             foeFire(w);
             drawFireHazards(w, g);
         }
+        if (w.alp > 0 && alpsArt != null) alpsArt.draw(w, g);
         if (heaven) { skyDecor.draw(w, g); drawSpringProps(w, g); skyFx.draw(w, g); if (rehearsing) skyFx.rehearse(w, g); }
         else for (int q = 0; q < w.enemies.size(); q++) {
             Enemy3 e = w.enemies.get(q);
@@ -5005,6 +5010,7 @@ public final class Scene3D {
         } else Mat4.translate(b, w.px, baseY, w.pz);
         Mat4.rotateY(b, w.yaw + (w.spinning() ? w.spinAngle : 0) + (float) Math.atan(turnAt(w.pz + 0.5f) - turnAt(w.pz - 0.5f)) * (float) Math.cos(w.yaw));   // in curva guarda lungo il sentiero
         if (w.state == World3D.DYING) Mat4.rotateX(b, -w.stateTime * 5f);
+        if (w.cable >= 0 || Math.abs(w.swing) > 0.01f) { Mat4.translate(b, 0, Alps.ARMS, 0); Mat4.rotateZ(b, w.swing); Mat4.translate(b, 0, -Alps.ARMS, 0); }
         if (w.vaultT >= 0f) { Mat4.translate(b, 0, 0.75f, 0); Mat4.rotateX(b, w.vaultAngle()); Mat4.translate(b, 0, -0.75f, 0); }      // la capriola sopra il gradino
         hero.still = riding;                          // nel carrello sta fermo, non corre
         noBend.g = g; noBend.lift = lift; swing(w.px, w.pz, sw); noBend.slide = turnAt(w.pz) + sw[0]; noBend.slideZ = sw[1];                 // il carrello segue i dossi vertice per vertice, il robot tutto intero
@@ -5020,7 +5026,7 @@ public final class Scene3D {
     private float heroLift(World3D w, boolean riding) {
         float here = bendAt(w.pz), dt = liftT < 0 || w.time < liftT ? 1f : Math.min(0.1f, w.time - liftT);
         liftT = w.time;
-        if (riding || w.onGround || dt >= 1f || w.state != World3D.PLAYING) { lift = here; return lift; }
+        if (riding || w.onGround || w.grip || w.cable >= 0 || dt >= 1f || w.state != World3D.PLAYING) { lift = here; return lift; }
         float ahead = bendAt(w.pz + w.vz * 0.35f);       // guarda un po' avanti: sale prima del pendio invece di sbatterci contro
         lift += (Math.max(here, ahead) - lift) * Math.min(1f, dt * 2.6f);
         float hgt = Math.max(0f, w.py - w.groundY);

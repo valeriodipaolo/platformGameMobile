@@ -86,7 +86,7 @@ public final class World3D {
     boolean guide;
     public final List<float[]> prizes = new ArrayList<float[]>();
     /** Rinforzate da segnare quando ci sono i tipi delle casse {x0, x1, z0, z1}. */
-    final List<int[]> steels = new ArrayList<int[]>();
+    public final List<int[]> steels = new ArrayList<int[]>();
     private boolean[] cpCrate; private byte[] cpN;
 
     /** Si comincia a impilare: da qui le pile hanno altezza, quota e tornano com'erano se si cade. */
@@ -221,7 +221,7 @@ public final class World3D {
     public float hurtT = 99f;
     public static final float FX_LIFE = 0.7f;
 
-    private void fx(float x, float y, float z, int kind, float ground) {
+    void fx(float x, float y, float z, int kind, float ground) {
         float dx = x - px, dz = z - pz, l = (float) Math.sqrt(dx * dx + dz * dz);
         if (l < 1e-3f) { dx = (float) Math.sin(yaw); dz = (float) Math.cos(yaw); l = 1; }
         hits.add(new float[] {x, y, z, 0, kind, ground, dx / l, dz / l});     // direzione del colpo (dal robot verso il bersaglio)
@@ -257,11 +257,11 @@ public final class World3D {
     public final List<float[]> thorns = new ArrayList<float[]>();
     static final float THORN_R = 0.45f;
     private static final float SPRING_V = 15.5f, SPRING_H = 10f;
-    private float springDx, springDz;
+    float springDx, springDz;
     /** Ultimo lancio da un fiore a molla: indice nella lista e istante, per l'animazione. */
     public int springIdx = -1;
     public float springAt = -9f;
-    private float springBoost;
+    float springBoost;
 
     public float px, py, pz, vx, vy, vz, yaw, runPhase;
     public boolean onGround;
@@ -275,11 +275,11 @@ public final class World3D {
     /** Altezza del terreno sotto il giocatore (per l'ombra e la camera). */
     public float groundY;
 
-    private float joyX, joyY, acc, jumpBuffer, coyote, cpX, cpZ;
+    float joyX, joyY, acc, jumpBuffer, coyote, cpX, cpZ;
     /** Fine dell'ultimo tratto in carrello già percorso: sceso dal carrello non si torna indietro (si risalirebbe a bordo). */
     float cartWall = -1e9f;
-    private boolean jump, jumpWas, spin, spinWas, spinActive;
-    private int airJumps;
+    boolean jump, jumpWas, spin, spinWas, spinActive;
+    int airJumps;
 
     public World3D(Save save) {
         this(save, 2);
@@ -325,7 +325,8 @@ public final class World3D {
         wood = Wood.has(levelNo); alp = Wood.alp(levelNo); land = Wood.land(levelNo);
         theme = wood ? 12 : baseTheme;
         eden = !wood && theme == 12 && !com.valeriodipaolo.platformgame.core.Levels.trial(levelNo);
-        open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = eden ? SkyHour.EDEN : wood ? SkyHour.SUMMER : SkyHour.DAY; snow = null;
+        open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = eden ? SkyHour.EDEN : wood ? alp == 1 ? SkyHour.DAWN : alp == 2 ? SkyHour.SUNSET : SkyHour.SUMMER : SkyHour.DAY; snow = null;
+        climbs.clear(); cables.clear(); stones.clear(); balls.clear(); fills.clear(); filled = 0; ballAt = -1; ballState = 0; grip = false; cable = -1; mantT = gripCool = 0f;
         belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); gustK = 1f; carts.clear(); mazes.clear(); crateMaze = null; caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
         slide = null; pools.clear(); earth = null; grade = null; swim = false;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
@@ -526,7 +527,7 @@ public final class World3D {
         airJumps = 1;
         djTime = 0;
         groundY = py;
-        twist = null;
+        twist = null; if (alp > 0) Alps.reset(this);
         for (Span s : spans) if (s.za > cpZ) s.reset();                   // dopo una caduta si riparte da prima del ponte, e lo si ritrova intero; mai in altri casi
     }
 
@@ -580,7 +581,7 @@ public final class World3D {
         if (crateN != null && crate[zi * W + xi]) return crateBase(zi * W + xi) + crateCount(zi * W + xi);
         if (h == 0 && crate[zi * W + xi]) return 1;
         if (h == PIT && raftIdx != null && raftIdx[zi * W + xi] >= 0 && raftSink(rafts.get(raftIdx[zi * W + xi]), time) < 0.5f) return 0;
-        return h;
+        return h == PIT && filled != 0 ? Alps.filled(this, xi, zi) : h;
     }
 
     public int xi(float x) { return (int) Math.floor(x + HALF); }
@@ -700,6 +701,7 @@ public final class World3D {
             }
         }
         if (open) best = Math.max(best, outside(x, z, feet + 0.6f));
+        if (ballState == 1) best = Math.max(best, Alps.ballTop(this, x, z, feet));
         return best == PIT ? -1000f : best;
     }
 
@@ -890,7 +892,7 @@ public final class World3D {
     /** Di quanto, al massimo, il robot viene accompagnato di lato verso un varco quando sbatte contro il suo spigolo. */
     static final float NUDGE = 0.4f, NUDGE_SPEED = 4f;
 
-    private boolean blocked(float x, float z, float feet) {
+    boolean blocked(float x, float z, float feet) {
         final float R = R_WALL;
         if (slide != null && slide.blocks(this, z, R)) return true;
         for (int cz = zi(z - R); cz <= zi(z + R); cz++) {
@@ -1004,6 +1006,7 @@ public final class World3D {
             swim = !pools.isEmpty() && swimming();
             if (twist != null) stepTwist(dt); else stepPlayer(dt);
             if (slide != null) slide.step(this, dt);
+            if (alp > 0 && state == PLAYING) { Alps.ball(this, dt); Alps.stones(this); }
             for (Pool p : pools) p.step(this);
             chargeT += dt;
             stepFire(dt);
@@ -1312,6 +1315,11 @@ public final class World3D {
     /** Durata della capriola con cui, nelle corse, si finisce sopra un gradino preso in pieno; vaultT = da quanto dura (-1 = niente capriola). */
     public static final float VAULT = 0.62f;
     public float vaultT = -1f;
+    /** Le azioni della montagna (Alps): pannelli di ferri, cavi, pietre che cadono, palle di neve e crepacci che riempiono. */
+    public final java.util.List<float[]> climbs = new java.util.ArrayList<float[]>(), cables = new java.util.ArrayList<float[]>(), stones = new java.util.ArrayList<float[]>(), balls = new java.util.ArrayList<float[]>(), fills = new java.util.ArrayList<float[]>();
+    public boolean grip;
+    public int gripIdx, cable = -1, ballAt = -1, ballState, filled;
+    public float gripCool, mantT, mantY, mantTop, mantZ, swing, ballX, ballY, ballZ, ballR, ballVx, ballVy, ballVz, ballT, ballRoll, ballTilt, fillT;
     private float vaultY, vaultZ, vaultTop, vaultEnd;
 
     /** Quanto è girato in avanti il robot durante la capriola (radianti). */
@@ -1350,6 +1358,7 @@ public final class World3D {
 
     private void stepPlayer(float dt) {
         if (vaultT >= 0f) { stepVault(dt); return; }
+        if (alp > 0 && Alps.step(this, dt)) return;
         if (sinkIn > 0f) {                                       // la nuvola cede piano sotto i piedi: si vede perché si perde la vita
             sinkIn += dt; py -= 1.5f * dt; vx = vz = vy = 0f; onGround = spinActive = false;
             if (sinkIn > SINK_IN) { sinkIn = 0f; die(); }
@@ -1538,8 +1547,8 @@ public final class World3D {
         if (onGround && sp > 0.3f) runPhase += sp * dt * 2.1f;
 
         if (onGround && (g == 0 || open || earthAt(xi(px), zi(pz)) && g == Math.round(g)) && (!open || Math.abs(px) < HALF - 0.2f && spanAt(xi(px), zi(pz)) == null)) updateCheckpoint();
-        if (wood && py < Wood.lake(this, pz) - 0.1f && vy < -3f && splash == null) splash = new float[] {px, pz, time};      // tonfo nel lago
-        if (py < (wood ? Wood.lake(this, pz) - 1.1f : -6f)) die();
+        if (wood && alp == 0 && py < Wood.lake(this, pz) - 0.1f && vy < -3f && splash == null) splash = new float[] {px, pz, time};      // tonfo nel lago
+        if (py < (alp > 0 ? Math.max(Wood.lake(this, pz) - 1.1f, -11f) : wood ? Wood.lake(this, pz) - 1.1f : -6f)) die();
         // caduto di fianco a una zona alta, dove non c'è modo di tornare sul sentiero: la nuvola non regge
         if (stranded != null && onGround && Math.abs(px) > HALF && state == PLAYING && stranded.stuck(px, pz, py)) { if ((strandT += dt) > 0.3f) { strandT = 0f; sinkIn = 0.001f; } } else strandT = 0f;
         if (splash != null && time - splash[2] > 1.2f) splash = null;
@@ -3010,7 +3019,7 @@ public final class World3D {
     }
 
     /** Colpo subito da qualcosa che sta in (x, y, z): nemico, ostacolo, esplosione. La botta compare dalla sua parte. */
-    private void hurtFrom(float x, float y, float z) {
+    void hurtFrom(float x, float y, float z) {
         hsx = x; hsy = y; hsz = z; hsOn = true;
         hurt();
         hsOn = false;
@@ -3052,7 +3061,7 @@ public final class World3D {
         }
     }
 
-    private void die() {
+    void die() {
         if (state != PLAYING) return;
         vaultT = -1f;
         state = DYING;

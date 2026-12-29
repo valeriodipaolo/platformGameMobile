@@ -701,12 +701,15 @@ public final class HeroModel {
     public int style = -1;
 
     public void draw(Gfx3D g, float[] base, World3D w) {
-        draw(g, base, w.time, w.vx, w.vy, w.vz, w.onGround, w.spinning(), w.djTime, w.runPhase);
+        hang = w.cable >= 0 ? 2 : w.grip || w.mantT > 0f ? 1 : 0; mantle = w.mantT > 0f ? 1f - w.mantT / Alps.MANTLE : 0f;
+        draw(g, base, w.time, w.vx, w.vy, w.vz, w.onGround, w.spinning(), w.djTime, w.runPhase); hang = 0;
     }
 
     // stato del robot da animare (il giocatore, o un robot qualsiasi: per esempio i compagni di squadra del calcetto)
     private float pTime, pVx, pVy, pVz, pDj, pPhase;
     private boolean pGround, pSpin;
+    /** 1 = aggrappato alla parete, 2 = appeso al cavo; mantle = quanto si è già tirato su oltre il bordo. */
+    private int hang; private float mantle;
 
     public void draw(Gfx3D g, float[] base, float time, float vx, float vy, float vz, boolean onGround, boolean spinning, float djTime, float runPhase) {
         pTime = time; pVx = vx; pVy = vy; pVz = vz; pGround = onGround; pSpin = spinning; pDj = djTime; pPhase = runPhase;
@@ -721,7 +724,7 @@ public final class HeroModel {
         animT = pTime;
         float sp = still ? 0f : (float) Math.sqrt(pVx * pVx + pVz * pVz);
         boolean swimOn = !Float.isNaN(swim);
-        boolean spin = pSpin && !swimOn, air = !still && !pGround && !spin && !swimOn;
+        boolean spin = pSpin && !swimOn, air = !still && !pGround && !spin && !swimOn && hang == 0;
         // coefficienti rispetto all'animazione di base: corsa e salto accentuati, atterraggio secco
         final float phK = phaseScale(), swK = 1.55f, bobK = 2.3f, leanK = 1.9f,
                 rollK = 2f, twK = 2f, liftK = 3f, airK = 1.55f,
@@ -748,6 +751,13 @@ public final class HeroModel {
             tKneeA = 0.35f + 0.35f * Math.max(0f, (float) Math.sin(2f * a));
             tKneeB = 0.35f + 0.35f * Math.max(0f, -(float) Math.sin(2f * a));
             tAnkA = tAnkB = 0.5f;                                            // punte tese
+        } else if (hang == 1) {                                               // mano dopo mano, piede dopo piede, in croce
+            float a = (float) Math.sin(pPhase * 1.6f), up = mantle > 0f ? Math.min(1f, mantle * 1.4f) : 0f;
+            tArmA = lerp(-2.55f - 0.45f * a, -0.9f, up); tArmB = lerp(-2.55f + 0.45f * a, -0.9f, up); tElbA = lerp(-0.25f - 0.45f * Math.max(0f, -a), -0.3f, up); tElbB = lerp(-0.25f - 0.45f * Math.max(0f, a), -0.3f, up); tSpread = 0.26f;
+            tLegA = lerp(-0.55f + 0.42f * a, -1.3f, up); tLegB = lerp(-0.55f - 0.42f * a, -0.2f, up); tKneeA = 0.75f - 0.5f * a; tKneeB = 0.75f + 0.5f * a; tLegSpread = 0.22f; tAnkA = tAnkB = -0.1f;
+        } else if (hang == 2) {                                               // appeso con due mani, le gambe che sventolano indietro
+            float q = 0.12f * (float) Math.sin(pTime * 5f);
+            tArmA = tArmB = -3.05f; tElbA = tElbB = -0.05f; tSpread = 0.10f; tLegA = 0.55f + q; tLegB = 0.40f - q; tKneeA = 0.55f; tKneeB = 0.70f; tAnkA = tAnkB = 0.4f; tLegSpread = 0.05f;
         } else if (spin) {
             tLegA = 0.15f; tLegB = -0.15f; tArmA = tArmB = 0; tSpread = 1.45f;
         } else if (air) {
@@ -815,6 +825,8 @@ public final class HeroModel {
             lean = 0.38f;                                                     // busto in avanti, come chi nuota a cagnolino
             bob = 0.03f * (float) Math.sin(2f * a);
             roll = 0.06f * (float) Math.sin(a);
+        } else if (hang > 0) {
+            lean = hang == 2 ? 0.10f : 0f; roll = hang == 1 ? 0.07f * (float) Math.sin(pPhase * 1.6f) : 0f;
         } else if (!air && !spin) {
             float sn = (float) Math.sin(ph);
             float step = (Math.abs(sn) * (1f - gp[6]) + sn * sn * gp[6]) * amp;          // rimbalzo secco o ondulato, secondo lo stile
@@ -835,7 +847,7 @@ public final class HeroModel {
             sy = 1f + 0.07f * landSq * u; sxz = 1f - 0.04f * landSq * u;
         }
         System.arraycopy(base, 0, mb, 0, 16);                 // mb = bacino: rimbalzo e schiacciamento, le gambe partono da qui
-        if (gp[12] > 0 && !air && !spin && !swimOn) {        // il bacino scende quanto serve perché il piede più basso tocchi terra
+        if (gp[12] > 0 && !air && !spin && !swimOn && hang == 0) {        // il bacino scende quanto serve perché il piede più basso tocchi terra
             float ext = Math.max(legExt(sLegA, sKneeA), legExt(sLegB, sKneeB));
             bob -= Math.max(0f, (fox ? FoxModel.LEG_LEN : LEG_LEN) - ext) * 0.6f;         // non del tutto: il piede che si allunga davanti sta per toccare
             float u = ph / (2f * (float) Math.PI);              // fase di volo dopo ogni spinta: entrambi i piedi staccati
@@ -880,8 +892,8 @@ public final class HeroModel {
         }
         if (cape != null) g.draw(cape, mt, fl, fl, fl, 1, flash);
         // gambe: la gamba che avanza si solleva, quella che spinge resta a terra
-        float liftA = (!air && !spin) ? Math.max(0f, (float) Math.cos(ph)) * 0.05f * liftK * R_LIFT * amp * gp[10] : 0f;
-        float liftB = (!air && !spin) ? Math.max(0f, -(float) Math.cos(ph)) * 0.05f * liftK * R_LIFT * amp * gp[10] : 0f;
+        float liftA = (!air && !spin && hang == 0) ? Math.max(0f, (float) Math.cos(ph)) * 0.05f * liftK * R_LIFT * amp * gp[10] : 0f;
+        float liftB = (!air && !spin && hang == 0) ? Math.max(0f, -(float) Math.cos(ph)) * 0.05f * liftK * R_LIFT * amp * gp[10] : 0f;
         limb(g, mb, leg, -0.1f, 0.37f + liftA, 0, -sLegSpread, sLegA);
         lowerLeg(g, sKneeA, sAnkA);
         limb(g, mb, leg, 0.1f, 0.37f + liftB, 0, sLegSpread, sLegB);
