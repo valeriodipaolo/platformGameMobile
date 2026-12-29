@@ -161,7 +161,7 @@ public final class Game {
     private void loadLevel() {
         mini = Mini.of(this);
         boolean crated = Levels.crates(levelNo);      // estate e autunno con le casse
-        level = mini != null ? mini.level() : FieldLevels.has(levelNo) ? FieldLevels.build(levelNo, crated) : Levels.trial(levelNo) ? SkyLevels.build(levelNo) : LevelsCharge.has(levelNo) ? LevelsCharge.build(levelNo) : crated && Levels2N.has(levelNo) ? Levels2N.build(levelNo) : levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
+        level = mini != null ? mini.level() : FieldLevels.has(levelNo) ? FieldLevels.build(levelNo, crated) : LevelsCharge.has(levelNo) ? LevelsCharge.build(levelNo) : crated && Levels2N.has(levelNo) ? Levels2N.build(levelNo) : levelNo > 24 ? LevelsC.build(levelNo) : levelNo > 12 ? LevelsB.build(levelNo) : levelNo == 11 ? LevelEleven.build() : levelNo == 9 ? LevelNine.build() : levelNo == 7 ? LevelSeven.build() : levelNo == 5 ? LevelFive.build() : levelNo == 3 ? LevelThree.build() : LevelOne.build();
         boolean fresh = crated && Levels2N.has(levelNo), plain = mini != null || level.field || LevelsCharge.has(levelNo) || fresh;      // già finiti così come sono
         if (!plain) Coins2D.place(level, levelNo);
         if (!plain) Caves2D.apply(level, levelNo);                         // sezioni in grotta (sotto la superficie; il gettone di una sfida va dopo)
@@ -176,7 +176,7 @@ public final class Game {
         gateOpen = 0;
         entering = false;
         enemies.clear();
-        if (!Levels.trial(levelNo)) for (int i = level.enemies.size() - 1; i >= 0; i--) { float[] e = level.enemies.get(i); if (e.length > 2 && !sameAs3D(level, e)) level.enemies.remove(i); }
+        for (int i = level.enemies.size() - 1; i >= 0; i--) { float[] e = level.enemies.get(i); if (e.length > 2 && !sameAs3D(level, e)) level.enemies.remove(i); }
         if (!level.tall) for (float[] e : level.enemies) if (e.length > 2 && e[2] == Enemy.CROW) onPath(level, e);
         for (float[] e : level.enemies) {
             enemies.add(e.length > 2 ? new Enemy(e[0], e[1], (int) e[2], e[3], e[4]) : new Enemy(e[0], e[1]));
@@ -200,7 +200,7 @@ public final class Game {
             for (int x = 0; x < level.w; x++) if (level.get(x, y) == Level.BONUS || level.get(x, y) == Level.STEEL && spins) gemTotal++;      // senza giravolta le rinforzate non si aprono
         }
         if (mini != null) gemTotal = mini.goal();
-        moverPos = new float[level.movers.size() * 2];
+        moverPos = new float[level.movers.size() * 2]; sunk = new float[level.movers.size()];
         ride = -1;
         moveRocks();
         coin = level.coin == null ? null : new float[] {level.coin[0], level.coin[1]};
@@ -445,6 +445,8 @@ public final class Game {
     /** Dove sta adesso ogni masso che viaggia (x, y a coppie), e su quale sta il robot (-1 = nessuno). */
     public float[] moverPos = new float[0];
     public int ride = -1;
+    /** Per i semi di soffione: da quanti secondi portano il robot (lasciati, risalgono dov'erano). */
+    public float[] sunk = new float[0];
     private float camAim = -1f, fallFrom;
     private final float[] spot = new float[2];
 
@@ -469,8 +471,25 @@ public final class Game {
         }
     }
 
+    /** Saltando sotto una gru magnetica ci si resta attaccati. */
+    static final int MAGNET = 1000;
+    private void stick() {
+        Body p = player; if (p.onGround) return;
+        for (int i = 0; i < level.magnets.size(); i++) {
+            float[] m = level.magnets.get(i); float x = Sky2D.crane(m, time), y = m[2] + m[5];
+            if (Math.abs(p.x + p.w / 2 - x) > 0.95f || p.y < y - 0.3f || p.y > y + 1.5f) continue;
+            hang = MAGNET + i; spinActive = false; springBoost = bounceBoost = 0f; p.vx = p.vy = 0f; airJumps = 1; jumpBuffer = 0f; jumpWas = jump; swing(); return;
+        }
+    }
+    private void ride(float[] m) {
+        Body p = player; float x = Sky2D.crane(m, time), y = m[2] + m[5] + 0.12f, v = (Sky2D.crane(m, time + 0.02f) - x) / 0.02f;
+        p.x += (x - p.w / 2 - p.x) * 0.35f; p.y += (y - p.y) * 0.35f; p.onGround = false; fallFrom = p.y; if (right != left) facing = right ? 1 : -1;
+        if (jump && !jumpWas) { float dir = (right ? 1 : 0) - (left ? 1 : 0); p.vx = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, v + dir * 6f)); p.vy = -9f; hang = -1; hangOff = 0.55f; airJumps = 1; jumpBuffer = coyote = 0f; }
+    }
+
     /** Appesi: si va con la liana; il salto lascia la presa con la spinta che la liana ha in quel momento. */
     private void swing() {
+        if (hang >= MAGNET) { ride(level.magnets.get(hang - MAGNET)); return; }
         Body p = player;
         float[] r = level.ropes.get(hang);
         float a = ropeAngle(r, time), va = r[3] * 6.2832f / r[4] * (float) Math.cos(6.2832f * (time / r[4] + r[5]));
@@ -484,11 +503,15 @@ public final class Game {
     }
 
     private void moveRocks() {
-        for (int i = 0; i < level.movers.size(); i++) { Sky2D.at(level.movers.get(i), time, spot); moverPos[i * 2] = spot[0]; moverPos[i * 2 + 1] = spot[1]; }
+        for (int i = 0; i < level.movers.size(); i++) { Sky2D.at(level.movers.get(i), time, spot); if (sunk[i] > 0f) { float[] m = level.movers.get(i); spot[0] += m[5] * sunk[i]; spot[1] += m[6] * sunk[i]; } moverPos[i * 2] = spot[0]; moverPos[i * 2 + 1] = spot[1]; }
     }
+
+    /** Sono nati appoggi nuovi (MiniClimb): si allunga la tabella delle posizioni. */
+    void regrow() { moverPos = java.util.Arrays.copyOf(moverPos, level.movers.size() * 2); sunk = new float[level.movers.size()]; for (int i = 0; i < level.movers.size(); i++) { Sky2D.at(level.movers.get(i), time, spot); moverPos[i * 2] = spot[0]; moverPos[i * 2 + 1] = spot[1]; } }
 
     /** I massi fanno il loro passo; chi ci sta sopra lo fa con loro, se non c'è roccia in mezzo. */
     private void ridden() {
+        for (int i = 0; i < sunk.length; i++) if (level.movers.get(i)[0] == Sky2D.SEED) sunk[i] = i == ride ? Math.min(level.movers.get(i)[7], sunk[i] + STEP) : Math.max(0f, sunk[i] - 1.6f * STEP);
         float ox = ride >= 0 ? moverPos[ride * 2] : 0f, oy = ride >= 0 ? moverPos[ride * 2 + 1] : 0f;
         moveRocks();
         if (ride < 0) return;
@@ -511,6 +534,29 @@ public final class Game {
             if (before <= y + 0.14f && p.y + p.h >= y - 0.002f) { p.y = y - p.h; p.vy = 0f; p.onGround = true; on = i; break; }
         }
         ride = on;
+    }
+
+    /** C'è acqua in quel punto? Quella ferma del livello o quella della marea. */
+    boolean wet(float x, float y) {
+        if (level.water((int) Math.floor(x), (int) Math.floor(y))) return true;
+        for (float[] t : level.tides) if (x >= t[0] && x <= t[1] && y > Sky2D.tide(t, time)) return true;
+        return false;
+    }
+    private boolean mired() { Body p = player; int x = (int) Math.floor(p.x + p.w / 2); return level.get(x, (int) Math.floor(p.y + p.h - 0.12f)) == Level.QUICK; }
+
+    /** Presse: chi ci sta sotto quando picchiano perde un colpo; di lato sono un muro, sopra ci si sta. */
+    private void stepPresses(float dt) {
+        Body p = player;
+        for (float[] q : level.presses) {
+            float x0 = q[0], x1 = q[0] + q[1], bot = Sky2D.press(q, time), top = bot - q[6];
+            if (p.x + p.w <= x0 + 0.04f || p.x >= x1 - 0.04f || p.y >= bot || p.y + p.h <= top) continue;
+            float in = bot - p.y;                                       // quanto il fondo è entrato nella testa
+            if (p.y + p.h - top < 0.5f && p.vy >= 0f) { p.y = top - p.h; p.vy = 0f; p.onGround = true; continue; }
+            if (Sky2D.slamming(q, time) && in < 2.2f) { hurtFrom((x0 + x1) / 2, bot); }
+            if (in < 0.45f && !p.onGround && p.vy < 0f) { p.y = bot; p.vy = 0f; continue; }      // capocciata
+            boolean l = p.x + p.w / 2 < (x0 + x1) / 2; p.x = l ? x0 + 0.03f - p.w : x1 - 0.03f; if (l ? p.vx > 0 : p.vx < 0) p.vx = 0f;
+        }
+        for (float[] b : level.beams) if (Sky2D.beam(b, time) == 1f && p.x + p.w > b[0] + 0.32f && p.x < b[0] + 0.68f && p.y + p.h > b[1] && p.y < b[2]) hurtFrom(b[0] + 0.5f, p.y + p.h / 2);
     }
 
     private void stepPlayer(float dt) {
@@ -536,8 +582,9 @@ public final class Game {
         if (hangOff > 0f) hangOff -= dt;
         if (hang >= 0) { swing(); return; }
         if (!level.ropes.isEmpty() && hangOff <= 0f) grab();
+        if (hang < 0 && !level.magnets.isEmpty() && hangOff <= 0f) stick();
         if (hang >= 0) return;
-        boolean inWater = level.water((int) Math.floor(p.x + p.w / 2), (int) Math.floor(p.y + p.h * 0.55f));
+        boolean inWater = wet(p.x + p.w / 2, p.y + p.h * 0.55f);
         swimming = inWater;
         float maxSpeed = spinActive ? MAX_SPEED * SPIN_SPEED : MAX_SPEED;
         if (inWater) maxSpeed = SWIM_SPEED;
@@ -555,6 +602,8 @@ public final class Game {
             float f = (inWater ? SWIM_FRICTION : p.onGround ? FRICTION : AIR_FRICTION) * dt;
             if (Math.abs(p.vx) <= f) p.vx = 0; else p.vx -= Math.signum(p.vx) * f;
         }
+        boolean mud = !inWater && mired();
+        if (mud) maxSpeed *= 0.42f;
         p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
 
         // salto: un po' di tolleranza se si preme poco prima di toccare terra o poco dopo il bordo
@@ -564,13 +613,13 @@ public final class Game {
         if (p.onGround || inWater) airJumps = 1;
         if (!Charge.doubles(charge) || mini != null && mini.hops()) airJumps = 0;
         if (inWater) {                                          // a nuoto il salto non c'è: si sale con la giravolta
-            boolean out = !level.water((int) Math.floor(p.x + p.w / 2), (int) Math.floor(p.y + 0.15f));
+            boolean out = !wet(p.x + p.w / 2, p.y + 0.15f);
             if (jump && out) p.vy = -SWIM_LEAP;                          // anche col salto: a testa fuori è il balzo sulla riva, sotto è una bracciata in su
             else if (jump && p.vy > -SWIM_RISE) p.vy = Math.max(-SWIM_RISE, p.vy - 40f * dt);
             jumpBuffer = coyote = 0;
             swimPhase += dt * (0.8f + 0.9f * Math.abs(p.vx) / SWIM_SPEED + (spinActive ? 0.8f : 0f));   // bracciate più svelte se si va
             if (spinActive) {
-                boolean headOut = !level.water((int) Math.floor(p.x + p.w / 2), (int) Math.floor(p.y + 0.15f));
+                boolean headOut = !wet(p.x + p.w / 2, p.y + 0.15f);
                 if (headOut && spinT < 0.25f) { p.vy = -SWIM_LEAP; spinT = SPIN_MAX; }      // testa fuori: un balzo sulla riva
                 else p.vy = Math.min(p.vy, -SWIM_RISE);
             }
@@ -599,6 +648,12 @@ public final class Game {
             if (bounceBoost > 0) bounceBoost -= dt;
         }
 
+        if (mud) {                                                      // nelle sabbie si scende piano; ogni salto è una spinta, e dal bordo ci si tira fuori
+            if (press) p.vy = -10.5f; else p.vy = Math.min(p.vy + 30f * dt, 1.15f); if (p.vy < 0f) p.vy = Math.min(0f, p.vy + 14f * dt); airJumps = 1; p.onGround = false; fallFrom = p.y;
+            int qx = (int) Math.floor(p.x + p.w / 2), qf = (int) Math.floor(p.y + p.h + 0.05f);
+            if (level.get(qx, (int) Math.floor(p.y + 0.25f)) == Level.QUICK && (level.get(qx, qf) == Level.QUICK || level.solid(qx, qf))) { die(); return; }      // dove sotto è vuoto ci si passa attraverso
+        }
+
         blown = false;
         for (float[] d : level.drafts) {                                // corrente: solleva, e con la giravolta si scende
             float cx = p.x + p.w / 2;
@@ -614,11 +669,14 @@ public final class Game {
             float ex = e.x + e.w / 2 - p.x - p.w / 2, ey = e.y + e.h - p.y - p.h;
             if (Math.abs(ex) < 6f && Math.abs(ex) > 0.3f && ey > -2f && ey < 5f) drift += Math.signum(ex) * 3.4f * (1f - Math.abs(ex) / 6f);
         }
+        for (float[] b : level.belts) if (p.onGround && p.x + p.w / 2 >= b[0] && p.x + p.w / 2 < b[1] + 1 && Math.abs(p.y + p.h - b[2]) < 0.06f) drift += b[3];
+        for (float[] u : level.gusts) if (p.x + p.w / 2 >= u[0] && p.x + p.w / 2 < u[1]) drift += u[4] * Sky2D.gust(u, time) * (p.onGround ? 0.55f : 1f);
         p.vx += drift;
         float before = p.y + p.h;
         p.move(level, dt);
         p.vx -= drift;
         if (!level.movers.isEmpty()) landRocks(before);
+        if (!level.presses.isEmpty() || !level.beams.isEmpty()) stepPresses(dt);
         for (float[] r : level.rivers) if (p.x + p.w / 2 >= r[0] && p.x + p.w / 2 < r[1] && p.y + p.h > r[2] + 0.55f) { splash = new float[] {p.x + p.w / 2, r[2], 0f}; die(); return; }
         if (level.tall) { if (p.onGround || p.vy < 0f) fallFrom = p.y; else if (p.y - fallFrom > 24f) die(); }
         if (p.headTx >= 0) {                                        // capocciata: il colpo sotto la cassa (sulla rinforzata, a vuoto)

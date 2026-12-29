@@ -216,7 +216,7 @@ public class CheckSky {
             if (Math.abs(w.px - (x - 2f + 0.27f)) > 0.02f || Math.abs(w.pz - z - 0.5f) > 0.02f) moved++;
         }
         ok(moved == 0, "livello " + id + ", fermo sta fermo: niente vento e niente scivolamenti (" + moved + " punti)");
-        ok(w.winds.isEmpty() && new World3D(new MemorySave(), 52).winds.isEmpty() && new World3D(new MemorySave(), 54).winds.isEmpty(), "nessuna raffica nei livelli del cielo a piedi");
+        ok(w.winds.isEmpty(), "nessuna raffica nei livelli del cielo a piedi");
 
         // tornado: tira chi sta fermo, chi corre via se ne libera; giravolta e salto non gli fanno niente
         int caught = 0, free = 0, tw = 0, alive = 0;
@@ -452,22 +452,6 @@ public class CheckSky {
     static int lastTrip;
     static float REACH = 5.6f, HOP = 5.2f;
 
-    /** Livello 52, le rovine di notte. */
-    static void night() {
-        if (REPORT) { World3D w = new World3D(new MemorySave(), 52); for (int i = 0; i < w.trips(); i++) { float[] q = w.tripAt(i, 0f); System.out.printf("     masso %d: %.1f %.1f %.1f%n", i, q[0], q[1], q[2]); } }
-        ID = 52;
-        int[][] L = {{1, 60}, {57, 128}, {153, 225}, {237, 336}, {356, 432}};
-        for (int[] l : L) ok(leg(52, l[0], l[1]), "livello 52: a piedi dalla riga " + l[0] + " alla " + l[1]);
-        int[] all = {0, 1, 2, 3, 4, 5};
-        go("giostra", cross(52, 0f, 29.3f, new int[][] {all}, 0f, 57f, 40));
-        go("traghetto", cross(52, 0f, 128.4f, new int[][] {{6, 7}}, 0f, 153.8f, 40));
-        go("spole", cross(52, 0f, 337.4f, new int[][] {{8}, {9}, {10}, {11}}, 0f, 357f, 40));
-        // il segreto: dalla terza spola, tutta a destra, si salta sull'isola grande; da dietro l'isola, sul masso; e si torna
-        REACH = 7.4f; go("dalle spole all'isola del segreto", cross(52, 0f, 337.4f, new int[][] {{8}, {9}, {10}}, 12.0f, 347f, 40)); REACH = 5.6f;
-        HOP = 6.6f; go("dall'isola del segreto alle spole", cross(52, 11.4f, 346.6f, new int[][] {{10}, {11}}, 0f, 357f, 40)); HOP = 5.2f;
-        secret(52, 18.8f, 350.4f);
-        go("pozzo del vento", rise(52, 0f, 228.4f, 0f, 238.6f, 40));
-    }
     /** Un salto lungo, fuori dal sentiero, nei due versi. */
     static void hop(int id, float x0, float z0, float x1, float z1, String what) {
         World3D w = new World3D(new MemorySave(), id); w.enemies.clear(); w.gemsList.clear();
@@ -549,17 +533,6 @@ public class CheckSky {
         go("gondole", cross(34, 0f, A[11] + 4.4f, new int[][] {{0}, {1}, {2}, {3}}, 0f, A[12] + 1f, 40));
     }
 
-    /** Livello 54, la vetta innevata. */
-    static void peak() {
-        if (REPORT) { World3D w = new World3D(new MemorySave(), 54); for (int i = 0; i < w.trips(); i++) { float[] q = w.tripAt(i, 0f); System.out.printf("     masso %d: %.1f %.1f %.1f%n", i, q[0], q[1], q[2]); } }
-        ID = 54;
-        for (int[] l : new int[][] {{1, 128}, {161, 206}, {225, 279}, {309, 377}, {385, 420}}) ok(leg(54, l[0], l[1]), "livello 54: a piedi dalla riga " + l[0] + " alla " + l[1]);
-        hop(54, -5.6f, 67.2f, -13.0f, 66.4f, "l'isola del segreto"); secret(54, -19.2f, 62.0f);
-        go("funivia", cross(54, 0f, 128.4f, new int[][] {{0, 1}}, 0f, 162f, 40));
-        go("grande ruota", cross(54, 0f, 206.4f, new int[][] {{2, 3, 4, 5, 6}}, 0f, 226.5f, 40));
-        go("correnti", fly(54, 40));
-        go("ultima parete", elevator(54, 0f, 377.6f, 0f, 386.5f, 40));
-    }
 
     /** Di corrente in corrente: ci si butta nella colonna d'aria, si sale, e dalla cima si salta nella prossima. */
     static float fly(int id, int n) {
@@ -728,7 +701,7 @@ public class CheckSky {
     }
 
     public static void main(String[] a) {
-        String only = System.getProperty("only", "57,58,12,24,34,50,52,54");
+        String only = System.getProperty("only", "57,58,12,24,34");
         if (only.contains("12")) {
             ok(run(12, -1, 0, "percorso"), "livello 12: il robot arriva al portone senza cadere");
             eden(); cherubs(12); common(12);
@@ -737,12 +710,6 @@ public class CheckSky {
         if (only.contains("58")) { glades(); common(58); }
         if (only.contains("24")) { fair(); cherubs(24); common(24); }
         if (only.contains("34")) { summit(); cherubs(34); common(34); }
-        if (only.contains("50")) {
-            ok(run(50, -1, 0, "percorso"), "livello 50: il robot arriva al tempio senza cadere");
-            common(50);
-        }
-        if (only.contains("52")) { night(); common(52); }
-        if (only.contains("54")) { peak(); common(54); }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
         System.exit(bad == 0 ? 0 : 1);
     }

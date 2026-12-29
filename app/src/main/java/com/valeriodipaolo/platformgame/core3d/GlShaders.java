@@ -321,9 +321,10 @@ public final class GlShaders {
             + "    vec3 r = reflect(-v, n);\n"
             + "    float up = dot(r, uUpV), tl = 0.17 + 0.16 * fnoise(vec2(r.x * 5.0 + p.y * 0.012, 3.0)) + 0.10 * abs(r.x);\n"
             + "    vec3 sky = mix(vec3(0.86, 0.93, 0.98), vec3(0.34, 0.60, 0.90), smoothstep(0.1, 0.8, up));\n"
-            + "    vec3 refl = mix(vec3(0.17, 0.29, 0.16), sky, smoothstep(tl - 0.07, tl + 0.09, up));\n"
+            + "    vec3 refl = mix(uSpec.y > 0.5 ? vec3(0.42, 0.66, 0.78) : vec3(0.17, 0.29, 0.16), sky, smoothstep(tl - 0.07, tl + 0.09, up));\n"
             + "    float dp = vCol.r, w1 = fnoise(p * 0.21 + 5.0);\n"
             + "    vec3 body = mix(vec3(0.36, 0.50, 0.30), vec3(0.12, 0.42, 0.40), smoothstep(0.0, 0.35, dp)); body = mix(body, vec3(0.05, 0.27, 0.32), smoothstep(0.25, 0.95, dp + (w1 - 0.5) * 0.2));\n"
+            + "    if (uSpec.y > 0.5) { body = mix(vec3(0.46, 0.86, 0.74), vec3(0.06, 0.62, 0.68), smoothstep(0.0, 0.45, dp)); body = mix(body, vec3(0.01, 0.34, 0.56), smoothstep(0.40, 1.05, dp + (w1 - 0.5) * 0.35)); }\n"      // laguna: turchese
             + "    float ca = abs(fnoise(q2 * 1.3) - 0.5) + abs(fnoise(q3 * 0.8 + 7.0) - 0.5);\n"
             + "    body += vec3(0.30, 0.34, 0.20) * smoothstep(0.16, 0.0, ca) * (1.0 - smoothstep(0.0, 0.40, dp)) * near;\n"      // la rete di luce sul fondale basso
             + "    float sh = mix(0.62, 1.0, sunLight(0.8));\n"

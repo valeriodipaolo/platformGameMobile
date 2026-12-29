@@ -37,7 +37,7 @@ final class SkyDecor {
             if (t == AQUEDUCT) aqueduct(d[1], d[2], d[3], d[4], SkyProps.tops(w, i, d[4], d[2]), r);
             else if (t == MENHIR) menhir(d[1], d[3], d[4], r);
             else if (t == TREE) tree(d[1], d[3], d[4], d[5], r);
-            else if (t == ISLE && w.wood) { for (Solid o : w.props.solids) if (o.kind == Solid.ISLE && o.x == d[1] && o.z == d[3]) { s.wood.isle(w, o, r); if (d[4] > 3.2f) falls.isle(w, o, -1.5708f + (d[1] > 0 ? -1 : 1) * (0.25f + 0.55f * r.nextFloat()), r); break; } }
+            else if (t == ISLE && w.wood) { for (Solid o : w.props.solids) if (o.kind == Solid.ISLE && o.x == d[1] && o.z == d[3]) { s.wood.isle(w, o, r); if (d[4] > 3.2f && w.land != 2) falls.isle(w, o, -1.5708f + (d[1] > 0 ? -1 : 1) * (0.25f + 0.55f * r.nextFloat()), r); break; } }
             else if (t == LIFT && w.wood) s.wood.crane(w, d);
             else if (t == ORBIT && w.wood) { if (d[5] == 0f && d.length > 8) s.wood.trestle(w, d); }
             else if (t == FLAGS) flags(d[1], d[3], d[4], r);

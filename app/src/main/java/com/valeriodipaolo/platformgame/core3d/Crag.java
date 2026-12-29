@@ -73,7 +73,7 @@ final class Crag {
         if (n) side(w, x, z, h, 2);
         if (f) side(w, x, z, h, 3);
         Random rr = new Random(x * 131 + z * 17);
-        for (int k = 0; k < 3 && !(w.wood && z >= w.flagZ); k++) s.tuft(Scene3D.K_TUFT, fx + 0.1f + 0.8f * rr.nextFloat(), h - 0.02f, z + 0.1f + 0.8f * rr.nextFloat(), 0.16f + 0.16f * rr.nextFloat(), 3, 0.3f, rr);
+        for (int k = w.land == 2 ? 3 : 0; k < 3 && !(w.wood && z >= w.flagZ); k++) s.tuft(Scene3D.K_TUFT, fx + 0.1f + 0.8f * rr.nextFloat(), h - 0.02f, z + 0.1f + 0.8f * rr.nextFloat(), 0.16f + 0.16f * rr.nextFloat(), 3, 0.3f, rr);
         if (rr.nextFloat() < 0.16f) pebble(fx + 0.15f + 0.7f * rr.nextFloat(), h, z + 0.15f + 0.7f * rr.nextFloat(), 0.07f + 0.08f * rr.nextFloat(), rr);
     }
 
@@ -163,7 +163,7 @@ final class Crag {
                 s.lightAt(v[0], v[2], 1f);
                 float foot = base > -10f ? 0.38f + 0.42f * sm((v[1] - base) / 1.0f) : 0.85f, lip = q[0] <= 1 ? 1.25f : 0.90f;
                 float t = foot * lip * 0.98f;
-                if (w.wood) b.colorf(s.lt[0] * t * Wood.ROCK[0], s.lt[1] * t * Wood.ROCK[1], s.lt[2] * t * Wood.ROCK[2]); else
+                if (w.wood) b.colorf(s.lt[0] * t * Wood.rock[0], s.lt[1] * t * Wood.rock[1], s.lt[2] * t * Wood.rock[2]); else
                 b.colorf(s.lt[0] * t, s.lt[1] * t, s.lt[2] * t);
                 b.vert(v[0], v[1], v[2], mx / m, my / m, mz / m, 0, 0);
             }

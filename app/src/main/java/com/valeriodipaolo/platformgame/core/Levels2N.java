@@ -7,9 +7,10 @@ package com.valeriodipaolo.platformgame.core;
  */
 final class Levels2N {
     private Levels2N() {}
-    static boolean has(int id) { return id == 5 || id == 17 || id == 27 || id == 9 || id == 25 || id == 21 || id == 7 || id == 19 || id == 11 || id == 23 || id == 33; }
+    static boolean has(int id) { return id == 5 || id == 17 || id == 27 || id == 9 || id == 25 || id == 21 || id == 7 || id == 19 || id == 11 || id == 23 || id == 33 || Worlds2D.has(id); }
 
     static Level build(int id) {
+        if (Worlds2D.has(id)) return Worlds2D.build(id);
         switch (id) {
             case 5: return bowling();
             case 17: return snowmen();

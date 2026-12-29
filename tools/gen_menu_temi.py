@@ -5,7 +5,7 @@ D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../app/src/main/re
 def load(n):
     return Image.open(glob.glob(D + n + '.*')[0]).convert('RGBA')
 T = [('bg_sky', 'bg_mountains', 'bg_hills'), ('au_sky', 'au_mountains', 'au_hills'), ('ar_sky', 'ar_mountains', 'ar_hills'), ('sp_sky', 'sp_mountains', 'sp_hills'),
-     ('fr_sky', 'fr_mountains', 'fr_hills'), ('hv_sky', 'hv_mountains', 'hv_hills'), ('r3j_sky', 'r3j_mountains', None), ('sk_night', 'sk_mountains_n', 'sk_hills_n')]
+     ('fr_sky', 'fr_mountains', 'fr_hills'), ('bg_sky', 'mo_mountains', 'mo_hills'), ('hv_sky', 'hv_mountains', 'hv_hills'), ('is_sky', 'is_mountains', 'is_hills'), ('de_sky', 'de_mountains', 'de_hills'), ('fa_sky', 'fa_mountains', 'fa_hills')]
 W, H = 480, 270
 for i, (s, m, h) in enumerate(T):
     im = load(s); k = H * 1.0 / im.height; im = im.resize((max(W, round(im.width * k)), H)).crop((0, 0, W, H))

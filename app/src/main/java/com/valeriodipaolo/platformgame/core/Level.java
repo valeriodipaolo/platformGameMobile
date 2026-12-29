@@ -108,6 +108,26 @@ public final class Level {
     public boolean field;
     /** Percorso da campagna disegnato con la grafica originale dei 2D (Classic2D): stesso cielo, stessi monti, stessa terra. */
     public boolean classic;
+    /** Sabbie mobili: ci si affonda piano, a ogni salto si guadagna un po'; con la testa sotto è finita. */
+    public static final char QUICK = 'Q';
+    /** Maree {da x, a x, riga con l'acqua bassa, riga con l'acqua alta, periodo, fase}: dove il pelo dell'acqua è più in alto si nuota. */
+    public final List<float[]> tides = new ArrayList<float[]>();
+    /** Raffiche {da x, a x, periodo, fase, spinta in caselle al secondo}: soffiano per metà del periodo, col segno del verso. */
+    public final List<float[]> gusts = new ArrayList<float[]>();
+    /** Nastri trasportatori {prima colonna, ultima, riga, velocità}: trascinano chi ci sta sopra. */
+    public final List<float[]> belts = new ArrayList<float[]>();
+    /** Gru magnetiche {da x, a x, riga della rotaia, periodo, fase, lunghezza del cavo}: chi ci salta sotto resta attaccato e viaggia; il salto stacca. */
+    public final List<float[]> magnets = new ArrayList<float[]>();
+    /** Presse e pestelli {colonna, larghezza, riga del fondo in alto, riga del fondo in basso, periodo, fase, altezza del blocco}. */
+    public final List<float[]> presses = new ArrayList<float[]>();
+    /** Raggi {x, riga in alto, riga in basso, periodo, fase} accesi per metà del tempo. */
+    public final List<float[]> beams = new ArrayList<float[]>();
+    /** Atlante delle pareti (Walls2D) quando non è quello della stagione: il legno del ciliegio. -1 = la pietra solita. */
+    public int walls = -1;
+    /** In montagna: da questa riga in su c'è la neve (-1 = da nessuna parte). */
+    public int snow = -1;
+    /** Vani dentro il legno {x0, y0, x1, y1} compresi: dietro si vede la parete interna. */
+    public final List<int[]> hollows = new ArrayList<int[]>();
     /** Massi {colonna, riga in cima, larghezza, altezza}; pali e telai di legno {x, riga in alto, riga in basso}. */
     /** La cassa che nasconde il gettone {colonna, riga}, o null. */
     public int[] coinCrate;
@@ -216,7 +236,7 @@ public final class Level {
 
     public boolean solid(int x, int y) {
         char c = get(x, y);
-        return c != EMPTY && c != FAKE && c != FAKE_GROUND && c != SLOPE_UP && c != SLOPE_DN && c != WATER && c != CLOUD && (c < SLOPE_U1 || c > SLOPE_D2);
+        return c != EMPTY && c != FAKE && c != FAKE_GROUND && c != SLOPE_UP && c != SLOPE_DN && c != WATER && c != QUICK && c != CLOUD && (c < SLOPE_U1 || c > SLOPE_D2);
     }
 
     public boolean slope(int x, int y) {

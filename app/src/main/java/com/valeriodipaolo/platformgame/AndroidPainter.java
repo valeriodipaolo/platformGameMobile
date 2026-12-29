@@ -8,6 +8,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.os.SystemClock;
 
 import com.valeriodipaolo.platformgame.core.Img;
 import com.valeriodipaolo.platformgame.core.Painter;
@@ -15,6 +16,10 @@ import com.valeriodipaolo.platformgame.core.Painter;
 /** Disegna le immagini del gioco su un Canvas Android. */
 final class AndroidPainter implements Painter {
     private static final Bitmap[] cache = new Bitmap[Img.COUNT];
+    /** Quando è servita l'ultima volta ogni immagine, quanti byte ci sono in memoria, e oltre quanti si lasciano andare quelle ferme da un po' (i temi giocati prima). */
+    private static final long[] seen = new long[Img.COUNT];
+    private static long held;
+    private static final long LIMIT = 110L << 20, IDLE = 20000L;
     private static Resources res;
     private static String pkg;
     private final Paint imagePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -44,13 +49,22 @@ final class AndroidPainter implements Painter {
             int id = res.getIdentifier(Img.NAMES[img], "drawable", pkg);
             b = BitmapFactory.decodeResource(res, id, opts);
             if (b == null) throw new IllegalStateException("Immagine mancante: " + Img.NAMES[img]);
-            cache[img] = b;
+            cache[img] = b; held += b.getByteCount(); seen[img] = SystemClock.uptimeMillis();
+            if (held > LIMIT) tidy();
         }
+        seen[img] = SystemClock.uptimeMillis();
         return b;
+    }
+
+    /** I temi 2D sono dieci e ognuno ha i suoi fondali: quelli che non si vedono da venti secondi si lasciano al garbage collector (si ricaricano se servono). */
+    private static void tidy() {
+        long now = SystemClock.uptimeMillis();
+        for (int i = 0; i < cache.length; i++) if (cache[i] != null && seen[i] != 0L && now - seen[i] > IDLE) { held -= cache[i].getByteCount(); cache[i] = null; }
     }
 
     /** Lascia andare un'immagine già passata alla scheda grafica (se servirà di nuovo, si ricaricherà). */
     static synchronized void release(int img) {
+        if (cache[img] != null) held -= cache[img].getByteCount();
         cache[img] = null;
     }
 

@@ -131,9 +131,9 @@ public final class Img {
             /** Paesaggi dei temi nel menu (tools/gen_menu_temi.py), nell'ordine di Levels.GROUPS. */
             MENU = FX_LEAVES + 5,
             /** Bolla di carica dei livelli con l'acqua (tools/gen_segreti_autunno.py). */
-            FX_CHARGE = MENU + 8,
+            FX_CHARGE = MENU + 10,
             /** Il sottosuolo dei livelli 2D d'autunno (tools/gen_sottosuolo.py, disegnato da Under2D). */
-            U2_FAR = MENU + 9, U2_ROOTS = U2_FAR + 1, U2_MASS = U2_FAR + 2, U2_FLOOR = U2_FAR + 3, U2_CEIL = U2_FAR + 4, U2_WALL = U2_FAR + 5, U2_BRIDGE = U2_FAR + 6, U2_GLOW = U2_FAR + 7, U2_STALA = U2_FAR + 8, U2_STALAG = U2_FAR + 9, U2_SLOPE = U2_FAR + 10, U2_WEB = U2_FAR + 11, U2_RAY = U2_FAR + 12,
+            U2_FAR = MENU + 11, U2_ROOTS = U2_FAR + 1, U2_MASS = U2_FAR + 2, U2_FLOOR = U2_FAR + 3, U2_CEIL = U2_FAR + 4, U2_WALL = U2_FAR + 5, U2_BRIDGE = U2_FAR + 6, U2_GLOW = U2_FAR + 7, U2_STALA = U2_FAR + 8, U2_STALAG = U2_FAR + 9, U2_SLOPE = U2_FAR + 10, U2_WEB = U2_FAR + 11, U2_RAY = U2_FAR + 12,
             U2_SEASONS = U2_FAR + 13,      // le stesse prime undici, per estate, inverno, primavera e fuoco
             /** Lastra di ghiaccio sottile (tools/gen_ghiaccio.py). */
             AR_CRUMBLE = U2_SEASONS + 44,
@@ -145,8 +145,18 @@ public final class Img {
             /** Orlo e crepe delle nuvole che cedono, nel cielo 3D (tools/gen_crepe.py). */
             R3E_CREPE = BELL_HOOK + 1,
             /** La pietra dei livelli 2D, un atlante per tema, e le lastre di marmo che cedono (tools/gen_pareti2d.py, disegnate da Walls2D). */
-            W2_WALLS = BELL_HOOK + 2, W2_CRUMBLE = W2_WALLS + 6,
-            COUNT = BELL_HOOK + 9;
+            W2_WALLS = BELL_HOOK + 2, W2_CRUMBLE = W2_WALLS + 6, W2_CHERRY = W2_CRUMBLE + 1, CH_CROWN = W2_CHERRY + 1, CH_HOLLOW = CH_CROWN + 2, CH_PUFF = CH_HOLLOW + 1, CH_CLOCK = CH_PUFF + 1,
+            W_BASE = CH_CLOCK + 1, W_STEP = 19, NE_GROUND = W_BASE + 4 * W_STEP, IS_PALM = NE_GROUND + 4,
+            MO_FIR = IS_PALM + 1, NE_FIR = MO_FIR + 1, NE_ICICLE = MO_FIR + 2, MO_ROCK = MO_FIR + 3, DE_CACTUS = MO_FIR + 4, FA_LAMP = MO_FIR + 5,
+            NE_CRUMBLE = FA_LAMP + 1, NE_THORN = NE_CRUMBLE + 1, NE_HILLS = NE_CRUMBLE + 2,
+            MO_DEN = NE_HILLS + 1,
+            IS_PRESS = MO_DEN + 1, FA_PRESS = IS_PRESS + 1, FA_BELT = IS_PRESS + 2, FA_ROLLER = IS_PRESS + 3, FA_MAGNET = IS_PRESS + 4, DE_QUICK = IS_PRESS + 5, IS_VINE = IS_PRESS + 6,
+            DE_PRESS = IS_VINE + 1, W_BACK = IS_VINE + 2,
+            MG_CHEST = W_BACK + 3, MG_WORM = MG_CHEST + 1, MG_WORM_SEG = MG_CHEST + 2, MG_BARREL = MG_CHEST + 3, MG_SKULL = MG_CHEST + 4, MG_BOT = MG_CHEST + 5,
+            COUNT = MG_BOT + 3;
+    /** I pezzi dei mondi aggiunti (temi 6 isola, 7 deserto, 8 fabbrica, 9 montagna), nell'ordine in cui stanno in NAMES. */
+    public static final int L_SKY = 0, L_MOUNTAINS = 1, L_HILLS = 2, L_GROUND = 3, L_WALLS = 4, L_SLOPE = 5, L_FRINGE = 6, L_CRUMBLE = 7, L_THORN = 8, L_FOES = 9;
+    static int world(int theme, int k) { return W_BASE + (theme - 6) * W_STEP + k; }
 
     private static final int[] T2_OF = {HV_SKY, HV_MOUNTAINS, HV_HILLS, HV_FRINGE, HV_BRICK, HV_STONE, HV_SPRING, HV_CRUMBLE, HV_BOLT, HV_STORM, HV_STORM_C, HV_SEA};
 
@@ -158,7 +168,7 @@ public final class Img {
     public static int caveRock(int theme) { int k = caveIdx(theme); return k < 0 ? CAVE_ROCK : CAVE_THEMED + 2 * k; }
 
     /** Parete di fondo della grotta per il tema del livello 2D. */
-    public static int caveBg(int theme) { int k = caveIdx(theme); return k < 0 ? CAVE_BG : CAVE_THEMED + 2 * k + 1; }
+    public static int caveBg(int theme) { if (theme >= 6 && theme <= 8) return W_BACK + theme - 6; int k = caveIdx(theme); return k < 0 ? CAVE_BG : CAVE_THEMED + 2 * k + 1; }
 
     private static int caveIdx(int theme) { return theme == 1 ? 0 : theme == 2 ? 1 : theme == 3 ? 2 : theme == 4 ? 3 : -1; }
 
@@ -264,12 +274,14 @@ public final class Img {
         "fx_log", "fx_bell", "fx_angel_0", "fx_angel_1", "fx_angel_2", "fx_rose", "fx_trap", "fx_burst", "fx_rope", "fx_stem",
         "o2_log", "o2_logend", "o2_board", "o2_post", "o2_rock_a", "o2_rock_b", "o2_rock_c", "o2_rock_d", "o2_raft", "o2_cliff", "o2_crown_a", "o2_crown_b", "o2_trunk", "crate_bit_0", "crate_bit_1", "crate_bit_2",
         "fx_leaves", "fx_leaf_0", "fx_leaf_1", "fx_leaf_2", "fx_boulder",
-        "menu_0", "menu_1", "menu_2", "menu_3", "menu_4", "menu_5", "menu_6", "menu_7",
+        "menu_0", "menu_1", "menu_2", "menu_3", "menu_4", "menu_5", "menu_6", "menu_7", "menu_8", "menu_9",
         "fx_charge",
         "u2_far", "u2_roots", "u2_mass", "u2_floor", "u2_ceil", "u2_wall", "u2_bridge", "u2_glow", "u2_stala", "u2_stalag", "u2_slope", "u2_web", "u2_ray", "u2_far_su", "u2_roots_su", "u2_mass_su", "u2_floor_su", "u2_ceil_su", "u2_wall_su", "u2_bridge_su", "u2_glow_su", "u2_stala_su", "u2_stalag_su", "u2_slope_su", "u2_far_wi", "u2_roots_wi", "u2_mass_wi", "u2_floor_wi", "u2_ceil_wi", "u2_wall_wi", "u2_bridge_wi", "u2_glow_wi", "u2_stala_wi", "u2_stalag_wi", "u2_slope_wi", "u2_far_sp", "u2_roots_sp", "u2_mass_sp", "u2_floor_sp", "u2_ceil_sp", "u2_wall_sp", "u2_bridge_sp", "u2_glow_sp", "u2_stala_sp", "u2_stalag_sp", "u2_slope_sp", "u2_far_fr", "u2_roots_fr", "u2_mass_fr", "u2_floor_fr", "u2_ceil_fr", "u2_wall_fr", "u2_bridge_fr", "u2_glow_fr", "u2_stala_fr", "u2_stalag_fr", "u2_slope_fr", "ar_crumble",
         "mg_apple", "mg_pear", "mg_peach", "mg_cone", "mg_ball", "mg_queen_0", "mg_queen_1", "mg_sting", "mg_nut", "mg_hive", "mg_basket", "mg_flower", "mg_ring", "mg_fir", "mg_hornet_0", "mg_hornet_1",
         "fx_puleggia", "r3e_crepe",
-        "w2_su", "w2_au", "w2_ar", "w2_fr", "w2_sp", "w2_hv", "w2_crumble"
+        "w2_su", "w2_au", "w2_ar", "w2_fr", "w2_sp", "w2_hv", "w2_crumble",
+        "w2_ci", "ch_crown_a", "ch_crown_b", "ch_hollow", "ch_puff", "ch_clock",
+        "is_sky", "is_mountains", "is_hills", "is_ground", "is_walls", "is_slope", "is_fringe", "is_crumble", "is_thorn", "s2_6_0", "s2_6_1", "s2_6_2", "s2_6_3", "s2_6_4", "s2_6_5", "s2_6_6", "s2_6_7", "s2_6_8", "s2_6_9", "de_sky", "de_mountains", "de_hills", "de_ground", "de_walls", "de_slope", "de_fringe", "de_crumble", "de_thorn", "s2_7_0", "s2_7_1", "s2_7_2", "s2_7_3", "s2_7_4", "s2_7_5", "s2_7_6", "s2_7_7", "s2_7_8", "s2_7_9", "fa_sky", "fa_mountains", "fa_hills", "fa_ground", "fa_walls", "fa_slope", "fa_fringe", "fa_crumble", "fa_thorn", "s2_8_0", "s2_8_1", "s2_8_2", "s2_8_3", "s2_8_4", "s2_8_5", "s2_8_6", "s2_8_7", "s2_8_8", "s2_8_9", "bg_sky", "mo_mountains", "mo_hills", "mo_ground", "mo_walls", "mo_slope", "mo_fringe", "mo_crumble", "mo_thorn", "s2_9_0", "s2_9_1", "s2_9_2", "s2_9_3", "s2_9_4", "s2_9_5", "s2_9_6", "s2_9_7", "s2_9_8", "s2_9_9", "ne_ground", "ne_walls", "ne_slope", "ne_fringe", "is_palm", "mo_fir", "ne_fir", "ne_icicle", "mo_rock", "de_cactus", "fa_lamp", "ne_crumble", "ne_thorn", "ne_hills", "mo_den", "is_press", "fa_press", "fa_belt", "fa_roller", "fa_magnet", "de_quick", "is_vine", "de_press", "is_back", "de_back", "fa_back", "mg_chest", "mg_worm", "mg_worm_seg", "mg_barrel", "mg_skull", "mg_bot_ok", "mg_bot_bad", "mg_bot_off"
     };
 
     /** L'immagine del sottosuolo (una delle U2_) nella serie della stagione th. */

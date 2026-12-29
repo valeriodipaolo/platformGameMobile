@@ -57,3 +57,11 @@ Livelli 2D in `core/LevelsB.java`, 3D in `core3d/Levels3B.java`, modelli dei nem
 - Poco prima del portone c'è una **catapulta**: stando sopra e premendo la trottola il robot viene lanciato all'inizio del livello (tenendo la cella), utile se si è arrivati al portone senza chiave.
 - Ordine dei livelli per tema: ogni coppia della seconda serie segue la coppia dello stesso tema (1-2, 13-14, 3-4, 15-16, 5-6, 17-18, 9-10, 21-22, 7-8, 19-20, 11-12, 23-24).
 - Controlli: `tools/preview/CheckGate.java` (chiusura, apertura, vittoria oltre l'ingresso, catapulta) in `check.sh`.
+
+## Temi e livelli nuovi (29 dicembre 2026)
+
+- **Primavera** (75–78), **Montagna** (79–85, al posto delle "Prove"), **Isola** (86–89), **Deserto** (90–93), **Fabbrica** (94–97). Ordine e gruppi in `core/Levels.java`.
+- Livelli 2D in `core/Worlds2D.java` (attrezzi comuni, ciliegio, soffioni, montagna) e `core/Exotic2D.java` (marea, liane, sabbie, piramide, nastri, gru); le macchine sono liste di `core/Level.java` (`tides`, `gusts`, `belts`, `magnets`, `presses`, `beams`) mosse da `core/Sky2D.java` e `core/Game.java`.
+- Livelli 3D in `core3d/LevelSpring.java`, `core3d/LevelAlp.java`, `core3d/LevelLands.java`; montagna, laguna e canyon usano la macchina del bosco (`core3d/Wood.java`, varianti `alp` e `land`).
+- Minigiochi: `core/MiniClimb.java`, `MiniDig.java`, `MiniWorm.java`, `MiniSort.java`.
+- Immagini: `tools/gen_ciliegi.py`, `tools/gen_mondi2d.py`, `tools/gen_foes6.py`, `tools/gen_menu_temi.py`. Controlli: `CheckField`, `Check3N`, `CheckMini`.

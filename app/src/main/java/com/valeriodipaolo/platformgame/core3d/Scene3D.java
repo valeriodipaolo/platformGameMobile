@@ -51,7 +51,7 @@ public final class Scene3D {
             {0.80f, 1.0f, 0.60f}, {1.0f, 0.96f, 0.98f}, {0.72f, 1.0f, 0.55f}};
     /** Estate: cespugli di un verde naturale, più scuro e meno acido. */
     static final float[][] SUMMER_TINT = {{0.62f, 0.74f, 0.50f}, {0.56f, 0.70f, 0.52f}, {0.70f, 0.76f, 0.46f}, {0.52f, 0.66f, 0.48f}};
-    float[][] tints() { return jungle ? JUNGLE_TINT : spring ? SPRING_TINT : ktex == K_TEX_SUMMER ? SUMMER_TINT : ktex == Wood.K_TEX ? Wood.TINT : AUTUMN_TINT; }
+    float[][] tints() { return jungle ? JUNGLE_TINT : spring ? SPRING_TINT : ktex == K_TEX_SUMMER ? SUMMER_TINT : ktex == Wood.K_TEX || ktex == Wood.K_TEX_SNOW ? Wood.TINT : AUTUMN_TINT; }
 
     private static final class Tree {
         float x, y, z, h, rad, tint;
@@ -1371,7 +1371,7 @@ public final class Scene3D {
             standing = new int[w.height.length];
             for (int i = 0; i < w.height.length; i++) { standing[i] = w.height[i]; if (w.breakH[i] != 0) w.height[i] = w.breakFloor[i]; }
         }
-        heaven = w.theme == 12;
+        heaven = w.theme == 12; Wood.rock = w.land == 1 ? Wood.ROCK_ISLE : w.land == 2 ? Wood.ROCK_CANYON : Wood.ROCK; Wood.soil = w.land == 2 ? 0.80f : 1.05f; Wood.soilG = w.land == 2 ? 0.88f : 1f; Wood.soilB = w.land == 2 ? 0.76f : 1f;
         pitD = heaven ? 20f : PIT_DEPTH;
         spring = w.theme == 10;
         jungle = w.theme == 14 || w.theme == 16 || w.theme == 18;
@@ -1380,7 +1380,7 @@ public final class Scene3D {
         autumn = w.theme == 4 || spring || jungle;       // la primavera (e la giungla) usano gli alberi a chioma larga dell'autunno, con altri colori
         aurora = w.theme == 6;
         fire = w.theme == 8;
-        ktex = dry == 20 ? K_TEX_DESERT : dry == 22 ? K_TEX_FACTORY : dry == 24 ? K_TEX_MINE : jungle ? K_TEX_JUNGLE : heaven ? w.eden ? Eden.K_TEX : w.wood ? Wood.K_TEX : K_TEX_HEAVEN : spring ? K_TEX_SPRING : fire ? K_TEX_FIRE : aurora ? K_TEX_AURORA : autumn ? K_TEX_AUTUMN : K_TEX_SUMMER;
+        ktex = dry == 20 ? K_TEX_DESERT : dry == 22 ? K_TEX_FACTORY : dry == 24 ? K_TEX_MINE : jungle ? K_TEX_JUNGLE : heaven ? w.eden ? Eden.K_TEX : w.wood ? w.alp == 2 ? Wood.K_TEX_SNOW : w.land == 1 ? Wood.K_TEX_ISLE : w.land == 2 ? Wood.K_TEX_CANYON : Wood.K_TEX : K_TEX_HEAVEN : spring ? K_TEX_SPRING : fire ? K_TEX_FIRE : aurora ? K_TEX_AURORA : autumn ? K_TEX_AUTUMN : K_TEX_SUMMER;
         if (!autumn && !heaven) { fogR = 0.56f; fogG = 0.62f; fogB = 0.38f; }      // estate: luce verde-oro tra i tronchi
         if (heaven) { hour = SkyHour.of(w.hour); fogR = hour.fog[0]; fogG = hour.fog[1]; fogB = hour.fog[2]; lip = 0.5f; }
         else if (spring) { fogR = 0.88f; fogG = 0.68f; fogB = 0.74f; lip = 0.5f; }
@@ -1533,10 +1533,11 @@ public final class Scene3D {
         // più largo del corridoio: il vuoto frastagliato entra nei lati; nei livelli bui (miniera, notte) arriva fin sotto le pareti,
         // così da una fessura tra due superfici si vede il fondo scuro e non il cielo chiaro
         float fw = dry == 24 || isle == 18 ? 30f : HALF + 3.2f;
-        if (fire) stripZ(b, -fw - 1f, fw + 1f, -LAVA_DEPTH, z0, z1, -fw - 1f, z1, fw + 1f, z0);      // lava: la trama la calcola lo shader dalla posizione
+        boolean melt = fire || w.levelNo == 96;
+        if (melt) stripZ(b, -fw - 1f, fw + 1f, -LAVA_DEPTH, z0, z1, -fw - 1f, z1, fw + 1f, z0);      // lava: la trama la calcola lo shader dalla posizione
         else stripZ(b, -fw, fw, -PIT_DEPTH, z0, z1, 0.5f, 0.5f, 0.5f, 0.5f);   // a strisce: segue i dossi del terreno
         pitFloor = b.build(-1, false, true);
-        if (fire) { pitFloor.spec = FireFx.LAVA; pitFloor.castShadow = false; }
+        if (melt) { pitFloor.spec = FireFx.LAVA; pitFloor.castShadow = false; }
         if (spring || jungle) {                                    // nei burroni scorre un fiume: due piani d'acqua, quello sopra trasparente e mosso
             float wy = -0.75f, zl = (z1 - z0) / 3f;
             b = new MeshBuilder();
@@ -1576,7 +1577,7 @@ public final class Scene3D {
                                 Math.max(2, Math.round((D[k + 1] - D[k]) * 8)), 8, z, new Shade() {
                             public void vert(MeshBuilder g, float x, float zz) {
                                 float d = Math.abs(x) - HALF, t = d / SEAM, bs = (0.98f - 0.13f * t) * (1f - 0.7f * lipDrop(x, zz) / lip * 0.45f);
-                                if (w.wood) ground(g, x, zz, x * 0.5f, zz * 0.5f, craggy ? Wood.ROCK[0] : 1.05f, craggy ? Wood.ROCK[1] : 1.05f, craggy ? Wood.ROCK[2] : 1.05f); else if (heaven) ground(g, x, zz, zz * 0.5f, (d * 0.7f - groundAt(x, zz)) * 0.5f, bs, bs, bs); else
+                                if (w.wood) ground(g, x, zz, x * 0.5f, zz * 0.5f, craggy ? Wood.rock[0] : Wood.soil, craggy ? Wood.rock[1] : Wood.soil * Wood.soilG, craggy ? Wood.rock[2] : Wood.soil * Wood.soilB); else if (heaven) ground(g, x, zz, zz * 0.5f, (d * 0.7f - groundAt(x, zz)) * 0.5f, bs, bs, bs); else
                                 ground(g, x, zz, x * 0.5f, zz * 0.5f, bs * (1 + (seamG[0] - 1) * t), bs * (1 + (seamG[1] - 1) * t), bs * (1 + (seamG[2] - 1) * t));
                             }
                         });
@@ -1609,8 +1610,8 @@ public final class Scene3D {
                             float ya = groundAt(side * (HALF + A[0]), A[1]), yb = groundAt(side * (HALF + B[0]), B[1]), yc = groundAt(side * (HALF + C[0]), C[1]);
                             float ny = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]), nd = (yb - ya) * (C[1] - A[1]) - (B[1] - A[1]) * (yc - ya), nz = (B[0] - A[0]) * (yc - ya) - (yb - ya) * (C[0] - A[0]);
                             boolean rk = nd * nd + nz * nz > 0.95f * ny * ny;
-                            MeshBuilder t = mb(rk ? K_FOREST : K_BANK, z);
-                            for (float[] v : new float[][] {A, B, C}) ground(t, side * (HALF + v[0]), v[1], side * (HALF + v[0]) * 0.5f, v[1] * 0.5f, rk ? Wood.ROCK[0] : 1.05f, rk ? Wood.ROCK[1] : 1.05f, rk ? Wood.ROCK[2] : 1.05f);
+                            MeshBuilder t = mb(rk ? K_FOREST : w.land == 1 && Math.min(ya, Math.min(yb, yc)) < Wood.lake(w, z) + 1.1f + 0.7f * vnoise(z * 0.3f, side * 5f, 124) ? K_DIRT : K_BANK, z);
+                            for (float[] v : new float[][] {A, B, C}) ground(t, side * (HALF + v[0]), v[1], side * (HALF + v[0]) * 0.5f, v[1] * 0.5f, rk ? Wood.rock[0] : Wood.soil, rk ? Wood.rock[1] : Wood.soil * Wood.soilG, rk ? Wood.rock[2] : Wood.soil * Wood.soilB);
                         }
                         continue;
                     }
@@ -1619,12 +1620,12 @@ public final class Scene3D {
                         if (scar) { float dk = 0.95f + 0.25f * (vnoise(zz * 0.8f, d * 3f, 96) - 0.5f); ground(g, x, zz, zz * 0.5f, groundAt(x, zz) * 0.5f + d * 0.2f, dk, dk * 0.9f, dk * 0.8f); }
                         else if (grassy) {
                             float t = d / SEAM, bs = 0.98f - 0.13f * t;
-                            if (w.wood) ground(g, x, zz, x * 0.5f, zz * 0.5f, cliffy ? Wood.ROCK[0] : 1.05f, cliffy ? Wood.ROCK[1] : 1.05f, cliffy ? Wood.ROCK[2] : 1.05f);
+                            if (w.wood) ground(g, x, zz, x * 0.5f, zz * 0.5f, cliffy ? Wood.rock[0] : Wood.soil, cliffy ? Wood.rock[1] : Wood.soil * Wood.soilG, cliffy ? Wood.rock[2] : Wood.soil * Wood.soilB);
                             else if (heaven) ground(g, x, zz, zz * 0.5f, (d * 0.7f - groundAt(x, zz)) * 0.5f, bs, bs, bs);      // fianchi: la trama scende con la roccia, senza stirarsi
                             else if (dry == 24) ground(g, x, zz, zz * 0.5f, groundAt(x, zz) * 0.5f + d * 0.25f, bs, bs, bs);   // parete: la trama corre in verticale
                             else ground(g, x, zz, x * 0.5f, zz * 0.5f, bs * (1 + (seamG[0] - 1) * t), bs * (1 + (seamG[1] - 1) * t), bs * (1 + (seamG[2] - 1) * t));
                         } else if (w.wood) {
-                            ground(g, x, zz, x * 0.5f, zz * 0.5f, cliffy ? Wood.ROCK[0] : 1.05f, cliffy ? Wood.ROCK[1] : 1.05f, cliffy ? Wood.ROCK[2] : 1.05f);
+                            ground(g, x, zz, x * 0.5f, zz * 0.5f, cliffy ? Wood.rock[0] : Wood.soil, cliffy ? Wood.rock[1] : Wood.soil * Wood.soilG, cliffy ? Wood.rock[2] : Wood.soil * Wood.soilB);
                         } else if (heaven) {
                             ground(g, x, zz, zz * 0.4f, (d * 0.7f - groundAt(x, zz)) * 0.4f, 0.95f, 0.95f, 0.95f);
                         } else if (dry == 24) {
@@ -1744,7 +1745,7 @@ public final class Scene3D {
                 boolean steep = heaven && !w.eden && (k == K_BANK && !w.wood || k == K_FOREST);
                 boolean vapor = w.eden && (k == K_GRASS || k == K_BANK || k == K_FOREST);
                 if (steep || vapor) mbs[k][c].worldUV();
-                Mesh mesh = mbs[k][c].build(k == K_TRAIL ? Img.R3_TRAIL : k == K_FROND ? w.wood ? Img.R3_BRANCH : Img.R3J_FROND : k < ktex.length ? ktex[k] : -1, k == K_RAY || k == K_TRAIL, true);
+                Mesh mesh = mbs[k][c].build(k == K_TRAIL ? Img.R3_TRAIL : k == K_FROND ? w.wood ? w.land > 0 ? Img.R3J_FROND : w.alp == 2 ? Img.R3B_BRANCH : Img.R3_BRANCH : Img.R3J_FROND : k < ktex.length ? ktex[k] : -1, k == K_RAY || k == K_TRAIL, true);
                 mbs[k][c] = null;                       // il builder non serve più: la memoria si libera subito, non a fine costruzione
                 mesh.releasable = true;
                 if (w.snow != null) mesh.snow = nodes(w.snow, zBase + (c + 0.5f) * CH);
@@ -2543,6 +2544,7 @@ public final class Scene3D {
 
     /** Ciuffo d'erba (o di fiori): cartoncini disposti a raggiera che si aprono verso l'esterno. */
     void tuft(int kind, float x, float y, float z, float size, int cards, float lean, Random r) {
+        if (dry == 22) return;                                    // in fabbrica non cresce l'erba
         if (lip > 0 && edgeField(x, z) < 0.05f) return;                // sopra il vuoto frastagliato non cresce niente
         MeshBuilder b = mb(kind, z);
         lightAt(x, z, 1f);
@@ -2681,7 +2683,7 @@ public final class Scene3D {
     /** Vertice del sottobosco ai lati (oltre la cucitura con il prato): a distanza d dal bordo del sentiero. */
     private void forestVert(MeshBuilder g, int side, float d, float zz, float[] seamF) {
         float x = side * (HALF + d);
-        if (lvl.wood) { boolean rk = g == mb(K_FOREST, zz) || g == mb(K_FOREST, zz - 0.01f); ground(g, x, zz, x * 0.5f, zz * 0.5f, rk ? Wood.ROCK[0] : 1.05f, rk ? Wood.ROCK[1] : 1.05f, rk ? Wood.ROCK[2] : 1.05f); return; }
+        if (lvl.wood) { boolean rk = g == mb(K_FOREST, zz) || g == mb(K_FOREST, zz - 0.01f); ground(g, x, zz, x * 0.5f, zz * 0.5f, rk ? Wood.rock[0] : Wood.soil, rk ? Wood.rock[1] : Wood.soil * Wood.soilG, rk ? Wood.rock[2] : Wood.soil * Wood.soilB); return; }
         if (heaven) { ground(g, x, zz, zz * 0.4f, (d * 0.7f - groundAt(x, zz)) * 0.4f, 0.95f, 0.95f, 0.95f); return; }
         float t = Math.min(1f, (d - SEAM) / 4f), bs = 0.85f - 0.15f * t;
         ground(g, x, zz, x * 0.34f, zz * 0.34f, bs * (seamF[0] + (1 - seamF[0]) * t), bs * (seamF[1] + (1 - seamF[1]) * t), bs * (seamF[2] + (1 - seamF[2]) * t));
@@ -3566,7 +3568,7 @@ public final class Scene3D {
         else g.draw(mountains, m, 1, 1, 1, 1, aurora ? 0.35f : isle == 18 || dry == 24 ? 0.15f : 1);
         // (le montagne sono già ritoccate nella texture)
 
-        if (!heaven) g.draw(pitFloor, ident, 1, 1, 1, 1, isle == 18 ? 0.1f : jungle || spring ? 0.2f : fire ? 1f : 0f);
+        if (!heaven) g.draw(pitFloor, ident, 1, 1, 1, 1, isle == 18 ? 0.1f : jungle || spring ? 0.2f : fire || w.levelNo == 96 ? 1f : 0f);
         if (spring || jungle) {
             Mat4.setIdentity(m);
             Mat4.translate(m, 0.18f * (float) Math.sin(w.time * 0.7f), -0.7f + 0.03f * (float) Math.sin(w.time * 1.9f), 0.25f * (float) Math.sin(w.time * 0.5f));
@@ -3785,7 +3787,7 @@ public final class Scene3D {
             g.draw(fx.mesh, ident, 1f, 1f, 1f, 1f, 1f);
         }
         if (!heaven && (spring || (!w.springs.isEmpty() && padDome != null))) drawSpringProps(w, g);
-        if (jungle || dry != 0) drawIslandProps(w, g);
+        if (jungle || dry != 0 || spring && !w.rafts.isEmpty()) drawIslandProps(w, g);
         if (dry != 0) drawDryProps(w, g);
         drawBooms(w, g);
         if (w.chase == 1) { drawHive(w, g); drawBees(w, g); }
@@ -3853,6 +3855,27 @@ public final class Scene3D {
             Mat4.scale(m, sz, sz, sz);
             float[] c = jungle ? JUNGLE_TINT[(int) (hv * 4.999f)] : heaven ? GOLD_TINT[(int) (hv * 3.999f)] : spring ? PETAL_TINT[(int) (hv * 3.999f)] : LEAF_TINT[(int) (hv * 4.999f)];
             g.draw(leaf, m, c[0], c[1], c[2], 1, 0.15f);
+        }
+        if (spring && !w.winds.isEmpty()) petalGusts(w, g);
+    }
+
+    /** Petali portati di traverso dalle raffiche: strisciano piano, si alzano in volo quando la raffica arriva. Il cammino fatto cresce sempre con continuità. */
+    private void petalGusts(World3D w, Gfx3D g) {
+        final float span = 14f;
+        for (float[] wd : w.winds) {
+            if (wd[1] < camZ - 2f || wd[0] > camZ + 40f) continue;
+            float per = wd[2], q = (w.time + wd[3]) / per, n = (float) Math.floor(q), ph = (q - n) * per, G = World3D.GUST, V = 11f, go = 2f * G / 3.14159f * V, k = World3D.gust(wd, w.time);
+            float run = n * go + (ph < G ? G / 3.14159f * (1f - (float) Math.cos(Math.PI * ph / G)) * V : go) + 0.5f * w.time;
+            float soon = ph > per - 0.9f ? 1f - (per - ph) / 0.9f : 0f;                                      // il preavviso: i petali a terra cominciano a fremere
+            int cnt = (int) ((wd[1] - wd[0]) * 13f);
+            for (int i = 0; i < cnt; i++) {
+                float hx = hash(i, 1, 811), hy = hash(i, 2, 812), hz = hash(i, 3, 813), hv = hash(i, 4, 814), z = wd[0] + (wd[1] - wd[0]) * hz;
+                if (z < camZ - 1f || z > camZ + 34f) continue;
+                float x = (((hx * span + run * (0.75f + 0.5f * hv)) % span) + span) % span - span / 2; if (wd[4] < 0) x = -x;
+                float lift = 0.10f + (0.12f * soon + k) * (0.25f + 2.6f * hy), y = groundAt(x, z) + lift + 0.12f * (float) Math.sin(w.time * 5f + hx * 9f) * (k + 0.3f * soon);
+                Mat4.setIdentity(m); Mat4.translate(m, x, Math.max(-0.3f, y), z); Mat4.rotateY(m, w.time * (1f + 6f * k) * (hv - 0.5f) + hx * 6.28f); Mat4.rotateX(m, 1.3f + (k + soon) * (float) Math.sin(w.time * 7f + hz * 9f));
+                float sz = (0.15f + 0.12f * hv) * (1f + 0.35f * k); Mat4.scale(m, sz * (1f + 0.9f * k), sz, sz); float[] c = PETAL_TINT[(int) (hv * 3.999f)]; g.draw(leaf, m, c[0], c[1], c[2], 1, 0.45f);
+            }
         }
     }
 
@@ -4361,6 +4384,7 @@ public final class Scene3D {
 
     private Mesh[] crateKinds;
     private float gateY;
+    private Mesh lily, lotus;
     private Mesh boomBall, boomRing, crusherBlock, crusherChain, crusherBeam, crusherPost, raftMesh, boulderMesh;
 
     private void buildBoom() {
@@ -4692,11 +4716,23 @@ public final class Scene3D {
             Mat4.setIdentity(m);
             Mat4.translate(m, r[0] - HALF + 0.5f, -0.18f - 0.9f * sink + 0.04f * (float) Math.sin(w.time * 2f + z), z);
             Mat4.rotateZ(m, 0.04f * (float) Math.sin(w.time * 1.6f + z * 0.7f) + (r[2] >= 0 ? 0.1f * (float) Math.sin(w.time * 30f) * (1 - sink) : 0));
+            if (spring) {                                              // ninfee: una foglia sola anche quando occupa quattro caselle
+                float n = r.length > 6 ? r[6] : 1f; if (n == 0f) continue;
+                if (lily == null) lily = LilyModels.leaf(); if (lotus == null) lotus = LilyModels.flower();
+                float cx = r[0] - HALF + n / 2, cz = r[1] + n / 2, bob = 0.03f * (float) Math.sin(w.time * 1.8f + cz);
+                Mat4.setIdentity(m); Mat4.translate(m, cx, -0.07f - 0.9f * sink + bob, cz); Mat4.rotateY(m, hash((int) r[0], (int) r[1], 77) * 6.283f); Mat4.rotateZ(m, 0.03f * (float) Math.sin(w.time * 1.3f + cz) + (r[2] >= 0 ? 0.05f * (float) Math.sin(w.time * 26f) * (1 - sink) : 0));
+                Mat4.scale(m, n * 0.49f, n > 1 ? 1f : 0.8f, n * 0.49f); g.draw(lily, m, 1, 1, 1, 1, 0);
+                if (n > 1 && ((int) r[1] / 4) % 2 == 0) { float a = 0.8f + 2f * ((int) r[1] % 3); Mat4.setIdentity(m); Mat4.translate(m, cx + 0.72f * (float) Math.cos(a), -0.02f - 0.9f * sink + bob, cz + 0.72f * (float) Math.sin(a)); Mat4.scale(m, 0.5f, 0.5f, 0.5f); g.draw(lotus, m, 1, 1, 1, 1, 0.12f); }
+                continue;
+            }
+            if (dry == 22) { if (slab == null) { MeshBuilder q = new MeshBuilder(); q.color(150, 156, 168); q.roundBox(0, 0.06f, 0, 0.96f, 0.22f, 0.96f, 0.06f, 63, 2); q.color(236, 178, 40); q.box(0, 0.172f, -0.40f, 0.9f, 0.012f, 0.10f); q.box(0, 0.172f, 0.40f, 0.9f, 0.012f, 0.10f); q.color(90, 96, 108); for (int c = 0; c < 4; c++) q.box(c < 2 ? -0.34f : 0.34f, 0.178f, c % 2 == 0 ? -0.24f : 0.24f, 0.09f, 0.02f, 0.09f); slab = q.build(-1, false, true); slab.spec = 0.35f; slab.shine = 18f; } float ht = r[2] >= 0 ? Math.min(1f, (w.time - r[2]) / r[3]) : 0f; g.draw(slab, m, 1f + 0.9f * ht, 1f - 0.45f * ht, 1f - 0.7f * ht, 1, 0.55f * ht); continue; }      // lastra d'acciaio: si arroventa e va giù
             g.draw(raftMesh, m, 1, 1, 1, 1, isle == 18 ? 0.25f : 0);
         }
         if (w.chase == 2) { drawBoulder(w, g); drawBreakables(w, g); }
 
     }
+
+    private Mesh slab;
 
     /** Esplosioni (casse TNT, ricci di castagno che cadono). */
     private Mesh shard;

@@ -15,7 +15,7 @@ public final class MenuBoard {
 
     public static final int NOTHING = 0, LEVEL = 1, VERSION = 2, SKIN = 3, DEBUG = 4, ENERGY = 5;
     private static final int PER_ROW = 8;
-    private static final int[] TINT = {0xFF66BB6A, 0xFFFF9830, 0xFF4FC3F7, 0xFFF48FB1, 0xFFFF6A3D, 0xFF90B4FF, 0xFFE0B874, 0xFFB0A4E8};
+    private static final int[] TINT = {0xFF66BB6A, 0xFFFF9830, 0xFF4FC3F7, 0xFFF48FB1, 0xFFFF6A3D, 0xFFA9B7C6, 0xFF90B4FF, 0xFF4DD0C0, 0xFFE8B45A, 0xFFB0A0C8};
 
     public float w, h, scroll;
 

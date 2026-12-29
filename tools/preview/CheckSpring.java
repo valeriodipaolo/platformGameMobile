@@ -141,15 +141,6 @@ public class CheckSpring {
             if ((c == Level.BRICK || c == Level.BONUS || c == Level.SECRET) && (l11.level.solid(tx, ty + 1) || l11.level.solid(tx, ty + 2))) { blocked11++; System.out.println("  blocco ostruito x=" + tx + " y=" + ty); }
         }
         ok(blocked11 == 0, "livello 11: nessun ostacolo sotto mattoni e casse (" + blocked11 + ")");
-        // ---- prove 2D del cielo (49, 51, 53; se si completano lo prova Check2DSky): sotto ogni mattone o cassa il robot passa e può colpirlo da sotto
-        for (int id : new int[] {49, 51, 53}) {
-            Level lv2 = new Game(new MemorySave(), id).level; int blocked = 0;
-            for (int tx = 0; tx < lv2.w; tx++) for (int ty = 0; ty < lv2.h - 3; ty++) {
-                char c = lv2.get(tx, ty);
-                if ((c == Level.BRICK || c == Level.BONUS || c == Level.SECRET) && (lv2.solid(tx, ty + 1) || lv2.solid(tx, ty + 2))) { blocked++; System.out.println("  blocco ostruito x=" + tx + " y=" + ty); }
-            }
-            ok(blocked == 0, "livello " + id + ": nessun ostacolo sotto mattoni e casse (" + blocked + ")");
-        }
         // ---- 3D: fiore a molla e rovi
         World3D w = new World3D(new MemorySave(), 10);
         w.enemies.clear();
@@ -182,20 +173,21 @@ public class CheckSpring {
         ok(e.gemsList.size() >= 60 && e.gemsList.size() <= 140, "livello 10 intero: " + e.gemsList.size() + " gemme");
         ok(e.flagZ > e.hiveZ + 100, "il traguardo è dopo la fuga (z " + e.flagZ + ")");
         {   // ordine per tema: estate, autunno, inverno, primavera, incendio, cielo; in coda i mondi senza stagione
-            int[] rank = {0, 1, 2, 4, 3, 5};                       // tema (0 estate .. 5 cielo) -> posizione nell'ordine
+            int[] rank = {0, 1, 2, 4, 3, 6, 9, 9, 9, 5};                       // tema (0 estate .. 5 cielo) -> posizione nell'ordine
             int prev = -1; boolean sorted = true, tail = false; java.util.Set<Integer> seen = new java.util.HashSet<Integer>();
             for (int id : Levels.ORDER) {
                 seen.add(id);
                 if (!Levels.seasonal(id)) { tail = true; continue; }
                 if (tail) sorted = false;                          // un livello di stagione dopo la coda
-                int tth = Levels.is3D(id) ? new World3D(new MemorySave(), id).ownTheme() / 2 - 1 : new Game(new MemorySave(), id).level.theme;
+                int tth = id >= 79 && id <= 85 ? 9 : Levels.is3D(id) ? new World3D(new MemorySave(), id).ownTheme() / 2 - 1 : new Game(new MemorySave(), id).level.theme;      // 9 = montagna
                 int rr = rank[tth];
                 if (rr < prev) { sorted = false; System.out.println("  fuori ordine: livello " + id + " tema " + tth); }
                 prev = rr;
             }
             System.out.println("     livelli " + Levels.ORDER.length + ", diversi " + seen.size() + ", in ordine " + sorted);
-            ok(Levels.ORDER.length == 73 && seen.size() == 73 && !seen.contains(47) && sorted && Levels.next(56) == 0 && Levels.ORDER[0] == 1,
-                    "ordine dei livelli: estate, autunno, inverno, primavera, incendio, cielo, poi isola, dune, fabbrica, miniera e in fondo le prove (niente calcetto)");
+            int tot = 0; for (int[] q : Levels.GROUPS) tot += q.length;
+            ok(Levels.ORDER.length == tot && seen.size() == tot && !seen.contains(47) && sorted && Levels.next(Levels.ORDER[tot - 1]) == 0 && Levels.ORDER[0] == 1,
+                    "ordine dei livelli: estate, autunno, inverno, primavera, incendio, montagna, cielo, poi isola, deserto e fabbrica; ogni livello una volta sola");
         }
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " FALLITI");
     }

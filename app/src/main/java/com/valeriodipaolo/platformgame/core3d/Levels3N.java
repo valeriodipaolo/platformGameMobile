@@ -24,9 +24,9 @@ public final class Levels3N {
 
     /** Il livello ha una versione nuova. */
     public static boolean has(int id) {
-        if (LevelCharge.has(id)) return true;
+        if (LevelCharge.has(id) || LevelSpring.has(id) || id == 96) return true;
         switch (id) {
-            case 2: case 4: case 6: case 8: case 10: case 12: case 14: case 16: case 18: case 20: case 22: case 24: case 26: case 28: case 30: case 32: case 34: case 35: case 36: case 37: case 38: case 39: case 43: case 50: case 52: case 54: case 55: return true;
+            case 2: case 4: case 6: case 8: case 10: case 12: case 14: case 16: case 18: case 20: case 22: case 24: case 26: case 28: case 30: case 32: case 34: case 35: case 36: case 37: case 38: case 39: case 43: return true;
             default: return false;
         }
     }
@@ -46,18 +46,18 @@ public final class Levels3N {
     public static boolean choice(int id) { return has(id) && !decided(id); }
 
     /** Livelli del cielo in cui si esce dal sentiero (World3D.open). */
-    static boolean openSides(int id) { return id >= 50 || id == 12 || id == 24 || id == 34 || id == 43; }
+    static boolean openSides(int id) { return id == 12 || id == 24 || id == 34 || id == 43; }
 
     /** Zone di sfida facoltativa (righe da-a), dove CheckDesign accetta vuoti tra pilastri e simili. */
     public static int[][] challengeZones(int id) {
         boolean crates = com.valeriodipaolo.platformgame.core.Levels.crates(id);
+        if (LevelSpring.has(id)) return new int[][] {{0, 999}};
         switch (id) {
             case 14: return crates ? new int[][] {{86, 119}, {144, 162}} : new int[][] {{70, 103}, {128, 146}};
             case 58: return new int[][] {{93, 121}, {148, 160}, {235, 246}};      // zattere, mulino, montacarichi (le prova CheckSky)
             case 2: return new int[][] {{crates ? 91 + Crates3D.S2 : 91, crates ? 130 + Crates3D.S2 : 130}};              // il bivio: terrazze e grotta
             case 4: return new int[][] {{118, 152}};             // la cresta alta del gettone
             case 12: return new int[][] {{66, 93}, {107, 141}, {171, 180}, {273, 303}, {331, 361}};      // la torre, l'arcipelago, il volo, i pilastri, le nuvolette
-            case 50: return new int[][] {{67, 95}, {116, 152}, {300, 324}, {354, 377}};   // la cengia, la guglia, l'arcipelago e la corsa sulle zolle che cedono
             case 6: return new int[][] {{136, 146}};             // il lastrone del gettone
             case 8: return new int[][] {{84, 100}};              // la torre del gettone nella radura
             case 10: return new int[][] {{0, 999}};              // tracciato vecchio: regole vecchie
@@ -66,14 +66,12 @@ public final class Levels3N {
             case 20: return new int[][] {{0, 999}};              // è una corsa: tre corsie a tutta velocità, come 27, 33 e 45
             case 22: return new int[][] {{178, 190}};            // il pilastro del gettone nel delta
             case 24: return new int[][] {{0, 999}};      // la festa: vuoti che si passano in giostra, sulla ruota, sui tappeti (CheckSky li prova uno per uno)
-            case 52: return new int[][] {{29, 57}, {90, 153}, {189, 238}, {305, 357}};   // giostra, torri, traghetto, bronzi, pozzo, pavimento che crolla, spole
             case 26: return new int[][] {{0, 999}};
             case 28: return new int[0][];
             case 30: return new int[][] {{122, 136}};
             case 32: return new int[0][];
             case 34: return new int[][] {{0, 999}};      // la scala di nuvole, il tuffo, gli ascensori, le correnti, le gondole: li prova CheckSky
-            case 54: return new int[][] {{24, 52}, {128, 238}, {250, 390}};   // crepacci, funivia, labirinto e ruota, cornice e correnti, valanga, ultima parete
-            case 35: case 36: case 37: case 38: case 39: case 43: case 55: return new int[][] {{0, 999}};   // tracciato vecchio: regole vecchie              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
+            case 35: case 36: case 37: case 38: case 39: case 43: case 96: return new int[][] {{0, 999}};   // tracciato vecchio: regole vecchie              // labirinto: siepi alte ovunque, le regole dei vuoti non c'entrano
             default: return new int[0][];
         }
     }
@@ -82,6 +80,7 @@ public final class Levels3N {
     static void build(World3D w, int id) {
         if (w.wood) { LevelWood.build(w, id); return; }
         if (LevelCharge.has(id)) { LevelCharge.build(w, id); return; }
+        if (LevelSpring.has(id)) { LevelSpring.build(w, id); return; }
         switch (id) {
             case 2: LevelTwoN.build(w); if (w.crated()) Crates3D.wood1(w); break;
             case 4: base(w, 302); burroni(w); if (w.crated()) Crates3D.chasms(w); break;
@@ -90,7 +89,6 @@ public final class Levels3N {
             // il 22: il vecchio è nettamente migliore (parere di Valerio); resta il vecchio, con le gemme portate a cento
             case 10: LevelTen.build(w); LevelFix.apply(w); break;
             case 12: base(w, LevelEden.rows()); LevelEden.build(w); break;
-            case 50: base(w, LevelSky.rows()); LevelSky.build(w); break;
             case 14: base(w, 254); radure(w); if (w.crated()) Crates3D.glades1(w); break;
             // il 10: il tracciato vecchio è migliore del nuovo (parere di Valerio); cambia solo il gettone, nascosto
             case 16: Levels3B.build(w, 16); LevelFix.apply(w); if (w.crated()) Crates3D.oaks(w); break;
@@ -98,18 +96,16 @@ public final class Levels3N {
             case 20: base(w, ROGO_LEN + 10); rogo(w); break;
             case 22: base(w, 366); giardino(w); if (w.crated()) Crates3D.garden(w); break;
             case 24: base(w, LevelFair.rows()); LevelFair.build(w); break;
-            case 52: base(w, LevelNight.rows()); LevelNight.build(w); break;
             case 26: labirinto(w); if (w.crated()) Crates3D.maze(w); break;
             case 28: base(w, 342); arcipelago(w); if (w.crated()) Crates3D.isles(w); break;
             case 30: base(w, 380); rovi(w); if (w.crated()) Crates3D.brambles(w); break;
             case 32: base(w, 404); fugaDalRogo(w); if (w.crated()) Crates3D.escape(w); break;
             case 34: base(w, LevelSummit.rows()); LevelSummit.build(w); break;
-            case 54: base(w, LevelPeak.rows()); LevelPeak.build(w); break;
-            case 55: base(w, LevelRun.rows()); LevelRun.build(w); break;
             case 43: base(w, LevelChase.rows()); LevelChase.build(w); break;
             // l'isola, le dune, la fabbrica: il tracciato vecchio regge (un'idea per livello, in quattro tempi); cambia il gettone,
             // che torna nel punto di sfida pensato per lui invece di cadere da un nemico, e il forte di casse del 35
             case 35: case 36: case 37: Levels3J.build(w, id); LevelFix.apply(w); if (id == 35) forte(w); if (id == 36) tempioFine(w); isola2(w, id); break;
+            case 96: LevelLands.build(w, id); break;
             case 38: case 39: Levels3W.build(w, id); LevelFix.apply(w); isola2(w, id); break;
             default: throw new IllegalArgumentException("livello senza versione nuova: " + id);
         }
@@ -119,6 +115,7 @@ public final class Levels3N {
     static void finish(World3D w, int id) {
         if (w.wood) { LevelWood.finish(w, id); tidyEnemies(w); return; }
         if (LevelCharge.has(id)) { Crates3D.finish(w); tidyEnemies(w); return; }
+        if (LevelSpring.has(id)) { LevelSpring.finish(w, id); tidyEnemies(w); return; }
         switch (id) {
             case 2:
                 steel(w, 4, 33);
@@ -151,10 +148,6 @@ public final class Levels3N {
                 LevelEden.finish(w);
                 if (w.crated()) { Crates3D.eden(w); Crates3D.finish(w); }
                 break;
-            case 50:
-                w.coin = new float[] {-17.6f, 1.2f, 391.6f};     // il posto vero lo dà LevelSky.finish (SECRET)
-                LevelSky.finish(w);
-                break;
             case 14:
                 int s14 = w.crated() ? Crates3D.S14 : 0;
                 steel(w, 4, 57 + s14);
@@ -170,9 +163,6 @@ public final class Levels3N {
             case 24:
                 LevelFair.finish(w);
                 if (w.crated()) { Crates3D.fair(w); Crates3D.finish(w); }
-                break;
-            case 52:
-                LevelNight.finish(w);
                 break;
             case 28:
                 if (w.crated()) { Crates3D.finish(w); break; }
@@ -192,15 +182,12 @@ public final class Levels3N {
                 w.coinCrate = 162 * w.W + 0;                     // cassa rinforzata sull'isolotto: fermarsi a girarla costa tempo col fuoco dietro
                 steel(w, 4, 104);
                 break;
-            case 55: LevelRun.finish(w); break;
             case 43: LevelChase.finish(w); break;
             case 34:
                 LevelSummit.finish(w);
                 if (w.crated()) { Crates3D.summit(w); Crates3D.finish(w); }
                 break;
-            case 54:
-                LevelPeak.finish(w);
-                break;
+            case 96: LevelLands.finish(w, id); break;
             case 35:
                 w.reinforceLikeOld();
                 w.coinCrate = 143 * w.W + 2;                     // la cassa rinforzata al centro del forte di instabili

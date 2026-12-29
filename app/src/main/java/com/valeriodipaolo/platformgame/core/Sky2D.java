@@ -12,10 +12,37 @@ public final class Sky2D {
 
     /** Masso che viaggia: {tipo, x, y, larghezza, fase, ...}; LINE: x1, y1, periodo; ORBIT: raggio, velocità (x, y = centro). x = bordo sinistro, y = piano d'appoggio. */
     public static final int LINE = 0, ORBIT = 1;
+    /** Seme di soffione {SEED, x, y, larghezza, sfasamento, deriva, caduta, durata, 0}: fermo a mezz'aria finché non ci si sale; poi il vento lo porta e il peso lo fa scendere (quanto, lo tiene Game.sunk). */
+    public static final int SEED = 2, FREE = 3;      // FREE: sta dove lo mette chi lo guida (MiniClimb)
+
+    /** Zattera o cassone che galleggia: {FLOAT, x, riga a cui resta posato, larghezza, 0, marea: riga bassa, riga alta, periodo, disegno, fase}. */
+    public static final int FLOAT = 4;
+
+    /** Pelo dell'acqua di una marea al tempo t: ferma in basso, sale, ferma in alto, scende. */
+    static float tide(float low, float high, float per, float phase, float t) {
+        float u = t / per + phase; u -= (float) Math.floor(u); float k = u < 0.32f ? 0f : u < 0.50f ? (u - 0.32f) / 0.18f : u < 0.82f ? 1f : 1f - (u - 0.82f) / 0.18f;
+        k = k * k * (3 - 2 * k); return low + (high - low) * k;
+    }
+    static float tide(float[] m, float t) { return tide(m[2], m[3], m[4], m[5], t); }
+    /** Forza della raffica, 0..1. */
+    static float gust(float[] g, float t) { float u = t / g[2] + g[3]; u -= (float) Math.floor(u); return u < 0.5f ? (float) Math.sin(Math.PI * u / 0.5f) : 0f; }
+    /** Manca poco alla raffica? 0..1. */
+    static float soon(float[] g, float t) { float u = t / g[2] + g[3]; u -= (float) Math.floor(u); return u > 0.86f ? (u - 0.86f) / 0.14f : 0f; }
+    /** Dov'è il gancio della gru (x), e a che velocità va. */
+    static float crane(float[] m, float t) { float u = t / m[3] + m[4]; u = 2f * (u - (float) Math.floor(u)); if (u > 1f) u = 2f - u; u = Math.max(0f, Math.min(1f, (u - 0.10f) / 0.80f)); return m[0] + (m[1] - m[0]) * u * u * (3 - 2 * u); }
+    /** Riga del fondo della pressa: ferma in alto, trema, giù di colpo, risale piano. */
+    static float press(float[] q, float t) { float u = t / q[4] + q[5]; u -= (float) Math.floor(u); float k = u < 0.50f ? 0f : u < 0.56f ? (u - 0.50f) / 0.06f : u < 0.70f ? 1f : 1f - (u - 0.70f) / 0.30f; return q[2] + (q[3] - q[2]) * k * k; }
+    static boolean slamming(float[] q, float t) { float u = t / q[4] + q[5]; u -= (float) Math.floor(u); return u >= 0.50f && u < 0.57f; }
+    static boolean shaking(float[] q, float t) { float u = t / q[4] + q[5]; u -= (float) Math.floor(u); return u >= 0.36f && u < 0.50f; }
+    /** Il raggio: 1 acceso, fra 0 e 1 sta per accendersi. */
+    static float beam(float[] b, float t) { float u = t / b[3] + b[4]; u -= (float) Math.floor(u); return u < 0.45f ? 1f : u > 0.82f ? 0.5f : 0f; }
 
     /** Dove sta il masso m al tempo t: out = {x del bordo sinistro, y della cima}. */
     public static void at(float[] m, float t, float[] out) {
         if (m[0] == ORBIT) { float a = m[4] + m[6] * t; out[0] = m[1] + m[5] * (float) Math.cos(a) - m[3] / 2; out[1] = m[2] + m[5] * (float) Math.sin(a); return; }
+        if (m[0] == SEED) { out[0] = m[1]; out[1] = m[2] + 0.12f * (float) Math.sin(t * 1.6f + m[4]); return; }
+        if (m[0] == FLOAT) { out[0] = m[1]; out[1] = Math.min(m[2], tide(m[5], m[6], m[7], m[9], t) - 0.22f); return; }
+        if (m[0] == FREE) { out[0] = m[1]; out[1] = m[2]; return; }
         float u = t / m[7] + m[4];
         u = 2f * (u - (float) Math.floor(u)); if (u > 1f) u = 2f - u;
         u = Math.max(0f, Math.min(1f, (u - 0.07f) / 0.86f)); u = u * u * (3 - 2 * u) * 0.5f + u * 0.5f;      // rallenta agli estremi e aspetta un attimo

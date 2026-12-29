@@ -26,11 +26,25 @@ final class Wood {
     /** Le trame; K_GLOW qui è legno segato. */
     static final int[] K_TEX = {Img.R3W_TURF, Img.R3_DIRT, Img.R3_ROCK, Img.R3W_TURF, Img.R3W_ROCK, Img.R3_BARK,
             Img.R3W_LEAVES, Img.R3_TUFT, Img.R3_FERN, Img.R3_FLOWERS, Img.R3W_ROCK, Img.R3_RAY, Img.R3_FIRTREE, Img.R3A_FOLIAGE, -1, Img.R3M_TIMBER};
+    static final int[] K_TEX_SNOW = K_TEX.clone();
+    static { K_TEX_SNOW[7] = K_TEX_SNOW[8] = Img.R3B_TUFT; K_TEX_SNOW[9] = Img.R3B_FLOWERS; K_TEX_SNOW[12] = Img.R3B_TREE; }
     /** Chiome: querce, faggi, tigli. */
     static final float[][] TINT = {{0.46f, 0.66f, 0.26f}, {0.54f, 0.74f, 0.28f}, {0.40f, 0.60f, 0.28f}, {0.62f, 0.76f, 0.32f}};
 
     /** I livelli rifatti: nel menu hanno la targhetta NUOVO/VECCHIO finché Valerio non sceglie. */
-    public static boolean has(int id) { return id >= 57 && id <= 59; }
+    public static boolean has(int id) { return id >= 57 && id <= 59 || alp(id) > 0 || land(id) > 0; }
+    /** La montagna: pascoli d'alta quota (1), neve (2). */
+    static int alp(int id) { return id == 80 || id == 82 ? 1 : id == 84 ? 2 : 0; }
+
+    /** L'isola (1), il canyon del deserto (2). */
+    static int land(int id) { return id == 88 ? 1 : id == 91 ? 2 : 0; }
+    static final int[] K_TEX_ISLE = {Img.R3J_SAND, Img.R3J_SAND, Img.R3_ROCK, Img.R3J_GRASS, Img.R3W_ROCK, Img.R3_BARK, Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3W_ROCK, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE, -1, Img.R3M_TIMBER};
+    static final int[] K_TEX_CANYON = {Img.R3S_SAND, Img.R3S_DUNE, Img.R3S_STONE, Img.R3S_SAND, Img.R3S_DUNE, Img.R3_BARK, Img.R3J_CROWN, Img.R3A_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3S_DUNE, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE, -1, Img.R3M_TIMBER};
+    /** Tinta della roccia nel livello che si sta disegnando. */
+    static float[] rock = ROCK;
+    static final float[] ROCK_ISLE = {0.80f, 0.74f, 0.66f}, ROCK_CANYON = {0.86f, 0.50f, 0.36f};
+    /** Chiaro della sabbia sui fianchi: quella del deserto, al sole, altrimenti brucia. */
+    static float soil = 1.05f, soilG = 1f, soilB = 1f;
 
     private final Scene3D s;
     private Mesh lake, hills, woods, bark, rings, deck, deckLogs, ram, rope, wheel;
@@ -152,7 +166,12 @@ final class Wood {
         float y = f.y(x, z);
         if (y < lake(w, z) + 0.45f || Math.abs(f.y(x, z + 0.6f) - y) + Math.abs(f.y(x + 0.5f, z) - y) > 1.5f) return;
         for (float[] d : w.sights) if (d[0] != SkyDecor.TREE && Math.abs(d[1] - x) < d[4] + 2.2f && Math.abs(d[3] - z) < d[4] + 2.2f) return;      // niente chiome dentro le isole e le macchine
-        boolean fir = q < 0.38f;
+        if (w.land == 2) {                                                                                  // nel canyon niente bosco: cactus, cespugli secchi, qualche albero morto
+            if (fine == 0 || q > 0.62f) return; float hh = q < 0.34f ? 1.9f + 1.5f * r.nextFloat() : 0.9f; p.pieces.add(new float[] {TREE, x, y, z, hh, q < 0.34f ? 3 : q < 0.42f ? 5 : 4, sd, fine}); if (q < 0.42f) p.solids.add(new Solid(Solid.CYL, x, z, y - 1f, y + hh * 0.9f, 0.30f, 0, 0)); return;
+        }
+        if (w.land == 1) { if (fine == 0 && q > 0.45f || fine == 1 && q > 0.75f) return; p.pieces.add(new float[] {TREE, x, y, z, 3.6f + 3.2f * r.nextFloat(), q < 0.62f || fine < 2 ? 2 : 0, sd, Math.min(fine, 1)}); p.solids.add(new Solid(Solid.CYL, x, z, y - 1f, y + 2f, 0.22f, 0, 0)); return; }
+        if (w.alp > 0 && (fine == 2 ? q > 0.55f : q > 0.8f)) return;                                       // in alto il bosco si dirada
+        boolean fir = q < 0.38f || w.alp > 0;
         p.pieces.add(new float[] {TREE, x, y, z, fir ? h * 1.18f : h, fir ? 1 : 0, sd, fine});
         p.solids.add(new Solid(Solid.CYL, x, z, y - 1f, y + 0.5f * h, 0.14f + 0.02f * h, 0, 0));
     }
@@ -186,6 +205,10 @@ final class Wood {
         Random r = new Random(seed);
         s.lightAt(x, z, 1f);
         float tone = 0.92f + 0.2f * r.nextFloat();
+        if (kind == 2) { float[] l = {s.lt[0] * 1.9f, s.lt[1] * 1.8f, s.lt[2] * 1.7f}; MeshBuilder f = s.mb(Scene3D.K_FROND, z); Scene3D.palm(s.mb(Scene3D.K_TRUNK, z), new MeshBuilder(), l, x, y, z, h, new Random(seed)); Scene3D.palm(new MeshBuilder(), f, new float[] {s.lt[0] * 0.62f, s.lt[1] * 0.86f, s.lt[2] * 0.80f}, x, y, z, h, new Random(seed)); return; }
+        if (kind == 3) { DryDecor.saguaro(s.mb(Scene3D.K_PROP, z), s.lt, x, y, z, h, r); return; }
+        if (kind == 4) { if (r.nextFloat() < 0.5f) DryDecor.shrub(s.mb(Scene3D.K_PROP, z), s.lt, x, y + 0.08f, z, h, r); else DryDecor.barrel(s.mb(Scene3D.K_PROP, z), s.lt, x, y + 0.1f, z, 0.34f, r); return; }
+        if (kind == 5) { DryDecor.deadTree(s.mb(Scene3D.K_PROP, z), s.lt, x, y, z, 2.6f, r); return; }
         if (kind == 1) { if (fine > 0) s.fir(x, y, z, h, h * 0.21f, tone, true, r); else s.impostor(x, y, z, h, tone * 1.05f, r); }
         else oak(x, y, z, h, tone, fine, r);
         if (fine > 0) s.decor.roots(x, y, z, 0.12f + 0.016f * h, 4, r);
@@ -197,7 +220,7 @@ final class Wood {
      */
     private void oak(float x, float y, float z, float h, float tone, int fine, Random r) {
         MeshBuilder tb = s.mb(Scene3D.K_TRUNK, z), cb = s.mb(Scene3D.K_CROWN, z), bb = s.mb(Scene3D.K_BLOB, z);
-        float[] tc = TINT[r.nextInt(TINT.length)];
+        float[][] tn = s.lvl.land == 1 ? Scene3D.JUNGLE_TINT : TINT; float[] tc = tn[r.nextInt(tn.length)];
         float r0 = 0.10f + 0.019f * h, lean = 0.05f * h * (r.nextFloat() - 0.5f), fork = h * (0.36f + 0.08f * r.nextFloat()), cr = h * 0.30f, cy = y + h * 0.68f, ry = h * 0.30f, wind = Math.min(1.2f, 0.3f + h * 0.09f);
         FoeModels.Paint bark = FoeModels.flat(new float[] {1.0f, 0.93f, 0.84f});
         FoeModels.tube(tb, new float[][] {{x, y - 0.2f, z}, {x, y + 0.35f, z}, {x + 0.4f * lean, y + fork * 0.6f, z}, {x + lean, y + fork, z}}, new float[] {r0 * 1.6f, r0 * 1.12f, r0 * 0.92f, r0 * 0.80f}, fine == 2 ? 10 : 7, bark);
@@ -300,11 +323,12 @@ final class Wood {
     /** Erba, fiori, felci, cespugli, canne sulla riva. */
     private void ground(World3D w, int z0, int z1, Random r) {
         final float H = w.HALF;
-        float thin = w.length > 450 ? 1.9f : 1f;
+        float thin = w.length > 450 ? 1.9f : 1f; if (w.land == 2) thin = 9f;
         for (float z = 0; z < w.length; z += 0.5f * thin) for (float xx = -H; xx < H; xx += 0.5f) {              // sul sentiero erba bassa, rada dove si cammina
             float x = xx + 0.5f * r.nextFloat(), zz = z + 0.5f * r.nextFloat();
             int xi = (int) Math.floor(x + H), zi = (int) Math.floor(zz);
             if (xi < 0 || xi >= w.W || zi >= w.flagZ || Scene3D.vis(w, xi, zi) != 0 || w.look != null && w.look[zi * w.W + xi] != 0) continue;
+            if (w.land > 0) continue;                                 // sulla sabbia del sentiero non cresce niente
             if (Math.abs(x - Scene3D.trailX(zz)) < 0.55f || !w.carts.isEmpty() && Math.abs(x) < 1.6f) continue;
             s.tuft(r.nextFloat() < 0.05f ? Scene3D.K_FLOWER : Scene3D.K_TUFT, x, s.groundAt(x, zz), zz, 0.20f + 0.15f * r.nextFloat(), 3, 0.35f, r);
         }
@@ -320,6 +344,7 @@ final class Wood {
                 else if (d > 1.6f && q < 0.17f) s.fern(x, y, z, 0.5f + 0.5f * r.nextFloat(), r);
                 else s.tuft(Scene3D.K_TUFT, x, y, z, 0.28f + 0.40f * r.nextFloat(), d < 3f ? 3 : 4, 0.32f, r);
             }
+            if (w.land == 2) continue;
             for (float z = z0 + 3f; z < w.flagZ - 3f; z += (4f + 6f * r.nextFloat()) * thin) {
                 float d = 2.4f + 5f * r.nextFloat(), x = side * (H + d), y = s.meshAt(x, z);
                 if (y < lake(w, z) + 0.5f || Ridge.gap(w, x, z) < 1.6f || w.props.taken(x, z, 0.9f) || !flat(x, z)) continue;
@@ -341,7 +366,7 @@ final class Wood {
             float[][] q = new float[4][];
             for (int c = 0; c < 4; c++) q[c] = capAt(o, (j + (c == 1 || c == 2 ? 1 : 0)) * 6.2832f / n, (i + (c >= 2 ? 1 : 0)) / (float) rings);
             for (int c : new int[] {0, 1, 2, 0, 2, 3}) {
-                float x = q[c][0], z = q[c][2], e = 0.06f, h = top(o, x, z), nx = h - top(o, x + e, z), nz = h - top(o, x, z + e), l = (float) Math.sqrt(nx * nx + nz * nz + e * e), t = 1.08f - 0.16f * q[c][3] * q[c][3];
+                float x = q[c][0], z = q[c][2], e = 0.06f, h = top(o, x, z), nx = h - top(o, x + e, z), nz = h - top(o, x, z + e), l = (float) Math.sqrt(nx * nx + nz * nz + e * e), t = (w.land == 2 ? 0.80f : 1.08f) - 0.16f * q[c][3] * q[c][3];
                 g.colorf(lr * t, lg * t, lb * t);
                 g.vert(x, q[c][1], z, nx / l, e / l, nz / l, x * 0.5f, z * 0.5f);
             }
@@ -362,17 +387,17 @@ final class Wood {
             float ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = D[0] - C[0], vy = D[1] - C[1], vz = D[2] - C[2], nx = vy * uz - vz * uy, ny = vz * ux - vx * uz, nz = vx * uy - vy * ux, l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-6f;
             if (nx * (v[0] - o.x) + nz * (v[2] - o.z) < 0) l = -l;
             float t = (a == 0 ? 0.62f : 1f) * (0.75f + 0.25f * sm((v[1] - lake(w, o.z) + 0.2f) / 1.2f));                     // bagnata al pelo dell'acqua
-            b.colorf(lr * t * ROCK[0], lg * t * ROCK[1], lb * t * ROCK[2]);
+            b.colorf(lr * t * rock[0], lg * t * rock[1], lb * t * rock[2]);
             b.vert(v[0], v[1], v[2], nx / l, ny / l, nz / l, 0, 0);
         }
-        int tufts = Math.round(10 * k);
+        int tufts = w.land == 2 ? 0 : Math.round(10 * k);
         for (int i = 0; i < tufts; i++) {
             float an = 6.283f * r.nextFloat(), q = (float) Math.sqrt(r.nextFloat()) * 0.98f; float[] c = capAt(o, an, q);
             s.tuft(i % 6 == 0 ? Scene3D.K_FLOWER : Scene3D.K_TUFT, c[0], c[1] - 0.02f, c[2], 0.24f + 0.28f * r.nextFloat(), 3, 0.3f, r);
         }
         if (k > 3f) for (int i = 0; i < 4; i++) {                                                          // un boschetto in cima
             float an = (o.x > 0 ? 0f : 3.1416f) + 0.9f * (i - 1.5f); float[] c = capAt(o, an, 0.55f + 0.2f * (i % 2));
-            grow(c[0], c[1] - 0.1f, c[2], 3.6f + 2.4f * r.nextFloat(), i % 2, r.nextInt(9999), 0);
+            if (w.land < 2 || i == 0) grow(c[0], c[1] - 0.1f, c[2], w.land == 2 ? 2.4f : 3.6f + 2.4f * r.nextFloat(), w.land == 1 ? 2 : w.land == 2 ? 3 : w.alp > 0 ? 1 : i % 2, r.nextInt(9999), 0);
         }
     }
 
@@ -590,7 +615,7 @@ final class Wood {
         b.colorf(1, 0, 0);
         for (float z = zb; z < zb + 600f; z += 60f) for (float x = -520f; x < 520f; x += 80f) b.quad(x, LAKE, z, x + 80f, LAKE, z, x + 80f, LAKE, z + 60f, x, LAKE, z + 60f, 0, 1, 0, 0, 0, 1, 1);
         lake = b.build(-1, false, true);
-        lake.spec = WATER; lake.castShadow = false; lake.noBend = true;      // piatto: le curve sono già nei vertici
+        lake.spec = WATER; lake.shine = w.land == 1 ? 1f : 0f; lake.castShadow = false; lake.noBend = true;      // piatto: le curve sono già nei vertici
     }
 
     /** Quanta acqua c'è in quel punto (negativo = terra emersa). */
@@ -612,6 +637,14 @@ final class Wood {
     private static float land(World3D w, float x, float z) {
         float ax = Math.abs(x), side = x < 0 ? 40f : 0f, q = Math.max(0f, Math.min(w.length, z)), near = w.flank.y(Math.signum(x) * (w.HALF + 14.6f), q);
         float x0 = 27f + 16f * Scene3D.vnoise(z * 0.017f + side, 1.7f, 111), y = lake(w, z) - 1.2f + (ax - x0) * (0.24f + 0.16f * Scene3D.vnoise(z * 0.012f + side, 4.1f, 112));
+        if (w.land == 2) {                                                                  // mese a gradoni: terrazze piatte e pareti rosse
+            float rg = Scene3D.vnoise(z * 0.024f + side, ax * 0.014f, 118), h = Math.max(0f, (ax - x0) * (0.55f + 0.9f * rg)) + 5f * Scene3D.vnoise(z * 0.09f + side, ax * 0.05f, 119); h = Math.min(h, 24f + 34f * rg);
+            float st = 6.5f, t = h / st, f = (float) Math.floor(t); y = lake(w, z) - 1.2f + st * (f + sm((t - f - 0.62f) / 0.30f)) * sm((ax - x0) / 3f);
+        } else if (w.land == 1) { y = Math.min(y - 0.1f * (ax - x0), lake(w, z) + 3f + 9f * Scene3D.vnoise(z * 0.02f + side, 7.7f, 113)); if (Scene3D.vnoise(z * 0.013f + side, 2.9f, 120) < 0.46f) y = lake(w, z) - 2f; }      // isole qua e là, e mare aperto
+        else if (w.alp > 0) {                                                                    // vette: creste aguzze, sempre più alte verso il fondo valle
+            float rg = 1f - Math.abs(2f * Scene3D.vnoise(z * 0.021f + side, ax * 0.012f, 116) - 1f), hi = 1f - Math.abs(2f * Scene3D.vnoise(z * 0.055f + side, ax * 0.05f, 117) - 1f);
+            y = lake(w, z) - 1.2f + (ax - x0) * (0.34f + 0.62f * rg * rg) + 5f * (hi - 0.5f) * sm((ax - x0) / 20f); y = Math.min(y, lake(w, z) + 34f + 46f * rg + 8f * hi);
+        } else
         y = Math.min(y, 18f + 16f * Scene3D.vnoise(z * 0.02f + side, 7.7f, 113)) + 3f * (Scene3D.vnoise(x * 0.05f, z * 0.05f, 114) - 0.5f);
         if (near > lake(w, z) - 1f) y = Math.max(y, lake(w, z) - 2f + (near - lake(w, z) + 2f) * (1f - sm((ax - 17.4f) / 11f)));      // la collina si richiude nel lago
         return Math.max(lake(w, z) - 2f, y);
@@ -627,25 +660,27 @@ final class Wood {
                 float lz = lake(w, z); if (land(w, side * X[i], z) < lz - 1f && land(w, side * X[i + 1], z) < lz - 1f && land(w, side * X[i + 1], z + 4) < lz - 1f) continue;
                 for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
                     float x = side * v[k][0], zz = v[k][1], y = land(w, x, zz), nx = y - land(w, x + 1f, zz), nz = y - land(w, x, zz + 1f), l = (float) Math.sqrt(nx * nx + nz * nz + 1f), c = y < lake(w, zz) + 0.5f ? 0.55f : 0.42f;
+                    if (w.land == 2) { float up = y - lake(w, zz), st = 6.5f, band = (up * 0.55f + 0.6f * Scene3D.vnoise(x * 0.05f, zz * 0.05f, 123)) % 1f, k2 = Math.min(1f, 1.6f / l), q = 0.62f + 0.24f * k2; q *= 0.72f; b.colorf(q * 1.22f, q * (0.70f + 0.16f * k2 + (band < 0.3f ? 0.10f : 0f)), q * (0.46f + 0.14f * k2 + (band < 0.3f ? 0.12f : 0f))); } else
+                    if (w.alp > 0) { float up = y - lake(w, zz), rk = sm((up - 20f + 9f * (Scene3D.vnoise(x * 0.06f, zz * 0.06f, 121) - 0.5f)) / 9f), sn = Math.max(w.alp == 2 ? 0.75f * sm(up / 6f) : 0f, sm((up - 37f + 14f * (Scene3D.vnoise(x * 0.09f, zz * 0.09f, 122) - 0.5f)) / 5f) * (0.55f + 0.45f * Math.min(1f, 1.4f / l))); float R0 = c + (0.62f - c) * rk, G0 = c * (1f - rk) + 0.42f * rk, B0 = c * (1f - rk) + 1.25f * rk; b.colorf(R0 + (2.0f - R0) * sn, G0 + (1.35f - G0) * sn, B0 + (4.2f - B0) * sn); } else
                     b.colorf(c, c, c); b.vert(x, y, zz, nx / l, 1f / l, nz / l, x * 0.22f, zz * 0.22f);
                 }
             }
             Random r = new Random(41 + side);
             float[] R = {18.2f, 20.5f, 23.5f, 27.5f, 32f, 38f, 45f, 54f, 65f, 80f, 100f, 128f};
-            for (float x0 : R) for (float z = za; z < zb; ) {
+            if (w.land != 2) for (float x0 : R) for (float z = za; z < zb; ) {
                 float size = 7.5f + 0.035f * x0 + 4f * r.nextFloat(), x = side * (x0 + 1.6f * (r.nextFloat() - 0.5f)), y = land(w, x, z), c = 0.92f + 0.18f * r.nextFloat();
-                int cell = r.nextFloat() < 0.12f ? 2 : new int[] {0, 1, 3}[r.nextInt(3)];
+                int cell = w.land == 1 ? r.nextBoolean() ? 0 : 3 : w.alp > 0 || r.nextFloat() < 0.12f ? 2 : new int[] {0, 1, 3}[r.nextInt(3)];
                 boolean flip = r.nextBoolean();
                 z += size * (0.40f + 0.25f * r.nextFloat()) * (x0 > 50f ? 1.5f : 1f);
-                if (y < lake(w, z) + 0.25f) continue;
+                if (y < lake(w, z) + 0.25f || w.land == 1 && r.nextFloat() < 0.3f || w.alp > 0 && y > lake(w, z) + 17f + 7f * r.nextFloat()) continue;
                 if (x0 < 27f && w.flank.y(side * (w.HALF + 14.6f), Math.max(0f, Math.min(w.length, z))) < lake(w, z)) continue;
                 float hw = size * 0.5f, u0 = (cell % 2) * 0.5f + 0.003f, u1 = u0 + 0.494f, v0 = (cell / 2) * 0.5f + 0.003f, v1 = v0 + 0.494f;
                 if (flip) { float q = u0; u0 = u1; u1 = q; }
                 float[][] p = {{x - hw, y - 0.5f, u0, v1}, {x + hw, y - 0.5f, u1, v1}, {x + hw, y - 0.5f + size, u1, v0}, {x - hw, y - 0.5f + size, u0, v0}};
-                for (int k : new int[] {0, 1, 2, 0, 2, 3}) { float q = k < 2 ? 0.72f * c : c; t.colorf(q, q, q); t.vert(p[k][0], p[k][1], z, 0, 0.80f, -0.60f, p[k][2], p[k][3]); }
+                for (int k : new int[] {0, 1, 2, 0, 2, 3}) { float q = k < 2 ? 0.72f * c : c; if (w.alp == 2) t.colorf(q * 1.5f, q * 1.35f, q * 1.75f); else t.colorf(q, q, q); t.vert(p[k][0], p[k][1], z, 0, 0.80f, -0.60f, p[k][2], p[k][3]); }
             }
         }
-        hills = b.build(Img.R3W_TURF, false, true); hills.castShadow = false;
+        hills = b.build(w.land == 2 ? Img.R3S_SAND : w.land == 1 ? Img.R3J_GRASS : Img.R3W_TURF, false, true); hills.castShadow = false;
         woods = t.build(Img.R3W_WOODS, false, true); woods.cutout = true; woods.castShadow = false;
     }
 

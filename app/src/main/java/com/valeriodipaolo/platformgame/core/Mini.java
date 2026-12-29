@@ -29,6 +29,10 @@ public abstract class Mini {
         switch (g.levelNo) {
             case 69: return new MiniHarvest(g);
             case 70: return new MiniCrates(g);
+            case 85: return new MiniClimb(g);
+            case 89: return new MiniDig(g);
+            case 93: return new MiniWorm(g);
+            case 97: return new MiniSort(g);
             case 72: return new MiniSwarm(g);
             default: return null;
         }

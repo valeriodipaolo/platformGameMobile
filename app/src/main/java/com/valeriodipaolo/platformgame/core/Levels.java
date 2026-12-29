@@ -14,13 +14,13 @@ public final class Levels {
             "Brace e serpenti", "Rogo (3D)", "Rane e fiori", "Giardino (3D)", "Stelle e soli", "Cielo alto (3D)",
             "Valle delle molle", "Labirinto (3D)", "Ghiaccio fragile", "Arcipelago (3D)", "Le due strade", "Rovi (3D)",
             "Pioggia di ricci", "Fuga dal rogo (3D)", "Scala celeste", "La vetta (3D)",
-            "Isola: le casse", "Isola: il masso", "Isola: il fiume",
+            "Le casse (3D)", "Il masso (3D)", "Il fiume (3D)",
             "Le dune", "La fabbrica", "La miniera",
             "Carrello nel bosco (3D)", "Discesa sugli sci (3D)", "Corsa tra le nuvole (3D)",
             "Fuga dalla valanga (3D)", "Fuga dalla lava (3D)", "Fuga dallo sciame (3D)",
             null, "Caduta dal cielo (3D)",              // il 47 era il calcetto, ora un gioco a parte
-            // le prove del 24 dicembre 2026 sul cielo: belle o brutte, non c'entrano con la storia; stanno in coda, in rosso (id 49-56)
-            "Isole del mattino", "La cresta (3D)", "Isole di notte", "Rovine di notte (3D)", "Scalata nella neve", "La vetta innevata (3D)", "Corsa al tramonto (3D)", "Tra i temporali (3D)",
+            // le prove del 24 dicembre 2026 (id 49-56): tolte, al loro posto c'è la montagna
+            null, null, null, null, null, null, null, null,
             // la seconda estate: i livelli 3D rifatti, uno di seguito all'altro dopo quelli di prima (id 57-59)
             "Il lago (3D)", "Radure sull'acqua (3D)", "La ferrovia (3D)",
             // e i loro compagni 2D rifatti (id 60-62), più quello fatto di casse (63)
@@ -28,7 +28,15 @@ public final class Levels {
             // il capitolo della batteria, in coda all'autunno: la frana, due livelli col solo salto singolo, due con l'acqua che ricarica (id 64-68)
             "La frana (3D)", "Il guado", "I due colli (3D)", "La sorgente", "Il bacino (3D)",
             // i minigiochi, uno in fondo a ogni stagione; quello del fuoco invece la apre, perché parte dalla primavera (id 69-74)
-            "Raccolta", "Spaccacasse", "Gara di slitte (3D)", "Lo sciame", "Pompiere (3D)", "Volo tra le stelle (3D)"};
+            "Raccolta", "Spaccacasse", "Gara di slitte (3D)", "Lo sciame", "Pompiere (3D)", "Volo tra le stelle (3D)",
+            // la primavera allungata (id 75-78)
+            "Il grande ciliegio", "Le ninfee (3D)", "Soffioni", "Bufera di petali (3D)",
+            // la montagna dello sfondo (id 79-85)
+            "Tane e marmotte", "La cengia (3D)", "La parete", "Il ponte sospeso (3D)", "Cornici di neve", "La cima (3D)", "Arrampicata",
+            // l'isola (86-89), il deserto (90-93), la fabbrica (94-97)
+            "La marea", "Di liana in liana", "La laguna (3D)", "Tesoro sepolto",
+            "Sabbie mobili", "Il canyon (3D)", "Dentro la piramide", "Il verme delle sabbie",
+            "Catena di montaggio", "Le gru", "La fonderia (3D)", "Controllo qualit\u00E0"};
 
     /** "LIVELLO 7 · Querceto": numero nell'ordine di gioco e nome. */
     public static String title(int id) { return "LIVELLO " + (slot(id) + 1) + "  \u00B7  " + NAMES[id].replace(" (3D)", ""); }
@@ -43,12 +51,14 @@ public final class Levels {
             {1, 2, 13, 14, 29, 41, 60, 57, 61, 58, 62, 59, 63, 69},
             {3, 4, 15, 16, 31, 26, 70, 64, 65, 66, 67, 68},
             {5, 6, 17, 18, 27, 28, 44, 42, 71},
-            {9, 10, 25, 22, 21, 30, 72, 46},
+            {9, 10, 25, 22, 75, 76, 21, 30, 77, 78, 72, 46},
             {73, 7, 8, 19, 20, 32, 45},
+            {79, 80, 81, 82, 83, 84, 85},
             {11, 12, 23, 24, 33, 34, 43, 48, 74},
-            {35, 36, 37, 38, 39, 40},
-            {49, 50, 51, 52, 53, 54, 55, 56}};
-    public static final String[] GROUP_NAMES = {"Estate", "Autunno", "Inverno", "Primavera", "Fuoco", "Cielo", "Altri mondi", "Prove"};
+            {35, 86, 36, 87, 37, 89, 88},
+            {38, 90, 91, 92, 93},
+            {39, 94, 40, 95, 96, 97}};
+    public static final String[] GROUP_NAMES = {"Estate", "Autunno", "Inverno", "Primavera", "Fuoco", "Montagna", "Cielo", "Isola", "Deserto", "Fabbrica"};
     static {
         int n = 0; for (int[] g : GROUPS) n += g.length;
         ORDER = new int[n]; n = 0;
@@ -62,7 +72,7 @@ public final class Levels {
                 || id == 5 || id == 6 || id == 17 || id == 18 || id == 27 || id == 28
                 || id == 9 || id == 10 || id == 25 || id == 22 || id == 21 || id == 30
                 || id == 7 || id == 8 || id == 19 || id == 32
-                || id == 11 || id == 12 || id == 23 || id == 24 || id == 33 || id == 34;
+                || id == 11 || id == 12 || id == 23 || id == 24 || id == 33 || id == 34 || id >= 75 && id <= 96 && !mini(id);
     }
 
     /** Per gli strumenti da PC: rj.old = tutte le versioni vecchie, rj.nocrates = solo l'estate senza casse. */
@@ -70,7 +80,7 @@ public final class Levels {
     /** Livelli rifatti ancora da scegliere: nel menu avrebbero il selettore NUOVO/VECCHIO. Al momento nessuno. */
     public static boolean choice(int id) { return false; }
     /** Per quali di questi si è scelta la versione vecchia (la riempie il menu dalle preferenze). */
-    public static final boolean[] OLD = new boolean[80];
+    public static final boolean[] OLD = new boolean[160];
     /** Di quel livello si gioca la versione con le casse? */
     public static boolean crates(int id) { return !PLAIN && (crated(id) || choice(id) && !OLD[id]); }
 
@@ -84,9 +94,9 @@ public final class Levels {
     public static boolean seasonal(int id) { return (id < 35 || id > 40) && !trial(id); }
 
     /** Un minigioco: regole sue, nel menu ha la targhetta. */
-    public static boolean mini(int id) { return id >= 69 && id <= 74; }
+    public static boolean mini(int id) { return id >= 69 && id <= 74 || id == 85 || id == 89 || id == 93 || id == 97; }
 
-    public static boolean is3D(int id) { return id == 71 || id == 73 || id == 74 || id == 64 || id == 66 || id == 68 || id < 60 && (id % 2 == 0 || id >= 35 && id != 49 && id != 51 && id != 53); }      // l'isola tropicale è tutta in 3D
+    public static boolean is3D(int id) { return id == 76 || id == 78 || id == 80 || id == 82 || id == 84 || id == 88 || id == 91 || id == 96 || id == 71 || id == 73 || id == 74 || id == 64 || id == 66 || id == 68 || id < 60 && (id % 2 == 0 || id >= 35 && id != 49 && id != 51 && id != 53); }      // l'isola tropicale è tutta in 3D
 
     /** Posizione (0..) di un livello nell'ordine di gioco. */
     public static int slot(int id) {

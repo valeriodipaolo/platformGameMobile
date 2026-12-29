@@ -1,0 +1,271 @@
+package com.valeriodipaolo.platformgame.core;
+
+/**
+ * I livelli 2D aggiunti alla fine di dicembre 2026, tutti con gli stessi attrezzi: mondi alti (il quadro sale e scende col robot) disegnati con la grafica originale dei 2D.
+ * Una sola idea per livello, strade che si dividono sopra e sotto e che si possono sempre riprendere, casse in mezzo ai salti, un gettone nascosto.
+ */
+class Worlds2D {
+    final Level lv;
+
+    Worlds2D(int id, int theme, int w, int h, int row) {
+        lv = new Level(w, h);
+        lv.id = "l" + id; lv.theme = theme; lv.tall = lv.field = lv.classic = lv.crated = lv.follow = true;
+        lv.startX = 3; lv.startY = row - 1.25f;
+    }
+
+    static boolean has(int id) { return id == 75 || id == 77 || id == 79 || id == 81 || id == 83 || Exotic2D.has(id); }
+
+    static Level build(int id) {
+        switch (id) {
+            case 75: return cherry();
+            case 77: return puffs();
+            case 79: return burrows();
+            case 81: return face();
+            case 83: return cornices();
+            default: return Exotic2D.build(id);
+        }
+    }
+
+    // ------------------------------------------------------------------ attrezzi (c = colonna, r = riga su cui si cammina)
+
+    void land(int c, int r, int n) { fill(c, r, c + n - 1, lv.h - 1, Level.GROUND); }
+    void fill(int x0, int y0, int x1, int y1, char k) { for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) lv.set(x, y, k); }
+    /** Salita e discesa a quarantacinque gradi, n righe in n colonne, dalla riga r. */
+    void up(int c, int r, int n) { for (int i = 0; i < n; i++) { fill(c + i, r - i, c + i, lv.h - 1, Level.GROUND); lv.set(c + i, r - 1 - i, Level.SLOPE_UP); } }
+    void down(int c, int r, int n) { for (int i = 0; i < n; i++) { fill(c + i, r + 1 + i, c + i, lv.h - 1, Level.GROUND); lv.set(c + i, r + i, Level.SLOPE_DN); } }
+    void ledge(int c, int r, int n) { fill(c, r, c + n - 1, r, Level.STONE); }
+    void box(int c, int r, String s) { for (int i = 0; i < s.length(); i++) if (s.charAt(i) != ' ') lv.set(c + i, r, s.charAt(i)); }
+    void pile(int c, int r, String... rows) { for (int k = 0; k < rows.length; k++) box(c, r - 1 - k, rows[k]); }
+    void deck(int c, int r, int n, int kind) { fill(c, r, c + n - 1, r, Level.CLOUD); lv.decks.add(new int[] {c, r, n, kind}); }
+    void bough(int c, int r, int n) { deck(c, r, n, Classic2D.BOUGH); }
+    /** Un ciliegio: sulla chioma, larga tre o quattro caselle, si sta in piedi; il fusto arriva alla riga foot. */
+    void tree(int c, int r, int n, int foot) { deck(c, r, n, n == 4 ? Classic2D.CHERRY : Classic2D.CHERRY_S); lv.posts.add(new float[] {c + n / 2f, r + 1.6f, foot + 0.12f, 1f}); }
+    void gem(float x, float y) { lv.shards.add(new float[] {x, y}); }
+    void lay(float c, float r, int n, float st) { for (int i = 0; i < n; i++) gem(c + i * st, r - 1.1f); }
+    void foe(float x, int r, int type, float a, float b) { lv.enemies.add(new float[] {x, r - 1, type, a, b}); }
+    void bee(float x, float y, float a, float b) { lv.enemies.add(new float[] {x, y, Enemy.CROW, a, b}); }
+    void brook(int c, int n, int r) { lv.rivers.add(new float[] {c - 0.6f, c + n + 0.6f, r + 1f}); }
+    /** Seme di soffione: v colonne e g righe al secondo quando porta il robot, per t secondi. */
+    void seed(float x, float y, float v, float g, float t) { lv.movers.add(new float[] {Sky2D.SEED, x, y, 3f, x, v, g, t, 0f}); }
+    void clock(float x, int r, float h) { lv.decor.add(new float[] {Img.CH_CLOCK, x, r - h + 0.05f, h * 200f / 420f, h, 0}); }
+    /** Ciuffi d'erba e cespugli, dove il terreno è piano e non c'è niente da leggere. */
+    void bloom(int from, int to) {
+        java.util.Random q = new java.util.Random(lv.w * 31L + from);
+        for (int c = from; c < to; c += 4 + q.nextInt(6)) for (int y = 1; y < lv.h; y++) {
+            if (lv.get(c, y) != Level.GROUND || lv.get(c, y - 1) != Level.EMPTY) continue;
+            boolean ok = lv.get(c + 1, y) == Level.GROUND && lv.get(c - 1, y) == Level.GROUND;
+            for (int k = -1; k <= 1; k++) for (int j = 1; j < 3; j++) if (lv.get(c + k, y - j) != Level.EMPTY) ok = false;
+            for (float[] g : lv.shards) if (Math.abs(g[0] - c) < 1.5f && g[1] > y - 2.2f && g[1] < y) ok = false;
+            for (float[] g : lv.decor) if (Math.abs(g[1] + g[3] / 2 - c) < 1.4f && g[2] > y - 5 && g[2] < y) ok = false;
+            if (ok) lv.decor.add(new float[] {Img.R3J_TUFT, c, y - 0.92f, 0.95f, 0.95f, q.nextInt(2)});
+        }
+    }
+    Level gate(int c, int r) { lv.flagX = c; lv.flagBaseY = r; return lv; }
+
+    // ================================================================== primavera
+
+    /**
+     * Il grande ciliegio (75). Un albero solo, gigantesco, da attraversare: ci si arriva dal prato o di chioma in chioma, dentro è cavo, e se ne esce dall'alto lungo i rami oppure dal basso
+     * fra le radici. Il gettone si vede da fuori, in un nodo del tronco: la parete giusta si trova solo da dentro.
+     */
+    private static Level cherry() {
+        final int R = 50; Worlds2D b = new Worlds2D(75, 4, 332, 62, R); Level lv = b.lv; lv.walls = Img.W2_CHERRY;
+
+        // 1. il prato, e un ciliegio giovane per imparare a salire
+        b.land(0, R, 201); b.lay(6, R, 3, 1); b.pile(12, R, "???", " ? "); b.foe(22, R, Enemy.BEETLE, 17, 27); b.lay(18, R, 4, 2); b.tree(27, 46, 3, R); b.lay(27, 46, 3, 1); b.foe(36, R, Enemy.HOG, 32, 41); b.lay(32, R, 4, 2);
+        lv.posts.add(new float[] {50f, 36f, R + 0.12f, 1f});
+        b.bough(43, 47, 5); b.pile(44, 47, "??"); b.bough(51, 44, 5); b.lay(52, 44, 3, 1); b.bough(43, 41, 5); b.pile(43, 41, "??"); b.gem(46, 39.9f); b.bough(51, 38, 5); b.lay(52, 38, 3, 1); b.tree(45, 34, 4, 36); b.lay(45, 34, 4, 1);
+
+        // 2. la strada alta: di chioma in chioma, con le casse in mezzo ai salti
+        b.box(52, 34, "???"); b.tree(58, 33, 4, R); b.lay(58, 33, 3, 1); b.box(65, 32, "???"); b.tree(71, 32, 4, R); b.pile(72, 32, "??"); b.bee(68, 28.5f, 60, 76); b.box(78, 32, "???"); b.tree(84, 33, 4, R); b.lay(84, 33, 4, 1); b.bough(91, 35, 7); b.pile(93, 35, "??");
+        // la strada bassa: il prato sotto i ciliegi
+        b.pile(57, R, "??", "??"); b.foe(65, R, Enemy.FROG, 0, 0); b.lay(61, R, 3, 1); b.box(67, 46, "???"); b.foe(74, R, Enemy.PLANT, 0, 0); b.lay(68, R, 4, 1); b.lay(77, R, 2, 1); b.pile(81, R, "???", "???"); b.foe(89, R, Enemy.ACORN, 86, 95); b.lay(86, R, 5, 2);
+
+        // 3. il tronco: cavo, con le mensole. Due ingressi a sinistra, una botola nel pavimento, l'uscita in alto a destra
+        b.fill(98, 8, 129, R + 1, Level.STONE); b.fill(102, 13, 125, R - 1, Level.EMPTY); lv.hollows.add(new int[] {102, 13, 125, R - 1}); lv.hollows.add(new int[] {98, 46, 101, R - 1}); lv.hollows.add(new int[] {98, 31, 101, 34}); lv.hollows.add(new int[] {126, 18, 129, 21}); lv.hollows.add(new int[] {98, 25, 101, 27}); b.fill(98, 46, 101, R - 1, Level.EMPTY); b.fill(98, 31, 101, 34, Level.EMPTY); b.fill(126, 18, 129, 21, Level.EMPTY);
+        b.ledge(102, 47, 6); b.pile(103, 47, "??"); b.ledge(118, 44, 8); b.pile(122, 44, "???", "?? "); b.deck(110, 45, 4, Classic2D.LOG); b.lay(110, 45, 3, 1); b.ledge(102, 40, 7); b.pile(103, 40, "??", "??"); b.deck(111, 41, 4, Classic2D.LOG); b.foe(119.5f, 44, Enemy.BEETLE, 118, 121.5f);
+        b.ledge(102, 35, 5); b.deck(111, 37, 4, Classic2D.LOG); b.lay(111, 37, 3, 1); b.ledge(118, 34, 8); b.pile(122, 34, "???", "?? "); b.bee(113, 33f, 104, 123); b.deck(110, 31, 4, Classic2D.LOG); b.lay(110, 31, 3, 1); b.ledge(102, 28, 7); b.pile(104, 28, "???", " ? "); b.deck(111, 25, 5, Classic2D.LOG); b.lay(112, 25, 3, 1); b.ledge(119, 22, 7); b.pile(121, 22, "??");
+        // il nodo del legno: aperto verso fuori, finto verso dentro
+        b.fill(98, 25, 100, 27, Level.EMPTY); b.fill(101, 25, 101, 27, Level.FAKE); lv.coin = new float[] {98.6f, 26.7f};
+        // il pavimento, e sotto le radici
+        b.fill(102, R, 125, R + 1, Level.STONE); b.box(112, R, "????"); b.fill(112, R + 1, 115, R + 1, Level.EMPTY); b.lay(104, R, 3, 2); b.foe(121, R, Enemy.ACORN, 117, 125);
+        b.fill(103, R + 2, 148, 57, Level.EMPTY); b.fill(98, R + 2, 102, 61, Level.STONE); b.fill(103, 58, 151, 61, Level.STONE); b.fill(126, R + 1, 142, R + 1, Level.STONE); b.fill(149, R + 1, 151, 57, Level.STONE); lv.hollows.add(new int[] {103, R + 1, 148, 58});
+        b.ledge(107, 54, 4); b.pile(105, 58, "??"); b.lay(114, 58, 3, 1); b.foe(121, 58, Enemy.HOG, 118, 125); b.ledge(119, 54, 4); b.pile(120, 54, "??"); b.lay(118, 58, 4, 2);
+        for (int c = 127; c <= 136; c++) lv.thorns.add(new float[] {c, 57}); b.box(127, 55, "???"); b.box(133, 54, "???"); b.lay(138, 58, 2, 1);
+        b.fill(140, 56, 142, 58, Level.STONE); b.fill(143, 54, 145, 58, Level.STONE); b.fill(146, 52, 148, 58, Level.STONE); b.fill(143, R, 148, R + 1, Level.EMPTY); b.lay(140, 56, 2, 1); b.lay(143, 54, 2, 1); b.lay(146, 52, 2, 1);
+
+        // 4. dalla cima si scende lungo i rami; sotto, il prato di là dall'albero
+        b.bough(130, 22, 7); b.pile(132, 22, "???"); b.tree(140, 25, 4, R); b.lay(140, 25, 4, 1); b.box(147, 27, "???"); b.tree(153, 29, 4, R); b.pile(154, 29, "??"); b.bee(149, 23f, 141, 157); b.box(160, 31, "???"); b.tree(166, 34, 4, R); b.lay(166, 34, 4, 1); b.box(173, 37, "???"); b.tree(178, 40, 4, R); b.pile(179, 40, "??", "??"); b.tree(185, 45, 4, R); b.lay(185, 45, 4, 1);
+        b.foe(155, R, Enemy.HOG, 151, 160); b.lay(151, R, 4, 2); b.pile(162, R, "??", "???"); b.box(169, 46, "???"); b.foe(170, R, Enemy.FROG, 0, 0); b.lay(166, R, 5, 1); b.foe(177, R, Enemy.PLANT, 0, 0); b.pile(181, R, "??"); b.foe(192, R, Enemy.BEETLE, 188, 198); b.lay(190, R, 5, 2);
+
+        // 5. il ruscello, e un bosco di fiori a molla
+        b.brook(201, 14, R); b.box(203, R, "???"); b.box(208, R - 1, "???"); b.box(212, R, "??"); b.land(215, R, 32); b.lay(217, R, 3, 1); b.foe(224, R, Enemy.FROG, 0, 0); lv.set(229, R, Level.SPRING); b.tree(233, 41, 4, R); b.pile(234, 41, "???", " ? "); b.foe(236, R, Enemy.PLANT, 0, 0); b.lay(231, R, 3, 1); b.lay(238, R, 4, 2);
+
+        // 6. le altalene: corde appese a un ramo lungo; sotto, casse per chi non se la sente
+        b.brook(247, 20, R); lv.posts.add(new float[] {245.5f, 37f, R + 0.12f, 1f}); lv.posts.add(new float[] {268.5f, 37f, R + 0.12f, 1f}); b.bough(244, 36, 26); lv.ropes.add(new float[] {251.5f, 36.6f, 8.6f, 0.62f, 2.7f, 0f}); lv.ropes.add(new float[] {260.5f, 36.6f, 8.6f, 0.62f, 2.7f, 0.5f});
+        b.gem(249, 41.6f); b.gem(255.5f, 40.6f); b.gem(256.5f, 40.6f); b.gem(263, 41.6f); b.box(249, R, "???"); b.box(255, R, "???"); b.box(261, R, "???");
+
+        // 7. l'ultimo boschetto: tutto insieme, in alto e in basso
+        b.land(267, R, 65); b.lay(270, R, 3, 1); b.foe(278, R, Enemy.HOG, 274, 283); b.tree(276, 46, 4, R); b.pile(277, 46, "??"); b.tree(283, 42, 4, R); b.lay(283, 42, 4, 1); b.box(290, 41, "???"); b.tree(296, 42, 4, R); b.pile(297, 42, "??", "??"); b.bee(291, 38f, 283, 300);
+        b.foe(289, R, Enemy.PLANT, 0, 0); b.lay(284, R, 3, 1); b.pile(293, R, "???", "???"); b.foe(303, R, Enemy.FROG, 0, 0); b.lay(299, R, 3, 1); b.pile(310, R, "???", " ? "); b.lay(315, R, 3, 1);
+        b.clocks(R, 9, 31, 60, 79, 164, 196, 219, 242, 273, 306);
+        b.bloom(4, 322);
+        return b.gate(324, R);
+    }
+    void clocks(int r, int... at) { for (int i = 0; i < at.length; i++) if (lv.get(at[i], r) == Level.GROUND && lv.get(at[i], r - 1) == Level.EMPTY) clock(at[i] - 0.3f, r, 1.9f + 0.35f * (i * 5 % 4)); }
+
+    /**
+     * Soffioni (77). I semi di soffione reggono il robot, ma sotto il suo peso scendono, e il vento li porta: si salta via prima che sia troppo basso. Poi quelli controvento, quelli che l'aria calda
+     * fa salire, e la fila lunga sul lago. Chi resta sul seme fino in fondo, davanti alla rupe, scopre cosa c'è sotto.
+     */
+    private static Level puffs() {
+        final int R = 30; Worlds2D b = new Worlds2D(77, 4, 366, 46, R); Level lv = b.lv;
+
+        // 1. il prato dei soffioni; il primo seme, da solo, su un ruscello
+        b.land(0, R, 38); b.lay(6, R, 3, 1); b.pile(13, R, "??", "??"); b.foe(22, R, Enemy.ACORN, 17, 28); b.lay(18, R, 5, 2); b.box(31, R - 4, "???"); b.lay(31, R, 3, 1);
+        b.brook(38, 11, R); b.seed(40, R - 0.5f, 1.6f, 0.9f, 2.2f); b.gem(40, R - 3); b.gem(42, R - 3); b.gem(44, R - 2.6f);
+        b.land(49, R, 25); b.lay(51, R, 3, 1); b.foe(59, R, Enemy.HOG, 55, 64); b.pile(66, R, "??", "???"); b.lay(70, R, 3, 1);
+
+        // 2. il burrone: tre semi e casse. Il terzo passa davanti alla rupe, e se lo si lascia fare scende fino a una grotta
+        b.seed(76, R - 1, 1.8f, 1.1f, 2.6f); b.box(83, R - 3, "???"); b.seed(88, R - 2, 1.8f, 1.1f, 2.6f); b.box(95, R - 4, "???"); b.bee(92, R - 7, 84, 99); b.seed(100, R - 2, 1.25f, 2.1f, 4.6f);
+        b.gem(77, R - 3.4f); b.gem(79, R - 3); b.gem(89, R - 4.4f); b.gem(91, R - 4); b.gem(101.5f, R - 4.6f); b.gem(103.5f, R - 4.2f);
+        b.land(109, R, 41); b.fill(109, 36, 118, 39, Level.EMPTY); lv.hollows.add(new int[] {109, 36, 118, 39, 1}); lv.coin = new float[] {116.5f, 38.8f}; b.lay(111, 40, 3, 1); b.seed(105.4f, 39.4f, 0f, -2.6f, 4.0f);
+        b.lay(111, R, 3, 1); b.foe(120, R, Enemy.FROG, 0, 0); b.pile(125, R, "???", "???"); b.foe(133, R, Enemy.PLANT, 0, 0); b.box(131, R - 4, "???"); b.lay(136, R, 4, 1);
+
+        // 3. il bivio: sopra le rupi, col vento a favore; sotto la valle, con le rane. Dalla valle si risale sui semi che vanno in su
+        b.up(142, R, 8); b.fill(150, 22, 156, 45, Level.GROUND); b.lay(151, 22, 3, 1); b.pile(154, 22, "??");
+        b.land(157, 38, 63); b.box(159, 23, "???"); b.seed(164, 21, 1.8f, 1.0f, 2.6f); b.box(171, 20, "???"); b.fill(176, 21, 183, 45, Level.GROUND); b.fill(176, 25, 183, 37, Level.EMPTY); b.fill(176, 25, 176, 25, Level.EMPTY); b.lay(177, 21, 3, 1); b.foe(181, 21, Enemy.BEETLE, 177, 182.5f);
+        b.seed(186, 20, 1.8f, 1.0f, 2.6f); b.box(193, 19, "???"); b.seed(198, 19, 1.8f, 1.0f, 2.6f); b.box(205, 20, "???"); b.bee(196, 14.5f, 187, 207); b.gem(165, 18.4f); b.gem(167, 18.8f); b.gem(187, 17.4f); b.gem(189, 17.8f); b.gem(199, 16.4f); b.gem(201, 16.8f); b.bough(210, 21, 6); b.lay(211, 21, 3, 1);
+        b.lay(159, 38, 3, 1); b.foe(166, 38, Enemy.FROG, 0, 0); b.pile(171, 38, "??", "??"); b.lay(174, 38, 6, 1); b.foe(185, 38, Enemy.PLANT, 0, 0); b.box(183, 34, "???"); b.foe(193, 38, Enemy.HOG, 188, 199); b.lay(188, 38, 5, 2); b.pile(202, 38, "???", "???"); b.lay(208, 38, 3, 1); b.seed(213, 37.4f, 0f, -2.8f, 5.6f); b.seed(153, 21.2f, 0f, 0f, 1f); lv.movers.remove(lv.movers.size() - 1);
+
+        // 4. l'altopiano: chi è salito e chi veniva dall'alto si ritrovano
+        b.fill(220, 22, 247, 45, Level.GROUND); b.lay(222, 22, 3, 1); b.foe(230, 22, Enemy.ACORN, 226, 236); b.pile(237, 22, "??", "???"); b.foe(243, 22, Enemy.PLANT, 0, 0); b.box(241, 18, "???"); b.lay(226, 22, 4, 2);
+
+        // 5. controvento: qui i semi tornano indietro, e non si può aspettare
+        b.seed(251, 21, -1.4f, 0.9f, 2.4f); b.box(256, 21, "???"); b.seed(262, 21, -1.4f, 0.9f, 2.4f); b.box(267, 20, "???"); b.seed(273, 20, -1.4f, 0.9f, 2.4f); b.gem(252, 18.4f); b.gem(254, 18f); b.gem(263, 18.4f); b.gem(265, 18f); b.gem(274, 17.4f); b.bee(264, 15.5f, 254, 273);
+        b.land(279, 23, 10); b.lay(281, 23, 2, 1); b.pile(285, 23, "??", "??"); b.down(289, 23, 7); for (int i = 0; i < 3; i++) b.gem(290 + 2 * i, 23.0f + 2 * i); b.land(296, R, 9); b.foe(300, R, Enemy.HOG, 297, 303.5f);
+
+        // 6. il lago: la fila lunga, un seme dopo l'altro, le casse per riprendere quota
+        b.brook(305, 36, R); b.seed(307, R - 1, 1.7f, 1.0f, 2.4f); b.box(313.0f, R - 2, "???"); b.seed(318, R - 2, 1.7f, 1.0f, 2.4f); b.box(324.0f, R - 3, "???"); b.seed(329, R - 2, -1.2f, 0.9f, 2.4f); b.box(334.0f, R - 2, "???"); b.bee(320, R - 8, 310, 332);
+        b.gem(308, R - 3.4f); b.gem(310, R - 3); b.gem(319, R - 4.4f); b.gem(321, R - 4); b.gem(330, R - 4.4f); b.box(338, R, "??");
+        b.land(341, R, 25); b.lay(343, R, 3, 1); b.pile(348, R, "???", " ? ");
+        b.clocks(R, 4, 10, 16, 29, 36, 50, 54, 64, 113, 128, 139, 345); b.clocks(38, 161, 169, 181, 200, 207); b.clocks(22, 224, 233, 240);
+        b.bloom(4, 355);
+        return b.gate(357, R);
+    }
+    void box(float c, int r, String s) { box((int) c, r, s); }
+
+    // ================================================================== montagna
+
+    /** Galleria scavata nella roccia: colonne x0..x1, righe y0..y1 vuote; dietro si vede la parete della tana. */
+    void dig(int x0, int y0, int x1, int y1) { fill(x0, y0, x1, y1, Level.EMPTY); lv.hollows.add(new int[] {x0, y0, x1, y1, 1}); }
+    /** Buca larga tre dalla riga r al pavimento f: ha un appoggio ogni tre righe, una volta di qua e una di là, così ci si scende e ci si risale. */
+    void hole(int c, int r, int f) { dig(c, r, c + 2, f - 1); for (int y = f - 3, k = 0; y > r + 1; y -= 3, k++) lv.set(k % 2 == 0 ? c + 2 : c, y, Level.STONE); }
+    void fir(float x, int r, float h) { boolean n = r <= lv.snow; lv.decor.add(new float[] {n ? Img.NE_FIR : Img.MO_FIR, x, r - h + 0.06f, h * 300f / 460f, h, 0}); }
+    void firs(int r, float h, int... at) { for (int c : at) if (lv.get(c, r) == Level.GROUND && lv.get(c, r - 1) != Level.GROUND) fir(c + 0.5f - h * 0.326f, r, h * (0.85f + 0.06f * (c * 7 % 6))); }
+    /** Cabina: un pianale di tronchi appeso alle funi, che va da un punto all'altro; top = riga a cui sono attaccate le funi. */
+    void lift(float x0, float y0, float x1, float y1, float w, float phase, float period, float top) { lv.movers.add(new float[] {Sky2D.LINE, x0, y0, w, phase, x1, y1, period, Classic2D.LIFT, top}); }
+    void planks(int c, int r, int n) { fill(c, r, c + n - 1, r, Level.CRUMBLE); }
+    /** Sasso (o ghiacciolo) che si stacca quando si passa sotto. */
+    void drop(float x, float y) { lv.enemies.add(new float[] {x + 0.1f, y, Enemy.CHESTNUT, 0, 0}); }
+
+    /**
+     * Tane e marmotte (79). Tutta la montagna è bucata: da ogni buca si scende in una galleria e da un'altra si torna su, e la strada di sopra e quella di sotto si incrociano tre volte.
+     * Il gettone sta nella camera di una tana, dietro una parete che non c'è, a metà di una buca.
+     */
+    private static Level burrows() {
+        final int R = 30; Worlds2D b = new Worlds2D(79, 9, 372, 48, R); Level lv = b.lv;
+        // 1. il prato, e la prima tana: corta, con le due buche in vista
+        b.land(0, R, 52); b.lay(6, R, 3, 1); b.pile(12, R, "??", "??"); b.foe(20, R, Enemy.BEETLE, 16, 25); b.lay(17, R, 4, 2); b.hole(28, R, 37); b.dig(25, 34, 45, 36); b.hole(42, R, 37); b.lay(31, 37, 4, 2); b.pile(38, 37, "???"); b.box(33, R - 4, "???"); b.foe(37, R, Enemy.HOG, 32, 40); b.lay(33, R, 3, 2); b.lay(47, R, 3, 1);
+        // 2. il torrente, col ponticello di assi
+        b.brook(52, 14, R); b.planks(53, R, 4); b.box(59, R - 1, "???"); b.planks(63, R, 3); b.gem(54, R - 1.2f); b.gem(56, R - 1.2f); b.gem(64, R - 1.2f);
+        // 3. la prima montagna: sopra il colle, dentro la galleria grande con la bocca sul fianco
+        b.land(66, R, 88); b.lay(68, R, 2, 1); b.up(78, R, 9); b.fill(87, 21, 131, 47, Level.GROUND); b.down(132, 21, 9);
+        b.dig(76, 26, 143, 29); b.fill(76, R, 143, R, Level.GROUND); for (int x = 74; x <= 77; x++) for (int y = 26; y < R; y++) lv.set(x, y, Level.EMPTY);
+        b.lay(88, 21, 3, 1); b.foe(96, 21, Enemy.ACORN, 92, 101); b.pile(103, 21, "???", " ? "); b.hole(107, 21, R); b.box(111, 17, "???"); b.foe(115, 21, Enemy.HOG, 111, 120); b.lay(111, 21, 5, 2); b.bee(114, 15.5f, 104, 124); b.pile(123, 21, "??", "??"); b.hole(127, 21, R);
+        b.lay(80, R, 4, 1); b.foe(90, R, Enemy.BEETLE, 85, 96); b.lay(86, R, 5, 2); b.pile(98, R, "???", "???"); b.lay(102, R, 3, 1); b.thorns(112, R, 5); b.box(112, 27, "?????"); b.foe(120, R, Enemy.BEETLE, 118, 125.5f); b.lay(118, R, 3, 2); b.pile(133, R, "??", "???"); b.lay(137, R, 4, 1);
+        // la camera segreta: a metà della seconda buca, sull'appoggio di sinistra, la parete è finta
+        b.dig(115, 22, 123, 23); b.fill(115, 22, 126, 23, Level.FAKE_GROUND); lv.set(127, 24, Level.STONE); lv.set(129, 24, Level.EMPTY); lv.coin = new float[] {116.5f, 22.9f}; b.lay(119, 24, 3, 1);
+        // 4. la gola: sotto c'è un ripiano con le casse, da cui si rientra nella galleria di là
+        b.land(144, R, 14); b.lay(146, R, 3, 1); b.foe(152, R, Enemy.ACORN, 148, 156); b.fill(158, 38, 184, 47, Level.GROUND); b.box(160, R, "???"); b.planks(165, R - 1, 4); b.box(171, R - 1, "???"); b.planks(176, R, 4); b.bee(170, R - 7, 161, 181); b.gem(166, R - 2.2f); b.gem(168, R - 2.2f); b.gem(177, R - 1.2f); b.gem(179, R - 1.2f);
+        b.lay(160, 38, 3, 1); b.pile(165, 38, "???", " ? "); b.foe(174, 38, Enemy.HOG, 170, 179); b.lay(170, 38, 5, 2);
+        // 5. la montagna a gradoni, e la galleria lunga sotto, a due piani
+        b.fill(181, R, 262, 47, Level.GROUND); b.dig(181, 34, 252, 37); b.fill(206, 25, 262, 47, Level.GROUND); b.fill(224, 20, 262, 47, Level.GROUND); b.dig(181, 34, 252, 37); b.fill(181, 38, 262, 47, Level.GROUND);
+        b.lay(184, R, 3, 1); b.pile(189, R, "??", "??"); b.hole(194, R, 38); b.foe(200, R, Enemy.BEETLE, 197.5f, 204); b.pile(202, R, "?", "?"); b.lay(207, 25, 3, 1); b.box(210, 21, "???"); b.foe(214, 25, Enemy.HOG, 210, 219); b.hole(219, 25, 38); b.pile(222, 25, "?", "?"); b.lay(226, 20, 3, 1); b.foe(233, 20, Enemy.ACORN, 229, 239); b.box(231, 16, "????"); b.pile(241, 20, "??", "???"); b.bee(236, 13.5f, 226, 246); b.lay(246, 20, 3, 1);
+        b.lay(184, 38, 4, 1); b.foe(190, 38, Enemy.BEETLE, 185, 193.5f); b.thorns(199, 38, 5); b.box(199, 35, "?????"); b.pile(207, 38, "???", "???"); b.foe(214, 38, Enemy.ACORN, 211, 218); b.lay(211, 38, 4, 2); b.dig(226, 28, 246, 31); b.ledge(224, 35, 3); b.fill(222, 32, 225, 33, Level.EMPTY); b.dig(222, 32, 226, 33); b.lay(229, 32, 3, 1); b.foe(236, 32, Enemy.BEETLE, 231, 241); b.pile(242, 32, "??", "??"); b.dig(247, 28, 250, 33); b.lay(229, 38, 4, 2); b.pile(240, 38, "??", "??"); b.foe(247, 38, Enemy.HOG, 243, 251);
+        b.hole(253, 20, 38); b.dig(251, 34, 255, 37); lv.set(253, 35, Level.EMPTY); lv.set(255, 35, Level.STONE);
+        // 6. la funivia: due cabine sopra il vuoto
+        b.lift(264, 20, 276, 17, 3.4f, 0f, 7f, 8); b.box(268, 14, "???"); b.fill(281, 17, 287, 47, Level.GROUND); b.lay(282, 17, 2, 1); b.pile(285, 17, "??"); b.lift(289, 17, 301, 23, 3.4f, 0.5f, 7f, 8); b.box(294, 15, "???");
+        // 7. l'ultimo pascolo: sopra e sotto un'altra volta, poi il portone
+        b.fill(306, 24, 371, 47, Level.GROUND); b.lay(308, 24, 3, 1); b.foe(315, 24, Enemy.BEETLE, 311, 320); b.hole(322, 24, 34); b.dig(322, 31, 344, 33); b.hole(342, 24, 34); b.lay(326, 34, 4, 1); b.pile(332, 34, "???", " ? "); b.foe(338, 34, Enemy.HOG, 335, 341); b.pile(327, 24, "???", "???"); b.foe(334, 24, Enemy.ACORN, 331, 340); b.box(332, 20, "???"); b.lay(331, 24, 4, 2); b.pile(349, 24, "???", " ? "); b.lay(354, 24, 3, 1);
+        b.firs(R, 3.6f, 3, 16, 26, 49, 71, 148, 186, 198); b.firs(21, 3.2f, 90, 100, 121); b.firs(25, 3f, 208, 217); b.firs(20, 3.4f, 228, 240, 250); b.firs(24, 3.6f, 310, 320, 346, 357); b.firs(38, 2.8f, 163, 180); b.firs(17, 2.6f, 283);
+        b.bloom(4, 360);
+        return b.gate(363, 24);
+    }
+    void thorns(int c, int r, int n) { for (int i = 0; i < n; i++) lv.thorns.add(new float[] {c + i, r - 1}); }
+
+    /**
+     * La parete (81). Si sale: quattro cenge una sopra l'altra, percorse una volta di qua e una volta di là. Chi cade atterra sulla cengia di sotto e riprende da lì. In basso prati e casse, poi le cabine, poi
+     * la neve coi ghiaccioli, e in cima il portone.
+     */
+    private static Level face() {
+        final int R = 122; Worlds2D b = new Worlds2D(81, 9, 132, 134, R); Level lv = b.lv; lv.snow = 62;
+        // cengia 1, verso destra: il prato ai piedi della parete
+        b.land(0, R, 132); b.lay(6, R, 3, 1); b.pile(12, R, "???", " ? "); b.foe(20, R, Enemy.BEETLE, 16, 26); b.lay(17, R, 4, 2); b.ledge(28, R - 4, 5); b.pile(29, R - 4, "???"); b.foe(33, R, Enemy.ACORN, 29, 38); b.lay(29, R, 3, 2); b.fill(40, R - 3, 52, R, Level.GROUND); b.lay(42, R - 3, 3, 1); b.foe(48, R - 3, Enemy.HOG, 45, 51); b.fill(53, R - 7, 62, R, Level.GROUND); b.pile(55, R - 7, "??", "??"); b.lay(58, R - 7, 3, 1);
+        b.box(65, R - 7, "???"); b.box(70, R - 6, "???"); b.box(75, R - 5, "???"); b.bee(71, R - 12, 63, 78); b.pile(66, R, "??", "???"); b.lay(72, R, 4, 1); b.foe(79, R, Enemy.HOG, 75, 84); b.lay(80, R, 3, 1); b.pile(87, R, "???", "???"); b.foe(95, R, Enemy.BEETLE, 91, 100); b.lay(92, R, 4, 2); b.box(97, R - 4, "???");
+        // si sale a destra, di mensola in mensola
+        b.ledge(106, R - 3, 5); b.pile(107, R - 3, "??"); b.ledge(114, R - 6, 5); b.lay(115, R - 6, 3, 1); b.ledge(122, R - 9, 8); b.pile(126, R - 9, "??", "??"); b.ledge(114, R - 12, 5); b.lay(115, R - 12, 3, 1); b.ledge(122, R - 15, 8); b.lay(124, R - 15, 3, 1); b.ledge(113, R - 18, 6); b.pile(114, R - 18, "??"); b.ledge(121, R - 21, 9); b.lay(123, R - 21, 3, 1);
+        // cengia 2, verso sinistra (riga 98): ponti di assi e massi che cadono
+        final int A = 98; b.slab(84, A, 111, 105); b.lay(104, A, 3, 1); b.foe(98, A, Enemy.ACORN, 94, 103); b.pile(90, A, "??", "???"); b.lay(94, A, 4, 2); b.drop(87, A - 9); b.ledge(85, A - 10, 5); b.lay(85, A, 2, 1);
+        b.planks(79, A, 4); b.box(74, A - 1, "???"); b.planks(69, A, 4); b.gem(80, A - 1.2f); b.gem(82, A - 1.2f); b.gem(70, A - 1.2f); b.gem(72, A - 1.2f); b.slab(44, A, 67, 106); b.lay(62, A, 3, 1); b.foe(56, A, Enemy.HOG, 52, 61); b.lay(53, A, 4, 2); b.ledge(48, A - 9, 14); b.drop(50, A - 8); b.drop(55, A - 8); b.drop(60, A - 8); b.pile(46, A, "??", "??");
+        b.box(39, A, "???"); b.box(34, A - 1, "???"); b.box(29, A, "???"); b.bee(35, A - 6, 28, 43); b.slab(4, A, 26, 107); b.lay(21, A, 3, 1); b.foe(15, A, Enemy.BEETLE, 11, 20); b.lay(12, A, 4, 2); b.pile(6, A, "???", "???");
+        // la grotta dietro la cengia: si entra solo venendo da sotto, dal bordo, e la parete è finta
+        b.dig(12, 102, 22, 104); b.fill(12, 102, 26, 104, Level.FAKE_GROUND); b.ledge(27, 105, 3); lv.coin = new float[] {13.5f, 103.9f}; b.lay(17, 105, 3, 1);
+        // si sale a sinistra, con la cabina
+        b.lift(1, A - 2, 1, A - 17, 3.4f, 0f, 8f, A - 26); b.box(1, A - 21, "???"); b.ledge(6, A - 6, 5); b.pile(7, A - 6, "??"); b.ledge(13, A - 10, 6); b.lay(14, A - 10, 3, 1); b.ledge(6, A - 14, 5); b.lay(7, A - 14, 3, 1); b.ledge(12, A - 18, 5); b.pile(13, A - 18, "???");
+        // cengia 3, verso destra (riga 77): cabine sopra i vuoti
+        final int B = 77; b.slab(18, B, 36, 85); b.lay(20, B, 3, 1); b.foe(27, B, Enemy.BEETLE, 23, 32); b.lay(24, B, 4, 2); b.pile(33, B, "??", "??"); b.lift(38, B, 49, B - 3, 3.4f, 0f, 6.5f, B - 16); b.box(42, B - 7, "???"); b.slab(54, B - 3, 66, 83); b.lay(56, B - 3, 3, 1); b.foe(61, B - 3, Enemy.HOG, 57, 65); b.lift(68, B - 3, 79, B, 3.4f, 0.5f, 6.5f, B - 16); b.box(72, B - 8, "???"); b.bee(74, B - 11, 66, 84);
+        b.slab(84, B, 112, 86); b.lay(86, B, 3, 1); b.foe(93, B, Enemy.ACORN, 89, 99); b.box(92, B - 4, "????"); b.pile(101, B, "???", "???"); b.foe(107, B, Enemy.BEETLE, 105, 111.5f); b.lay(105, B, 3, 2);
+        b.ledge(116, B - 1, 5); b.pile(117, B - 1, "??"); b.ledge(123, B - 4, 7); b.lay(124, B - 4, 3, 1); b.ledge(115, B - 7, 5); b.lay(116, B - 7, 3, 1); b.ledge(123, B - 10, 7); b.pile(125, B - 10, "??", "??"); b.ledge(117, B - 13, 4); b.lay(117, B - 13, 3, 1); b.ledge(122, B - 16, 8); b.lay(124, B - 16, 3, 1);
+        // cengia 4, verso sinistra (riga 56): la neve. Cornici che cedono e ghiaccioli
+        final int D = 56; b.slab(92, D, 118, 63); b.lay(112, D, 3, 1); b.foe(106, D, Enemy.HOG, 102, 111); b.ledge(96, D - 9, 12); b.drop(98, D - 8); b.drop(102, D - 8); b.drop(106, D - 8); b.lay(101, D, 4, 2); b.pile(94, D, "??", "??");
+        b.planks(86, D, 5); b.planks(79, D - 1, 5); b.gem(87, D - 1.2f); b.gem(89, D - 1.2f); b.gem(80, D - 2.2f); b.gem(82, D - 2.2f); b.box(74, D - 1, "???"); b.slab(48, D, 72, 64); b.lay(68, D, 3, 1); b.foe(62, D, Enemy.ACORN, 58, 67); b.box(60, D - 4, "???"); b.lay(58, D, 4, 2); b.ledge(49, D - 9, 7); b.drop(51, D - 8); b.drop(54, D - 8); b.pile(50, D, "???");
+        b.planks(41, D, 5); b.box(36, D - 1, "???"); b.planks(30, D, 5); b.gem(42, D - 1.2f); b.gem(44, D - 1.2f); b.gem(31, D - 1.2f); b.gem(33, D - 1.2f); b.bee(37, D - 7, 29, 46); b.slab(6, D, 28, 65); b.lay(23, D, 3, 1); b.foe(17, D, Enemy.HOG, 13, 22); b.pile(9, D, "???", "???"); b.lay(13, D, 4, 2);
+        // l'ultima salita: due cabine e le cornici, fino alla cima
+        b.lift(1, D - 1, 1, D - 13, 3.4f, 0f, 7f, D - 22); b.box(1, D - 17, "???"); b.ledge(7, D - 13, 6); b.pile(8, D - 13, "??"); b.planks(15, D - 15, 4); b.ledge(21, D - 17, 6); b.lay(22, D - 17, 3, 1); b.planks(29, D - 19, 4); b.ledge(35, D - 21, 6); b.pile(36, D - 21, "??", "??"); b.lift(43, D - 21, 54, D - 27, 3.4f, 0f, 7f, D - 38); b.box(48, D - 30, "???"); b.gem(16, D - 16.2f); b.gem(30, D - 20.2f);
+        b.fill(59, D - 28, 131, D - 22, Level.GROUND); b.under(59, D - 21, 131); b.lay(61, D - 28, 3, 1); b.foe(69, D - 28, Enemy.ACORN, 65, 74); b.lay(66, D - 28, 4, 2); b.pile(76, D - 28, "???", "???"); for (int i = 0; i < 6; i++) { b.fill(82 + i, D - 28 - i, 82 + i, D - 22, Level.GROUND); lv.set(82 + i, D - 29 - i, Level.SLOPE_UP); } b.fill(88, D - 34, 131, D - 22, Level.GROUND); b.lay(90, D - 34, 3, 1); b.foe(98, D - 34, Enemy.HOG, 94, 103); b.lay(95, D - 34, 4, 2); b.pile(106, D - 34, "????", " ?? "); b.lay(112, D - 34, 3, 1);
+        b.firs(R, 3.8f, 4, 15, 38, 64, 86, 102, 124); b.firs(A, 3.2f, 107, 92, 64, 24, 10); b.firs(B, 3.2f, 20, 31, 88, 104); b.firs(D, 3.4f, 115, 100, 70, 56, 26, 12); b.firs(D - 28, 3.2f, 62, 74); b.firs(D - 34, 3.6f, 92, 104, 111);
+        b.bloom(4, 130);
+        return b.gate(121, D - 34);
+    }
+    /** Cengia: un lastrone di roccia da x0 a x1, con la cima alla riga r e il fondo irregolare. */
+    void slab(int x0, int r, int x1, int y1) { for (int x = x0; x <= x1; x++) { int e = Math.min(x - x0, x1 - x), d = y1 - r, n = Math.min(d, 2 + e * 2 + (x * 5 % 3)); fill(x, r, x, r + n - 1, Level.GROUND); } }
+    void under(int x0, int y, int x1) { for (int x = x0; x <= x1; x++) { int e = x - x0; fill(x, y, x, y + Math.min(5, e / 2) + (x * 5 % 3) - 1, Level.GROUND); } }
+
+    /**
+     * Cornici di neve (83). In cresta la neve sporge sul vuoto e cede sotto i piedi: si corre e si salta. Sotto la cresta ci sono le grotte di ghiaccio, coi ghiaccioli che si staccano: da ogni bocca si
+     * passa da una strada all'altra. Il gettone è in fondo a una grotta che si raggiunge solo lasciando cedere la cornice giusta, quella col ciuffo di gemme sotto.
+     */
+    private static Level cornices() {
+        final int R = 24; Worlds2D b = new Worlds2D(83, 9, 366, 46, R); Level lv = b.lv; lv.snow = 99;
+        b.land(0, R, 40); b.lay(6, R, 3, 1); b.pile(12, R, "???", " ? "); b.foe(21, R, Enemy.ACORN, 17, 27); b.lay(18, R, 4, 2); b.pile(31, R, "??", "??"); b.lay(35, R, 3, 1);
+        // 1. le prime cornici, sul ruscello gelato
+        b.brook(40, 17, R); b.planks(40, R, 5); b.planks(47, R - 1, 4); b.planks(53, R, 4); b.gem(42, R - 1.2f); b.gem(44, R - 1.2f); b.gem(48, R - 2.2f); b.gem(50, R - 2.2f); b.gem(54, R - 1.2f);
+        // 2. la prima grotta: la cresta sopra, il ghiaccio sotto
+        b.land(57, R, 85); b.lay(59, R, 2, 1); b.dig(66, 31, 136, 35); b.hole(63, R, 36); b.dig(66, 32, 67, 35); b.foe(72, R, Enemy.HOG, 68, 78); b.lay(69, R, 5, 2); b.box(80, R - 4, "???"); b.foe(86, R, Enemy.BEETLE, 81, 91); b.lay(82, R, 4, 2); b.pile(93, R, "???", "???"); b.hole(99, R, 36); b.foe(108, R, Enemy.ACORN, 104, 114); b.box(106, R - 4, "????"); b.lay(104, R, 5, 2); b.pile(117, R, "??", "??"); b.lay(120, R, 4, 1); b.foe(127, R, Enemy.HOG, 122, 132); b.hole(135, R, 36);
+        b.lay(68, 36, 3, 1); b.drop(73, 31); b.drop(77, 31); b.drop(81, 31); b.lay(74, 36, 4, 2); b.foe(87, 36, Enemy.HOG, 83, 92); b.pile(94, 36, "??", "??"); b.lay(103, 36, 3, 1); b.thorns(108, 36, 6); b.box(108, 33, "???"); b.box(112, 33, "??"); b.drop(117, 31); b.drop(120, 31); b.drop(123, 31); b.lay(116, 36, 5, 2); b.foe(129, 36, Enemy.BEETLE, 126, 133.5f); b.pile(126, 36, "?", "?");
+        // 3. la cresta sul vuoto: cornici, casse, il gracchio
+        b.planks(142, R, 6); b.box(150, R - 1, "???"); b.planks(155, R - 2, 5); b.box(162, R - 2, "???"); b.planks(167, R - 1, 5); b.bee(158, R - 8, 146, 170); b.gem(143, R - 1.2f); b.gem(145, R - 1.2f); b.gem(156, R - 3.2f); b.gem(158, R - 3.2f); b.gem(168, R - 2.2f); b.gem(170, R - 2.2f);
+        // 4. il ghiacciaio: due piani e i ghiaccioli. La cornice in mezzo, se la si lascia cedere, porta nella grotta segreta
+        b.land(174, R - 1, 76); b.lay(176, R - 1, 3, 1); b.foe(184, R - 1, Enemy.ACORN, 180, 190); b.ledge(182, R - 6, 12); b.pile(184, R - 6, "???"); b.pile(189, R - 6, "??", "??"); b.lay(180, R - 1, 5, 2); b.pile(193, R - 1, "??", "??");
+        b.dig(199, R, 203, 34); b.planks(199, R - 1, 5); b.dig(199, 35, 216, 38); b.fill(199, 39, 216, 45, Level.GROUND); lv.coin = new float[] {214.5f, 37.8f}; b.lay(204, 39, 4, 2); b.ledge(202, 35, 2); b.ledge(199, 32, 2); b.ledge(202, 28, 2); b.gem(201, 30.9f); b.gem(200, 27.5f); b.gem(201, 26.5f);
+        b.lay(206, R - 1, 3, 1); b.foe(212, R - 1, Enemy.HOG, 208, 217); b.ledge(209, R - 10, 10); b.drop(210, R - 9); b.drop(214, R - 9); b.drop(217, R - 9); b.pile(219, R - 1, "???", "???"); b.foe(228, R - 1, Enemy.BEETLE, 224, 234); b.box(226, R - 5, "????"); b.lay(224, R - 1, 5, 2); b.up(237, R - 1, 5); b.fill(242, R - 6, 249, 45, Level.GROUND); b.lay(243, R - 6, 3, 1); b.pile(247, R - 6, "??");
+        // 5. le cabine nella tormenta
+        b.lift(252, R - 6, 264, R - 3, 3.4f, 0f, 7f, R - 18); b.box(256, R - 11, "???"); b.planks(269, R - 3, 5); b.lift(276, R - 3, 288, R - 6, 3.4f, 0.5f, 7f, R - 18); b.box(281, R - 11, "???"); b.bee(272, R - 11, 262, 282); b.gem(270, R - 4.2f); b.gem(272, R - 4.2f);
+        // 6. l'ultima cresta: di sopra di corsa, di sotto le casse. E il portone
+        b.fill(293, R - 5, 306, 45, Level.GROUND); b.lay(295, R - 5, 3, 1); b.foe(301, R - 5, Enemy.ACORN, 297, 305); b.planks(307, R - 5, 5); b.planks(314, R - 4, 5); b.planks(321, R - 5, 5); b.fill(307, R + 4, 327, 45, Level.GROUND); b.pile(311, R + 4, "???", "???"); b.pile(318, R + 4, "???", "???"); b.lay(308, R + 4, 2, 1); b.ledge(325, R, 3); b.ledge(323, R - 2 + 5, 2); b.gem(308, R - 6.2f); b.gem(310, R - 6.2f); b.gem(315, R - 5.2f); b.gem(317, R - 5.2f); b.gem(322, R - 6.2f); b.gem(324, R - 6.2f);
+        b.fill(328, R - 4, 365, 45, Level.GROUND); b.lay(330, R - 4, 3, 1); b.foe(337, R - 4, Enemy.HOG, 333, 343); b.lay(334, R - 4, 4, 2); b.pile(345, R - 4, "???", " ? "); b.lay(349, R - 4, 3, 1);
+        b.firs(R, 3.6f, 3, 16, 29, 60, 76, 96, 116, 131, 139); b.firs(R - 1, 3.4f, 178, 196, 207, 222, 235); b.firs(R - 5, 3f, 296, 304); b.firs(R - 4, 3.4f, 331, 342, 352);
+        return b.gate(357, R - 4);
+    }
+}

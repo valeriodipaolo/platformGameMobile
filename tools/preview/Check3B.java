@@ -215,7 +215,7 @@ public class Check3B {
             if (id == 20) continue;         // il 20 è una corsa: lo prova CheckRogo
             run(id);
         }
-        for (int id : new int[] {Skyfall.LEVEL, Skyfall.TRIAL}) if (a.length == 0 || a[0].equals("" + id)) skyfall(id);
+        for (int id : new int[] {Skyfall.LEVEL}) if (a.length == 0 || a[0].equals("" + id)) skyfall(id);
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " FALLITI");
         if (fails > 0) System.exit(1);
     }

@@ -16,22 +16,36 @@ public class CheckField {
         for (Field f : Game.class.getDeclaredFields()) if (!Modifier.isStatic(f.getModifiers()) && f.getType().isPrimitive() && !Modifier.isFinal(f.getModifiers())) { f.setAccessible(true); F.add(f); }
         for (Field f : Body.class.getDeclaredFields()) if (!Modifier.isStatic(f.getModifiers())) { f.setAccessible(true); B.add(f); }
     }
-    static Object[] save(Game g) throws Exception { Object[] o = new Object[F.size() + B.size()]; int i = 0; for (Field f : F) o[i++] = f.get(g); for (Field f : B) o[i++] = f.get(g.player); return o; }
-    static void load(Game g, Object[] o) throws Exception { int i = 0; for (Field f : F) f.set(g, o[i++]); for (Field f : B) f.set(g.player, o[i++]); float[] at = new float[2]; for (int k = 0; k < g.level.movers.size(); k++) { Sky2D.at(g.level.movers.get(k), g.time, at); g.moverPos[k * 2] = at[0]; g.moverPos[k * 2 + 1] = at[1]; } }
+    static Object[] save(Game g) throws Exception { Object[] o = new Object[F.size() + B.size() + 1]; o[o.length - 1] = g.sunk.clone(); int i = 0; for (Field f : F) o[i++] = f.get(g); for (Field f : B) o[i++] = f.get(g.player); return o; }
+    static void load(Game g, Object[] o) throws Exception { System.arraycopy((float[]) o[o.length - 1], 0, g.sunk, 0, g.sunk.length); int i = 0; for (Field f : F) f.set(g, o[i++]); for (Field f : B) f.set(g.player, o[i++]); float[] at = new float[2]; for (int k = 0; k < g.level.movers.size(); k++) { Sky2D.at(g.level.movers.get(k), g.time, at); g.moverPos[k * 2] = at[0]; g.moverPos[k * 2 + 1] = at[1]; } }
 
     static long key(Game g, boolean timed) {
         Body p = g.player;
-        float u = g.swimming ? 2.6f : 1.6f; long a = (long) Math.floor(p.x * u) + (g.swimming ? 4096 : 0), b = (long) Math.floor(p.y * u) + 64, v = p.onGround ? 0 : p.vy < -6 ? 1 : p.vy < 4 ? 2 : 3, h = Math.abs(p.vx) < 2 ? 0 : p.vx > 0 ? 1 : 2, t = timed ? g.levelNo == 11 ? (long) (g.time * 6f) % 45 : (long) (g.time * 1.6f) % 12 : 0;
+        float u = g.swimming ? 2.6f : 1.6f; long a = (long) Math.floor(p.x * u) + (g.swimming ? 4096 : 0), b = (long) Math.floor(p.y * u) + 64, v = p.onGround ? 0 : p.vy < -6 ? 1 : p.vy < 4 ? 2 : 3, h = Math.abs(p.vx) < 2 ? 0 : p.vx > 0 ? 1 : 2, t = timed ? g.levelNo == 11 ? (long) (g.time * 6f) % 45 : g.levelNo >= 86 ? (long) (g.time * (tidal(g) ? 1.1f : 2f)) % 16 : (long) (g.time * 1.6f) % 12 : 0;
         return a << 32 | b << 16 | v << 12 | h << 8 | t;
     }
 
+    /** Nella zona di marea contano i minuti dell'acqua, che sono lunghi. */
+    static boolean tidal(Game g) { for (float[] q : g.level.tides) if (g.player.x > q[0] - 5 && g.player.x < q[1] + 2) return true; return false; }
+    /** Vicino a una macchina: conta anche a che punto è del suo giro. */
+    static boolean machine(Game g) {
+        Body p = g.player; float x = p.x, y = p.y; if (tidal(g)) return true;
+        for (float[] q : g.level.gusts) if (x > q[0] - 1 && x < q[1] + 1) return true;
+        for (float[] q : g.level.presses) if (x > q[0] - 4 && x < q[0] + q[1] + 3 && y > q[2] - 5 && y < q[3] + 1) return true;
+        for (float[] q : g.level.beams) if (Math.abs(x - q[0]) < 3 && y > q[1] - 2 && y < q[2] + 1) return true;
+        for (float[] q : g.level.magnets) if (x > q[0] - 6 && x < q[1] + 6 && y > q[2] && y < q[2] + q[5] + 6) return true;
+        return false;
+    }
+
+    /** Davanti al portone, alla sua quota: nei livelli che si ripiegano su se stessi quella colonna si passa anche più in basso. */
+    static boolean atGate(Game g) { return !g.level.follow || Math.abs(g.player.y + g.player.h - g.level.flagBaseY) < 6f; }
     static boolean sky(int id) { return id == 11 || id == 23 || id == 33; }
 
     static void explore(int id) throws Exception {
         Game g = new Game(new MemorySave(), id);
         Level lv = g.level, l23 = new Game(new MemorySave(), id).level;
         g.enemies.clear(); g.shards.clear();
-        for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) { char c = lv.get(x, y); if (c == Level.CRUMBLE) lv.set(x, y, lv.underground(x) ? Level.EMPTY : Level.CLOUD); if (c == Level.BONUS) lv.set(x, y, Level.USED); }   // le casse restano, da aprire o da scavalcare
+        for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) { char c = lv.get(x, y); if (c == Level.CRUMBLE) { boolean cave = false; for (int[] h : lv.hollows) if (x >= h[0] && x <= h[2] && y + 1 >= h[1] && y <= h[3]) cave = true; lv.set(x, y, lv.underground(x) || cave ? Level.EMPTY : Level.CLOUD); } if (c == Level.BONUS) lv.set(x, y, Level.USED); }   // le casse restano, da aprire o da scavalcare
         if (id == 23) for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) if (l23.get(x, y) == Level.CRUMBLE) lv.set(x, y, Level.EMPTY);      // ceduti tutti: si vede se le casse di sotto si prendono, e se si risale
         if (id == 33) for (int[] q : new int[][] {{288, 14}, {278, 20}, {288, 26}}) for (int x = q[0]; x < q[0] + 4; x++) lv.set(x, q[1], Level.EMPTY);      // i pavimenti di casse della torre, sfondati
         float[] coin = g.coin; g.coin = null;
@@ -44,7 +58,7 @@ public class CheckField {
         Set<Integer> left = new TreeSet<Integer>(); if (sky(id)) for (int x = 0; x < lv.w; x++) for (int y = 0; y < lv.h; y++) if (lv.get(x, y) == Level.USED) left.add(x * 1000 + y);      // casse mai toccate da sopra né da sotto
         // mosse: {direzione, premi salto ora, lascialo premuto, giravolta}
         int[][] mv = {{1, 0, 0, 0}, {-1, 0, 0, 0}, {0, 0, 0, 0}, {1, 1, 1, 0}, {-1, 1, 1, 0}, {0, 1, 1, 0}, {1, 1, 0, 0}, {-1, 1, 0, 0}, {1, 0, 1, 0}, {-1, 0, 1, 0}, {0, 0, 1, 0}, {1, 0, 0, 1}, {-1, 0, 0, 1}};
-        while (!q.isEmpty() && n < (sky(id) ? 2500000 : 900000)) {
+        while (!q.isEmpty() && n < (sky(id) || id >= 75 ? 2500000 : 900000)) {
             Object[] s = q.poll(); n++;
             for (int[] m : mv) {
                 load(g, s);
@@ -58,12 +72,12 @@ public class CheckField {
                     if (coin != null && p.x < coin[0] + 0.85f && p.x + p.w > coin[0] + 0.15f && p.y < coin[1] + 0.85f && p.y + p.h > coin[1] + 0.15f) gotCoin = true;
                     if (!left.isEmpty()) { int fy = (int) Math.floor(p.y + p.h + 0.05f), hy = (int) Math.floor(p.y - 0.05f);
                         for (int tx = (int) Math.floor(p.x); tx <= (int) Math.floor(p.x + p.w - 0.001f); tx++) { for (int y = fy; lv.get(tx, y) == Level.USED; y++) left.remove(tx * 1000 + y); left.remove(tx * 1000 + hy); } }      // rotta quella in cima si arriva alle altre
-                    if (p.x > lv.flagX - 1.2f && p.onGround) gate = true;
+                    if (p.x > lv.flagX - 1.2f && p.onGround && atGate(g)) gate = true;
                     if (p.x > far) far = p.x;
                     if (p.onGround) for (int k = 0; k < on.length; k++) { int[] d = lv.decks.get(k); if (Math.abs(p.y + p.h - d[1]) < 0.01f && p.x + p.w > d[0] && p.x < d[0] + d[2]) on[k] = true; }
                 }
-                if (g.state != Game.PLAYING || g.entering || g.player.x > lv.flagX - 1) continue;
-                boolean timed = g.hang >= 0 || g.ride >= 0;
+                if (g.state != Game.PLAYING || g.entering || g.player.x > lv.flagX - 1 && atGate(g)) continue;
+                boolean timed = g.hang >= 0 || g.ride >= 0 || g.levelNo >= 86 && machine(g);
                 for (int i = 0; i < lv.movers.size() && !timed; i++) if (Math.abs(g.moverPos[i * 2] - g.player.x) < (sky(id) ? 16f : 7f) && Math.abs(g.moverPos[i * 2 + 1] - g.player.y) < 7f) timed = true;
                 for (float[] r : lv.ropes) if (Math.abs(r[0] - g.player.x) < r[2] + 2f && Math.abs(r[1] + r[2] - g.player.y) < 5f) timed = true;
                 if (seen.add(key(g, timed))) q.add(save(g));
@@ -226,7 +240,7 @@ public class CheckField {
 
     /** La telecamera non segue i salti: né saltando sul posto, né salendo su una chioma alta fino a sei caselle; altrove si muove piano. */
     static void camera(int id) {
-        Level l0 = new Game(new MemorySave(), id).level; float worst = 0f, speed = 0f, jumpMax = 0f; String at = "";
+        Level l0 = new Game(new MemorySave(), id).level; float worst = 0f, speed = 0f, jumpMax = 0f; String at = ""; if (l0.follow && !l0.decks.isEmpty()) return;      // dove il quadro segue il robot sui rami non è fermo per scelta
         for (int[] d : l0.decks) if (d[3] >= 2) {
             Game g = new Game(new MemorySave(), id); g.enemies.clear(); Body p = g.player; float cx = d[0] + d[2] / 2f; int gy = d[1] + 1; while (gy < l0.h && !l0.ground((int) cx, gy)) gy++;
             boolean near = gy - d[1] <= 6;
@@ -240,7 +254,7 @@ public class CheckField {
         ok(jumpMax < 0.05f, "livello " + id + ": saltando da terra la telecamera sta ferma (" + jumpMax + ")");
         ok(worst < 0.35f, "livello " + id + ": salendo sulle chiome e saltandoci sopra la telecamera sta ferma (" + worst + at + ")");
         ok(speed < 6f, "livello " + id + ": sulle chiome più alte sale piano (" + speed + " caselle al secondo)");
-        Game g = new Game(new MemorySave(), id); g.enemies.clear(); g.level.thorns.clear(); g.level.jets.clear(); g.fireX = Float.NaN; float lo = 99, hi = 0, v = 0; for (int x = 3; x < l0.flagX; x++) { if (l0.underOpen && x >= l0.underX0 && x <= l0.underX1) continue; Body p = g.player; int gy = 0; while (gy < l0.h && l0.get(x, gy) != Level.GROUND && !l0.slope(x, gy)) gy++; if (gy >= l0.h) continue; p.x = x + 0.2f; p.y = gy - p.h; p.vy = 0; for (int i = 0; i < (sky(id) ? 240 : 90); i++) { g.setInput(false, false, false, false); g.update(1 / 60f); } float q = p.y + p.h - g.camY; if (g.level.underX1 > g.level.underX0 && p.x > g.level.underX0 - 2 && p.x < g.level.underX1 + 2) continue;      // le grotte hanno la loro inquadratura
+        Game g = new Game(new MemorySave(), id); g.enemies.clear(); g.level.thorns.clear(); g.level.jets.clear(); g.level.gusts.clear(); g.level.presses.clear(); g.fireX = Float.NaN; float lo = 99, hi = 0, v = 0; for (int x = 3; x < l0.flagX; x++) { if (l0.underOpen && x >= l0.underX0 && x <= l0.underX1) continue; Body p = g.player; int gy = 0; while (gy < l0.h && l0.get(x, gy) != Level.GROUND && l0.get(x, gy) != Level.QUICK && !l0.slope(x, gy)) gy++; if (gy >= l0.h || l0.get(x, gy) == Level.QUICK) continue; p.x = x + 0.2f; p.y = gy - p.h; p.vy = 0; for (int i = 0; i < (sky(id) ? 240 : 90); i++) { g.setInput(false, false, false, false); g.update(1 / 60f); } float q = p.y + p.h - g.camY; if (g.level.underX1 > g.level.underX0 && p.x > g.level.underX0 - 2 && p.x < g.level.underX1 + 2) continue;      // le grotte hanno la loro inquadratura
             if (q < 3.8f && lo > 3.8f || q > 11.5f && hi < 11.5f) System.out.println("     riga " + q + " in colonna " + x);
             lo = Math.min(lo, q); hi = Math.max(hi, q); }
         ok(lo > 3.8f && hi < 11.5f, "livello " + id + ": il robot a terra sta fra la riga " + lo + " e la " + hi + " su 12");
@@ -271,7 +285,7 @@ public class CheckField {
     /** -Doff=true: tutto da capo senza energia; -Ddry=true: e senza mai prendere una bolla. */
     public static void main(String[] a) throws Exception {
         Charge.off = Boolean.getBoolean("off");
-        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1, 13, 29, 60, 61, 62, 63, 3, 15, 31, 65, 67, 11, 23, 33}) { rules(id); camera(id); natural(id); rooms(id); explore(id); }
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {1, 13, 29, 60, 61, 62, 63, 3, 15, 31, 65, 67, 11, 23, 33, 75, 77, 79, 81, 83, 86, 87, 90, 92, 94, 95}) { rules(id); camera(id); natural(id); rooms(id); explore(id); }
         System.out.println(bad == 0 ? "TUTTO OK" : bad + " FALLITI");
         System.exit(bad == 0 ? 0 : 1);
     }

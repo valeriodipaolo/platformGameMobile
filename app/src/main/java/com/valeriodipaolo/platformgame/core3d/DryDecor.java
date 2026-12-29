@@ -320,6 +320,8 @@ final class DryDecor {
         }
         // portali di travi d'acciaio a doppia T sopra il corridoio, con lampade industriali appese
         for (int z = z0 + ((3 - z0) % 10 + 10) % 10; z < z1; z += 10) {
+            boolean high = false; if (w.levelNo == 96) for (int q = Math.max(0, z - 4) * w.W; q < Math.min(w.length, z + 14) * w.W; q++) if (w.height[q] >= 2 && w.height[q] < 50) high = true;
+            if (high) continue;                                      // dove il percorso sale, la telecamera passerebbe dentro le travi
             MeshBuilder p = s.mb(Scene3D.K_PROP, z);
             s.lightAt(0, z, 1f);
             float hx = H + 1.3f, top = 5.6f;

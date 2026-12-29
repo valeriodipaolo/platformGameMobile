@@ -13,8 +13,8 @@ import java.util.Random;
  */
 public final class Skyfall {
     /** La caduta della storia, dal paradiso all'isola; e la prova in coda al menu. */
-    public static final int LEVEL = 48, TRIAL = 56;
-    public static boolean is(int id) { return id == LEVEL || id == TRIAL; }
+    public static final int LEVEL = 48;
+    public static boolean is(int id) { return id == LEVEL; }
     /** Quota di partenza, raggio della cima piatta dell'isola, quota della cima, raggio entro cui ci si muove, quota del paracadute. */
     public final float top;
     public static final float ISLE_R = 16f, ISLE_Y = 3f, FIELD_R = 17f, CHUTE_Y = 55f;
@@ -70,9 +70,9 @@ public final class Skyfall {
 
     private Skyfall(int id, long seed) {
         rnd = new Random(seed);
-        top = id == TRIAL ? 1970f : 1300f;
+        top = 1300f;
         y = checkpointY = top;
-        if (id == TRIAL) build(); else first();
+        first();
     }
 
     // ------------------------------------------------------------------ il percorso
@@ -85,73 +85,6 @@ public final class Skyfall {
         if (deck) clouds.add(at - 14f);
         at -= 34f;
     }
-
-    private void build() {
-        at = top - 62f;
-        // 1. le colonne: si impara a spostarsi, con un isolotto sotto ogni colonna
-        float[][] col = {{-5f, 3f}, {5.5f, -4f}, {6f, 6f}, {-4f, -6f}};
-        for (float[] c : col) { gemColumn(c[0], c[1], at, 5, 4.5f); rock(c[0], at - 36f, c[1], 3.4f); at -= 46f; }
-        checkpoint(true);
-        // 2. le isole a zig-zag: grandi, una di qua e una di là
-        for (int i = 0; i < 4; i++) { float sd = i % 2 == 0 ? 1f : -1f; rock(sd * 5f, at, 2.5f * (float) Math.sin(i * 1.9f), 6.0f); gemColumn(-sd * 6.5f, -2.5f * (float) Math.sin(i * 1.9f), at + 3f, 3, 4f); at -= 29f; }
-        at -= 8f;
-        // 3. la gola: due pareti di massi, il varco serpeggia
-        float high = at;
-        for (int i = 0; i < 17; i++) { float y = high - i * 9.5f; float[] c = gorge((high - y) / 160f); for (int k = -1; k <= 1; k += 2) { float a = 0.5f * (float) Math.sin(i * 0.7f); rock(c[0] + k * 8.6f * (float) Math.cos(a), y - (k > 0 ? 3f : 0f), c[1] + k * 8.6f * (float) Math.sin(a), 4.3f + 0.7f * (float) Math.sin(i * 2.3f + k)); } }
-        for (int i = 0; i < 16; i++) { float[] c = gorge((i * 10f + 2f) / 160f); gem(c[0], high - i * 10f - 2f, c[1]); }
-        at = high - 168f;
-        checkpoint(true);
-        // 4. le aquile: girano larghe, ognuna alla sua quota
-        for (int i = 0; i < 5; i++) { hawk(at - i * 20f, 3.5f + 2.6f * i % 9f, i % 2 == 0 ? 1 : -1); }
-        diagonal(-7f, 5f, 6f, -5f, at - 4f, 44f, 5); diagonal(7f, 4f, -5f, -6f, at - 58f, 44f, 5);
-        at -= 118f;
-        // 5. l'isola col pozzo: sembra solo un ostacolo
-        well(1.5f, at, -1f, 7f);
-        at -= 40f;
-        checkpoint(false);
-        // 6. la tromba d'aria: le gemme le girano attorno, nel verso in cui trascina
-        vortexes.add(new float[] {0f, 0f, at, at - 200f});
-        for (int i = 0; i < 20; i++) { double a = 0.6 + i * 0.56; gem(7.2f * (float) Math.cos(a), at - 8f - i * 9.4f, 7.2f * (float) Math.sin(a)); }
-        for (int i = 0; i < 6; i++) orbit(0f, at - 22f - i * 30f, 0f, 1.7f, 13.5f, 0.55f, i * 2.1f);
-        at -= 226f;
-        checkpoint(false);
-        // 7. le meteore
-        float[][] mt = {{5f, 3f, 0.3f}, {-5f, -3f, 2.6f}, {4f, -5f, 1.2f}, {-6f, 4f, 4.0f}, {6f, 0f, 5.4f}, {0f, 5f, 3.3f}, {-4f, -6f, 0.9f}};
-        for (int i = 0; i < mt.length; i++) meteor(at + 58f - i * 19f, mt[i][2], mt[i][0], mt[i][1]);
-        gemColumn(-5f, -2f, at, 4, 5f); gemColumn(4f, 5f, at - 38f, 4, 5f); gemColumn(-2f, 5.5f, at - 78f, 4, 5f); rock(-5f, at - 34f, -2f, 3.6f); rock(4.5f, at - 72f, 5f, 3.6f);
-        at -= 122f;
-        checkpoint(true);
-        // 8. i girotondi degli angioletti, e i soli in giostra tra l'uno e l'altro
-        for (int i = 0; i < 4; i++) {
-            float sd = i % 2 == 0 ? 1f : -1f, y = at - i * 44f, cx = sd * 3f, cz = 2f * (float) Math.sin(i * 2.2f);
-            dance(cx, y, cz, 5, 4.2f, 0.7f * sd); gemColumn(cx, cz, y + 6f, 4, 4.5f);
-            foe(Enemy3.SUNNY, -sd * 4f, y - 22f, 0f, 4.6f, 1.9f * sd); if (i > 0) foe(Enemy3.SUNNY, -sd * 4f, y - 26f, 0f, 4.6f, -1.7f * sd);
-        }
-        at -= 196f;
-        checkpoint(true);
-        // 9. le giostre: anelli di massi che girano, si passa dal buco
-        float[][] ho = {{0f, 0f}, {4.5f, 2f}, {-4f, -3f}};
-        for (int i = 0; i < ho.length; i++) { for (int k = 0; k < 7; k++) orbit(ho[i][0], at, ho[i][1], 3.1f, 8.6f, i % 2 == 0 ? 0.5f : -0.6f, k * 0.8976f); gemColumn(ho[i][0], ho[i][1], at + 9f, 4, 4.5f); at -= 40f; }
-        // 10. la corrente: l'aria sostiene, si gira piano raccogliendo gemme
-        drafts.add(new float[] {0f, 0f, 8f, at, at - 84f});
-        for (int i = 0; i < 15; i++) { double a = -1.0 - i * 0.62; gem(5.2f * (float) Math.cos(a), at - 6f - i * 5.2f, 5.2f * (float) Math.sin(a)); }
-        at -= 100f;
-        checkpoint(false);
-        // 11. tutto insieme
-        for (int i = 0; i < 6; i++) {
-            float sd = i % 2 == 0 ? 1f : -1f, z = 4f * (float) Math.sin(i * 2.4f);
-            rock(sd * 4f, at, z, 4.6f); rock(sd * 11.5f, at - 7f, -z, 3.6f);
-            if (i % 2 == 1) hawk(at - 13f, 5f, (int) sd); else if (i > 0) meteor(at + 56f, i * 1.3f, sd * 5f, -z);
-            gemColumn(-sd * 6f, -z * 0.6f, at + 3f, 3, 4.5f);
-            at -= 31f;
-        }
-        gemColumn(0, 0, CHUTE_Y + 20f, 3, 4f);                       // le ultime, sopra il bersaglio
-        clouds.add(150f);
-        if (at < CHUTE_Y + 24f || at > CHUTE_Y + 90f) throw new IllegalStateException("la discesa finisce a " + at);
-    }
-
-    /** Il centro del varco nella gola, con u da 0 a 1. */
-    private static float[] gorge(float u) { return new float[] {6f * (float) Math.sin(u * 7.2f), 4.5f * (float) Math.sin(u * 5.1f + 0.8f)}; }
 
     private void rock(float x, float y, float z, float r) { rocks.add(new float[] {x, y, z, r, 100 + rnd.nextInt(900)}); }
 

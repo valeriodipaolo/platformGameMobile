@@ -166,6 +166,10 @@ public final class World3D {
     public boolean eden;
     /** L'estate rifatta (Wood): bosco e lago, con le regole dei livelli aperti del cielo. */
     public boolean wood;
+    /** Il bosco sul lago in versione montagna (Wood): 1 pascoli e abeti, 2 neve; il lago resta in fondo alla valle, sempre più giù man mano che il sentiero sale (relief). */
+    public int alp;
+    /** Lo stesso bosco portato altrove (Wood): 1 isola di sabbia e palme, 2 canyon del deserto. */
+    public int land;
     /** I ponti di questo livello non cedono. */
     boolean firm;
     Flank flank;
@@ -284,7 +288,7 @@ public final class World3D {
     public World3D(Save save, int levelNo) {
         this.save = save;
         this.levelNo = levelNo;
-        this.baseTheme = this.theme = Wood.has(levelNo) ? 2 : levelNo == 71 ? 6 : levelNo == 73 ? 8 : levelNo == 74 ? 12 : levelNo >= 64 ? 4 : levelNo > 37 ? Levels3W.theme(levelNo) : levelNo > 34 ? Levels3J.theme(levelNo) : levelNo > 24 ? Levels3C.theme(levelNo) : levelNo > 12 ? levelNo - 12 : levelNo;
+        this.baseTheme = this.theme = Wood.has(levelNo) ? 2 : levelNo == 71 ? 6 : levelNo == 76 || levelNo == 78 ? 10 : levelNo == 73 ? 8 : levelNo == 74 ? 12 : levelNo == 96 ? 22 : levelNo >= 64 ? 4 : levelNo > 37 ? Levels3W.theme(levelNo) : levelNo > 34 ? Levels3J.theme(levelNo) : levelNo > 24 ? Levels3C.theme(levelNo) : levelNo > 12 ? levelNo - 12 : levelNo;
         this.id = "l" + levelNo;
         newGame();
     }
@@ -318,11 +322,11 @@ public final class World3D {
         sealed = false;
         crateKind = null; crateT = null; crateN = null; crateB = null; crateDrop = null; crateRoutes.clear(); wrecks.clear(); booms.clear(); petals.clear(); shots.clear(); crushers.clear(); rafts.clear(); breakH = null; breakFloor = null; rampCell = null; rampZ0 = Float.NaN; boulderStop = Float.NaN; cineT = -1f; debris.clear(); smashedCrushers.clear(); smashedTo = 0; shake = 0; raftIdx = null; raftSides = null; camBackUntil = -1f;
         firm = false;
-        wood = Wood.has(levelNo);
+        wood = Wood.has(levelNo); alp = Wood.alp(levelNo); land = Wood.land(levelNo);
         theme = wood ? 12 : baseTheme;
         eden = !wood && theme == 12 && !com.valeriodipaolo.platformgame.core.Levels.trial(levelNo);
         open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = eden ? SkyHour.EDEN : wood ? SkyHour.SUMMER : SkyHour.DAY; snow = null;
-        belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); carts.clear(); mazes.clear(); crateMaze = null; caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
+        belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); gustK = 1f; carts.clear(); mazes.clear(); crateMaze = null; caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
         slide = null; pools.clear(); earth = null; grade = null; swim = false;
         coin = null; coinCrate = -1; coinFoeIdx = -1; coinFoe = null; coinPop = null;
         setWidth(levelNo == 26 ? Levels3C.MAZE_W : W5);                 // il labirinto è largo, gli altri livelli hanno cinque corsie
@@ -1041,9 +1045,9 @@ public final class World3D {
     /** Zattera: 0 a galla, poi affonda (0..1 durante 0,9 s dopo che ci si è saliti), 1 sott'acqua; riemerge dopo il suo periodo. */
     public static float raftSink(float[] r, float t) {
         if (r[2] < 0) return 0;
-        float a = t - r[2];
-        if (a < 0.55f) return 0;
-        if (a < 0.95f) return (a - 0.55f) / 0.4f;
+        float a = t - r[2], d = r.length > 5 ? r[5] : 0.55f;
+        if (a < d) return 0;
+        if (a < d + 0.4f) return (a - d) / 0.4f;
         if (a < r[3]) return 1;
         if (a < r[3] + 0.5f) return 1 - (a - r[3]) / 0.5f;
         r[2] = -1;
@@ -1096,9 +1100,18 @@ public final class World3D {
         return ph < GUST ? (float) Math.sin(Math.PI * ph / GUST) : 0f;
     }
 
+    /** Quanto spingono le raffiche in questo livello. */
+    public float gustK = 1f;
+    /** Sopravento, sulla stessa riga, c'è una siepe (o una pila) più alta del robot: lì dietro la raffica non arriva. */
+    public boolean sheltered(float dir) {
+        int z = Math.max(0, Math.min(length - 1, zi(pz)));
+        for (int x = xi(px) + (dir > 0 ? -1 : 1); x >= 0 && x < W; x += dir > 0 ? -1 : 1) if (cell(x, z) != PIT && cell(x, z) > py + 0.9f) return true;
+        return false;
+    }
+
     public float windPush(float z, float t) {
         float p = 0;
-        for (float[] wd : winds) if (z >= wd[0] && z < wd[1]) p += wd[4] * GUST_PUSH * gust(wd, t);
+        for (float[] wd : winds) if (z >= wd[0] && z < wd[1]) p += wd[4] * GUST_PUSH * gustK * gust(wd, t);
         return p;
     }
 
@@ -1451,7 +1464,8 @@ public final class World3D {
             int bi = Math.max(0, Math.min(length - 1, zi(pz))) * W + Math.max(0, Math.min(W - 1, xi(px)));
             switch (belt[bi]) { case 1: ex = BELT_SIDE; break; case 2: ex = -BELT_SIDE; break; case 3: ez = BELT_SPEED; break; case 4: ez = -BELT_SPEED; break; default: break; }
         }
-        ex += windPush(pz, time) + lanePull + suckX;
+        float gp = windPush(pz, time); if (gustK > 1f && gp != 0f && sheltered(gp)) gp = 0f;
+        ex += gp + lanePull + suckX;
         ez += suckZ;
         // spostamento: un asse alla volta, fermandosi contro blocchi e casse più alti dei piedi
         float nx = px + (vx + ex) * dt;
@@ -1501,7 +1515,7 @@ public final class World3D {
             }
             if (raftIdx != null) {                           // salire su una zattera la fa affondare poco dopo
                 int rc = raftIdx[Math.max(0, Math.min(length - 1, zi(pz))) * W + Math.max(0, Math.min(W - 1, xi(px)))];
-                if (rc >= 0 && rafts.get(rc)[2] < 0) rafts.get(rc)[2] = time;
+                if (rc >= 0 && rafts.get(rc)[2] < 0) { float[] r0 = rafts.get(rc); r0[2] = time; if (r0.length > 4) for (float[] q : rafts) if (q.length > 4 && q[4] == r0[4]) q[2] = time; }      // la ninfea larga va giù tutta insieme
             }
             for (int i = 0; i < springs.size(); i++) {
                 float[] sp2 = springs.get(i);
@@ -2686,6 +2700,8 @@ public final class World3D {
             if (e.skin != 0) continue;
             switch (wood ? 2 : theme) {
                 case 2:                                        // estate: cavalletta, istrice, calabrone, tartaruga
+                    if (land > 0) { if (e.type == Enemy3.CROW) e.skin = Enemy3.SKIN_VULTURE; break; }
+                    if (alp > 0) { e.skin = e.type == Enemy3.ACORN ? Enemy3.SKIN_HARE : e.type == Enemy3.HOG ? alp == 2 ? Enemy3.SKIN_ICE : Enemy3.SKIN_PORCUPINE : e.type == Enemy3.BEETLE ? Enemy3.SKIN_MOUSE : 0; break; }      // in montagna: lepre, istrice, marmotta, gracchio
                     if (e.type == Enemy3.ACORN) e.skin = Enemy3.SKIN_HOPPER;
                     else if (e.type == Enemy3.HOG) e.skin = Enemy3.SKIN_PORCUPINE;
                     else if (e.type == Enemy3.CROW) e.skin = Enemy3.SKIN_WASP;

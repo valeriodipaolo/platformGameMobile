@@ -76,7 +76,7 @@ public class CheckFoes {
             Set<String> s = S2.get(g.level.theme); if (s == null) S2.put(g.level.theme, s = new TreeSet<String>());
             for (Enemy e : g.enemies) s.add(n2.get(e.type));
         }
-        String[] ALLOWED = {"BEETLE HOG CROW ACORN SNAIL EAGLE BELL", "BEETLE HOG CROW ACORN SNAIL CHESTNUT OWL", "BEETLE HOG CROW ACORN PENGUIN SNOWMAN", "BEETLE HOG CROW ACORN LAPILLO SALAMANDER", "BEETLE HOG CROW ACORN FROG PLANT", "EAGLE STAR SUNNY ANGEL WHIRL BELL"};
+        String[] ALLOWED = {"BEETLE HOG CROW ACORN SNAIL EAGLE BELL", "BEETLE HOG CROW ACORN SNAIL CHESTNUT OWL", "BEETLE HOG CROW ACORN PENGUIN SNOWMAN", "BEETLE HOG CROW ACORN LAPILLO SALAMANDER", "BEETLE HOG CROW ACORN FROG PLANT", "EAGLE STAR SUNNY ANGEL WHIRL BELL", "BEETLE HOG CROW ACORN CHESTNUT BELL", "BEETLE HOG CROW ACORN CHESTNUT BELL", "BEETLE HOG CROW ACORN CHESTNUT BELL", "BEETLE HOG CROW ACORN CHESTNUT"};
         for (Map.Entry<Integer, Set<String>> m : S2.entrySet()) { Set<String> x = new TreeSet<String>(m.getValue()); x.removeAll(Arrays.asList(ALLOWED[m.getKey()].split(" "))); ok(x.isEmpty(), "stagione " + m.getKey() + ": " + m.getValue() + (x.isEmpty() ? "" : " di troppo " + x)); }
         // livello 1: la cavalletta entra ed esce dalla finta parete, ed è l'indizio per il gettone
         Game hint = new Game(new MemorySave(), 1); Enemy hop = null; for (Enemy e : hint.enemies) if (e.type == Enemy.ACORN && e.x > 108 && e.x < 116) hop = e;

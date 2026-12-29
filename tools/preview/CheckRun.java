@@ -60,7 +60,7 @@ public class CheckRun {
     static final class LevelRunAt { static float pad2; }
 
     public static void main(String[] a) {
-        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {55, 43, 59}) { ID = id; test(); }
+        for (int id : a.length > 0 ? new int[] {Integer.parseInt(a[0])} : new int[] {43, 59}) { ID = id; test(); }
         System.out.println(fails == 0 ? "TUTTO OK" : fails + " FALLITI");
         System.exit(fails == 0 ? 0 : 1);
     }

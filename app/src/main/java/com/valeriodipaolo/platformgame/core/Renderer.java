@@ -55,12 +55,15 @@ public final class Renderer {
         final float sb = sh / 12f;
         int th = lv.theme;                          // 0 estate, 1 autunno, 2 aurora boreale, 3 incendio, 4 primavera, 5 cielo
         boolean au = th >= 1;
-        float down = classic ? 0.10f * (lv.h - 12f - g.camY) * s : 0f;      // salendo, monti e bosco scendono un poco
+        float down = classic ? 0.10f * (lv.h - 12f - g.camY) * s : 0f;
+        if (classic && th == 9) down = Math.min(down, 3.4f * s);      // salendo in quota le vette restano: calano appena      // salendo, monti e bosco scendono un poco
         if (tall) Sky2D.backdrop(g, p, s, sw, sh); else {
-        layer(p, th == 5 ? Img.HV_SKY : th == 4 ? Img.SP_SKY : th == 3 ? Img.FR_SKY : th == 2 ? Img.AR_SKY : th == 1 ? Img.AU_SKY : Img.SKY, cam * sb * 0.03f, 0, sh, sw);
+        final boolean nw = th >= 6;
+        layer(p, nw ? Img.world(th, Img.L_SKY) : th == 5 ? Img.HV_SKY : th == 4 ? Img.SP_SKY : th == 3 ? Img.FR_SKY : th == 2 ? Img.AR_SKY : th == 1 ? Img.AU_SKY : Img.SKY, cam * sb * 0.03f, 0, sh, sw);
         if (th == 5) p.image(Img.HV_SUN, sw * 0.17f - 3.4f * sb, 0.2f * sb, 6.8f * sb, 6.8f * sb, false, 1f);       // il sole sta fermo nel cielo
-        layer(p, th == 5 ? Img.HV_MOUNTAINS : th == 4 ? Img.SP_MOUNTAINS : th == 3 ? Img.FR_MOUNTAINS : th == 2 ? Img.AR_MOUNTAINS : th == 1 ? Img.AU_MOUNTAINS : Img.MOUNTAINS, cam * sb * 0.12f, 3.9f * sb + down * 0.6f, 6.6f * sb, sw);
-        layer(p, th == 5 ? Img.HV_HILLS : th == 4 ? Img.SP_HILLS : th == 3 ? Img.FR_HILLS : th == 2 ? Img.AR_HILLS : th == 1 ? Img.AU_HILLS : Img.HILLS, cam * sb * 0.35f, 6.2f * sb + down, 5.8f * sb, sw);
+        if (nw) { float mh = th == 9 ? 9.0f : 6.6f; layer(p, Img.world(th, Img.L_MOUNTAINS), cam * sb * 0.12f, (10.5f - mh) * sb + down * 0.6f, mh * sb, sw); layer(p, lv.snow > lv.h ? Img.NE_HILLS : Img.world(th, Img.L_HILLS), cam * sb * 0.35f, 6.2f * sb + down, 5.8f * sb, sw); }
+        else { layer(p, th == 5 ? Img.HV_MOUNTAINS : th == 4 ? Img.SP_MOUNTAINS : th == 3 ? Img.FR_MOUNTAINS : th == 2 ? Img.AR_MOUNTAINS : th == 1 ? Img.AU_MOUNTAINS : Img.MOUNTAINS, cam * sb * 0.12f, 3.9f * sb + down * 0.6f, 6.6f * sb, sw);
+        layer(p, th == 5 ? Img.HV_HILLS : th == 4 ? Img.SP_HILLS : th == 3 ? Img.FR_HILLS : th == 2 ? Img.AR_HILLS : th == 1 ? Img.AU_HILLS : Img.HILLS, cam * sb * 0.35f, 6.2f * sb + down, 5.8f * sb, sw); }
         }
 
         if (classic && th == 5) for (int i = 0; i < 40; i++) { float ya = Math.round((2f + 0.25f * i) * sb), yb = i == 39 ? sh : Math.round((2.25f + 0.25f * i) * sb); p.rect(0, ya, sw, yb - ya, Math.min(0x52, 5 * i) << 24 | 0x2F6FB8); }      // un velo d'aria sul paesaggio: le nuvole su cui si va restano bianche, quelle lontane no
@@ -121,7 +124,8 @@ public final class Renderer {
                     if (tx == g.cracked[0] && ty == g.cracked[1] || tx == tx0 && ty == g.cracked[1]) p.image(Img.FX_BOULDER, (g.cracked[0] - 0.08f - cam) * s, (ty - 0.1f) * s, 2.16f * s, 2.13f * s, false, 1);
                     continue;
                 }
-                if (classic && th != 5 && (c == Level.CLOUD || c == Level.STONE)) continue;        // tronchi, assi e roccia: Classic2D
+                if (classic && th != 5 && (c == Level.CLOUD || c == Level.STONE && th < 6 && (lv.walls < 0 || tx >= lv.flagX - 1))) continue;
+                if (th >= 6 && c == Level.GROUND && !(lv.deep && ty >= lv.surfaceH)) { Walls2D.ground(lv, p, tx, ty, Math.round((tx - cam) * s), Math.round(ty * s), Math.round((tx + 1 - cam) * s), Math.round((ty + 1) * s), s, 1f); continue; }        // tronchi, assi e roccia: Classic2D
                 if (lv.deep && c == Level.CLOUD) continue;              // le radici-ponte: Under2D
                 if (c == Level.CLOUD) {                                                   // nuvola: un batuffolo, più largo della casella
                     float x0 = (tx - cam - 0.12f) * s, y0 = (ty - 0.15f) * s;
@@ -154,7 +158,7 @@ public final class Renderer {
                         break;
                     case Level.BRICK:
                     case Level.SECRET: img = th == 5 ? Img.HV_BRICK : th == 4 ? Img.SP_BRICK : th == 3 ? Img.FR_BRICK : th == 2 ? Img.AR_BRICK : au ? Img.AU_BRICK : Img.BRICK; break;
-                    case Level.CRUMBLE: img = th == 5 ? Img.HV_CRUMBLE : th == 2 ? Img.AR_CRUMBLE : Img.FR_CRUMBLE; break;
+                    case Level.CRUMBLE: img = ty <= lv.snow ? Img.NE_CRUMBLE : th >= 6 ? Img.world(th, Img.L_CRUMBLE) : th == 5 ? Img.HV_CRUMBLE : th == 2 ? Img.AR_CRUMBLE : Img.FR_CRUMBLE; break;
                     case Level.SPRING: img = th == 5 ? Img.HV_SPRING : Img.SP_SPRING; break;
                     case Level.BONUS: img = Img.CRATE2; break;               // le casse di legno dell'isola, in tutti i mondi
                     case Level.STEEL: img = Img.CRATE2_STEEL; break;
@@ -202,7 +206,7 @@ public final class Renderer {
                 if (c != Level.SLOPE_UP && c != Level.SLOPE_DN) continue;
                 float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s), y1 = Math.round((ty + 1) * s);
                 if (lv.deep && ty >= lv.surfaceH - 1) { Under2D.slope(p, tx, ty, c == Level.SLOPE_DN, x0, Math.round(ty * s), x1, y1); continue; }
-                p.image(tall ? Img.SK_SLOPE : Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - SLOPE_TOP * s, x1 - x0, (SLOPE_TOP + SLOPE_BOT) * s, c == Level.SLOPE_DN, 1);
+                p.image(tall ? Img.SK_SLOPE : th >= 6 ? ty <= lv.snow ? Img.NE_GROUND + 2 : Img.world(th, Img.L_SLOPE) : Img.SLOPE + Math.max(0, Math.min(5, th)), x0, y1 - SLOPE_TOP * s, x1 - x0, (SLOPE_TOP + SLOPE_BOT) * s, c == Level.SLOPE_DN, 1);
             }
         }
 
@@ -224,7 +228,7 @@ public final class Renderer {
         for (float[] t : lv.thorns) {
             float tx2 = (t[0] - cam) * s;
             if (tx2 < -2 * s || tx2 > sw + s) continue;
-            p.image(Img.SP_THORN, tx2 - 0.12f * s, (t[1] + 1f) * s - 1.0f * s, 1.24f * s, 1.0f * s, false, 1);
+            p.image(t[1] <= lv.snow ? Img.NE_THORN : th >= 6 ? Img.world(th, Img.L_THORN) : Img.SP_THORN, tx2 - 0.12f * s, (t[1] + 1f) * s - 1.0f * s, 1.24f * s, 1.0f * s, false, 1);
         }
 
         // ---- petali (primavera) o scintille dorate (cielo) che cadono
@@ -236,6 +240,11 @@ public final class Renderer {
                 float sz = (0.16f + 0.07f * (i % 3)) * s;
                 p.image(th == 5 ? Img.HV_SPARK : Img.SP_PETAL, (ex + 0.4f * (float) Math.sin(g.time * 1.4f + i)) * s, ey * s, sz * (0.55f + 0.45f * (float) Math.abs(Math.sin(g.time * 2f + i))), sz, i % 2 == 0, 0.9f);
             }
+        }
+
+        if (lv.snow > g.camY + 6f) for (int i = 0; i < 60; i++) {          // in quota nevica piano
+            float ph = (g.time * (0.05f + 0.03f * (i % 5)) + i * 0.173f) % 1f, ex = ((i * 89 % 197) / 197f * (g.viewW + 8f) - cam * 0.5f % (g.viewW + 8f) + (g.viewW + 8f)) % (g.viewW + 8f) - 1f + 1.6f * ph, sz = (0.09f + 0.05f * (i % 3)) * s;
+            p.image(Img.HV_SPARK, (ex + 0.4f * (float) Math.sin(g.time * 1.4f + i)) * s, (g.camY + ph * 12.4f - 0.3f) * s, sz * 1.8f, sz * 1.8f, false, 0.95f);
         }
 
         // ---- pezzi di gemma e gettone d'oro
@@ -263,7 +272,7 @@ public final class Renderer {
         }
 
         // ---- nemici: un animale diverso per stagione, stesso comportamento
-        int sk = Img.S2 + Math.max(0, Math.min(5, th)) * 10;
+        int sk = th >= 6 ? Img.world(th, Img.L_FOES) : Img.S2 + Math.max(0, Math.min(5, th)) * 10;
         for (Enemy e : g.enemies) {
             if (e.dead) continue;
             if (tall && Sky2D.foe(g, p, s, e)) continue;
@@ -283,7 +292,7 @@ public final class Renderer {
                     break;
                 case Enemy.WHIRL: img = Img.HV_WHIRL + fr; w = 1.2f * s; h = 1.38f * s; break;
                 case Enemy.SNAIL: img = Img.S2_SN + (th == 0 ? 0 : 3) + e.mode; w = (e.mode == 1 ? 0.78f : 1.2f) * s; h = (e.mode == 1 ? 0.65f : 0.9f) * s; break;
-                case Enemy.CHESTNUT: img = Img.FX_CHESTNUT; w = 1.05f * s; h = 1.05f * s; if (e.mode == 1) x += 0.06f * s * (float) Math.sin(g.time * 45f); break;
+                case Enemy.CHESTNUT: img = th == 9 ? e.y0 < lv.snow ? Img.NE_ICICLE : Img.MO_ROCK : Img.FX_CHESTNUT; w = 1.05f * s; h = 1.05f * s; if (e.mode == 1) x += 0.06f * s * (float) Math.sin(g.time * 45f); break;
                 case Enemy.OWL: img = Img.FX_OWL_0 + (e.mode == 1 ? 0 : fr); w = 1.5f * s; h = 1.3f * s; break;
                 case Enemy.PENGUIN: if (e.mode == 1) { img = Img.FX_PENGUIN; w = 1.25f * s; h = 1.0f * s; } else img = Img.S2 + 20 + (e.mode == 2 ? 0 : fr); break;      // zampetta; sulla pancia quando scivola
                 case Enemy.EAGLE: img = Img.S2 + 55 + (e.mode == 2 ? 1 : (int) (e.anim * (e.mode == 1 ? 14f : 7f)) % 2); w = 1.9f * s; h = 1.52f * s; break;
@@ -650,6 +659,7 @@ public final class Renderer {
             }
             float x0 = Math.round((tx - cam) * s), x1 = Math.round((tx + 1 - cam) * s);
             if (lv.deep && ty >= lv.surfaceH) { Under2D.fake(lv, p, tx, ty, x0, Math.round(ty * s), x1, Math.round((ty + 1) * s), s, a < 0.9f); continue; }
+            if (fc == Level.FAKE_GROUND && th >= 6) { Walls2D.ground(lv, p, tx, ty, x0, Math.round(ty * s), x1, Math.round((ty + 1) * s), s, a); continue; }
             if (fc == Level.FAKE) { Walls2D.tile(lv, p, tx, ty, x0, Math.round(ty * s), x1, Math.round((ty + 1) * s), s, a); continue; }
             int im = img;
             if (fc == Level.FAKE_GROUND) {                    // finto prato: come la casella di terreno vera (erba sopra, terra sotto)
