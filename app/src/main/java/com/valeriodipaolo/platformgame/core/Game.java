@@ -917,19 +917,29 @@ public final class Game {
      * spostano. Se ci si appoggia troppo vicino all'orlo, o si cade fuori, passa al piano giusto con un movimento solo.
      */
     private void stepStill(float dt) {
-        float feet = player.y + player.h, r = feet - frameTo; boolean on = player.onGround || ride >= 0 || hang >= 0;
-        boolean floors = level.frames != null; float hi = floors ? 2.4f : 4.4f, lo = floors ? 11.35f : 10.95f;
-        if (Float.isNaN(frameTo) || on && (r < hi || r > lo) || !on && player.vy > 0f && r > lo + 0.4f || !on && r < -0.6f) {
-            float best = Float.NaN, bd = 1e9f; float want = on || Float.isNaN(frameTo) ? 8f : player.vy > 0f ? 6.5f : 9f;
-            if (floors) { for (int f : level.frames) { float d = Math.abs(feet - f - want); if (d < bd) { bd = d; best = f; } } }
-            else for (int f = Math.floorMod((int) level.startY + 1 - 8, 4); f <= level.h - 12 + 3; f += 4) { float c = Math.max(0, Math.min(level.h - 12, f)), d = Math.abs(feet - c - want); if (d < bd) { bd = d; best = c; } }
-            if (best != frameTo) { if (Float.isNaN(frameTo)) camY = best; frameTo = best; }
+        float feet = player.y + player.h, r = feet - frameTo; boolean on = player.onGround || ride >= 0 || hang >= 0, first = Float.isNaN(frameTo);
+        aloft = on || r > -0.6f ? 0f : player.vy > 0f ? aloft : aloft + dt; panned += dt;          // un salto oltre l'orlo alto non sposta niente: conta dove si atterra (o se si resta lassù, di rimbalzo in rimbalzo)
+        boolean floors = level.frames != null; float hi = floors ? 2.4f : 3.0f, lo = floors ? 11.5f : 10.95f, goal = feet;
+        boolean go = first || on && (r < hi || r > lo) || aloft > 0.75f;
+        if (!go && !on && player.vy > 0f && r > lo + 0.4f) {              // cade fuori dal quadro: si guarda subito dove andrà a finire; se sotto non c'è niente il quadro resta dov'è
+            int c = (int) Math.floor(player.x + player.w / 2), y = (int) Math.floor(feet + 0.2f); while (y < level.h && !level.solid(c, y) && level.get(c, y) != Level.CLOUD && level.get(c, y) != Level.CRUMBLE && !level.slope(c, y)) y++;
+            for (float[] t : level.tides) if (c >= t[0] && c < t[1]) y = Math.min(y, Math.max((int) feet, (int) Math.ceil(t[2]) + 1));
+            if (y < level.h) { go = true; goal = Math.min(y, feet + 3f); }
+        }
+        if (go) {
+            float best = Float.NaN, bd = 1e9f, want = first || floors ? 8f : r > 6f ? 8.9f : 6.6f;      // chi scende si ritrova in basso nel quadro, chi sale in alto: così il passo dopo, da una parte o dall'altra, non lo sposta
+            if (floors) { for (int f : level.frames) { float d = Math.abs(goal - f - 8f); if (d < bd) { bd = d; best = f; } } }
+            else for (int f = Math.floorMod((int) level.startY + 1 - 8, 4); f <= level.h - 12 + 3; f += 4) { float c = Math.max(0, Math.min(level.h - 12, f)), d = Math.abs(goal - c - want); if (d < bd) { bd = d; best = c; } }
+            boolean back = !first && panned < 1.1f && (best - frameTo) * panDir < 0f && r > 1.0f && r < 11.8f;      // appena arrivato non torna indietro: prima si vede dove ci si ferma
+            if (first) { camY = frameTo = best; panned = 9f; }
+            else if (best != frameTo && !back) { panDir = Math.signum(best - frameTo); panned = 0f; frameTo = best; }
         }
         float k = !on && player.vy > 12f ? 9f : 6.5f; camV += (k * k * (frameTo - camY) - 2f * k * camV) * dt; camY += camV * dt;
         if (Math.abs(frameTo - camY) < 0.004f && Math.abs(camV) < 0.05f) { camY = frameTo; camV = 0f; }
-        camY = Math.max(0f, Math.min(level.h - 12f, Math.max(camY, feet - 12.4f)));
+        if (go || on) camY = Math.max(camY, feet - 12.4f);                // nel vuoto senza fondo non lo si accompagna
+        camY = Math.max(0f, Math.min(level.h - 12f, camY));
     }
-    private float frameTo = Float.NaN;
+    private float frameTo = Float.NaN, aloft, panned, panDir;
 
     private void stepFrame(float dt) {
         if (level.still) { stepStill(dt); return; }
