@@ -519,7 +519,7 @@ public final class Renderer {
                     sw / 2, base + 0.7f * ts, 0.6f * ts, Painter.ALIGN_CENTER, cs == 1 ? 0xFFFF5252 : 0xFFFFEB3B);
         }
         float hr = Pause.hudRight(sw, s);                            // più a destra c'è il tasto pausa
-        Hearts.draw(p, hr, s, g.hp, g.maxHp, g.hpT);
+        Hearts.draw(p, hr, s, g.hp, g.maxHp, g.lives, g.spare());
         if (g.toast != null && g.toastTime > 0) {
             int a = (int) (255 * Math.min(1f, g.toastTime * 2.5f));
             p.text(g.toast, sw / 2, 2.6f * s, 0.7f * s, Painter.ALIGN_CENTER, (a << 24) | 0xFFE082);
@@ -540,7 +540,7 @@ public final class Renderer {
         if (g.state == Game.GAME_OVER || (g.state == Game.WON && g.stateTime > 1.4f)) {
             p.rect(0, 0, sw, sh, 0x99000000);
             boolean won = g.state == Game.WON;
-            p.text(won ? "LIVELLO COMPLETATO!" : g.mini != null ? g.mini.lostText() : "PUNTI VITA FINITI", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
+            p.text(won ? "LIVELLO COMPLETATO!" : g.mini != null ? g.mini.lostText() : "VITE FINITE", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
             p.text(g.mini != null ? g.mini.summary() : "Punti: " + g.score + "   Gemme: " + g.gems + "/" + g.gemTotal, sw / 2, 4.6f * s, 0.6f * s, Painter.ALIGN_CENTER, WHITE);
             if (won) {
                 float sz = 1.1f * s, step = 3.6f * s, y0 = 5.3f * s;

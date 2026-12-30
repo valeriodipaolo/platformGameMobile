@@ -265,11 +265,17 @@ public final class World3D {
     public float px, py, pz, vx, vy, vz, yaw, runPhase;
     public boolean onGround;
     public int state, score, hp, gems, gemTotal;
-    /** Come nel 2D (core.Game): quante cadute, il massimo dei punti vita, da quanto si è guadagnato un punto vita. */
+    /** Come nel 2D (core.Game): quante cadute. */
     public int deaths;
-    public int maxHp = 1;
-    public float hpT = 9f;
-    private void heart(boolean had) { if (had) return; maxHp++; hp++; hpT = 0f; }
+    /** I massimi con cui comincia ogni livello (vedi Save), e le vite rimaste; le vite extra stanno nel salvataggio. */
+    public int maxHp = 1, maxLives = 1, lives;
+    public int spare() { return save.spare(); }
+    /** Finiti i punti vita se ne va una vita: prima quelle del livello, poi quelle extra. Se ne restano si continua coi punti vita pieni. */
+    private boolean another() {
+        if (lives > 0) lives--; else save.useSpare();
+        if (lives + save.spare() <= 0) return false;
+        hp = maxHp; return true;
+    }
     public boolean coinOwned, gemOwned;
     public String toast;
     public float toastTime, invuln, stateTime, time, spinT, spinCool, spinAngle, djTime, djX, djY, djZ;
@@ -319,7 +325,7 @@ public final class World3D {
 
 
     public void newGame() {
-        deaths = 0; hpT = 9f; save.begin(); hp = maxHp = com.valeriodipaolo.platformgame.core.Story.hearts(save);
+        deaths = 0; save.begin(); hp = maxHp = save.maxHp(); lives = maxLives = save.maxLives();
         if (com.valeriodipaolo.platformgame.core.Levels.mini(levelNo)) { newMini(); return; }
         if (Skyfall.is(levelNo)) { newFall(); return; }
         score = 0;
@@ -451,7 +457,7 @@ public final class World3D {
     private void stepMini(float dt) {
         if (shake > 0f) shake = Math.max(0f, shake - 1.6f * dt);
         if (state == DYING && stateTime > 1.6f) {
-            if (hp > 0) { state = PLAYING; stateTime = 0f; invuln = 2.5f; mini.again(); } else { state = GAME_OVER; stateTime = 0f; }
+            if (hp > 0 || another()) { state = PLAYING; stateTime = 0f; invuln = 2.5f; mini.again(); } else { state = GAME_OVER; stateTime = 0f; }
         }
         mini.tick(dt, joyX, joyY, jump, spin, jump && !jumpWas, spin && !spinWas);
         spinActive = mini.spinning();
@@ -459,8 +465,7 @@ public final class World3D {
 
     /** Per i minigiochi: la gemma, il gettone, il colpo subito, la fine. */
     void miniGem() { if (gemOwned) return; gemOwned = true; fullGem(); score += 1000; }
-    /** La gemma completa: se è la prima volta, un punto vita in più, per sempre. */
-    private void fullGem() { boolean had = save.has(id + "_gem"); save.set(id + "_gem"); heart(had); showToast(had ? "Gemma completa!" : "Gemma completa! Un punto vita in pi\u00F9"); }
+    private void fullGem() { boolean had = save.has(id + "_gem"); save.set(id + "_gem"); showToast(had && com.valeriodipaolo.platformgame.core.Story.on ? "Gemma ripresa: vale per le vite extra" : "Gemma completa!"); }
     void miniCoin() { if (coinOwned) return; coinOwned = true; save.set(id + "_coin"); score += 1000; showToast("Gettone d'oro trovato!"); }
     void miniWin() { if (state != PLAYING) return; state = WON; stateTime = 0f; save.won(id); }
     void miniLose() { if (state != PLAYING) return; state = GAME_OVER; stateTime = 0f; }
@@ -489,7 +494,7 @@ public final class World3D {
             hp--;
             if (hp <= 0) {
                 hp = 0; deaths++;
-                state = GAME_OVER; stateTime = 0;
+                if (another()) s.die(); else { state = GAME_OVER; stateTime = 0; }
             }
         }
         gems = s.gemsTaken;
@@ -571,7 +576,7 @@ public final class World3D {
         return false;
     }
 
-    /** Finiti i punti vita: si può scegliere se riprovare o uscire. */
+    /** Finite le vite: si può scegliere se riprovare o uscire. */
     public boolean overAndReady() { return state == GAME_OVER && stateTime > 1.2f; }
 
     public boolean wonAndReady() {
@@ -980,7 +985,7 @@ public final class World3D {
         time += dt;
         if (props != null) for (Solid s : props.lifts) s.dy = SkyProps.lift(s.amp, s.z, time);
         if (props != null && !props.trips.isEmpty()) ride();
-        stateTime += dt; hpT += dt;
+        stateTime += dt;
         if (toastTime > 0) toastTime -= dt;
         if (invuln > 0) invuln -= dt;
         if (djTime > 0) djTime -= dt;
@@ -1032,7 +1037,7 @@ public final class World3D {
             py += vy * dt;
             stepEnemies(dt);
             if (stateTime > 1.6f) {
-                if (hp > 0) {
+                if (hp > 0 || another()) {
                     place();
                     invuln = 2.5f;
                     if (!Float.isNaN(fireZ)) fireZ = Math.min(fireZ, cpZ - 14f);

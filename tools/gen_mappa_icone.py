@@ -37,3 +37,11 @@ for i in range(46):
     u = rn.rand() * 2 - 1; px = W / 2 + u * 195; py = 172 - 62 * (1 - u * u) * rn.rand() + 34 * rn.rand(); r = (34 + 34 * rn.rand()) * (1 - .45 * abs(u)); q = np.hypot(xx - px, (yy - py) * 1.12) / r; nz = np.sqrt(np.clip(1 - q * q, 0, 1)); z = nz * r + rn.rand() * 12; k = .5 * nz + .30 * (py - yy) / r + .22 * (px - xx) / r; m = (q < 1) & (z > Z); Z = np.where(m, z, Z); lum = np.where(m, k, lum); A = np.maximum(A, sm(1, .72, q))
 from scipy.ndimage import gaussian_filter
 lum = gaussian_filter(lum, 7); A = gaussian_filter(A, 5); t = np.clip(.45 + lum, 0, 1)[..., None]; save('map_cloud', c(176, 196, 226) * (1 - t) + c(255, 255, 255) * t, A, S)
+
+# la testa del robot = una vita; su un disco d'oro = una vita extra
+hd = Image.open(OUT + 'hero_idle.png').convert('RGBA').crop((30, 2, 88, 66)); hd = hd.resize((hd.width * 9 // 4, hd.height * 9 // 4), Image.LANCZOS); m = np.asarray(hd, float) / 255; hh, ww = m.shape[:2]; yy, xx = np.mgrid[0:hh, 0:ww].astype(float)
+keep = np.maximum(sm(1.04, .98, np.hypot((xx - 60) / 57, (yy - 91) / 49)), (yy < 60) * 1.); al = m[..., 3] * keep
+for name, gold in (('life', False), ('life_extra', True)):
+    n = 160; y, x = np.mgrid[0:n, 0:n].astype(float); rgb = np.zeros((n, n, 3)); a = np.zeros((n, n)); r = np.hypot(x - 80, y - 88)
+    if gold: rgb, a = over(rgb, a, c(112, 72, 10), sm(73, 71, r)); rgb, a = over(rgb, a, c(255, 206, 70) * (1.08 - .30 * (y / n))[..., None], sm(68, 66, r))
+    A = np.zeros((n, n)); C = np.zeros((n, n, 3)); ox, oy = (n - ww) // 2, 8; A[oy:oy + hh, ox:ox + ww] = al[:n - oy]; C[oy:oy + hh, ox:ox + ww] = m[:n - oy, :, :3]; ring = np.clip(gaussian_filter(A, 2.6) * 2.6, 0, 1); rgb, a = over(rgb, a, c(18, 26, 40), ring); rgb, a = over(rgb, a, C, A); save(name, rgb, a, 1)

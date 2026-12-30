@@ -2,7 +2,7 @@ package com.valeriodipaolo.platformgame.core;
 
 /**
  * La mappa della storia: la strada attraversa i dieci temi, il robot cammina da un livello all'altro. Si tocca un livello aperto per andarci, GIOCA per entrare;
- * trascinando si guarda in giro. I temi non ancora raggiunti stanno sotto le nuvole. Da qui si apre anche il pannello delle abilità.
+ * trascinando si guarda in giro. I temi non ancora raggiunti stanno sotto le nuvole. Da qui si apre anche il pannello dove si spendono gettoni e gemme.
  */
 public final class StoryMap extends Board {
     private final Story story;
@@ -19,6 +19,8 @@ public final class StoryMap extends Board {
     /** Il pannello delle abilità, e cosa si sta per comprare (-1 niente). */
     private boolean shop;
     private int asked = -1;
+    /** La pagina del pannello: 0 abilità (gettoni), 1 vite (gemme). */
+    private int page;
     private final float[] q = new float[2], q2 = new float[2];
 
     /** at = livello su cui sta il robot; onward = l'ha appena finito, e prosegue verso il successivo. */
@@ -116,20 +118,21 @@ public final class StoryMap extends Board {
     }
     private static float rnd(int i) { float f = (float) Math.sin(i * 127.1f + 3.7f) * 43758.547f; return f - (float) Math.floor(f); }
 
-    private float titleW() { return 7.4f * s(); }
+    private float titleW() { return 7.0f * s(); }
+    private float mid() { return w * 0.455f; }
     private void top(Painter p, float s) {
         p.rect(0, 0, w, bar(), 0xD80A1826); p.rect(0, bar(), w, 0.05f * s, 0xFFFFE082);
         button(p, edge(), 0.2f * s, 2.9f * s, 0.95f * s, s, "MENU", 0.42f, 0xFF37474F, 0xFFFFFFFF);
         int g = view(), n = Levels.GROUPS[g].length, k = 0; for (int id : Levels.GROUPS[g]) if (story.done(id)) k++;
         boolean known = story.open(StoryRoad.first(g));
-        float mid = w * 0.42f, tw = titleW();
+        float mid = mid(), tw = titleW();
         p.text(known ? Levels.GROUP_NAMES[g] + "  " + k + "/" + n : "???", mid, 0.92f * s, 0.62f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
         if (g > 0) button(p, mid - tw / 2 - 0.55f * s, 0.2f * s, 1.1f * s, 0.95f * s, s, "\u2039", 0.8f, 0xFF1F5F8B, 0xFFFFFFFF);
         if (g < Levels.GROUPS.length - 1) button(p, mid + tw / 2 - 0.55f * s, 0.2f * s, 1.1f * s, 0.95f * s, s, "\u203A", 0.8f, 0xFF1F5F8B, 0xFFFFFFFF);
-        float bx = w - edge() - skillW(), z = 0.72f * s; boolean can = story.affordable(Story.SPIN) || story.affordable(Story.JUMP); if (Debug.on) can = false;
-        button(p, bx, 0.2f * s, skillW(), 0.95f * s, s, "ABILIT\u00C0", 0.46f, can && Math.sin(time * 5f) > -0.2f ? 0xFFD9822B : 0xFF2E7D32, 0xFFFFFFFF);
-        p.text(Integer.toString(story.purse()), bx - 0.45f * s, 0.90f * s, 0.55f * s, Painter.ALIGN_RIGHT, 0xFFFFF3C4); float cx = bx - 0.45f * s - (story.purse() > 9 ? 1.65f : 1.28f) * s; p.image(Img.COIN, cx, 0.32f * s, z, z, false, 1f);
-        int hp = story.hearts(); p.text(Integer.toString(hp), cx - 0.45f * s, 0.90f * s, 0.55f * s, Painter.ALIGN_RIGHT, 0xFFFFFFFF); p.image(Img.HEART, cx - (hp > 9 ? 2.0f : 1.65f) * s, 0.32f * s, z, z, false, 1f);
+        float bx = w - edge() - skillW(); boolean can = false; for (int c = 0; c < 2; c++) can |= story.affordable(c) || story.reachable(c); can |= story.reachable(Story.SPARE);
+        button(p, bx, 0.2f * s, skillW(), 0.95f * s, s, "POTENZIA", 0.46f, can && Math.sin(time * 5f) > -0.2f ? 0xFFD9822B : 0xFF2E7D32, 0xFFFFFFFF);
+        float cx = Hearts.count(p, bx - 0.4f * s, 0.29f * s, s, Img.COIN, story.purse(), 0xFFFFF3C4); Hearts.count(p, cx - 0.3f * s, 0.29f * s, s, Img.GEM_FULL, story.gems(), 0xFFBFF7F0);
+        cx = Hearts.count(p, edge() + 5.0f * s, 0.29f * s, s, Img.HEART, story.hearts(), 0xFFFFFFFF); Hearts.count(p, edge() + 6.7f * s, 0.29f * s, s, Img.LIFE, story.lives(), 0xFFFFFFFF);
     }
     @Override public int near() { return view(); }
     /** Il tema al centro dello schermo. */
@@ -158,11 +161,20 @@ public final class StoryMap extends Board {
     private float cellW() { return (pw() - 5.5f * s() - 0.6f * s()) / 3f; }
     private float cellH() { return 3.75f * s(); }
 
+    private float tabX(int i) { return px() + 0.4f * s() + i * 5.2f * s(); }
+    private float gemW() { return (pw() - 1.6f * s()) / 3f; }
+    private float gemX(int i) { return px() + 0.4f * s() + i * (gemW() + 0.4f * s()); }
+    private float gemH() { return ph() - 2.15f * s(); }
+    private static final String[] TABS = {"ABILIT\u00C0", "VITE"}, GEM_NAMES = {"Punti vita", "Vite", "Vite extra"};
+    private static final String[] GEM_WHAT = {"I colpi e le cadute che reggi prima di perdere una vita. Tornano pieni a ogni livello e a ogni vita.", "Quante volte puoi riprendere dall'ultimo punto sicuro. Tornano tutte a ogni livello.", "Si usano finite le altre, e una volta usate non tornano. Si pagano con le gemme riprese rigiocando i livelli."};
+
     private void shop(Painter p, float s) {
         p.rect(0, 0, w, h, 0xA0081018); panel(p, px(), py(), pw(), ph(), s);
-        p.text("ABILIT\u00C0", px() + 0.6f * s, py() + 1.15f * s, 0.85f * s, Painter.ALIGN_LEFT, 0xFFFFE082);
-        float cx = px() + pw() - 3.4f * s; p.text(story.purse() + (story.purse() == 1 ? " gettone" : " gettoni"), cx, py() + 1.08f * s, 0.55f * s, Painter.ALIGN_RIGHT, 0xFFFFF3C4);
-        button(p, px() + pw() - 3.0f * s, py() + 0.35f * s, 2.6f * s, 0.95f * s, s, "CHIUDI", 0.42f, 0xFF37474F, 0xFFFFFFFF);
+        for (int i = 0; i < 2; i++) button(p, tabX(i), py() + 0.35f * s, 4.9f * s, 1.05f * s, s, TABS[i], 0.56f, page == i ? 0xFF2E7D32 : 0xFF263845, page == i ? 0xFFFFFFFF : 0xFF9FB4C4);
+        button(p, px() + pw() - 3.0f * s, py() + 0.4f * s, 2.6f * s, 0.95f * s, s, "CHIUDI", 0.42f, 0xFF37474F, 0xFFFFFFFF);
+        float cx = px() + pw() - 3.4f * s, ty = py() + 1.05f * s;
+        if (page == 0) p.text(story.purse() + (story.purse() == 1 ? " gettone" : " gettoni"), cx, ty, 0.55f * s, Painter.ALIGN_RIGHT, 0xFFFFF3C4);
+        else { p.text(story.gems() + (story.gems() == 1 ? " gemma" : " gemme"), cx, ty - 0.22f * s, 0.5f * s, Painter.ALIGN_RIGHT, 0xFFBFF7F0); p.text(story.again() + (story.again() == 1 ? " ripresa" : " riprese"), cx, ty + 0.36f * s, 0.42f * s, Painter.ALIGN_RIGHT, 0xFFFFE082); gems(p, s); return; }
         for (int k = 0; k < 2; k++) {
             float y = rowY(k), z = 2.0f * s; int have = story.level(k);
             p.image(k == Story.SPIN ? Img.BTN_SPIN : Img.BTN_JUMP, px() + 1.45f * s, y + 0.35f * s, z, z, false, have > 0 ? 1f : 0.45f);
@@ -171,13 +183,26 @@ public final class StoryMap extends Board {
                 float x = cellX(i), cw = cellW(), ch = cellH(); boolean own = i < have, next = i == have, can = next && story.affordable(k);
                 p.rect(x, y, cw, ch, own ? 0xFF6FCF80 : can ? 0xFFFFC93C : 0xFF4A5A68); p.rect(x + 0.05f * s, y + 0.05f * s, cw - 0.1f * s, ch - 0.1f * s, own ? 0xFF1B4A2B : 0xFF1A2C3C);
                 p.text("Livello " + (i + 1), x + cw / 2, y + 0.72f * s, 0.46f * s, Painter.ALIGN_CENTER, own ? 0xFFC8F0CB : next ? 0xFFFFFFFF : 0xFF8FA3B2);
-                String[] t = lines(Story.WHAT[k][i], (int) (cw / (0.205f * s))); for (int j = 0; j < t.length; j++) p.text(t[j], x + cw / 2, y + (1.27f + 0.47f * j) * s, 0.37f * s, Painter.ALIGN_CENTER, own || next ? 0xFFD5ECFA : 0xFF7C8E9C);
+                String[] t = lines(Story.WHAT[k][i], (int) (cw / (0.222f * s))); for (int j = 0; j < t.length; j++) p.text(t[j], x + cw / 2, y + (1.27f + 0.47f * j) * s, 0.37f * s, Painter.ALIGN_CENTER, own || next ? 0xFFD5ECFA : 0xFF7C8E9C);
                 float by = y + ch - 1.05f * s;
-                if (own) p.text(Debug.on && i == have - 1 ? "Tocca per toglierla" : "Presa", x + cw / 2, by + 0.65f * s, 0.42f * s, Painter.ALIGN_CENTER, 0xFF9CFF8A);
+                if (own) p.text("Presa", x + cw / 2, by + 0.65f * s, 0.42f * s, Painter.ALIGN_CENTER, 0xFF9CFF8A);
                 else if (can && asked == k) button(p, x + 0.3f * s, by, cw - 0.6f * s, 0.82f * s, s, "CONFERMA", 0.42f, 0xFFD9822B, 0xFFFFFFFF);
-                else if (can) { button(p, x + 0.3f * s, by, cw - 0.6f * s, 0.82f * s, s, "COMPRA:  " + (Debug.on ? 0 : Story.COST[k][i]) + "        ", 0.42f, 0xFF2E7D32, 0xFFFFFFFF); p.image(Img.COIN, x + cw / 2 + (Story.COST[k][i] > 9 ? 1.18f : 1.08f) * s, by + 0.14f * s, 0.54f * s, 0.54f * s, false, 1f); }
+                else if (can) { button(p, x + 0.3f * s, by, cw - 0.6f * s, 0.82f * s, s, "COMPRA:  " + Story.COST[k][i] + "        ", 0.42f, 0xFF2E7D32, 0xFFFFFFFF); p.image(Img.COIN, x + cw / 2 + (Story.COST[k][i] > 9 ? 1.18f : 1.08f) * s, by + 0.14f * s, 0.54f * s, 0.54f * s, false, 1f); }
                 else { p.text(Integer.toString(Story.COST[k][i]), x + cw / 2 - 0.12f * s, by + 0.65f * s, 0.5f * s, Painter.ALIGN_RIGHT, 0xFFB9A978); p.image(Img.COIN, x + cw / 2 + 0.05f * s, by + 0.17f * s, 0.56f * s, 0.56f * s, false, 0.55f); }
             }
+        }
+    }
+    /** La pagina delle gemme: punti vita, vite, vite extra. */
+    private void gems(Painter p, float s) {
+        for (int k = 0; k < 3; k++) {
+            float x = gemX(k), y = py() + 1.75f * s, cw = gemW(), ch = gemH(), z = 1.9f * s; boolean can = story.reachable(k); int have = k == Story.HEARTS ? story.hearts() : k == Story.LIVES ? story.lives() : story.spare(), cost = story.next(k);
+            p.rect(x, y, cw, ch, can ? 0xFFFFC93C : 0xFF4A5A68); p.rect(x + 0.05f * s, y + 0.05f * s, cw - 0.1f * s, ch - 0.1f * s, 0xFF1A2C3C);
+            p.image(k == Story.HEARTS ? Img.HEART : k == Story.LIVES ? Img.LIFE : Img.LIFE_EXTRA, x + cw / 2 - z - 0.1f * s, y + 0.4f * s, z, z, false, 1f);
+            p.text(Integer.toString(have), x + cw / 2 + 0.35f * s, y + 1.95f * s, 1.6f * s, Painter.ALIGN_LEFT, k == Story.SPARE ? 0xFFFFE082 : 0xFFFFFFFF);
+            p.text(GEM_NAMES[k], x + cw / 2, y + 3.05f * s, 0.6f * s, Painter.ALIGN_CENTER, 0xFFFFFFFF);
+            String[] t = lines(GEM_WHAT[k], (int) (cw / (0.215f * s))); for (int j = 0; j < t.length; j++) p.text(t[j], x + cw / 2, y + (3.75f + 0.5f * j) * s, 0.39f * s, Painter.ALIGN_CENTER, 0xFFD5ECFA);
+            float by = y + ch - 1.45f * s; String b = asked == 10 + k ? "CONFERMA" : "+1   PER   " + cost + (k == Story.SPARE ? " RIPRESA" : cost == 1 ? " GEMMA" : " GEMME");
+            button(p, x + 0.35f * s, by, cw - 0.7f * s, 1.1f * s, s, b, 0.44f, !can ? 0xFF33424F : asked == 10 + k ? 0xFFD9822B : 0xFF2E7D32, can ? 0xFFFFFFFF : 0xFF8FA3B2);
         }
     }
     /** Va a capo fra le parole ogni n lettere circa. */
@@ -195,7 +220,7 @@ public final class StoryMap extends Board {
         if (y < bar() + 0.1f * s) {
             if (x < edge() + 3.1f * s) return HOME;
             if (x > w - edge() - skillW() - 0.2f * s) { shop = true; asked = -1; return NOTHING; }
-            float mid = w * 0.42f, tw = titleW(); int g = view();
+            float mid = mid(), tw = titleW(); int g = view();
             if (Math.abs(x - (mid - tw / 2)) < 1.1f * s && g > 0) look(g - 1); else if (Math.abs(x - (mid + tw / 2)) < 1.1f * s && g < Levels.GROUPS.length - 1) look(g + 1);
             return NOTHING;
         }
@@ -210,16 +235,19 @@ public final class StoryMap extends Board {
     private void look(int g) { follow = false; speed = 0f; scroll = (g + 0.5f) * StoryRoad.WIDE * h - w / 2; clamp(); }
 
     private void shopTap(float x, float y, float m) {
-        for (int k = 0; k < 2; k++) for (int i = 0; i < Story.COST[k].length; i++) {
+        for (int i = 0; i < 2; i++) if (in(x, y, tabX(i), py() + 0.35f * s(), 4.9f * s(), 1.05f * s(), m)) { page = i; asked = -1; return; }
+        if (page == 1) for (int k = 0; k < 3; k++) {
+            if (!in(x, y, gemX(k), py() + 1.75f * s(), gemW(), gemH(), 0f)) continue;
+            if (!story.reachable(k)) asked = -1; else if (asked == 10 + k) { story.trade(k); asked = -1; } else asked = 10 + k;
+            return;
+        }
+        if (page == 0) for (int k = 0; k < 2; k++) for (int i = 0; i < Story.COST[k].length; i++) {
             if (!in(x, y, cellX(i), rowY(k), cellW(), cellH(), 0f)) continue;
-            int have = story.level(k);
-            if (Debug.on && i == have - 1) { story.drop(k); asked = -1; }
-            else if (i == have && story.affordable(k)) { if (asked == k) { story.buy(k); asked = -1; } else asked = k; }
-            else asked = -1;
+            if (i != story.level(k) || !story.affordable(k)) asked = -1; else if (asked == k) { story.buy(k); asked = -1; } else asked = k;
             return;
         }
         asked = -1;
-        if (!in(x, y, px(), py(), pw(), ph(), m) || in(x, y, px() + pw() - 3.0f * s(), py() + 0.35f * s(), 2.6f * s(), 0.95f * s(), m)) shop = false;
+        if (!in(x, y, px(), py(), pw(), ph(), m) || in(x, y, px() + pw() - 3.0f * s(), py() + 0.4f * s(), 2.6f * s(), 0.95f * s(), m)) shop = false;
     }
 
     @Override public boolean back() { if (!shop) return false; shop = false; return true; }

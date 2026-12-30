@@ -48,7 +48,7 @@ public final class Hud3D {
                     sw / 2, base + 0.7f * ts, 0.6f * ts, Painter.ALIGN_CENTER, cs == 1 ? 0xFFFF5252 : 0xFFFFEB3B);
         }
         float hr = com.valeriodipaolo.platformgame.core.Pause.hudRight(sw, s);      // più a destra c'è il tasto pausa
-        com.valeriodipaolo.platformgame.core.Hearts.draw(p, hr, s, w.hp, w.maxHp, w.hpT);
+        com.valeriodipaolo.platformgame.core.Hearts.draw(p, hr, s, w.hp, w.maxHp, w.lives, w.spare());
         if (!Float.isNaN(w.fireZ)) {               // il fuoco è alle spalle: bagliore rosso in basso quando si avvicina
             float d = w.pz - w.fireZ;
             if (d < 20f) {
@@ -109,7 +109,7 @@ public final class Hud3D {
         if (w.state == World3D.GAME_OVER || (w.state == World3D.WON && w.stateTime > 1.4f)) {
             p.rect(0, 0, sw, sh, 0x99000000);
             boolean won = w.state == World3D.WON;
-            p.text(won ? "LIVELLO COMPLETATO!" : w.mini != null ? w.mini.lostText() : "PUNTI VITA FINITI", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
+            p.text(won ? "LIVELLO COMPLETATO!" : w.mini != null ? w.mini.lostText() : "VITE FINITE", sw / 2, 3.3f * s, 1.1f * s, Painter.ALIGN_CENTER, WHITE);
             p.text(w.mini != null ? w.mini.summary() : "Punti: " + w.score + "   Gemme: " + w.gems + "/" + w.gemTotal, sw / 2, 4.6f * s, 0.6f * s, Painter.ALIGN_CENTER, WHITE);
             if (won) {
                 float sz = 1.1f * s, step = 3.6f * s, y0 = 5.3f * s;

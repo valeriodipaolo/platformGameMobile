@@ -83,12 +83,15 @@ public final class Game {
     public int state, score, hp;
     /** Quante volte si è caduti (o si è finiti i punti vita) in questa partita. */
     public int deaths;
-    /** Il massimo dei punti vita (vedi Story.hearts): a ogni livello si riparte da qui. */
-    public int maxHp = 1;
-    /** La gemma completa: se è la prima volta, un punto vita in più, per sempre. */
-    private void heart(boolean had) { if (had) return; maxHp++; hp++; hpT = 0f; }
-    /** Da quanto si è guadagnato un punto vita (il cuore in alto ha un guizzo). */
-    public float hpT = 9f;
+    /** I massimi con cui comincia ogni livello (vedi Save), e le vite rimaste; le vite extra stanno nel salvataggio. */
+    public int maxHp = 1, maxLives = 1, lives;
+    public int spare() { return save.spare(); }
+    /** Finiti i punti vita se ne va una vita: prima quelle del livello, poi quelle extra. Se ne restano si continua coi punti vita pieni. */
+    private boolean another() {
+        if (lives > 0) lives--; else save.useSpare();
+        if (lives + save.spare() <= 0) return false;
+        hp = maxHp; return true;
+    }
     /** Pezzi di gemma presi in questa partita, e quanti ce ne sono in tutto (monete sparse più casse bonus). */
     public int gems, gemTotal;
     /**
@@ -131,7 +134,7 @@ public final class Game {
         score = 0;
         gems = 0;
         deaths = 0;
-        save.begin(); maxHp = Story.hearts(save);
+        save.begin(); maxHp = save.maxHp(); lives = maxLives = save.maxLives();
         loadLevel();
     }
 
@@ -235,7 +238,7 @@ public final class Game {
         springBoost = 0;
         springAge = 9f;
         place(level.startX, level.startY);
-        hp = maxHp; hpT = 9f;
+        hp = maxHp;
         invuln = 0;
     }
 
@@ -331,7 +334,7 @@ public final class Game {
         if (overAndReady()) newGame();
     }
 
-    /** Finiti i punti vita: si può scegliere se riprovare o uscire. */
+    /** Finite le vite: si può scegliere se riprovare o uscire. */
     public boolean overAndReady() { return state == GAME_OVER && stateTime > 1.2f; }
 
     public boolean spinning() {
@@ -352,7 +355,7 @@ public final class Game {
 
     private void step(float dt) {
         time += dt;
-        stateTime += dt; hpT += dt;
+        stateTime += dt;
         if (toastTime > 0) toastTime -= dt;
         if (djTime > 0) djTime -= dt;
         if (invuln > 0) invuln -= dt;
@@ -393,7 +396,7 @@ public final class Game {
             player.y += player.vy * dt;
             if (mini == null) stepEnemies(dt);
             if (stateTime > 1.8f) {
-                if (hp > 0) {
+                if (hp > 0 || another()) {
                     respawn();
                 } else {
                     state = GAME_OVER;
@@ -1443,9 +1446,9 @@ public final class Game {
         if (gems >= gemTotal && !gemOwned) {
             gemOwned = true;
             boolean had = save.has(level.id + "_gem");
-            save.set(level.id + "_gem"); heart(had);
+            save.set(level.id + "_gem");
             score += 1000;
-            showToast(had ? "Gemma completa!" : "Gemma completa! Un punto vita in pi\u00F9");
+            showToast(had && Story.on ? "Gemma ripresa: vale per le vite extra" : "Gemma completa!");
         }
     }
 

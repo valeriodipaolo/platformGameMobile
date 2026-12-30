@@ -6,19 +6,23 @@ public final class Hearts {
 
     private static final int ROW = 8;
 
-    /** right = bordo destro; s = pixel per casella; t = da quanto si è guadagnato l'ultimo. */
-    public static void draw(Painter p, float right, float s, int hp, int max, float t) {
-        float z = 0.66f * s, step = 0.72f * s, top = 0.36f * s, pop = t < 0.6f ? 1f + 0.55f * (float) Math.sin(t / 0.6f * Math.PI) : 1f;
+    /** right = bordo destro; s = pixel per casella; lives = vite rimaste in questo livello, spare = vite extra (dorate, non tornano). */
+    public static void draw(Painter p, float right, float s, int hp, int max, int lives, int spare) {
+        float z = 0.66f * s, step = 0.72f * s, top = 0.36f * s; int rows = 1;
         if (max > 2 * ROW) {
-            float w = z * 1.15f * pop; String n = hp + "/" + max;
-            p.text(n, right, 0.95f * s, 0.5f * s, Painter.ALIGN_RIGHT, 0xFFFFFFFF);
-            float x = right - 0.27f * s * n.length() - 0.5f * s;
-            p.image(Img.HEART, x - w / 2, top + z / 2 - w / 2, w, w, false, 1f);
-            return;
+            String n = hp + "/" + max; p.text(n, right, 0.95f * s, 0.5f * s, Painter.ALIGN_RIGHT, 0xFFFFFFFF);
+            p.image(Img.HEART, right - 0.27f * s * n.length() - 0.5f * s - z / 2, top, z, z, false, 1f);
+        } else {
+            rows = (max + ROW - 1) / ROW;
+            for (int i = 0; i < max; i++) p.image(i < hp ? Img.HEART : Img.HEART_OFF, right - z - (i % ROW) * step, top + (i / ROW) * step, z, z, false, 1f);      // il primo a destra; si svuotano da sinistra
         }
-        for (int i = 0; i < max; i++) {                                                 // il primo a destra; si svuotano da sinistra
-            float w = z * (i == hp - 1 ? pop : 1f), cx = right - z / 2 - (i % ROW) * step, cy = top + z / 2 + (i / ROW) * step;
-            p.image(i < hp ? Img.HEART : Img.HEART_OFF, cx - w / 2, cy - w / 2, w, w, false, 1f);
-        }
+        float y = top + rows * step + 0.04f * s, x = right;
+        if (spare > 0) x = count(p, x, y, s, Img.LIFE_EXTRA, spare, 0xFFFFE082) - 0.35f * s;
+        count(p, x, y, s, Img.LIFE, lives, 0xFFFFFFFF);
+    }
+    /** Icona e numero, allineati a destra in x; restituisce dove cominciano. */
+    static float count(Painter p, float x, float y, float s, int img, int n, int ink) {
+        String t = Integer.toString(n); float z = 0.80f * s, w = 0.32f * s * t.length() + 0.08f * s;
+        p.text(t, x, y + 0.60f * s, 0.54f * s, Painter.ALIGN_RIGHT, ink); p.image(img, x - w - z, y, z, z, false, 1f); return x - w - z;
     }
 }

@@ -115,7 +115,7 @@ public class Check {
 
         // punti vita
         Game d = fresh();
-        d.enemies.clear(); d.hp = 3;
+        d.enemies.clear(); d.hp = 3; d.lives = 1;
         Enemy e = new Enemy(d.player.x + 3, 9);
         d.enemies.add(e);
         for (int k = 1; k <= 3; k++) {
@@ -129,7 +129,7 @@ public class Check {
             run(d, 0.1f, false, false, false);
         }
         run(d, 4f, false, false, false);
-        ok(d.state == Game.GAME_OVER, "finiti i punti vita la partita finisce"); d.tap(); ok(d.state == Game.PLAYING && d.hp == d.maxHp && d.gems == 0, "e riprovando si riparte dall'inizio col massimo");
+        ok(d.state == Game.GAME_OVER, "finite le vite la partita finisce"); d.tap(); ok(d.state == Game.PLAYING && d.hp == d.maxHp && d.gems == 0, "e riprovando si riparte dall'inizio col massimo");
         // gettone d'oro del livello 1: in fondo alla galleria di sfida della grotta, sotto la superficie
         Game b = fresh();
         ok(b.coin != null && b.level.underground(b.coin[0]) && b.coin[1] > b.level.surfaceH, "il gettone è in fondo alla grotta: " + (b.coin == null ? "-" : (int) b.coin[0] + "," + (int) b.coin[1]));
