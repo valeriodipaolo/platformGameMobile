@@ -14,7 +14,7 @@ public final class Story {
 
     public static final int SPIN = 0, JUMP = 1;
     /** Quanti gettoni costa ogni gradino, abilità per abilità. */
-    public static final int[][] COST = {{1, 10, 59}, {10, 20}};
+    public static final int[][] COST = {{1, 10, 50}, {10, 20}};
     public static final String[] NAMES = {"Giravolta", "Doppio salto"};
     public static final String[][] WHAT = {
             {"Colpisce chi sta vicino e rompe le casse", "In aria fa anche planare", "Dura il doppio e plana più lontano"},

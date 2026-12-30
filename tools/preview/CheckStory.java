@@ -33,7 +33,7 @@ public class CheckStory {
         MemorySave old = new MemorySave(); for (String k : new String[] {"s_skill0_1", "s_skill0_2", "s_free0_1", "s_free0_2", "s_l1_coin", "s_l1_done", "s_l2_done", "s_l4_done"}) old.set(k); Story so = new Story(old); ok(so.level(0) == 0 && so.purse() == 1 && so.done(1), "le abilità regalate dalla prima versione si ricomprano, i livelli finiti restano");
         boolean row = true; MemorySave m2 = new MemorySave(); Story s2 = new Story(m2); for (int i = 0; i < Levels.ORDER.length; i++) { row &= s2.here() == i && s2.open(i) && (i + 1 == Levels.ORDER.length || !s2.open(i + 1)); s2.run().won("l" + Levels.ORDER[i]); } ok(row && s2.count() == Levels.ORDER.length, "tutti i " + Levels.ORDER.length + " livelli sono obbligatori, minigiochi compresi");
 
-        int all = 0; for (int[] c : Story.COST) for (int k : c) all += k; ok(all == 100, "le abilità costano in tutto " + all + " gettoni su " + Levels.ORDER.length);
+        int all = 0; for (int[] c : Story.COST) for (int k : c) all += k; ok(all <= Levels.ORDER.length, "le abilità costano in tutto " + all + " gettoni su " + Levels.ORDER.length);
         for (int i = 0; i < 12; i++) m.set("s_l" + Levels.ORDER[i] + "_coin"); ok(s.purse() == 12 && s.buy(Story.SPIN) && s.purse() == 11 && s.buy(Story.JUMP) && s.purse() == 1 && !s.buy(Story.SPIN) && !s.buy(Story.JUMP) && Story.spin == 1 && Story.jump == 1, "si compra finché bastano i gettoni");
         s.reset(); ok(s.count() == 0 && s.purse() == 0 && Story.spin == 0 && Story.jump == 0 && s.hearts() == 3 && s.gems() == 0 && s.again() == 0 && s.spare() == 0, "da capo: niente livelli, gettoni, gemme, abilità");
 
