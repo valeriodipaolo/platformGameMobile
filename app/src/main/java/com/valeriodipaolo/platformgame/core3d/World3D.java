@@ -272,6 +272,7 @@ public final class World3D {
     public int spare() { return save.spare(); }
     /** Finiti i punti vita se ne va una vita: prima quelle del livello, poi quelle extra. Se ne restano si continua coi punti vita pieni. */
     private boolean another() {
+        if (lives >= com.valeriodipaolo.platformgame.core.Story.ENDLESS) { hp = maxHp; return true; }
         if (lives > 0) lives--; else save.useSpare();
         if (lives + save.spare() <= 0) return false;
         hp = maxHp; return true;
@@ -324,6 +325,37 @@ public final class World3D {
     public Skyfall sky;
 
 
+    /** Quanto terreno nasconde il bordo da cui si scende, per ogni metro di dislivello (la telecamera sta dietro e in alto), e quanto fosso si deve vedere. */
+    static final float HIDES = 1.25f, SEEN = 1f;
+    /**
+     * Regola: scendendo da una piattaforma alta a una più bassa non c'è mai in mezzo un fosso che il bordo nasconde alla telecamera. Dove capita, la
+     * piattaforma di sotto si allunga fino ai piedi di quella di sopra e ci si lascia cadere. I salti lunghi, dove il vuoto si vede, restano.
+     */
+    void noHiddenPits() {
+        laid = new boolean[length * W];
+        for (int z = 1; z < length - 1; z++) for (int x = 0; x < W; x++) {
+            int high = height[(z - 1) * W + x]; if (high == PIT || high > 90 || height[z * W + x] != PIT || raftAt(x, z)) continue;
+            // dove si atterra: la prima riga con del terreno (la corsia più vicina), oppure dritto davanti
+            int e = z, q = -1; boolean raft = false;
+            for (; e < length && q < 0 && !raft; e++) { for (int c = 0; c < W; c++) raft |= raftAt(c, e); for (int d = 0; d < W && q < 0; d++) for (int c = x - d; c <= x + d && q < 0; c += Math.max(1, 2 * d)) if (c >= 0 && c < W && height[e * W + c] != PIT && height[e * W + c] < 90) q = c; }
+            e--; if (raft) continue;
+            if (q >= 0 && hidden(high, height[e * W + q], e - z)) {
+                int low = height[e * W + q], rows = Math.max(e - z, (int) Math.ceil(HIDES * (high - low)));
+                for (int i = 0; i < rows; i++) { lay(x, z + i, low, e * W + q); if (z + i < e) for (int c = Math.min(x, q); c <= Math.max(x, q); c++) lay(c, z + i, low, e * W + q); }
+                continue;
+            }
+            e = z; while (e < length && height[e * W + x] == PIT && !raftAt(x, e)) e++;
+            if (e < length && height[e * W + x] != PIT && hidden(high, height[e * W + x], e - z)) for (int i = z; i < e; i++) lay(x, i, height[e * W + x], e * W + x);
+        }
+        for (int z = 1; z < length - 1; z++) for (int x = 1; x < W - 1; x++) {                  // niente fessure larghe una corsia accanto al terreno aggiunto
+            int k = z * W + x; if (height[k] != PIT || height[k - 1] == PIT || height[k + 1] == PIT || !laid[k - 1] && !laid[k + 1]) continue;
+            lay(x, z, Math.min(height[k - 1], height[k + 1]), height[k - 1] < height[k + 1] ? k - 1 : k + 1);
+        }
+    }
+    private boolean[] laid;
+    private static boolean hidden(int high, int low, int n) { return low < high && n - HIDES * (high - low) < SEEN; }
+    private void lay(int x, int z, int h, int like) { if (z >= length) return; int k = z * W + x; if (height[k] != PIT || raftAt(x, z)) return; height[k] = h; laid[k] = true; if (look != null) look[k] = look[like]; }
+
     public void newGame() {
         deaths = 0; save.begin(); hp = maxHp = save.maxHp(); lives = maxLives = save.maxLives();
         if (com.valeriodipaolo.platformgame.core.Levels.mini(levelNo)) { newMini(); return; }
@@ -351,6 +383,7 @@ public final class World3D {
             java.util.Arrays.fill(raftIdx, -1);
             for (int i = 0; i < rafts.size(); i++) raftIdx[(int) rafts.get(i)[1] * W + (int) rafts.get(i)[0]] = i;
         }
+        noHiddenPits();
         if (!redesigned) LevelFix.apply(this);
         groundLogs();
         if (theme == 12) for (Enemy3 e : enemies) if (e.type == Enemy3.STORM) {      // temporali: alti sopra il sentiero, il fulmine scende fin qui
@@ -391,6 +424,7 @@ public final class World3D {
             Coins3D.place(this);                         // prima dei tratti speciali: lì il gettone resta dov'è (e il suo nemico pure)
             Branches3D.apply(this);                      // tratti speciali: percorsi, il bivio del livello 2, la galleria del 18
         }
+        noHiddenPits();                                  // anche dopo i tratti speciali
         if (open) { flatSpots(); fromHigh(); }
         if (coinFoeIdx < 0) for (int i = enemies.size() - 1; i > 0; i--) for (int j = 0; j < i; j++) {      // due uguali sullo stesso posto: uno di troppo
             Enemy3 p = enemies.get(i), q = enemies.get(j); if (p.type == q.type && p.type != Enemy3.EAGLE && Math.abs(p.x - q.x) < 0.8f && Math.abs(p.z - q.z) < 0.8f && Math.abs(p.y - q.y) < 1f) { enemies.remove(i); break; }

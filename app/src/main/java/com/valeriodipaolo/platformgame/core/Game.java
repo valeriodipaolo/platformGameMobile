@@ -88,6 +88,7 @@ public final class Game {
     public int spare() { return save.spare(); }
     /** Finiti i punti vita se ne va una vita: prima quelle del livello, poi quelle extra. Se ne restano si continua coi punti vita pieni. */
     private boolean another() {
+        if (lives >= Story.ENDLESS) { hp = maxHp; return true; }
         if (lives > 0) lives--; else save.useSpare();
         if (lives + save.spare() <= 0) return false;
         hp = maxHp; return true;

@@ -16,6 +16,7 @@ public final class Hearts {
             rows = (max + ROW - 1) / ROW;
             for (int i = 0; i < max; i++) p.image(i < hp ? Img.HEART : Img.HEART_OFF, right - z - (i % ROW) * step, top + (i / ROW) * step, z, z, false, 1f);      // il primo a destra; si svuotano da sinistra
         }
+        if (lives >= Story.ENDLESS) return;                                             // infinite: non c'è niente da contare
         float y = top + rows * step + 0.04f * s, x = right;
         if (spare > 0) x = count(p, x, y, s, Img.LIFE_EXTRA, spare, 0xFFFFE082) - 0.35f * s;
         count(p, x, y, s, Img.LIFE, lives, 0xFFFFFFFF);

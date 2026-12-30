@@ -33,7 +33,7 @@ final class AndroidSave implements Save {
     public int maxHp() { return Story.BASE_HP; }
 
     @Override
-    public int maxLives() { return Story.BASE_LIVES; }
+    public int maxLives() { return Story.ENDLESS; }
 
     @Override
     public int spare() { return 0; }

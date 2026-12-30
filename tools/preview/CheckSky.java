@@ -252,7 +252,7 @@ public class CheckSky {
                 n += k == 0 ? 1 : 0;
                 int ride = -1;                                                  // sopra un tratto coi massi che viaggiano: ci si fa trovare lì
                 for (int i = 0; i < w.trips(); i++) if (Math.abs(w.tripAt(i, 0f)[2] - e.z0) < 25f && st(w, 2, (int) e.z0) < 0 && st(w, 2, (int) e.z0 - 6) < 0) ride = i;
-                int zz = (int) e.z0 - 2; while (st(w, 2, zz) < 0 || st(w, 1, zz) != st(w, 2, zz) || st(w, 0, zz) != st(w, 2, zz)) zz--;
+                int zz = (int) e.z0 - (id == 24 ? 5 : 2); while (st(w, 2, zz) < 0 || st(w, 1, zz) != st(w, 2, zz) || st(w, 0, zz) != st(w, 2, zz)) zz--;
                 w.px = 0; w.pz = zz + 0.5f; w.py = st(w, 2, zz) + 0.02f;
                 if (ride >= 0) { float[] t = w.tripAt(ride, 0f); w.px = t[0]; w.py = t[1] + 0.1f; w.pz = t[2]; }
                 int hp0 = 3; w.hp = 3; w.invuln = 0;

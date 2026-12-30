@@ -22,6 +22,8 @@ public final class Story {
 
     /** Quello con cui si comincia: tre vite, e tre punti vita per ognuna (rj.hp = punti vita in più, per gli strumenti di prova). */
     public static final int BASE_HP = 3 + Integer.getInteger("rj.hp", 0), BASE_LIVES = 3;
+    /** Nei livelli scelti dal menu le vite non finiscono: servono a provare e a giocare liberi. Il limite c'è solo nella storia. */
+    public static final int ENDLESS = 1000000;
     /** Cosa si compra con le gemme: più punti vita, più vite, o una vita extra che si consuma. */
     public static final int HEARTS = 0, LIVES = 1, SPARE = 2;
 

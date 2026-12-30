@@ -291,11 +291,30 @@ public final class Levels3N {
     }
 
     // ------------------------------------------------------------------ comuni
+    /** Nessuno sta sulle casse: rotte quelle, resterebbe per aria. Chi ci capita si sposta sulla riga libera più vicina, alla stessa quota; se non ce n'è, si toglie. */
+    static void offCrates(World3D w) {
+        for (java.util.Iterator<Enemy3> it = w.enemies.iterator(); it.hasNext(); ) {
+            Enemy3 e = it.next(); if (e.flies() || e.type == Enemy3.LAPILLO || e.type == Enemy3.WHIRL) continue;
+            int col = World3D.xi5(e.x), row = World3D.zi(e.z); if (col < 0 || col >= w.W || row < 1 || row >= w.length - 1) continue;
+            if (!w.crate[row * w.W + col]) continue;
+            int h = w.height[row * w.W + col], best = 0;
+            for (int d = 1; d <= 8 && best == 0; d++) for (int sg = 1; sg >= -1 && best == 0; sg -= 2) if (free(w, row + sg * d, h)) best = sg * d;
+            if (best == 0) { it.remove(); continue; }
+            e.z = e.z0 = row + best + 0.5f; if (e.alongZ) { e.lo += best; e.hi += best; } e.y = e.baseY = e.y0 = h;
+        }
+    }
+    /** Riga libera da casse e buchi, tutta alla quota h, con un po' di spazio davanti e dietro. */
+    private static boolean free(World3D w, int z, int h) {
+        for (int k = z - 1; k <= z + 1; k++) for (int x = 1; x < w.W - 1; x++) { if (k < 1 || k >= w.length) return false; int i = k * w.W + x; if (w.height[i] != h || w.crate[i]) return false; }
+        for (Enemy3 o : w.enemies) if (Math.abs(o.z - z - 0.5f) < 1.6f && Math.abs(o.y - h) < 2f) return false;
+        return true;
+    }
     /**
      * Chi cammina parte sul terreno su cui sta (non dentro un rialzo) e fa la ronda solo sul tratto continuo alla sua stessa
      * quota: niente scoiattoli che balzano sopra i burroni o che restano incastrati in una parete. Chi vola resta com'è.
      */
     static void tidyEnemies(World3D w) {
+        offCrates(w);
         for (Enemy3 e : w.enemies) {
             if (e.flies() || e.type == Enemy3.LAPILLO) continue;
             int col = World3D.xi5(e.x), row = World3D.zi(e.z);

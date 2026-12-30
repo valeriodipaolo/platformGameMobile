@@ -112,6 +112,7 @@ final class Alps {
             if (z < road[road.length - 2]) x = road[road.length - 1];
             vy -= 28f * dt; if (over) vy = Math.max(-DROP, vy); y += vy * dt;
             float g = z > hole - 0.5f ? ground(w, x, hole - 0.5f) : over ? ground(w, x, lip - 0.9f) : ground(w, x, z + 0.25f);
+            if (g > y - ROCK + 0.6f && !over) { p.add(new float[] {x, y, z}); break; }                     // contro un gradino: va in frantumi
             if (y - ROCK < g) { if (over && y < ground(w, x, lip + 0.5f) - 1f) { p.add(new float[] {x, g + ROCK, z}); break; } y = g + ROCK; hop -= dt; if (vy < -4f) vy *= -0.32f; else { vy = 0f; if (hop < 0f) { vy = 2.2f; hop = 0.75f; } } }
             if (y < -9f) break;
         }

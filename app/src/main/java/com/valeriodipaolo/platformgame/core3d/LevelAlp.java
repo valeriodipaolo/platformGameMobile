@@ -48,7 +48,7 @@ final class LevelAlp {
     };
     private static int[] AT;
 
-    private static void map(World3D w, String[] parts) { AT = new int[parts.length + 1]; String[] m = join(parts, AT); Levels3N.base(w, m.length); read(w, m); w.flagZ = m.length - 7; }
+    private static void map(World3D w, String[] parts) { AT = new int[parts.length + 1]; String[] m = join(parts, AT); Levels3N.base(w, m.length); read(w, m); w.noHiddenPits(); w.flagZ = m.length - 7; }
     private static void foe(World3D w, int type, float x, float z, float lo, float hi, float y) { add(w, type, x, z, false, lo, hi, y); }
     private static void cliff(World3D w, float a, float b, int side, float h, float foot) { w.cliffs.add(new float[] {a, b, side, h, foot}); }
 
@@ -81,8 +81,8 @@ final class LevelAlp {
         eagle(w, 9f, AT[7] + 9f, 12f);
         z = AT[8]; ice(w, z, -2.0f, -0.7f, 1.4f, 4.6f); iron(w, z, 0.9f, 1.8f, 4.2f, 5.2f); ice(w, z, -1.9f, -0.3f, 5.6f, 9f); on(w, z, -1.4f, 2.6f, -1.4f, 4.0f, 0.1f, 5.0f, 1.4f, 5.6f, 0.2f, 6.6f, -1.1f, 7.2f, -1.1f, 8.4f); foe(w, Enemy3.HOG, 0, z + 8.5f, -2f, 2f, 9f);
         z = AT[9] + 2; iron(w, z, -2.0f, -0.8f, 9.4f, 12f); on(w, z, -1.4f, 10.6f, -1.4f, 11.8f); z += 7; iron(w, z, -2.0f, -1.2f, 12.4f, 14f); ice(w, z, -0.7f, 0.5f, 12.9f, 14.1f); iron(w, z, 1.0f, 2.0f, 13.0f, 15f); on(w, z, -1.6f, 13.6f, -0.1f, 13.6f, 1.4f, 14.0f, 1.4f, 15.0f); foe(w, Enemy3.HOG, 0, z + 4.5f, -2f, 2f, 15f); foe(w, Enemy3.CROW, 0, z + 11.5f, -2f, 2f, 14.4f);
-        z = AT[11]; foe(w, Enemy3.ACORN, 0, AT[10] + 7.5f, -2f, 2f, 3f); hole(w, 0f, 0f, z); hole(w, 1.5f, 0f, z); Alps.roll(w, 3.4f, 0f, z, -1f, 5.2f, z + 1f, 0f, z - 5f, 0f, z - 9f, -1.4f, z - 16f, -1.4f); Alps.roll(w, 3.4f, 1.7f, z, -1f, 5.2f, z + 1f, 1.5f, z - 8f, 1.5f, z - 13f, 0.4f, z - 16f, 0.4f);
-        z = AT[11]; iron(w, z, -2.0f, -1.0f, 0.4f, 4.4f); iron(w, z, 0.7f, 2.0f, 3.8f, 7.6f); ice(w, z, -2.0f, -0.4f, 6.8f, 10.8f); iron(w, z, 0.8f, 2.0f, 9.8f, 11.6f); iron(w, z, -0.9f, 0.6f, 12.6f, 14f); 
+        z = AT[11]; foe(w, Enemy3.ACORN, 0, AT[10] + 7.5f, -2f, 2f, 3f);
+        z = AT[11]; iron(w, z, -2.0f, -1.0f, 0.4f, 4.4f); iron(w, z, 0.7f, 2.0f, 3.8f, 7.6f); ice(w, z, -2.0f, -0.4f, 6.8f, 10.8f); iron(w, z, 0.8f, 2.0f, 9.8f, 11.6f); iron(w, z, -1.6f, 1.2f, 12.3f, 14f); 
         on(w, z, -1.5f, 1.8f, -1.5f, 3.4f, 0f, 4.6f, 1.4f, 5.4f, 1.4f, 7.0f, 0.1f, 7.8f, -1.2f, 8.8f, -1.2f, 10.4f, 0.2f, 10.8f, 1.4f, 11.6f, 0.4f, 12.8f, -0.2f, 13.8f);
         w.turns = new float[][] {{8, 0}, {AT[1], -2}, {AT[2], -5}, {AT[3], 2}, {AT[4], 6}, {AT[5], 3}, {AT[6], -3}, {AT[7], -8}, {AT[8], -3}, {AT[9], -6}, {AT[10], 4}, {AT[11], 2}, {n, 0}};
         w.relief = new float[][] {{0, 8f}, {AT[3], 10f}, {AT[5], 13f}, {AT[7], 16f}, {AT[10], 19f}, {n + 60, 22f}};
