@@ -99,7 +99,7 @@ final class AlpsArt {
         if (ball == null) make(); float t = w.time;
         if (w.ballState == 1) { float r = w.ballR; put(w.ballX, w.ballY, w.ballZ, 0f, w.ballRoll, -w.ballTilt); Mat4.scale(m, r, r, r); g.draw(ball, m, 1f, 1f, 1f, 1, 0.10f);
             float sp = Math.abs(w.ballVx) + Math.abs(w.ballVz); if (sp > 1f) for (int i = 0; i < 6; i++) { float u = (t * 2.2f + i / 6f) % 1f; put(w.ballX + r * 0.8f * (float) Math.sin(i * 2.4f), w.ballY - r + 0.25f * u + 0.08f, w.ballZ - r * 0.5f + 0.3f * (float) Math.cos(i * 1.7f), 0, 0, 0); float q = 0.12f * (1f - u); Mat4.scale(m, q, q, q); g.draw(ball, m, 1, 1, 1, 1, 0.15f); } }
-        for (float[] q : w.loose) if (q[3] != 0f && q[2] > w.pz - 9f && q[2] < w.pz + 70f) { put(q[0], q[1], q[2], 0, 0, 0); g.draw(s.crate, m, 1, 1, 1, 1, 0.1f); }
+        for (float[] q : w.loose) if (q[3] != 0f && q[2] > w.pz - 9f && q[2] < w.pz + 70f) { put(q[0], q[1], q[2], 0, 0, 0); s.rigid(g, s.crate, m, q[0], q[2], q[5], q[6], 0.1f); }
         for (int i = 0; i < w.fills.size(); i++) if ((w.filled & 1 << i) != 0) {
             float[] f = w.fills.get(i); if (Math.abs(f[2] - w.pz) > 90f) continue; float a = Math.min(1f, (t - w.fillT) * 3f); if (Float.isNaN(a) || a < 0f) a = 1f;
             for (int x = (int) f[0]; x <= f[1]; x++) for (int z = (int) f[2]; z <= f[3]; z++) { put(x + 0.5f - w.HALF, f[4] - 0.45f - 0.6f * (1f - a), z + 0.5f, 0, 0, 0); g.draw(plug, m, 1, 1, 1, 1, 0.05f); }

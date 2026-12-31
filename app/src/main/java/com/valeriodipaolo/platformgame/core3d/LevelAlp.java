@@ -65,7 +65,7 @@ final class LevelAlp {
     private static void ball(World3D w, float x, float z, float r, float... goal) { w.balls.add(goal.length > 0 ? new float[] {x, z, r, goal[0], goal[1]} : new float[] {x, z, r}); }
     private static void fill(World3D w, int x0, int x1, int z0, int z1, float y) { w.fills.add(new float[] {x0, x1, z0, z1, y}); }
 
-    static void build(World3D w, int id) { secret = null; BALCONIES.clear(); PEAKS.clear(); if (id == 80) ferrata(w); else if (id == 82) cavi(w); else palla(w); }
+    static void build(World3D w, int id) { w.sheer = true; secret = null; BALCONIES.clear(); PEAKS.clear(); if (id == 80) ferrata(w); else if (id == 82) cavi(w); else palla(w); }
 
     private static void ferrata(World3D w) {
         map(w, FERRATA); int z; final int n = w.length;
@@ -84,9 +84,9 @@ final class LevelAlp {
         z = AT[11]; foe(w, Enemy3.ACORN, 0, AT[10] + 7.5f, -2f, 2f, 3f);
         z = AT[11]; iron(w, z, -2.0f, -1.0f, 0.4f, 4.4f); iron(w, z, 0.7f, 2.0f, 3.8f, 7.6f); ice(w, z, -2.0f, -0.4f, 6.8f, 10.8f); iron(w, z, 0.8f, 2.0f, 9.8f, 11.6f); iron(w, z, -1.6f, 1.2f, 12.3f, 14f); 
         on(w, z, -1.5f, 1.8f, -1.5f, 3.4f, 0f, 4.6f, 1.4f, 5.4f, 1.4f, 7.0f, 0.1f, 7.8f, -1.2f, 8.8f, -1.2f, 10.4f, 0.2f, 10.8f, 1.4f, 11.6f, 0.4f, 12.8f, -0.2f, 13.8f);
-        w.turns = new float[][] {{8, 0}, {AT[1], -2}, {AT[2], -5}, {AT[3], 2}, {AT[4], 6}, {AT[5], 3}, {AT[6], -3}, {AT[7], -8}, {AT[8], -3}, {AT[9], -6}, {AT[10], 4}, {AT[11], 2}, {n, 0}};
+        w.turns = new float[][] {{-6, 0}, {AT[2] + 2, -4.5f}, {AT[3] + 4, 2}, {AT[4], 6}, {AT[5], 3}, {AT[6], -3}, {AT[7], -8}, {AT[8], -3}, {AT[9], -6}, {AT[10], 4}, {AT[11], 2}, {n, 0}};
         w.relief = new float[][] {{0, 8f}, {AT[3], 10f}, {AT[5], 13f}, {AT[7], 16f}, {AT[10], 19f}, {n + 60, 22f}};
-        cliff(w, -20, AT[1] + 5, -1, 13f, 2.2f); cliff(w, AT[2] - 5, AT[2] + 9, 1, 17f, 2.6f); cliff(w, AT[4] - 2, AT[4] + 10, -1, 18f, 2.8f); cliff(w, AT[6] - 6, AT[6] + 32, 1, 21f, 2.4f); cliff(w, AT[8] - 5, AT[8] + 9, -1, 17f, 2.4f); cliff(w, AT[11] - 9, AT[11] + 7, 1, 23f, 2.6f);
+        cliff(w, -20, AT[1] - 8, -1, 13f, 2.2f); cliff(w, AT[2] - 5, AT[2] + 9, 1, 17f, 2.6f); cliff(w, AT[4] - 2, AT[4] + 10, -1, 18f, 2.8f); cliff(w, AT[6] - 6, AT[6] + 32, 1, 21f, 2.4f); cliff(w, AT[8] - 5, AT[8] + 9, -1, 17f, 2.4f); cliff(w, AT[11] - 9, AT[11] + 7, 1, 23f, 2.6f);
         side(w, 7.6f, 0f, AT[1] - 6f, 2.6f, 0); side(w, -7.4f, 4f, AT[1] + 7f, 2.5f, 1); side(w, -7.4f, 10f, AT[2] + 7f, 2.5f, 3); side(w, -11.6f, 10.6f, AT[2] + 9f, 1.8f, 2); side(w, 7.4f, 11f, AT[4] + 9f, 2.5f, 0); side(w, 7.2f, 8f, AT[5] + 12.5f, 2.3f, 1);
         side(w, -7.4f, 2f, AT[5] + 25f, 2.5f, 3); side(w, -7.4f, 10f, AT[6] + 9f, 2.6f, 2); side(w, -11.4f, 9.4f, AT[6] + 12f, 1.8f, 0); side(w, 7.4f, 9f, AT[8] + 9f, 2.5f, 1); side(w, -7.4f, 0f, AT[10] + 20f, 2.6f, 0); side(w, 7.4f, 12f, AT[9] + 19.5f, 2.5f, 2); side(w, -7.4f, 12f, AT[6] + 40f, 2.4f, 1); side(w, -6.8f, 13.8f, AT[11] + 8f, 2.6f, 3);
         needles(w, new float[][] {{15f, 1f, AT[5] + 20f, 4.2f}, {-15f, 0f, AT[7] + 10f, 4.6f}});
@@ -155,11 +155,11 @@ final class LevelAlp {
     private static float ground(World3D w, float x, float z, float top) { return w.groundUnder(x, z, top + 1.2f); }
     /** 0 = piramide di casse, 1 = fila di casse e gemme davanti, 2 = torre e gemme attorno, 3 = angolo di casse con le gemme in mezzo. */
     private static void furnish(World3D w) {
-        for (float[] p : PEAKS) for (int i = -1; i <= 1; i += 2) { float y = ground(w, p[0], p[2] + 0.5f * i, p[1] + 1f); if (y > p[1] - 1.6f) Loose.add(w, p[0], y - 0.03f, p[2] + 0.5f * i); else if (Boolean.getBoolean("sky.log")) System.out.println("     picco storto " + p[2] + " " + y + " " + p[1]); }
+        for (float[] p : PEAKS) for (int i = -1; i <= 1; i += 2) { float y = ground(w, p[0], p[2] + 0.5f * i, p[1] + 1f); if (y > p[1] - 1.6f) Loose.add(w, p[0], y - 0.03f, p[2] + 0.5f * i, p[0], p[2]); else if (Boolean.getBoolean("sky.log")) System.out.println("     picco storto " + p[2] + " " + y + " " + p[1]); }
         for (float[] b : BALCONIES) {
             float x = b[0], t = b[1], z = b[2], in = x > 0 ? -1f : 1f; int k = (int) b[4]; float[][] c = k == 0 ? new float[][] {{-0.98f, 0, 0}, {0, 0, 0}, {0.98f, 0, 0}, {0, 0, 1}} : k == 1 ? new float[][] {{0, -0.98f, 0}, {0, 0, 0}, {0, 0.98f, 0}} : k == 2 ? new float[][] {{0, 0, 0}, {0, 0, 1}, {0, 0, 2}} : new float[][] {{-0.98f * in, 0.5f, 0}, {-0.98f * in, -0.48f, 0}, {0, 0.98f, 0}, {-0.98f * in, 0.5f, 1}};
             float low = 1e9f; for (float[] q : c) low = Math.min(low, ground(w, x + q[0], z + q[1], t)); if (low < t - 3f) { if (Boolean.getBoolean("sky.log")) System.out.println("     spuntone storto " + x + " " + z + " " + low); continue; }
-            for (float[] q : c) Loose.add(w, x + q[0], low - 0.04f + q[2] * Loose.H, z + q[1]);
+            for (float[] q : c) Loose.add(w, x + q[0], low - 0.04f + q[2] * Loose.H, z + q[1], x, z);
             float r = 0.62f * b[3]; for (int i = 0; i < 3; i++) { float gx = k == 3 ? x + in * (0.2f + 0.55f * i) : x + in * r * (k == 1 ? 0.9f : 1f), gz = k == 3 ? z - 0.2f - 0.5f * i : z + (i - 1) * 0.95f, gy = ground(w, gx, gz, t); if (gy > t - 1.5f) gem(w, gx, gy + 0.7f, gz); }
         }
     }

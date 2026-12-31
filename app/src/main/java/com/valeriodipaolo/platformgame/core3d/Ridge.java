@@ -52,10 +52,11 @@ final class Ridge {
         // accanto a un vuoto il fianco non c'è: sprofonda nelle nuvole già dal bordo; dove il sentiero riprende, risale a scarpata
         g += 0.9f * (Scene3D.vnoise(x * 0.8f, z * 0.8f, 98) - 0.5f) * sm(g);
         y -= (w.alp > 0 ? 42f : 11f) * sm((2.7f - g) / 2.7f) * sm((d + 0.02f) / (0.9f * g + 0.02f));
+        float e0 = w.sheer ? edge(w, x, z) : 0f, near = 0f;
         for (float[] c : w.cliffs) {                                       // pareti: la montagna sale a picco di fianco al sentiero
             if (c[2] * x < 0 || z < c[0] - 7f || z > c[1] + 7f) continue;
             float k = sm((z - c[0] + 6f) / 9f) * sm((c[1] + 6f - z) / 9f);
-            if (k <= 0) continue;
+            if (k <= 0) continue; near = Math.max(near, k);
             float foot = 0.30f + 0.8f * Scene3D.vnoise(z * 0.23f + side, 9.1f, 101) + 1.1f * (1f - ridge(z * 0.31f + side, 4.4f, 107)) * Scene3D.vnoise(z * 0.11f + side, 1.4f, 108), v = Math.max(0f, d - foot);
             float hh = c[3] * (0.62f + 0.62f * Scene3D.vnoise(z * 0.10f + side, 5.5f, 102));
             float rise = hh * sm(v / (1.5f + 1.6f * Scene3D.vnoise(z * 0.17f + side, 2.2f, 103)));
@@ -69,6 +70,11 @@ final class Ridge {
             float e = edge(w, x, z);
             if (e > 0f) q = Math.max(q, e - (0.10f + 0.22f * Scene3D.vnoise(x * 1.3f, z * 1.3f, 109)) * sm((d - 0.2f) / 0.9f) + 0.9f * sm((d - 1.0f) / 2f) * Scene3D.vnoise(z * 0.6f, 2f, 110) - 9f * Math.max(0f, d - 5f));
             y += (q - y) * k;
+        }
+        if (e0 >= 2f) {                                                    // accanto a un tratto rialzato non resta mai un corridoio ai suoi piedi: o la montagna ci si appoggia, o c'è il vuoto
+            float lean = sm((near - 0.35f) / 0.2f);
+            if (lean > 0f) y = Math.max(y, e0 - 60f * (1f - lean) - (0.10f + 0.22f * Scene3D.vnoise(x * 1.3f, z * 1.3f, 109)) * sm((d - 0.2f) / 0.9f) - 9f * Math.max(0f, d - 5f));
+            y -= 42f * (1f - lean) * sm((d + 0.02f) / 0.37f);
         }
         return Math.max(w.alp > 0 ? Wood.lake(w, z) - 3f : -19f, y);
     }

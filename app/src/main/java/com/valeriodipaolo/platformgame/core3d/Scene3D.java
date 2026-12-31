@@ -1157,6 +1157,8 @@ public final class Scene3D {
         }
         for (int i = 0; i < 128; i++) hill[128 + i] = nodes(t, hillZ0 + i / hillK);
         gentle(w);
+        // dove di fianco alla strada ci sono spuntoni con le casse le curve sono larghe: in quelle strette ciò che sta fuori si allungava quasi del doppio
+        if (w.sheer) for (int n = 0; n < 6; n++) { float a = hill[128]; for (int i = 1; i < 127; i++) { float b = hill[128 + i]; hill[128 + i] = 0.25f * a + 0.5f * b + 0.25f * hill[129 + i]; a = b; } }
     }
 
     /** Pendenza massima delle curve (metri di lato per metro), e dei dossi dove si salta. */
@@ -1657,6 +1659,14 @@ public final class Scene3D {
                         float t = (i + q) / (float) n, x = side * (HALF + d0 + (d1 - d0) * t), fine = groundAt(x, z), chord = y0 + (y1 - y0) * t;
                         px[q] = x; hi[q] = Math.max(fine, chord); lo[q] = Math.min(fine, chord) - 0.12f;
                     }
+                    if (w.sheer && Math.max(hi[0] - lo[0], hi[1] - lo[1]) > 0.5f) {       // alta come una parete: è roccia, non neve o prato
+                        MeshBuilder t = mb(K_FOREST, z);
+                        for (int v : new int[] {0, 1, 3, 0, 3, 2}) {
+                            ground(t, px[v & 1], z, px[v & 1] * 0.5f, z * 0.5f, Wood.rock[0], Wood.rock[1], Wood.rock[2]);
+                            t.d[t.n - Mesh.STRIDE + 1] = v < 2 ? lo[v & 1] : hi[v & 1]; t.d[t.n - Mesh.STRIDE + 3] = 0f; t.d[t.n - Mesh.STRIDE + 4] = 0.25f; t.d[t.n - Mesh.STRIDE + 5] = -0.97f;
+                        }
+                        continue;
+                    }
                     for (int v : new int[] {0, 1, 3, 0, 3, 2}) {
                         ground(g, px[v & 1], z, px[v & 1] * 0.5f, z * 0.5f, 0.92f, 0.92f, 0.92f);      // stesso colore del prato in quel punto
                         g.d[g.n - Mesh.STRIDE + 1] = v < 2 ? lo[v & 1] : hi[v & 1];
@@ -1691,7 +1701,8 @@ public final class Scene3D {
                 float[][] q = {{x0, ya, za}, {x0, yb, zb}, {x1, lb, zb}, {x1, la, za}, {x1, la - 1.2f, za}, {x1, lb - 1.2f, zb}, {x0, ya - 1.3f, za}, {x0, yb - 1.3f, zb}};
                 for (int k : i == 0 ? new int[] {0, 1, 2, 0, 2, 3, 3, 2, 5, 3, 5, 4, 0, 3, 4, 0, 4, 6} : i == 3 ? new int[] {0, 1, 2, 0, 2, 3, 3, 2, 5, 3, 5, 4, 1, 2, 5, 1, 5, 7} : new int[] {0, 1, 2, 0, 2, 3, 3, 2, 5, 3, 5, 4}) {
                     lightAt(q[k][0], q[k][2], 1f);
-                    g.colorf(lt[0] * 0.8f, lt[1] * 0.8f, lt[2] * 0.8f);
+                    if (w.sheer) { g.colorf(lt[0] * 0.8f * Wood.rock[0], lt[1] * 0.8f * Wood.rock[1], lt[2] * 0.8f * Wood.rock[2]); if (Math.abs(yb - ya) > 0.5f) { g.vert(q[k][0], q[k][1], q[k][2], 0, 0.25f, -0.97f, q[k][0] * 0.4f, q[k][1] * 0.4f); continue; } }      // ripida come una parete: roccia vista di fronte
+                    else g.colorf(lt[0] * 0.8f, lt[1] * 0.8f, lt[2] * 0.8f);
                     g.vert(q[k][0], q[k][1], q[k][2], 0, 1, 0, q[k][2] * 0.4f, q[k][0] * 0.4f);
                 }
             }
@@ -5146,6 +5157,17 @@ public final class Scene3D {
         for (int k = 0; k < K_N; k++) for (int c = 0; c < nChunks; c++) if (land[k][c] != null) { g.release(land[k][c]); land[k][c] = null; }
     }
     private final NoBend noBend = new NoBend();
+
+    /**
+     * Disegna una cosa senza storcerla nelle curve: la mesh vi si posa tutta intera, girata come la strada nel punto (ax, az). Con lo stesso perno più cose restano accostate com'erano.
+     * m = già spostata in (x, y, z), senza rotazione.
+     */
+    void rigid(Gfx3D g, Mesh q, float[] m, float x, float z, float ax, float az, float em) {
+        if (!hillsOn) { g.draw(q, m, 1, 1, 1, 1, em); return; }
+        float sl = hill[256] < 0.5f ? 0f : turnAt(az + 0.5f) - turnAt(az - 0.5f), co = 1f / (float) Math.sqrt(1f + sl * sl), dx = x - ax, dz = z - az; swing(ax, az, sw);
+        float vx = ax + turnAt(az) + sw[0] + dx * co + dz * sl * co, vz = az + sw[1] - dx * sl * co + dz * co; boolean nb = q.noBend;
+        Mat4.rotateY(m, (float) Math.atan(sl)); noBend.g = g; noBend.lift = bendAt(az) + 1e-4f; noBend.slide = vx - x; noBend.slideZ = vz - z; noBend.draw(q, m, 1, 1, 1, 1, em); q.noBend = nb; q.lift = q.slide = q.slideZ = 0f;
+    }
 
     /** Inoltra il disegno con le mesh segnate come da non piegare sui dossi: le si alza tutte intere della quota data. */
     private static final class NoBend implements Gfx3D {

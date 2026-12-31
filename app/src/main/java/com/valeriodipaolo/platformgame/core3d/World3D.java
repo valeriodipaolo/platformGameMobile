@@ -152,6 +152,8 @@ public final class World3D {
     public final List<float[]> cliffs = new ArrayList<float[]>();
     /** Cielo: andamento del percorso deciso dal livello, a nodi {z, quota} e {z, scarto di lato} (null = generato). Solo grafica. */
     public float[][] relief, turns;
+    /** Accanto ai tratti rialzati niente corridoi: o la montagna si appoggia al sentiero, o c'è il vuoto (Ridge). */
+    boolean sheer;
     /** Cielo: quanto è cupo il tempo lungo il percorso, a nodi {z, 0..1} (null = sereno). Solo grafica. */
     public float[][] weather;
     /** Cielo: aspetto speciale di una casella di terreno (LOOK_*), null = nessuna. */
@@ -368,7 +370,7 @@ public final class World3D {
         wood = Wood.has(levelNo); alp = Wood.alp(levelNo); land = Wood.land(levelNo);
         theme = wood ? 12 : baseTheme;
         eden = !wood && theme == 12 && !com.valeriodipaolo.platformgame.core.Levels.trial(levelNo);
-        open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = eden ? SkyHour.EDEN : wood ? alp == 1 ? SkyHour.DAWN : alp == 2 ? SkyHour.SUNSET : SkyHour.SUMMER : SkyHour.DAY; snow = null;
+        open = false; flank = null; props = null; spans.clear(); bridgeHoles.clear(); drafts.clear(); twist = null; sheer = false; cliffs.clear(); sights.clear(); relief = turns = weather = null; look = null; hour = eden ? SkyHour.EDEN : wood ? alp == 1 ? SkyHour.DAWN : alp == 2 ? SkyHour.SUNSET : SkyHour.SUMMER : SkyHour.DAY; snow = null;
         loose.clear(); slots.clear(); climbs.clear(); cables.clear(); stones.clear(); holes.clear(); balls.clear(); fills.clear(); filled = 0; ballAt = -1; ballState = 0; grip = false; cable = -1; mantT = gripCool = 0f;
         belt = null; lasers.clear(); quick = null; sinkT = 0; winds.clear(); gustK = 1f; carts.clear(); mazes.clear(); crateMaze = null; caves.clear(); passages.clear(); caveRoof = null; autoZ = Float.NaN;
         slide = null; pools.clear(); earth = null; grade = null; swim = false;

@@ -191,6 +191,8 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         boolean back;
         final float[] model = new float[16];
         float r, g, b, a, em;
+        boolean rigid;                                   // posa rigida nelle curve (Mesh.noBend) di questo disegno: la stessa mesh può averne una diversa ogni volta
+        float lift, slide, slideZ;
     }
 
     private Op[] ops = new Op[512];
@@ -275,6 +277,7 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
         o.b = b;
         o.a = a;
         o.em = emissive;
+        o.rigid = m.noBend; o.lift = m.lift; o.slide = m.slide; o.slideZ = m.slideZ;
     }
 
     @Override
@@ -423,7 +426,10 @@ final class GlRenderer implements GLSurfaceView.Renderer, Gfx3D {
                 GLES20.glDepthMask(false);
             }
             if (m.overlay) GLES20.glDisable(GLES20.GL_DEPTH_TEST);
+            boolean nb = m.noBend; float l = m.lift, sx = m.slide, sz = m.slideZ;
+            m.noBend = o.rigid; m.lift = o.lift; m.slide = o.slide; m.slideZ = o.slideZ;
             submit(m, mvp, o.model, o.r, o.g, o.b, o.a, o.em, m.fog);
+            m.noBend = nb; m.lift = l; m.slide = sx; m.slideZ = sz;
             if (m.overlay) GLES20.glEnable(GLES20.GL_DEPTH_TEST);
             if (m.blend) {
                 GLES20.glDisable(GLES20.GL_BLEND);

@@ -8,8 +8,8 @@ final class Loose {
     private Loose() {}
     static final float H = 0.96f, HALF = 0.48f;
 
-    /** {x, quota del fondo, z, 1 = intera, quota di appoggio}. */
-    static void add(World3D w, float x, float y, float z) { w.loose.add(new float[] {x, y, z, 1f, y}); }
+    /** {x, quota del fondo, z, 1 = intera, quota di appoggio, perno x, perno z del gruppo (nelle curve girano tutte insieme)}. */
+    static void add(World3D w, float x, float y, float z, float ax, float az) { w.loose.add(new float[] {x, y, z, 1f, y, ax, az}); }
 
     static float top(World3D w, float x, float z, float feet) {
         float best = -1000f; for (float[] q : w.loose) { if (q[3] == 0f || Math.abs(q[2] - z) > HALF + 0.22f || Math.abs(q[0] - x) > HALF + 0.22f) continue; float t = q[1] + H; if (t <= feet + 0.3f && t > best) best = t; } return best;
