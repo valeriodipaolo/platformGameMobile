@@ -31,6 +31,9 @@ final class FoeIsland2 {
                 float g = 0.5f + 0.5f * (float) Math.sin(a * 9f + (float) Math.sin(y * 7f + a * 2f) * 1.6f);
                 float k = 0.55f + 0.35f * g + 0.1f * hash(a * 3f, y * 20f, 0);
                 FoeModels.mix(dk, lt, k, o);
+                float w = 0.72f + 0.28f * FoeModels.sm(y / 0.5f), cr = MeshBuilder.noise3(x * 9f, y * 1.3f, z * 9f, 5);      // umido e scuro al piede, spaccature del legno secco
+                if (cr > 0.66f) w *= 0.62f;
+                for (int i = 0; i < 3; i++) o[i] *= w;
             }
         };
     }
@@ -57,7 +60,7 @@ final class FoeIsland2 {
         for (int s = -1; s <= 1; s += 2) b.ellipsoid(s * 0.05f, 0.86f, 0.4f, 0.03f, 0.022f, 0.02f, 8, 5);
         // incavi degli occhi, scuri
         for (int s = -1; s <= 1; s += 2) b.ellipsoid(s * 0.135f, 1.05f, 0.29f, 0.095f, 0.075f, 0.05f, 12, 7);
-        Mesh body = done(b, 0.12f, 12f);
+        Mesh body = done(b.wrap(0, 1.5f), com.valeriodipaolo.platformgame.core.Img.FOE_NUT, 0.10f, 12f);      // legno vero: venatura lungo il tronco
 
         b = new MeshBuilder();
         // occhi di conchiglia con la pupilla rossa accesa, bocca spalancata con i denti e la lingua
@@ -84,11 +87,11 @@ final class FoeIsland2 {
         final float[] leaf = FoeModels.rgb(58, 146, 52), leafD = FoeModels.rgb(28, 88, 30);
         for (int i = 0; i < 9; i++) {
             float an = i * 2 * PI / 9 + 0.2f * (i & 1), ca = (float) Math.cos(an), sa = (float) Math.sin(an), len = 0.55f + 0.12f * (i % 3);
-            FoeModels.plume(b, 0, 1.28f, 0, ca * len, 0.18f + 0.06f * (i & 1), sa * len, 0.09f, -0.35f, leafD, leaf);
+            FoeModels.plume(b, 0, 1.28f, 0, ca * len, 0.18f + 0.06f * (i & 1), sa * len, 0.13f, 0.35f, leafD, leaf);
         }
         b.colorf(0.86f, 0.2f, 0.1f);                                               // un fiore rosso infilato tra le fronde
-        b.ellipsoid(0.12f, 1.36f, 0.12f, 0.06f, 0.04f, 0.06f, 8, 5);
-        Mesh leaves = done(b, 0.25f, 14f);
+        int fl = b.mark(); b.ellipsoid(0.12f, 1.36f, 0.12f, 0.06f, 0.04f, 0.06f, 8, 5); b.flatUV(fl, 0.4f, 0.5f);
+        Mesh leaves = done(b, com.valeriodipaolo.platformgame.core.Img.FOE_CARD, 0.10f, 14f); leaves.cutout = true; leaves.shine = 14f;
         return new Mesh[] {body, face, leaves};
     }
 
@@ -136,7 +139,7 @@ final class FoeIsland2 {
             for (int f = -1; f <= 1; f += 2)
                 FoeModels.tube(b, s * 0.34f, 0.36f, 0.26f, s * 0.34f + f * 0.03f, 0.33f, 0.33f, 0.014f, 0.008f, 5, FoeModels.flat(steel));
         }
-        Mesh body = done(b, 0.55f, 38f);
+        Mesh body = done(b.wrap(0, 1.25f), com.valeriodipaolo.platformgame.core.Img.R3F_METAL, 0.42f, 34f);      // vernice scrostata e sporca
 
         b = new MeshBuilder();
         // ruota: gomma con i tasselli, cerchione d'acciaio e mozzo
@@ -154,7 +157,7 @@ final class FoeIsland2 {
             b.colorf(yel[0], yel[1], yel[2]);
             b.ellipsoid(s * 0.082f, 0, 0, 0.012f, 0.03f, 0.03f, 8, 4);
         }
-        Mesh wheel = done(b, 0.3f, 20f);
+        Mesh wheel = done(b.wrap(0, 2.2f), com.valeriodipaolo.platformgame.core.Img.FOE_SKIN, 0.18f, 14f);
 
         b = new MeshBuilder();
         // la lente rossa della telecamera e la lucina dell'antenna
@@ -193,7 +196,7 @@ final class FoeIsland2 {
             b.colorf(0.98f, 0.96f, 0.9f);
             b.bipyramid(s * 0.018f, 0.085f, 0.16f, 0.007f, 0.018f, 4);                            // zanne
         }
-        return done(b, 0.15f, 10f);
+        return done(b.wrap(0, 3f), com.valeriodipaolo.platformgame.core.Img.FOE_FUR, 0.08f, 10f);
     }
 
     /**
@@ -201,7 +204,7 @@ final class FoeIsland2 {
      * venature più chiare. Origine alla spalla, si apre verso x positivo (il disegno la specchia per l'altro lato).
      */
     static Mesh batWing() {
-        final float[] bone = FoeModels.rgb(58, 42, 40), mem = FoeModels.rgb(86, 58, 64), memL = FoeModels.rgb(128, 90, 92);
+        final float[] bone = FoeModels.rgb(58, 42, 40), mem = FoeModels.rgb(66, 44, 40), memL = FoeModels.rgb(92, 62, 54);
         MeshBuilder b = new MeshBuilder();
         float wx = 0.26f, wy = 0.1f, wz = 0.0f;                                      // il polso
         FoeModels.tube(b, 0, 0, 0, wx, wy, wz, 0.022f, 0.016f, 6, FoeModels.flat(bone));
@@ -234,7 +237,7 @@ final class FoeIsland2 {
         b.vert(0, 0.02f, 0, 0, 0, 1, 0, 0);
         b.vert(wx, wy, wz, 0, 0, 1, 0, 0);
         b.vert(0.0f, -0.12f, -0.04f, 0, 0, 1, 0, 0);
-        return done(b, 0.25f, 16f);
+        Mesh m = done(b.wrap(0, 2.4f), com.valeriodipaolo.platformgame.core.Img.FOE_SKIN, 0.16f, 16f); m.shine = 16f; return m;              // pelle sottile e rugosa
     }
 
     // ------------------------------------------------------------------ stalattite della miniera
@@ -278,17 +281,24 @@ final class FoeIsland2 {
         float[] zs = {-0.36f, -0.3f, -0.18f, -0.02f, 0.14f, 0.27f, 0.36f, 0.42f};
         float[] w = {0.03f, 0.06f, 0.11f, 0.14f, 0.14f, 0.12f, 0.09f, 0.04f};      // spessore (stretto)
         float[] h = {0.06f, 0.11f, 0.21f, 0.28f, 0.29f, 0.25f, 0.18f, 0.08f};       // altezza (alto)
-        float[][] c = new float[zs.length][];
-        for (int i = 0; i < zs.length; i++) c[i] = new float[] {0, -0.02f * i * 0.3f, zs[i]};
-        FoeModels.loft(b, c, w, h, 0, 1, 0, 18, 1f, new FoeModels.Paint() {
+        int N = 30;                                                                 // sagoma morbida: trenta sezioni, non otto
+        float[][] c = new float[N][]; float[] wi = new float[N], hi = new float[N];
+        for (int i = 0; i < N; i++) {
+            float f = i * (zs.length - 1) / (N - 1f); int k = Math.min(zs.length - 2, (int) f); float t = f - k;
+            c[i] = new float[] {0, -0.006f * f, cr(zs, k, t)}; wi[i] = cr(w, k, t); hi[i] = cr(h, k, t);
+        }
+        FoeModels.loft(b, c, wi, hi, 0, 1, 0, 26, 1f, new FoeModels.Paint() {
             @Override void col(float t, float a, float x, float y, float z, float[] o) {
                 float up = y + 0.02f;
-                float scale = 0.85f + 0.15f * (float) Math.sin(z * 90f + y * 60f) * (float) Math.sin(z * 60f - y * 80f);   // scaglie
+                float scale = 0.92f + 0.16f * MeshBuilder.noise3(x * 14f, y * 14f, z * 14f, 9);
                 if (up > 0.08f) FoeModels.mix(silver, back, FoeModels.sm((up - 0.08f) / 0.14f), o);
                 else if (up > -0.08f) { o[0] = silver[0]; o[1] = silver[1]; o[2] = silver[2]; }
                 else FoeModels.mix(silver, red, FoeModels.sm((-0.08f - up) / 0.1f), o);
                 if (z > 0.22f && up < 0.02f) FoeModels.mix(o, red, 0.7f, o);                    // la gola rossa
-                if (hash((float) Math.floor(z * 30f), (float) Math.floor(y * 30f), 3f) > 0.86f && up > -0.06f) { o[0] *= 0.45f; o[1] *= 0.45f; o[2] *= 0.45f; }
+                float sp = MeshBuilder.noise3(x * 5f, y * 30f, z * 30f, 21);                      // macchie scure sfumate sui fianchi
+                if (up > -0.06f) { float m = 1f - 0.55f * FoeModels.sm((sp - 0.58f) * 8f); o[0] *= m; o[1] *= m; o[2] *= m; }
+                float gill = Math.abs(z - 0.19f + up * up * 1.6f);                          // l'arco scuro della branchia
+                if (gill < 0.012f && Math.abs(up) < 0.16f) { o[0] *= 0.45f; o[1] *= 0.42f; o[2] *= 0.42f; }
                 o[0] *= scale; o[1] *= scale; o[2] *= scale;
             }
         }, 0, 0);
@@ -302,7 +312,13 @@ final class FoeIsland2 {
             b.colorf(0.9f, 0.9f, 0.85f);
             b.ellipsoid(s * 0.108f, 0.072f, 0.305f, 0.007f, 0.007f, 0.004f, 4, 3);
         }
-        return done(b, 0.65f, 40f);
+        return done(b.wrap(0, 5f), com.valeriodipaolo.platformgame.core.Img.FOE_SCALE, 0.55f, 36f);
+    }
+
+    /** Curva di Catmull-Rom tra i valori v[k] e v[k+1]. */
+    private static float cr(float[] v, int k, float t) {
+        float p0 = v[Math.max(0, k - 1)], p1 = v[k], p2 = v[k + 1], p3 = v[Math.min(v.length - 1, k + 2)];
+        return 0.5f * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
     }
 
     /** Denti: due file di triangoli aguzzi, quella di sotto più grande e avanti. */
@@ -331,15 +347,19 @@ final class FoeIsland2 {
         return done(b, 0.3f, 14f);
     }
 
-    /** Ventaglio di triangoli da (x,y,z) ai punti dati: più scuro alla base, più chiaro al bordo. */
+    /** Pinna a raggi: dal punto (x,y,z) ai punti dati, a spicchi sottili; raggi scuri e membrana chiara, bordo sfrangiato. */
     private static void fan(MeshBuilder b, float x, float y, float z, float[][] p, float[] base, float[] edge) {
-        for (int i = 0; i + 1 < p.length; i++) {
-            float nx = 1, ny = 0, nz = 0;
-            b.colorf(base[0], base[1], base[2]);
-            b.vert(x, y, z, nx, ny, nz, 0, 0);
-            b.colorf(edge[0], edge[1], edge[2]);
-            b.vert(p[i][0], p[i][1], p[i][2], nx, ny, nz, 0, 0);
-            b.vert(p[i + 1][0], p[i + 1][1], p[i + 1][2], nx, ny, nz, 0, 0);
+        final int S = 6;
+        for (int i = 0; i + 1 < p.length; i++) for (int k = 0; k < S; k++) {
+            float[][] q = new float[2][]; float[] ray = new float[2];
+            for (int e = 0; e < 2; e++) {
+                float t = (k + e) / (float) S; ray[e] = ((k + e) & 1) == 0 ? 0.62f : 1.12f; float l = ((k + e) & 1) == 0 ? 1.04f : 0.93f;
+                q[e] = new float[] {x + (p[i][0] + (p[i + 1][0] - p[i][0]) * t - x) * l, y + (p[i][1] + (p[i + 1][1] - p[i][1]) * t - y) * l, z + (p[i][2] + (p[i + 1][2] - p[i][2]) * t - z) * l};
+            }
+            float nx = (q[0][1] - y) * (q[1][2] - z) - (q[0][2] - z) * (q[1][1] - y), ny = (q[0][2] - z) * (q[1][0] - x) - (q[0][0] - x) * (q[1][2] - z), nz = (q[0][0] - x) * (q[1][1] - y) - (q[0][1] - y) * (q[1][0] - x);
+            float l = Math.max(1e-6f, (float) Math.sqrt(nx * nx + ny * ny + nz * nz)); nx /= l; ny /= l; nz /= l;
+            b.colorf(base[0], base[1], base[2]); b.vert(x, y, z, nx, ny, nz, 0, 0);
+            for (int e = 0; e < 2; e++) { b.colorf(edge[0] * ray[e] * 0.6f, edge[1] * ray[e] * 0.6f, edge[2] * ray[e] * 0.6f); b.vert(q[e][0], q[e][1], q[e][2], nx, ny, nz, 0, 0); }
         }
     }
 

@@ -35,21 +35,16 @@ final class FoeDesert {
      * colore c0 e la punta c1, la rachide scura in mezzo. Due facce (sopra e sotto) così si vede da tutte le parti.
      */
     static void feather(MeshBuilder b, float[] p, float[] d, float[] s, float[] n, float len, float w, float[] c0, float[] c1, float lift) {
-        float[] q1 = {p[0] + d[0] * len * 0.38f + s[0] * w, p[1] + d[1] * len * 0.38f + s[1] * w + n[1] * lift * 0.5f, p[2] + d[2] * len * 0.38f + s[2] * w};
-        float[] q2 = {p[0] + d[0] * len * 0.38f - s[0] * w, p[1] + d[1] * len * 0.38f - s[1] * w + n[1] * lift * 0.5f, p[2] + d[2] * len * 0.38f - s[2] * w};
-        float[] tip = {p[0] + d[0] * len + n[0] * lift, p[1] + d[1] * len + n[1] * lift, p[2] + d[2] * len + n[2] * lift};
-        float[] mid = {p[0] + d[0] * len * 0.55f + n[0] * (lift * 0.6f + 0.004f), p[1] + d[1] * len * 0.55f + n[1] * (lift * 0.6f + 0.004f), p[2] + d[2] * len * 0.55f + n[2] * (lift * 0.6f + 0.004f)};
+        final int R = 3; w *= 1.3f;                                       // la trama FOE_CARD dà il vessillo, le barbe e il bordo ritagliato
         for (int f = 0; f < 2; f++) {
             float sg = f == 0 ? 1 : -1;
-            float nx = n[0] * sg, ny = n[1] * sg, nz = n[2] * sg;
-            float[][] tri = {p, q1, mid, p, mid, q2, q1, tip, mid, mid, tip, q2};
-            for (int k = 0; k < tri.length; k++) {
-                float[] v = tri[k];
-                boolean root = v == p, isTip = v == tip;
-                float t = root ? 0 : isTip ? 1 : 0.5f;
-                b.colorf(c0[0] + (c1[0] - c0[0]) * t, c0[1] + (c1[1] - c0[1]) * t, c0[2] + (c1[2] - c0[2]) * t);
-                if (v == mid) b.colorf(c0[0] * 0.7f + c1[0] * 0.15f, c0[1] * 0.7f + c1[1] * 0.15f, c0[2] * 0.7f + c1[2] * 0.15f);   // rachide
-                b.vert(v[0], v[1], v[2], nx, ny, nz, 0, 0);
+            for (int r = 0; r < R; r++) for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
+                float t = (r + (k >= 2 ? 1 : 0)) / (float) R, u = k == 1 || k == 2 ? 1f : 0f, side = (u * 2f - 1f) * w, up = lift * t * (1.3f - 0.3f * t) - Math.abs(side) * 0.12f + sg * 0.0008f;
+                float e = t * t;
+                b.colorf(c0[0] + (c1[0] - c0[0]) * e, c0[1] + (c1[1] - c0[1]) * e, c0[2] + (c1[2] - c0[2]) * e);
+                float tilt = (u * 2f - 1f) * 0.35f;                        // il vessillo è un poco a tetto
+                b.vert(p[0] + d[0] * len * t + s[0] * side + n[0] * up, p[1] + d[1] * len * t + s[1] * side + n[1] * up, p[2] + d[2] * len * t + s[2] * side + n[2] * up,
+                        (n[0] + s[0] * tilt) * sg, (n[1] + s[1] * tilt) * sg, (n[2] + s[2] * tilt) * sg, u, 1f - t);
             }
         }
     }
@@ -84,7 +79,7 @@ final class FoeDesert {
 
     // ------------------------------------------------------------------ scorpione
 
-    private static final float[] STRAW = FoeModels.rgb(196, 152, 82), STRAW_D = FoeModels.rgb(128, 90, 46), STRAW_L = FoeModels.rgb(222, 190, 124),
+    private static final float[] STRAW = FoeModels.rgb(168, 122, 66), STRAW_D = FoeModels.rgb(98, 66, 36), STRAW_L = FoeModels.rgb(190, 152, 96),
             RUST = FoeModels.rgb(150, 86, 40), STING = FoeModels.rgb(34, 22, 16);
 
     /** Corpo: prosoma con gli occhi, sette placche del mesosoma sovrapposte, sterniti chiari sotto, pedipalpi con le chele. */
@@ -133,7 +128,7 @@ final class FoeDesert {
             float[][] moveF = {{s * 0.255f, 0.27f, 0.645f}, {s * 0.255f, 0.268f, 0.7f}, {s * 0.235f, 0.262f, 0.75f}, {s * 0.205f, 0.257f, 0.785f}};
             FoeModels.loft(b, moveF, new float[] {0.02f, 0.015f, 0.01f, 0.003f}, new float[] {0.017f, 0.013f, 0.009f, 0.003f}, 0, 1, 0, 7, 1f, FoeModels.along(STRAW_D, RUST), 0, 0);
         }
-        return done(b, 0.42f, 34f);
+        return skin(b, 0.36f, 30f);
     }
 
     /** Zampa: coxa, femore che sale, patella, tibia che scende e tarso a punta; si estende verso x positivo dall'origine. */
@@ -143,7 +138,7 @@ final class FoeDesert {
         FoeModels.loft(b, c, new float[] {0.032f, 0.028f, 0.025f, 0.021f, 0.014f, 0.004f}, new float[] {0.03f, 0.026f, 0.023f, 0.019f, 0.013f, 0.004f}, 0, 1, 0, 7, 1f, FoeModels.along(STRAW, STRAW_L), 0, 0);
         col(b, STRAW_D, 0.9f);                                               // articolazioni più scure
         for (int i = 1; i < 5; i++) b.ellipsoid(c[i][0], c[i][1], c[i][2], 0.016f - i * 0.002f, 0.016f - i * 0.002f, 0.016f - i * 0.002f, 6, 4);
-        return done(b, 0.38f, 30f);
+        return skin(b, 0.34f, 28f);
     }
 
     /** Coda (metasoma): cinque segmenti a botte sempre più scuri, la vescicola del veleno e il pungiglione nero ricurvo. */
@@ -162,7 +157,7 @@ final class FoeDesert {
         FoeModels.loft(b, ves, new float[] {0.045f, 0.06f, 0.03f}, new float[] {0.045f, 0.058f, 0.03f}, 1, 0, 0, 10, 1f, FoeModels.along(RUST, STRAW_D), 0, 0);
         float[][] sting = {q, {q[0], q[1] - 0.03f, q[2] + 0.05f}, {q[0], q[1] - 0.08f, q[2] + 0.07f}, {q[0], q[1] - 0.12f, q[2] + 0.055f}};
         FoeModels.loft(b, sting, new float[] {0.022f, 0.014f, 0.007f, 0.001f}, new float[] {0.022f, 0.014f, 0.007f, 0.001f}, 1, 0, 0, 7, 1f, FoeModels.along(STRAW_D, STING), 0, 0);
-        return done(b, 0.45f, 36f);
+        return skin(b, 0.38f, 32f);
     }
 
     // ------------------------------------------------------------------ avvoltoio
@@ -176,6 +171,7 @@ final class FoeDesert {
         float[][] c = {{0, 0.01f, -0.42f}, {0, 0.02f, -0.3f}, {0, 0.02f, -0.14f}, {0, 0.01f, 0.04f}, {0, 0.03f, 0.18f}, {0, 0.07f, 0.29f}, {0, 0.1f, 0.34f}};
         float[] rx = {0.03f, 0.15f, 0.24f, 0.27f, 0.24f, 0.17f, 0.08f}, ry = {0.03f, 0.13f, 0.21f, 0.24f, 0.22f, 0.15f, 0.07f};
         FoeModels.loft(b, c, rx, ry, 0, 1, 0, 16, 0.9f, FoeModels.ud(PLUME, PLUME_D), 0, 0);
+        b.flatUV(0, 0.4f, 0.5f);
         // manto di penne: file sfalsate dalla nuca alla coda, rivolte all'indietro, più chiare ai bordi (copritrici)
         for (int i = 1; i < c.length - 1; i++) {
             for (float zi = 0; zi < 1f; zi += 0.34f) {
@@ -233,6 +229,7 @@ final class FoeDesert {
         FoeModels.loft(b, beak, new float[] {0.026f, 0.021f, 0.016f, 0.01f, 0.003f}, new float[] {0.03f, 0.025f, 0.02f, 0.012f, 0.003f}, 0, 1, 0, 8, 1f, FoeModels.along(BEAK, FoeModels.rgb(70, 60, 50)), 0, 0);
         b.colorf(0.1f, 0.08f, 0.07f);
         for (int s = -1; s <= 1; s += 2) b.ellipsoid(s * 0.017f, 0.272f, 0.625f, 0.004f, 0.006f, 0.01f, 5, 3);   // narici
+        b.flatUV(mk, 0.4f, 0.5f);
         // coda: ventaglio di timoniere scure
         for (int k = 0; k < 11; k++) {
             float ang = (k - 5) * 0.075f, h = hash(k, 17);
@@ -242,13 +239,17 @@ final class FoeDesert {
             feather(b, p, d, s, n, 0.26f + 0.04f * h, 0.04f, PLUME_D, PLUME, 0.01f);
         }
         // zampe raccolte sotto il ventre, grigio rosate, con gli artigli scuri
+        int m4 = b.mark();
         for (int s = -1; s <= 1; s += 2) {
             FoeModels.loft(b, new float[][] {{s * 0.07f, -0.12f, 0.02f}, {s * 0.075f, -0.19f, 0.05f}, {s * 0.075f, -0.22f, 0.09f}}, new float[] {0.025f, 0.02f, 0.016f}, new float[] {0.025f, 0.02f, 0.016f}, 0, 1, 0, 7, 1f, FoeModels.flat(FoeModels.rgb(150, 132, 126)), 0, 0);
             b.colorf(0.12f, 0.1f, 0.09f);
             for (int k = -1; k <= 1; k++) b.ellipsoid(s * 0.075f + k * 0.018f, -0.225f, 0.12f, 0.006f, 0.006f, 0.02f, 5, 3);
         }
-        return done(b, 0.04f, 6f);
+        b.flatUV(m4, 0.4f, 0.5f);
+        return plumes(b);
     }
+
+    private static Mesh plumes(MeshBuilder b) { Mesh m = b.build(com.valeriodipaolo.platformgame.core.Img.FOE_CARD, false, true); m.cutout = true; m.spec = 0.05f; m.shine = 10f; return m; }
 
     /**
      * Ala destra (si estende verso x positivo dall'attaccatura): bordo d'attacco del braccio, una fila di remiganti secondarie
@@ -258,8 +259,9 @@ final class FoeDesert {
         MeshBuilder b = new MeshBuilder();
         float[][] arm = {{0, 0, 0.06f}, {0.3f, 0.03f, 0.11f}, {0.62f, 0.06f, 0.1f}, {0.86f, 0.07f, 0.03f}, {1.0f, 0.06f, -0.02f}};
         FoeModels.loft(b, arm, new float[] {0.07f, 0.055f, 0.04f, 0.03f, 0.018f}, new float[] {0.05f, 0.04f, 0.03f, 0.022f, 0.012f}, 0, 1, 0, 8, 1f, FoeModels.ud(PLUME_D, PLUME), 0, 0);
+        b.flatUV(0, 0.4f, 0.5f);
         float[] up = {0, 1, 0};
-        float[] tipG = FoeModels.rgb(96, 88, 82);
+        float[] tipG = FoeModels.rgb(70, 61, 54);
         // remiganti secondarie: dal corpo al polso, verso dietro, punta grigiastra (le "argentate" degli avvoltoi)
         for (int k = 0; k < 15; k++) {
             float t = k / 14f, h = hash(k, 5);
@@ -290,7 +292,7 @@ final class FoeDesert {
                 feather(b, new float[] {p[0], p[1] + 0.012f + row * 0.004f, p[2] - row * 0.05f}, d, s, up, (row == 0 ? 0.12f : 0.2f) + 0.03f * h, 0.045f, c0, c1, 0.01f);
             }
         }
-        return done(b, 0.04f, 6f);
+        return plumes(b);
     }
 
     // ------------------------------------------------------------------ drone della fabbrica
@@ -335,7 +337,7 @@ final class FoeDesert {
             FoeModels.tube(b, s * 0.12f, -0.09f, -0.1f, s * 0.16f, -0.22f, -0.12f, 0.012f, 0.012f, 6, FoeModels.flat(STEEL));
             FoeModels.tube(b, s * 0.16f, -0.22f, -0.2f, s * 0.16f, -0.22f, 0.2f, 0.014f, 0.014f, 6, FoeModels.flat(STEEL));
         }
-        return done(b, 0.55f, 40f);
+        Mesh m = b.wrap(0, 1.25f).build(com.valeriodipaolo.platformgame.core.Img.R3F_METAL, false, true); m.spec = 0.42f; m.shine = -34f; return m;
     }
 
     /** Elica: due pale sottili e un disco semitrasparente che dà l'idea della rotazione veloce. */
@@ -380,6 +382,9 @@ final class FoeDesert {
         b.ellipsoid(0.215f, 0, 0.2f, 0.025f, 0.025f, 0.025f, 6, 4);
         return done(b, 0.9f, 60f);
     }
+
+    /** Cuticola granulosa dello scorpione. */
+    private static Mesh skin(MeshBuilder b, float spec, float shine) { Mesh m = b.wrap(0, 4f).build(com.valeriodipaolo.platformgame.core.Img.FOE_PENGFUR, false, true); m.spec = spec; m.shine = -shine; return m; }
 
     private static Mesh done(MeshBuilder b, float spec, float shine) {
         Mesh m = b.build(-1, false, true);

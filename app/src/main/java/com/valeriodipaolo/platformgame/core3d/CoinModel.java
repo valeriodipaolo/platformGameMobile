@@ -5,20 +5,20 @@ final class CoinModel {
     private CoinModel() {}
 
     static Mesh build() {
-        MeshBuilder b = new MeshBuilder().color(184, 118, 18);
+        MeshBuilder b = new MeshBuilder().color(182, 118, 22);
         b.cylinder(0, -0.04f, 0.04f, 0, 0.30f, 0.30f, 32, true, true);
-        b.color(222, 160, 40);                                   // bordo rialzato
+        b.color(214, 148, 34);                                   // bordo rialzato
         b.cylinder(0, -0.058f, 0.058f, 0, 0.305f, 0.305f, 32, false, false);
         b.ring(0, 0.058f, 0, 0.245f, 0.305f, 32);
         b.ring(0, -0.058f, 0, 0.245f, 0.305f, 32);
         b.cylinder(0, 0.04f, 0.058f, 0, 0.245f, 0.245f, 32, false, false);
         b.cylinder(0, -0.058f, -0.04f, 0, 0.245f, 0.245f, 32, false, false);
-        b.color(236, 178, 56);
+        b.color(240, 176, 48);
         star(b, 0.04f, 0.075f, 0.17f, 0.07f);
         star(b, -0.04f, -0.075f, 0.17f, 0.07f);
-        Mesh m = b.build(-1, false, true);
-        m.spec = 0.3f;
-        m.shine = 18f;
+        Mesh m = b.wrap(0, 1.3f).build(com.valeriodipaolo.platformgame.core.Img.FOE_PENGFUR, false, true);      // oro un po' usurato
+        m.spec = 0.45f;
+        m.shine = 34f;
         return m;
     }
 

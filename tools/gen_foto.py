@@ -131,6 +131,17 @@ def burnt(name, mean, seed, glow):
 def r3c_grass(): burnt("r3c_grass", (62, 47, 36), 31, 0.8)
 def r3c_forest(): burnt("r3c_forest", (52, 38, 29), 41, 1.0)
 
+def r3f_metal():
+    """lamiera verniciata: graffi, colature di sporco, scrostature col bordo di ruggine. Chiara: il colore lo dà il vertice."""
+    g = np.random.default_rng(9); n = 1024; d = noise(51, 3, 6); e = noise(52, 6, 5); a = np.ones((n, n, 3), np.float32) * (0.90 + 0.05 * (d - 0.5) + 0.05 * (e - 0.5))[..., None]; h = np.zeros((n, n), np.float32)
+    drip = ndi.gaussian_filter(sm(0.55, 0.95, noise(53, 24, 3)), (70, 2.0), mode="wrap"); drip = drip / drip.max(); a *= 1 - 0.30 * (drip * sm(0.3, 0.8, d))[..., None] * np.array([0.8, 1.0, 1.25])
+    chip = sm(0.74, 0.79, 0.45 * e + 0.55 * noise(54, 34, 4) + 0.10 * (lum(rock) - 0.4)); ring = np.clip(blur(chip, 4) * 1.5 - chip * 0.2, 0, 1)[..., None]; rust = toned(rock * cav, col(122, 80, 56), 0.5) * 0.62
+    a = a * (1 - 0.45 * ring * np.array([0.35, 0.8, 1.1])); a = a * (1 - chip[..., None]) + rust * chip[..., None]; h -= chip * 0.8
+    for i in range(150):                                                             # graffi
+        x, y = g.integers(0, n, 2); an = g.uniform(0, 6.28); L = g.integers(20, 130); t = np.arange(L); xs, ys = (x + np.cos(an) * t).astype(int) % n, (y + np.sin(an) * t).astype(int) % n; a[ys, xs] *= g.uniform(0.62, 0.84); h[ys, xs] -= 0.5
+    save("r3f_metal", a, h + 0.05 * e, 3)
+
+
 def dry(name, c, contrast):
     """la sabbia resta quella disegnata, ma del colore della sabbia vera: beige, non gialla"""
     p = os.path.join(RES, name + ".png"); a = np.asarray(Image.open(p).convert("RGB")).astype(np.float32) / 255; l = lum(a)[..., None]; a = np.clip((l / l.mean() - 1) * contrast + 1, 0.2, 1.8) * col(*c); Image.fromarray((np.clip(a, 0, 1) * 255).round().astype(np.uint8)).save(p, optimize=True); print(name)
@@ -139,7 +150,7 @@ def r3s_dune(): dry("r3s_dune", (176, 142, 106), 1.0)
 def r3j_sand(): dry("r3j_sand", (176, 158, 128), 1.0)
 
 
-ALL = [r3s_sand, r3s_dune, r3j_sand, r3_rock, r3w_rock, r3h_rock, r3s_stone, r3_dirt, r3m_rock, r3m_wall, r3_grass, r3_forest, r3w_turf, r3j_grass, r3j_forest, r3a_grass, r3a_forest, r3d_grass, r3d_forest, r3c_grass, r3c_forest]
+ALL = [r3s_sand, r3s_dune, r3j_sand, r3_rock, r3w_rock, r3h_rock, r3s_stone, r3_dirt, r3m_rock, r3m_wall, r3_grass, r3_forest, r3w_turf, r3j_grass, r3j_forest, r3a_grass, r3a_forest, r3d_grass, r3d_forest, r3c_grass, r3c_forest, r3f_metal]
 if __name__ == "__main__":
     for f in ALL:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

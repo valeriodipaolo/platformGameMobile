@@ -169,6 +169,10 @@ public class GlDump implements Gfx3D {
             int sk = Integer.getInteger("focus");
             for (Enemy3 e : w.enemies) if (e.skin == sk) { float h = e.y + 0.3f; CAM = new float[] {e.x + 1.1f, h + 0.5f, e.z - 2.0f, e.x, h, e.z}; break; }
         }
+        if (System.getProperty("foe") != null) {                   // tipo:aspetto[:distanza] = inquadra, dove si trova adesso, il nemico di quel tipo più vicino
+            String[] f = System.getProperty("foe").split(":"); int ty = Integer.parseInt(f[0]), sk = Integer.parseInt(f[1]); float dd = f.length > 2 ? Float.parseFloat(f[2]) : 1f, bd = 1e9f;
+            for (Enemy3 e : w.enemies) if (e.type == ty && e.skin == sk && Math.abs(e.z - w.pz) < bd) { bd = Math.abs(e.z - w.pz); CAM = new float[] {e.x + 1.3f * dd, e.y + 0.45f + 0.75f * dd, e.z - 2.0f * dd, e.x, e.y + 0.45f, e.z}; }
+        }
         if (System.getProperty("preach") != null) for (Enemy3 e : w.enemies) if (e.type == Enemy3.PLANT) { e.mode = 2; e.t = Float.parseFloat(System.getProperty("pt", "0.15")); e.reach = Float.parseFloat(System.getProperty("preach")); e.yaw = -1.2f; }
         if (System.getProperty("ftype") != null) {                 // inquadra il k-esimo nemico di quel tipo (fd: distanza)
             int ty = Integer.getInteger("ftype"), k = Integer.getInteger("fidx", 0);

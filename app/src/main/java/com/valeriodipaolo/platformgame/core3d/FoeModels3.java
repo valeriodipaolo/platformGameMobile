@@ -358,7 +358,7 @@ final class FoeModels3 {
     private Mesh waspBody, waspWing, waspLegs;
 
     private void buildWasp() {
-        final float[] yel = rgb(226, 170, 30), blk = rgb(40, 28, 16), brn = rgb(120, 64, 30);
+        final float[] yel = rgb(188, 126, 26), blk = rgb(34, 22, 14), brn = rgb(120, 64, 30);
         MeshBuilder b = new MeshBuilder();
         FoeModels.Paint abd = new FoeModels.Paint() {
             @Override void col(float t, float an, float x, float y, float z, float[] o) { FoeModels.mix(yel, blk, FoeModels.sm((float) Math.sin(t * 22f + 1f) * 4f), o); }
@@ -385,7 +385,7 @@ final class FoeModels3 {
             float z0 = 0.06f - k * 0.05f;
             FoeModels.tube(b, new float[][] {{s * 0.05f, -0.04f, z0}, {s * 0.1f, -0.1f, z0 - 0.02f}, {s * 0.09f, -0.2f, z0 - 0.06f}}, new float[] {0.01f, 0.008f, 0.005f}, 4, leg);
         }
-        waspLegs = fin(b, -1, 0.3f, 30f);
+        waspLegs = fin(b.wrap(0, 5f), Img.FOE_PENGFUR, 0.3f, 30f);
         // ala: membrana trasparente fumé con le venature, dall'attaccatura verso +x
         b = new MeshBuilder();
         b.colorf(0.7f, 0.62f, 0.45f);

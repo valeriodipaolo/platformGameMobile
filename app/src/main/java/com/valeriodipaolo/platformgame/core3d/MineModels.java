@@ -128,14 +128,14 @@ final class MineModels {
         for (int i = 0; i < pos.length; i++) {
             float x = pos[i][0], z = pos[i][1], h = y1 - 0.03f * (i % 3);
             float tone = 0.9f + 0.1f * ((i * 37) % 5) / 4f;
-            b.colorf(0.78f * tone, 0.11f * tone, 0.08f * tone);
-            b.cylinder(x, y0, h, z, r, r, 10, false, true);
-            b.colorf(0.86f, 0.78f, 0.6f);                               // tappo di carta
+            b.colorf(0.60f * tone, 0.085f * tone, 0.06f * tone);
+            b.cylinder(x, y0, h, z, r, r, 16, false, true);
+            b.colorf(0.62f, 0.50f, 0.34f);                               // tappo di carta
             b.cylinder(x, h, h + 0.025f, z, r * 0.98f, r * 0.85f, 10, true, false);
-            b.colorf(0.95f, 0.92f, 0.85f);                              // fascetta con la scritta (bianca)
-            b.cylinder(x, y0 + 0.42f, y0 + 0.52f, z, r + 0.002f, r + 0.002f, 10, false, false);
+            b.colorf(0.72f, 0.64f, 0.50f);                              // fascetta con la scritta (bianca)
+            b.cylinder(x, y0 + 0.42f, y0 + 0.52f, z, r + 0.004f, r + 0.004f, 16, false, false);
         }
-        b.colorf(0.72f, 0.6f, 0.38f);                                   // due giri di spago
+        b.colorf(0.56f, 0.43f, 0.26f);                                   // due giri di spago
         for (float y : new float[] {0.3f, 0.68f}) {
             float[][] ring = new float[16][];
             for (int i = 0; i < 16; i++) { double a = i * Math.PI * 2 / 16; ring[i] = new float[] {(float) Math.cos(a) * 0.335f, y, (float) Math.sin(a) * 0.37f}; }
@@ -144,8 +144,8 @@ final class MineModels {
         b.colorf(0.12f, 0.1f, 0.08f);                                   // miccia: esce dal candelotto centrale e si piega
         float[][] fuse = {{0, y1 + 0.02f, 0}, {0.03f, y1 + 0.12f, 0.02f}, {0.09f, y1 + 0.2f, 0.05f}, {0.16f, y1 + 0.24f, 0.07f}};
         for (int i = 0; i + 1 < fuse.length; i++) beamY(b, fuse[i][0], fuse[i][1], fuse[i][2], fuse[i + 1][0], fuse[i + 1][1], fuse[i + 1][2], 0.014f);
-        Mesh m = b.build(-1, false, true);
-        m.spec = 0.25f;
+        Mesh m = b.wrap(0, 2.4f).build(com.valeriodipaolo.platformgame.core.Img.FOE_PENGFUR, false, true);      // carta da pacchi cerata, stropicciata
+        m.spec = 0.14f;
         m.shine = 16f;
         return m;
     }
@@ -155,13 +155,13 @@ final class MineModels {
 
     /** Scintilla della miccia: nucleo e raggi, da disegnare molto emissiva e tremolante. */
     static Mesh spark() {
-        MeshBuilder b = new MeshBuilder().colorf(1f, 0.9f, 0.5f);
-        b.ellipsoid(0, 0, 0, 0.065f, 0.065f, 0.065f, 8, 5);
-        b.colorf(1f, 0.6f, 0.2f);
-        for (int k = 0; k < 7; k++) {
-            double a = k * 2.4, e = (k % 3 - 1) * 0.6;
-            float dx = (float) (Math.cos(a) * Math.cos(e)), dy = (float) Math.sin(e) + 0.4f, dz = (float) (Math.sin(a) * Math.cos(e));
-            beamY(b, 0, 0, 0, dx * 0.2f, dy * 0.2f, dz * 0.2f, 0.011f);
+        MeshBuilder b = new MeshBuilder().colorf(1.4f, 1.15f, 0.75f);
+        b.ellipsoid(0, 0, 0, 0.03f, 0.03f, 0.03f, 8, 5);
+        for (int k = 0; k < 26; k++) {                                   // spruzzo fitto di scintille sottili, di lunghezza diversa
+            double a = k * 2.39996, e = Math.asin(1.0 - 1.5 * (k + 0.5) / 26);
+            float dx = (float) (Math.cos(a) * Math.cos(e)), dy = (float) Math.sin(e), dz = (float) (Math.sin(a) * Math.cos(e)), l0 = 0.03f + 0.05f * ((k * 7) % 5) / 4f, l1 = l0 + 0.05f + 0.10f * ((k * 11) % 7) / 6f;
+            b.colorf(1.3f, 0.75f + 0.3f * ((k * 5) % 3) / 2f, 0.25f);
+            beamY(b, dx * l0, dy * l0, dz * l0, dx * l1, dy * l1, dz * l1, 0.0035f);
         }
         return b.build(-1, false, true);
     }
@@ -293,7 +293,7 @@ final class MineModels {
             float t = 0.75f + 0.25f * r.nextFloat();
             b.colorf(0.62f * t, 0.84f * t, 1f * t);
             float x = d * (float) Math.cos(a), z = d * (float) Math.sin(a);
-            b.bipyramid(x, 0.12f + h * 0.4f, z, 0.07f + 0.05f * r.nextFloat(), h * 0.55f, 5);
+            b.quartz(x, 0.10f + h * 0.40f, z, 0.06f + 0.045f * r.nextFloat(), h * 0.62f, r.nextInt(99));
         }
         Mesh m = b.build(-1, false, true);
         m.spec = 0.8f; m.shine = 60f;
@@ -303,26 +303,19 @@ final class MineModels {
     /** Ostacolo della lava: masso di lava raffreddata, nero, con le crepe incandescenti (le crepe si disegnano luminose a parte). */
     static Mesh lavaRock() {
         MeshBuilder b = new MeshBuilder();
-        b.colorf(0.16f, 0.12f, 0.11f);
+        b.colorf(1f, 1f, 1f);
         b.rock(0, 0.32f, 0, 0.5f, 0.42f, 0.45f, 7171, 9, 7);
         b.rock(0.28f, 0.18f, 0.2f, 0.24f, 0.2f, 0.22f, 7272, 7, 5);
-        Mesh m = b.build(-1, false, true);
+        Mesh m = b.wrap(0, 0.95f).build(com.valeriodipaolo.platformgame.core.Img.FOE_EMBER, false, true);
         m.spec = 0.25f; m.shine = 20f;
         return m;
     }
 
     static Mesh lavaGlow() {
         MeshBuilder b = new MeshBuilder();
-        java.util.Random r = new java.util.Random(73);
-        for (int k = 0; k < 7; k++) {
-            float a = k * 0.9f + r.nextFloat();
-            b.colorf(1f, 0.45f + 0.25f * r.nextFloat(), 0.08f);
-            float x = 0.43f * (float) Math.cos(a), z = 0.4f * (float) Math.sin(a), y = 0.12f + 0.4f * r.nextFloat();
-            b.ellipsoid(x, y, z, 0.05f, 0.09f + 0.05f * r.nextFloat(), 0.05f, 6, 4);
-        }
-        b.colorf(1f, 0.55f, 0.1f);
-        b.ellipsoid(0, 0.02f, 0, 0.62f, 0.04f, 0.56f, 14, 4);                           // pozza incandescente sotto
-        return b.build(-1, false, false);
+        b.colorf(1f, 0.92f, 0.85f);
+        b.ellipsoid(0, 0.02f, 0, 0.60f, 0.035f, 0.52f, 22, 6); b.ellipsoid(0.34f, 0.018f, 0.22f, 0.26f, 0.03f, 0.22f, 16, 5); b.ellipsoid(-0.30f, 0.018f, -0.28f, 0.28f, 0.03f, 0.20f, 16, 5);                           // pozza incandescente sotto
+        return b.wrap(0, 1.4f).build(com.valeriodipaolo.platformgame.core.Img.FOE_PLASMA, false, false);
     }
 
     /** Ostacolo dello sciame: un roveto spinoso e fitto, con qualche fiore. */
@@ -347,7 +340,7 @@ final class MineModels {
             float a = r.nextFloat() * 6.283f;
             b.ellipsoid(0.38f * (float) Math.cos(a), 0.45f + 0.15f * r.nextFloat(), 0.34f * (float) Math.sin(a), 0.05f, 0.04f, 0.05f, 6, 4);
         }
-        Mesh m = b.build(-1, false, true);
+        Mesh m = b.wrap(0, 2.2f).build(com.valeriodipaolo.platformgame.core.Img.FOE_NUT, false, true);
         m.spec = 0.08f; m.shine = 8f;
         return m;
     }

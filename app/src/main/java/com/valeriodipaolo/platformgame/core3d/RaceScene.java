@@ -144,7 +144,7 @@ final class RaceScene extends MiniScene {
         }
         w.colorf(1f, 0.74f, 0.34f); w.box(0f, 1.3f, -Z - 0.14f, 0.9f, 0.8f, 0.10f);
         b.colorf(0.30f, 0.18f, 0.10f); b.box(0f, 1.3f, -Z - 0.2f, 0.08f, 0.9f, 0.07f); b.box(0f, 1.3f, -Z - 0.2f, 1.0f, 0.08f, 0.07f);
-        cabin = b.build(-1, false, true); panes = w.build(-1, false, true); panes.castShadow = false;
+        cabin = b.wrap(0, 0.9f).build(com.valeriodipaolo.platformgame.core.Img.FOE_NUT, false, true); panes = w.build(-1, false, true); panes.castShadow = false;
     }
 
     /** Lanterna: palo di legno con la mensola, gabbietta di ferro, cappello di neve; la luce è una mesh a parte. */
@@ -156,7 +156,7 @@ final class RaceScene extends MiniScene {
         for (int i = 0; i < 4; i++) { double a = Math.PI / 4 + i * Math.PI / 2; float x = 0.62f + 0.15f * (float) Math.cos(a), z = 0.15f * (float) Math.sin(a); FoeModels.tube(b, x, 1.84f, z, x, 2.18f, z, 0.014f, 0.014f, 5, fe); }
         b.colorf(0.14f, 0.13f, 0.14f); b.box(0.62f, 1.83f, 0, 0.27f, 0.04f, 0.27f); b.cylinder(0.62f, 2.17f, 2.27f, 0, 0.21f, 0.05f, 12, true, false); b.colorf(0.97f, 1f, 1.06f); b.ellipsoid(0.62f, 2.265f, 0, 0.17f, 0.06f, 0.17f, 12, 6);
         w.colorf(1f, 0.76f, 0.36f); w.ellipsoid(0.62f, 2.0f, 0, 0.115f, 0.145f, 0.115f, 12, 9);
-        lamp = b.build(-1, false, true); flame = w.build(-1, false, true); flame.castShadow = false;
+        lamp = b.wrap(0, 1.4f).build(com.valeriodipaolo.platformgame.core.Img.FOE_NUT, false, true); flame = w.build(-1, false, true); flame.castShadow = false;
     }
 
     /** Slitta di legno: due pattini ricurvi colorati, traverse e assi. */
@@ -171,7 +171,7 @@ final class RaceScene extends MiniScene {
         FoeModels.tube(b, -0.36f, 0.45f, 0.91f, 0.36f, 0.45f, 0.91f, 0.03f, 0.03f, 8, p);
         for (int i = 0; i < 5; i++) { float t = i % 2 == 0 ? 1f : 0.86f; b.colorf(0.62f * t, 0.42f * t, 0.23f * t); b.roundBox(-0.32f + 0.16f * i, 0.30f, -0.08f, 0.145f, 0.05f, 1.45f, 0.018f); }
         b.colorf(0.40f, 0.26f, 0.14f); for (float z : new float[] {-0.6f, -0.05f, 0.5f}) b.box(0, 0.262f, z, 0.76f, 0.04f, 0.09f);
-        Mesh q = b.build(-1, false, true); q.spec = 0.35f; q.shine = 30f; return q;
+        Mesh q = b.wrap(0, 1.5f).build(com.valeriodipaolo.platformgame.core.Img.FOE_NUT, false, true); q.spec = 0.22f; q.shine = 30f; return q;
     }
 
     /** Sciarpa del pinguino, col capo che vola indietro. */
@@ -182,7 +182,7 @@ final class RaceScene extends MiniScene {
         for (int i = 0; i <= 16; i++) { double a = Math.PI * 2 * i / 16; o[i] = new float[] {0.20f * (float) Math.cos(a), 1.17f + 0.02f * (float) Math.sin(a * 2), 0.01f + 0.20f * (float) Math.sin(a)}; r[i] = 0.058f; }
         FoeModels.tube(b, o, r, 10, p);
         FoeModels.tube(b, new float[][] {{0.10f, 1.17f, -0.17f}, {0.13f, 1.19f, -0.36f}, {0.10f, 1.15f, -0.56f}, {0.15f, 1.18f, -0.76f}}, new float[] {0.05f, 0.06f, 0.065f, 0.05f}, 8, p);
-        return b.build(-1, false, true);
+        return b.wrap(0, 5f).build(com.valeriodipaolo.platformgame.core.Img.FOE_SKIN, false, true);
     }
 
     /** Rampa di neve pressata con il bordo di assi rosse. */
@@ -194,7 +194,7 @@ final class RaceScene extends MiniScene {
         b.colorf(0.78f, 0.86f, 0.95f);
         for (int s = -1; s <= 1; s += 2) b.quad(s * hw, -0.4f, 0, s * hw, -0.4f, L, s * hw, H + 0.02f, L, s * hw, 0.02f, 0, s, 0, 0, 0, 0, 1, 1);
         b.quad(-hw, -0.6f, L, hw, -0.6f, L, hw, H + 0.02f, L, -hw, H + 0.02f, L, 0, 0, 1, 0, 0, 1, 1);
-        return b.build(-1, false, true);
+        return b.wrap(0, 0.6f).build(com.valeriodipaolo.platformgame.core.Img.FOE_SNOW, false, true);
     }
 
     /** Girandola: otto vele piegate, rosse e gialle, col mozzo bianco; il centro è nell'origine e guarda chi arriva (-z). */
@@ -217,7 +217,7 @@ final class RaceScene extends MiniScene {
         for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 10; i++) { if (i % 2 == 0) b.color(214, 44, 40); else b.color(245, 245, 245); b.cylinder(s * 6.3f, 0.55f * i - 0.6f, 0.55f * (i + 1) - 0.6f, 0, 0.16f, 0.16f, 14, true, false); }
         for (int i = 0; i < 24; i++) for (int j = 0; j < 3; j++) { int k = (i + j) % 2 == 0 ? 24 : 245; b.color(k, k, k); b.box(-6.04f + 0.525f * i, 3.55f + 0.42f * j, 0, 0.525f, 0.42f, 0.09f); }
         for (int i = 0; i < 20; i++) for (int j = 0; j < 2; j++) { int k = (i + j) % 2 == 0 ? 40 : 235; b.color(k, k, k); }
-        return b.build(-1, false, true);
+        return b.wrap(0, 0.5f).build(com.valeriodipaolo.platformgame.core.Img.R3F_METAL, false, true);
     }
 
     // ------------------------------------------------------------------ disegno

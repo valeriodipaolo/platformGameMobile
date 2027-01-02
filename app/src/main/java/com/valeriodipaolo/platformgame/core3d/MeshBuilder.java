@@ -30,6 +30,21 @@ public final class MeshBuilder {
     /** Quanti numeri sono già stati scritti (per deformare poi solo l'ultimo pezzo aggiunto). */
     public int mark() { return n; }
 
+    /** Da mark in poi: la trama proiettata triangolo per triangolo lungo l'asse più vicino alla faccia, k ripetizioni al metro (niente stiramenti, v verso l'alto sui fianchi). */
+    public MeshBuilder wrap(int mark, float k) {
+        for (int a = mark; a + 3 * Mesh.STRIDE <= n; a += 3 * Mesh.STRIDE) {
+            int b = a + Mesh.STRIDE, c = b + Mesh.STRIDE;
+            float ux = d[b] - d[a], uy = d[b + 1] - d[a + 1], uz = d[b + 2] - d[a + 2], vx = d[c] - d[a], vy = d[c + 1] - d[a + 1], vz = d[c + 2] - d[a + 2];
+            float x = Math.abs(uy * vz - uz * vy), y = Math.abs(uz * vx - ux * vz), z = Math.abs(ux * vy - uy * vx);
+            int p = x > y && x > z ? 2 : 0, q = y >= x && y >= z ? 2 : 1;
+            for (int i = a; i <= c; i += Mesh.STRIDE) { d[i + 6] = d[i + p] * k + 0.37f; d[i + 7] = d[i + q] * k + 0.21f; }
+        }
+        return this;
+    }
+
+    /** Da mark in poi: tutti i vertici sullo stesso punto della trama (pezzi lisci dentro un oggetto a ritaglio). */
+    public void flatUV(int mark, float u, float v) { for (int i = mark; i < n; i += Mesh.STRIDE) { d[i + 6] = u; d[i + 7] = v; } }
+
     /** Al posto delle coordinate della trama, x e z nel mondo: la trama la proietta lo shader dai tre assi (Ridge.TRIPLANAR). */
     /** L'ultimo triangolo prende la normale della sua faccia: sulle pareti a picco quella del terreno guarda in su, e la trama si stirava in verticale. */
     void faceLast() {
@@ -272,6 +287,21 @@ public final class MeshBuilder {
             vert(x0, cy, z0, nx, -ny, nz, 0.5f, 0.5f);
             vert(cx, cy - halfH, cz, nx, -ny, nz, 0.5f, 0.5f);
         }
+    }
+
+    /** Cristallo di quarzo che fa luce (mesh senza illuminazione): prisma a sei facce inclinato, punta sfaccettata, ogni faccia con la sua luce, scuro alla radice. */
+    public void quartz(float cx, float cy, float cz, float r, float h, int seed) {
+        float R = cr, G = cg, B = cb, lx = (noise3(seed * 1.7f, 3.1f, cx * 9f, 1) - 0.5f) * h * 1.3f, lz = (noise3(cz * 9f, seed * 2.3f, 1.3f, 2) - 0.5f) * h * 1.3f; r *= 1.25f;
+        float[] rr = {r * 0.72f, r, r * 0.86f, 0f}, yy = {-h * 0.75f, -h * 0.1f, h * 0.55f, h}, dk = {0.16f, 0.62f, 0.95f, 1.35f};
+        for (int j = 0; j < 6; j++) {
+            double a0 = Math.PI * j / 3 + seed, a1 = a0 + Math.PI / 3; float f = 0.42f + 0.58f * noise3(j * 3.7f, seed * 0.9f, 7f, 3) * 1.5f, nx = (float) Math.cos((a0 + a1) / 2), nz = (float) Math.sin((a0 + a1) / 2);
+            for (int i = 0; i < 3; i++) for (int k : i == 2 ? new int[] {0, 1, 2} : new int[] {0, 1, 2, 0, 2, 3}) {
+                int q = k >= 2 ? i + 1 : i; double an = k == 1 || k == 2 ? a1 : a0; float t = (yy[q] + h * 0.75f) / (h * 1.75f), l = f * dk[q] * (i == 2 ? 1.25f : 1f), w = Math.max(0f, l - 0.95f) * 0.8f;
+                cr = Math.min(1.3f, R * l + w); cg = Math.min(1.3f, G * l + w); cb = Math.min(1.3f, B * l + w);
+                vert(cx + lx * t + (float) Math.cos(an) * rr[q], cy + yy[q], cz + lz * t + (float) Math.sin(an) * rr[q], nx, 0.2f, nz, 0.5f, 0.5f);
+            }
+        }
+        cr = R; cg = G; cb = B;
     }
 
     /** Anello orizzontale piatto. */

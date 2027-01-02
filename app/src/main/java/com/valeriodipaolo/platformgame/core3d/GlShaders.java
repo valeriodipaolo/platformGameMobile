@@ -518,9 +518,9 @@ public final class GlShaders {
             // luce di contorno (solo i personaggi: durezza del riflesso negativa): il bordo controluce si accende del colore del cielo e
             // del sole, la sagoma si stacca dal fondo anche quando il personaggio è piccolo sullo schermo
             + "  if (uSpec.y < 0.0) {\n"
-            + "    float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);\n"
+            + "    float rim = pow(1.0 - max(dot(n, v), 0.0), 3.4);\n"
             + "    vec3 rc = mix((vec3(" + SKY_R + ", " + SKY_G + ", " + SKY_B + ") * 0.55 + sun * 0.35) * 0.55, uMood[1].rgb * 0.95, uMood[3].w);\n"     // il bordo è acceso dalla luce del posto
-            + "    c += rc * rim * (0.35 + 0.65 * hemi);\n"
+            + "    c += rc * rim * 0.75 * (0.35 + 0.65 * hemi);\n"
             + "  }\n"
             // ombre morbide sotto il robot, le nuvole e l'aquila: calcolate nel punto stesso, quindi seguono qualunque superficie (gradoni, rocce, assi, isole)
             + "  if (uMood[10].x + uMood[10].y + uMood[10].z + uMood[10].w > 0.0) {\n"

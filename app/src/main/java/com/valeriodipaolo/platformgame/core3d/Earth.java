@@ -121,6 +121,7 @@ final class Earth {
 
     /** Fra il bordo del sentiero e il fianco, dove le quote non combaciano: terra. */
     void seams(World3D w) {
+        for (Pool p : w.pools) shore(w, p);
         if (w.grade == null) return;
         if (w.slide != null) mouth(w);
         for (int z = 0; z < w.length; z++) for (int side = -1; side <= 1; side += 2) {
@@ -167,6 +168,19 @@ final class Earth {
             MeshBuilder k = s.mb(r.nextFloat() < 0.6f ? Scene3D.K_ROCK : Scene3D.K_DIRT, z);
             s.lightAt(x, z, 0.85f); k.colorf(s.lt[0], s.lt[1] * 0.95f, s.lt[2] * 0.9f);
             k.rock(x, rise(z, Math.abs(x) - w.HALF) + q * 0.3f, z, q, q * 0.75f, q, 40 + i, 8, 6);
+        }
+    }
+
+    /** Riva dello stagno: sassi bagnati, erba e foglie morte sul filo dell'acqua, così il bordo non è una riga diritta. */
+    private void shore(World3D w, Pool p) {
+        Random r = new Random(17 + p.z0);
+        for (int sd = -1; sd <= 1; sd += 2) for (float z = p.z0 + 0.3f; z < p.z1 - 0.2f; z += 0.32f + 0.5f * r.nextFloat()) {
+            float d = 0.2f; while (d < 2.6f && rise(z, d) < p.top) d += 0.05f;           // dove la sponda esce dall'acqua
+            float e = d + 0.05f + 0.55f * r.nextFloat() * r.nextFloat(), x = sd * (w.HALF + e), y = rise(z, e), q = r.nextFloat();
+            if (q < 0.45f) {
+                float k = 0.14f + 0.30f * r.nextFloat() * r.nextFloat(); MeshBuilder b = s.mb(Scene3D.K_ROCK, z); s.lightAt(x, z, 0.8f);
+                b.colorf(s.lt[0] * 0.86f, s.lt[1] * 0.84f, s.lt[2] * 0.80f); b.rock(x, y + 0.2f * k, z, k, k * 0.7f, k * (0.9f + 0.5f * r.nextFloat()), 300 + r.nextInt(900), 9, 7);
+            } else s.tuft(q < 0.9f ? Scene3D.K_TUFT : Scene3D.K_FERN, x + sd * 0.1f, y - 0.03f, z, 0.45f + 0.45f * r.nextFloat(), 4, 0.45f, r);
         }
     }
 
@@ -233,10 +247,10 @@ final class Earth {
         if (!w.pools.isEmpty()) {
             water = new Mesh[w.pools.size()]; deep = new Mesh[w.pools.size()];
             for (int i = 0; i < water.length; i++) {
-                Pool p = w.pools.get(i); float hw = w.HALF + 1.9f; MeshBuilder b = new MeshBuilder(), c = new MeshBuilder();
+                Pool p = w.pools.get(i); float hw = w.HALF + 2.3f; MeshBuilder b = new MeshBuilder(), c = new MeshBuilder();
                 for (int z = p.z0; z < p.z1; z++) for (int k = 0; k < 8; k++) {
                     float x0 = -hw + 2 * hw * k / 8f, x1 = x0 + 2 * hw / 8f;
-                    b.colorf(1f, 1f, 1f); b.quad(x0, 0, z, x1, 0, z, x1, 0, z + 1, x0, 0, z + 1, 0, 1, 0, x0 * 0.28f, z * 0.28f, x1 * 0.28f, (z + 1) * 0.28f);
+                    b.colorf(1f, 1f, 1f); b.quad(x0, 0, z, x1, 0, z, x1, 0, z + 1, x0, 0, z + 1, 0, 1, 0, x0 * 0.17f, (z + 1) * 0.17f, x1 * 0.17f, z * 0.17f);
                     c.colorf(0.10f, 0.34f, 0.36f); c.quad(x0, 0, z, x1, 0, z, x1, 0, z + 1, x0, 0, z + 1, 0, 1, 0, 0, 0, 1, 1);
                 }
                 water[i] = b.build(Img.R3D_WATER, true, true); water[i].spec = 0.9f; water[i].shine = 70f; water[i].castShadow = false;

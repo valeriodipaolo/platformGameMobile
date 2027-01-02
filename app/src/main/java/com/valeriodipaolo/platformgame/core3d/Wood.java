@@ -555,7 +555,7 @@ final class Wood {
             }
         }
         for (int j = 0; j < 24; j++) { float a0 = j * 0.2618f, a1 = a0 + 0.2618f; FoeModels.tube(b, 0.645f * (float) Math.cos(a0), -0.03f, 0.645f * (float) Math.sin(a0), 0.645f * (float) Math.cos(a1), -0.03f, 0.645f * (float) Math.sin(a1), 0.028f, 0.028f, 6, FoeModels.flat(j % 2 == 0 ? new float[] {0.62f, 0.50f, 0.32f} : new float[] {0.52f, 0.41f, 0.26f})); }
-        return new Mesh[] {q, b.build(-1, false, true)};
+        return new Mesh[] {q, b.wrap(0, 1.3f).build(Img.FOE_NUT, false, true)};        // vernice sbiadita sulle venature del legno
     }
 
     /** Palo di tronco che spunta dall'acqua: quando ci si sale, dopo un attimo affonda. */

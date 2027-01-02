@@ -324,7 +324,7 @@ final class DryDecor {
             if (high) continue;                                      // dove il percorso sale, la telecamera passerebbe dentro le travi
             MeshBuilder p = s.mb(Scene3D.K_PROP, z);
             s.lightAt(0, z, 1f);
-            float hx = H + 1.3f, top = 5.6f;
+            float hx = H + 1.3f, top = 8.4f;                          // alta: la telecamera ci passa sotto senza che la trave copra la strada
             for (int side = -1; side <= 1; side += 2) ibeam(p, s.lt, side * hx, s.groundAt(side * hx, z), z, side * hx, top, z, true);
             ibeam(p, s.lt, -hx - 0.2f, top, z, hx + 0.2f, top, z, false);
             for (int side = -1; side <= 1; side += 2) {                                   // lampada a campana con la luce accesa

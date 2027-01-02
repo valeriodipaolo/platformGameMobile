@@ -50,7 +50,7 @@ final class FlightScene extends MiniScene {
             clouds[k] = b.build(Img.R3H_CUMULI, true, true); clouds[k].castShadow = false;
         }
         coinMesh();
-        b = new MeshBuilder().color(46, 214, 204); b.bipyramid(0, 0, 0, 0.42f, 0.74f, 6); jewel = b.build(-1, false, true); jewel.spec = 0.9f; jewel.shine = 60f; jewel.castShadow = false;
+        jewel = Scene3D.buildGem(); jewel.castShadow = false;
     }
 
     private static void star(MeshBuilder b, float x, float y, float s, float rot) {
@@ -101,7 +101,7 @@ final class FlightScene extends MiniScene {
         if (!q.w.coinOwned && q.coin[2] > ez && q.coin[2] < z + 150f) coin(g, q.coin[0], q.coin[1], q.coin[2], t, 1.9f);
         for (float[] e : q.gems) {
             if (e[3] != 0f || e[2] < ez || e[2] > z + 170f) continue;
-            Mat4.setIdentity(m); Mat4.translate(m, e[0], e[1], e[2]); Mat4.rotateY(m, t * 3f + e[2]); g.draw(jewel, m, 1, 1, 1, 1, 0.45f);
+            Mat4.setIdentity(m); Mat4.translate(m, e[0], e[1], e[2]); Mat4.rotateY(m, t * 3f + e[2]); Mat4.scale(m, 2f, 2f, 2f); g.draw(jewel, m, 1, 1, 1, 1, 0.45f);
         }
         // la polvere di stelle che indica la strada
         for (float p = (float) Math.ceil((z + 3f) / 3.4f) * 3.4f; p < z + 95f && p < MiniFlight.LEN; p += 3.4f) {

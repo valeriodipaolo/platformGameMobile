@@ -58,16 +58,16 @@ abstract class MiniScene {
     /** Lampi e schegge di Mini3.bursts. */
     void bursts(Gfx3D g, Mini3 q) {
         if (plank == null) {
-            MeshBuilder b = new MeshBuilder().color(176, 122, 66); b.box(0, 0, 0, 0.75f, 0.05f, 0.17f); plank = b.build(-1, false, true);
+            MeshBuilder b = new MeshBuilder().color(176, 122, 66); b.box(0, 0, 0, 0.75f, 0.05f, 0.17f); plank = b.wrap(0, 1.3f).build(com.valeriodipaolo.platformgame.core.Img.FOE_NUT, false, true);
             b = new MeshBuilder().color(255, 255, 255); b.ellipsoid(0, 0, 0, 0.5f, 0.5f, 0.5f, 8, 6); ball = b.build(-1, false, true);
         }
         for (float[] h : q.bursts) {
             float t = h[3]; int kind = (int) h[4], sd = (int) h[5];
             if (kind == 6) {                                                 // la gemma salta fuori, va avanti col robot e svanisce
                 if (t > 0.75f) continue;
-                if (gem == null) { MeshBuilder b = new MeshBuilder().color(46, 214, 204); b.bipyramid(0, 0, 0, 0.36f, 0.64f, 6); gem = b.build(-1, false, true); gem.spec = 0.9f; gem.shine = 60f; }
+                if (gem == null) gem = Scene3D.buildGem();
                 float sc = t < 0.5f ? 1f : 1f - (t - 0.5f) / 0.25f;
-                Mat4.setIdentity(m); Mat4.translate(m, h[0], h[1] + 4.2f * t - 3.4f * t * t, h[2] + (q instanceof MiniRace ? 15f * t : 0f)); Mat4.rotateY(m, 9f * t); Mat4.scale(m, sc, sc, sc);
+                Mat4.setIdentity(m); Mat4.translate(m, h[0], h[1] + 4.2f * t - 3.4f * t * t, h[2] + (q instanceof MiniRace ? 15f * t : 0f)); Mat4.rotateY(m, 9f * t); Mat4.scale(m, sc * 1.7f, sc * 1.7f, sc * 1.7f);
                 g.draw(gem, m, 1, 1, 1, 1, 0.35f);
                 continue;
             }

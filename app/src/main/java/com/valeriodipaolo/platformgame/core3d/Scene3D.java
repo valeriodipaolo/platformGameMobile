@@ -38,7 +38,7 @@ public final class Scene3D {
     private static final int[] K_TEX_DESERT = {Img.R3S_SAND, Img.R3S_STONE, Img.R3S_STONE, Img.R3S_SAND, Img.R3S_DUNE, Img.R3_BARK,
             Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3_ROCK, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE};
     private static final int[] K_TEX_FACTORY = {Img.R3F_FLOOR, Img.R3F_PANEL, Img.R3F_BLOCK, Img.R3F_PANEL, Img.R3F_PANEL, Img.R3_BARK,
-            Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3F_PANEL, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE};
+            Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3F_PANEL, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE, Img.R3F_METAL};      // in fabbrica gli arredi sono di metallo verniciato, graffiato e macchiato di ruggine
     private static final int[] K_TEX_MINE = {Img.R3M_ROCK, Img.R3M_WALL, Img.R3M_BLOCK, Img.R3M_ROCK, Img.R3M_WALL, Img.R3M_TIMBER,
             Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3M_WALL, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE};
     private static final int[] K_TEX_HEAVEN = {Img.R3H_TURF, Img.R3H_ROCK, Img.R3H_MARBLE, Img.R3H_SLOPE, Img.R3H_ROCK, Img.R3_BARK,
@@ -170,8 +170,8 @@ public final class Scene3D {
         if (this.dry == 24) {                                     // in miniera la luce viene solo dalle lanterne, una ogni sette passi
             float dz = ((z - 2f) % 7f + 7f) % 7f;
             dz = Math.min(dz, 7f - dz);
-            float k = 0.22f + 0.85f * (float) Math.exp(-dz * dz / 4f) * (float) Math.exp(-Math.max(0f, Math.abs(x) - 2.5f) * 0.4f);
-            r *= k * 1.15f; g *= k * 0.92f; b *= k * 0.7f;
+            float k = 0.74f + 0.56f * (float) Math.exp(-dz * dz / 4f) * (float) Math.exp(-Math.max(0f, Math.abs(x) - 2.5f) * 0.25f);
+            r *= k * 1.02f; g *= k * 0.97f; b *= k * 0.90f;
         }
         lt[0] = r * base;
         lt[1] = g * base;
@@ -539,7 +539,7 @@ public final class Scene3D {
                         for (int k = 0; k < 5; k++) {
                             float a = r.nextFloat() * 6.28f, rr = 0.15f * r.nextFloat();
                             gl.colorf(col[0] * (0.85f + 0.3f * r.nextFloat()), col[1] * (0.85f + 0.3f * r.nextFloat()), col[2]);
-                            gl.bipyramid(x + rr * (float) Math.cos(a), gy + 0.1f, z + rr * (float) Math.sin(a), 0.05f + 0.04f * r.nextFloat(), 0.2f + 0.3f * r.nextFloat(), 6);
+                            gl.quartz(x + rr * (float) Math.cos(a), gy + 0.1f, z + rr * (float) Math.sin(a), 0.05f + 0.04f * r.nextFloat(), 0.2f + 0.3f * r.nextFloat(), r.nextInt(99));
                         }
                         caveLights.add(new float[] {x, gy + 0.5f, z, col[0], col[1], col[2]});
                     }
@@ -558,7 +558,7 @@ public final class Scene3D {
                     int nc = 5 + r.nextInt(3);
                     for (int k = 0; k < nc; k++) {
                         gl.colorf(col[0] * (0.85f + 0.3f * r.nextFloat()), col[1] * (0.85f + 0.3f * r.nextFloat()), col[2]);
-                        gl.bipyramid(x + nx * 0.08f * r.nextFloat(), y + (r.nextFloat() - 0.5f) * 0.5f, z + (r.nextFloat() - 0.5f) * 0.6f, 0.04f + 0.05f * r.nextFloat(), 0.18f + 0.25f * r.nextFloat(), 6);
+                        gl.quartz(x + nx * 0.08f * r.nextFloat(), y + (r.nextFloat() - 0.5f) * 0.5f, z + (r.nextFloat() - 0.5f) * 0.6f, 0.04f + 0.05f * r.nextFloat(), 0.18f + 0.25f * r.nextFloat(), r.nextInt(99));
                     }
                     caveLights.add(new float[] {x + nx * 0.6f, y, z, col[0], col[1], col[2]});
                 }
@@ -585,7 +585,7 @@ public final class Scene3D {
                 for (int k = 0; k < 6; k++) {
                     float a = r.nextFloat() * 6.28f, rr = 0.16f * r.nextFloat();
                     gl.colorf(crystA[0] * (0.85f + 0.3f * r.nextFloat()), crystA[1], crystA[2]);
-                    gl.bipyramid(x + rr * (float) Math.cos(a), gy + 0.12f, z + rr * (float) Math.sin(a), 0.05f + 0.04f * r.nextFloat(), 0.22f + 0.3f * r.nextFloat(), 6);
+                    gl.quartz(x + rr * (float) Math.cos(a), gy + 0.12f, z + rr * (float) Math.sin(a), 0.05f + 0.04f * r.nextFloat(), 0.22f + 0.3f * r.nextFloat(), r.nextInt(99));
                 }
                 caveLights.add(new float[] {x - es * 0.9f, Math.max(gy + 0.6f, etop + 0.9f), z, crystA[0], crystA[1], crystA[2]});   // la luce sta all'altezza del bordo
             }
@@ -1378,7 +1378,7 @@ public final class Scene3D {
             standing = new int[w.height.length];
             for (int i = 0; i < w.height.length; i++) { standing[i] = w.height[i]; if (w.breakH[i] != 0) w.height[i] = w.breakFloor[i]; }
         }
-        heaven = w.theme == 12; Wood.rock = w.land == 1 ? Wood.ROCK_ISLE : w.land == 2 ? Wood.ROCK_CANYON : w.alp > 0 ? Wood.ROCK_ALP : Wood.ROCK; Wood.soil = w.land == 2 ? 0.80f : 1.05f; Wood.soilG = w.land == 2 ? 0.88f : 1f; Wood.soilB = w.land == 2 ? 0.76f : 1f;
+        heaven = w.theme == 12; Wood.rock = w.land == 1 ? Wood.ROCK_ISLE : w.land == 2 ? Wood.ROCK_CANYON : w.alp > 0 ? Wood.ROCK_ALP : Wood.ROCK; Wood.soil = w.land == 2 ? 0.66f : 1.05f; Wood.soilG = w.land == 2 ? 0.88f : 1f; Wood.soilB = w.land == 2 ? 0.76f : 1f;
         pitD = heaven ? 20f : PIT_DEPTH;
         spring = w.theme == 10;
         jungle = w.theme == 14 || w.theme == 16 || w.theme == 18;
@@ -1877,6 +1877,7 @@ public final class Scene3D {
         float fx = x - HALF;
         MeshBuilder t = mb(K_TRAIL, z);
         float[] tint = spring ? new float[] {1.0f, 0.97f, 0.9f} : fire ? new float[] {0.75f, 0.6f, 0.5f} : aurora ? new float[] {1.25f, 1.7f, 2.75f} : autumn ? new float[] {0.92f, 0.82f, 0.74f} : new float[] {1f, 0.96f, 0.9f};
+        if (lvl.land > 0) tint = new float[] {1.10f, 1.14f, 1.08f};           // sulla sabbia la pista è sabbia battuta, non terra
         int[] order = {0, 1, 2, 0, 2, 3};
         for (int sz = 0; sz < 2; sz++) {
             float za = z + sz * 0.5f, zb = za + 0.5f;
@@ -1951,7 +1952,7 @@ public final class Scene3D {
      * Gemma tagliata: corona a gradini (tavola piatta in cima, faccette a otto lati) e padiglione lungo che finisce a punta, ogni faccetta
      * piatta con la sua tinta (dall'acqua chiara al verde-azzurro profondo), più un cuore luminoso dentro che si vede tra le faccette.
      */
-    private static Mesh buildGem() {
+    static Mesh buildGem() {
         MeshBuilder b = new MeshBuilder();
         final int N = 6;
         float[][] ring = {{0.0f, 0.38f, 0.05f}, {0.0f, 0.24f, 0.16f}, {0.0f, 0.06f, 0.21f}, {0.0f, -0.12f, 0.15f}, {0.0f, -0.38f, 0.0f}};   // (_, y, raggio)
@@ -2963,25 +2964,26 @@ public final class Scene3D {
             crate = b.build(heaven ? Img.HV_BONUS : Img.SP_BONUS, false, true);
             crate.spec = 0.3f; crate.shine = 24f;
             if (heaven) buildGong(); else {
-            b = new MeshBuilder().color(86, 168, 62);   // base del fiore a molla, con anelli rosa
-            b.cylinder(0, 0, 0.17f, 0, 0.68f, 0.5f, 14, true, true);
-            b.colorf(0.95f, 0.38f, 0.6f);
-            b.cylinder(0, 0.17f, 0.24f, 0, 0.52f, 0.56f, 14, true, true);
-            padDome = b.build(-1, false, true);
-            padDome.spec = 0.25f; padDome.shine = 18f;
-            b = new MeshBuilder();                                     // corolla vista dall'alto
-            b.quad(-0.82f, 0, -0.82f, -0.82f, 0, 0.82f, 0.82f, 0, 0.82f, 0.82f, 0, -0.82f, 0, 1, 0, 0, 0, 1, 1);
-            padTop = b.build(Img.R3D_SPRING, true, true);
+            padDome = Bloom.leaves(); padTop = Bloom.corolla();
             }
             thornMesh = new Mesh[] {FoeModels4.bramble(0), FoeModels4.bramble(1), FoeModels4.bramble(2)};   // tre cespugli diversi: a ogni casella sempre lo stesso
-            b = new MeshBuilder().color(255, 198, 24);                 // ape: addome giallo a strisce nere, testa scura (asse lungo y)
-            b.ellipsoid(0, 0, 0, 0.1f, 0.17f, 0.1f, 10, 7);
-            b.colorf(0.1f, 0.07f, 0.03f);
-            b.cylinder(0, -0.085f, -0.035f, 0, 0.098f, 0.1f, 10, false, false);
-            b.cylinder(0, 0.03f, 0.08f, 0, 0.1f, 0.088f, 10, false, false);
-            b.ellipsoid(0, 0.2f, 0, 0.052f, 0.05f, 0.052f, 8, 6);
-            b.bipyramid(0, -0.2f, 0, 0.035f, 0.05f, 5);
-            beeBody = b.build(-1, false, true);
+            b = new MeshBuilder();                                      // ape (asse lungo y): addome ambra ad anelli bruni, torace di peluria dorata, testa scura, zampe
+            FoeModels.ballY(b, 0, -0.05f, 0, 0.088f, 0.155f, 0.088f, 16, 16, new FoeModels.Paint() {
+                @Override void col(float t, float a, float px, float py, float pz, float[] o) {
+                    float q = sm((0.5f + 0.5f * (float) Math.sin(py * 62f + 1.2f) - 0.42f) * 3.2f), n = 0.88f + 0.24f * vnoise(a * 9f, py * 90f, 31);
+                    o[0] = (0.17f + 0.62f * q) * n; o[1] = (0.10f + 0.34f * q) * n; o[2] = (0.06f + 0.05f * q) * n;
+                }
+            }, 3f, 2f);
+            FoeModels.ballY(b, 0, 0.11f, 0, 0.082f, 0.082f, 0.082f, 14, 10, new FoeModels.Paint() {
+                @Override void col(float t, float a, float px, float py, float pz, float[] o) { float n = 0.70f + 0.50f * vnoise(a * 14f, py * 120f, 33); o[0] = 0.66f * n; o[1] = 0.45f * n; o[2] = 0.17f * n; }
+            }, 4f, 3f);
+            FoeModels.ballY(b, 0, 0.205f, 0, 0.052f, 0.042f, 0.046f, 12, 8, FoeModels.flat(new float[] {0.15f, 0.11f, 0.08f}), 2f, 1f);
+            b.colorf(0.05f, 0.04f, 0.04f); for (int k = -1; k <= 1; k += 2) {
+                b.ellipsoid(k * 0.038f, 0.215f, 0.012f, 0.02f, 0.026f, 0.024f, 7, 5);
+                FoeModels.tube(b, new float[][] {{k * 0.012f, 0.238f, 0.02f}, {k * 0.035f, 0.285f, 0.05f}, {k * 0.05f, 0.30f, 0.08f}}, new float[] {0.006f, 0.005f, 0.004f}, 4, FoeModels.flat(new float[] {0.08f, 0.06f, 0.05f}));
+                for (int q = 0; q < 3; q++) FoeModels.tube(b, new float[][] {{k * 0.05f, 0.15f - 0.045f * q, -0.05f}, {k * 0.13f, 0.14f - 0.07f * q, -0.10f}, {k * 0.12f, 0.10f - 0.09f * q, -0.17f}}, new float[] {0.011f, 0.009f, 0.005f}, 4, FoeModels.flat(new float[] {0.20f, 0.12f, 0.07f}));
+            }
+            beeBody = b.build(Img.FOE_FUR, false, true);
             beeBody.spec = 0.1f; beeBody.shine = 10f;
             b = new MeshBuilder().color(235, 245, 255);                // ali: due piccole lame traslucide
             b.quad(0.04f, 0.1f, 0.02f, 0.3f, 0.12f, 0.1f, 0.3f, -0.02f, 0.1f, 0.04f, -0.02f, 0.02f, 0, 1, 0, 0, 0, 1, 1);
@@ -3556,7 +3558,7 @@ public final class Scene3D {
         if (isle == 18) grade(g, 0.17f, 0.27f, 0.50f);
         if (dry == 20) grade(g, 0.52f, 0.40f, 0.29f);                     // deserto: tramonto nella sabbia
         if (dry == 22) grade(g, 0.40f, 0.33f, 0.31f);                     // fabbrica: turno di notte
-        if (dry == 24) grade(g, 0.86f, 0.64f, 0.48f);                     // miniera: la luce la fanno le lanterne
+        if (dry == 24) grade(g, 1.18f, 1.02f, 0.88f);                     // miniera: la luce la fanno le lanterne
         if (caveK > 0.01f) g.grade(gR * (1 - 0.1f * caveK), gG * (1 - 0.08f * caveK), gB * (1 - 0.03f * caveK));   // dentro la grotta anche il robot sta in penombra
         g.time(w.time);
         fireLights(w, g);
@@ -3618,7 +3620,9 @@ public final class Scene3D {
                         g.draw(land[k][c], ident, ft, ft * (k == 2 ? 0.88f : 0.92f), ft * (k == 2 ? 0.82f : 0.84f), 1, k == K_GLOW ? 0.7f : k == K_DIRT ? 0.3f : 0);
                         continue;
                     }
-                    g.draw(land[k][c], ident, tk, tk, tk * tb, 1, k == K_GLOW ? w.wood ? 0f : 0.6f : fire && k == K_DIRT ? 0.45f : 0);
+                    boolean dune = w.land > 0 && (k == K_GRASS || w.land == 1 && k == K_DIRT);      // sabbia asciutta al sole: color sabbia, non bianca
+                    if (dune) tk *= 0.70f;
+                    g.draw(land[k][c], ident, tk, dune ? tk * 0.95f : tk, tk * tb * (dune ? 0.86f : 1f), 1, k == K_GLOW ? w.wood ? 0f : 0.6f : fire && k == K_DIRT ? 0.45f : 0);
                 }
             }
         }
@@ -3809,6 +3813,7 @@ public final class Scene3D {
             if (e.type == Enemy3.STAR && !e.dead && !e.flung && e.mode == 0 && e.z > w.pz - 6f && e.z < w.pz + 60f) meteorTrail(w, e, q);
         }
         if (heaven && !w.wood) gongBreath(w);
+        boomFx(w);
         atmos.curtains(g, ident);
         atmos.add(w);                                                 // nebbie, fumi, neve, scintille: stessa mesh del fuoco
         if (fx.any()) {
@@ -4090,8 +4095,8 @@ public final class Scene3D {
         }
         b.color(150, 214, 245);                                                // piano di ghiaccio
         b.cylinder(0, 0.29f, 0.36f, 0, 0.6f, 0.6f, 24, true, true);
-        padDome = b.build(-1, false, true);
-        padDome.spec = 0.7f; padDome.shine = 40f;
+        padDome = b.wrap(0, 1.1f).build(Img.R3F_METAL, false, true);
+        padDome.spec = 0.5f; padDome.shine = 40f;
         b = new MeshBuilder().color(255, 236, 90);                              // tre frecce gialle verso l'alto e in avanti
         for (int k = 0; k < 3; k++) {
             float z0 = -0.36f + k * 0.24f, y = 0.005f;
@@ -4162,7 +4167,7 @@ public final class Scene3D {
                 Mat4.rotateY(m, w.time * 0.5f + sp[1]);
                 float ps = (heaven ? 0.66f : 1f) * (1f + (heaven ? 0.03f : 0.08f) * (float) Math.sin(w.time * 4f + sp[1]));
                 Mat4.scale(m, ps, 1, ps);
-                if (w.eden) g.draw(padTop, m, 1.6f, 1.3f, 0.75f, 1, 0.35f); else g.draw(padTop, m, 1, 1, 1, 1, heaven ? 0.10f : 0.45f);
+                if (w.eden) g.draw(padTop, m, 1.6f, 1.3f, 0.75f, 1, 0.35f); else g.draw(padTop, m, 1, 1, 1, 1, heaven ? 0.10f : 0.05f);
             } else if (w.wood) {
                 Mat4.translate(m, sp[0], gy + 0.24f * sq * bob, sp[1]);
                 g.draw(padTop, m, 1, 1, 1, 1, 0.06f);
@@ -4444,7 +4449,7 @@ public final class Scene3D {
         springBox = CrateModels.spring();
         MeshBuilder cb = new MeshBuilder();
         mineCart(cb);
-        cartMesh = cb.build(-1, false, true);
+        cartMesh = cb.wrap(0, 1.3f).build(com.valeriodipaolo.platformgame.core.Img.R3F_METAL, false, true);
         cartMesh.spec = 0.35f; cartMesh.shine = 22f;
     }
 
@@ -4484,7 +4489,7 @@ public final class Scene3D {
                 }
             }
         }
-        crusherBeam = b.build(-1, false, true);
+        crusherBeam = b.wrap(0, 1.0f).build(com.valeriodipaolo.platformgame.core.Img.FOE_NUT, false, true);
         crusherBeam.spec = 0.08f; crusherBeam.shine = 10f;
         b = new MeshBuilder();
         b.color(dry == 22 ? 84 : 112, dry == 22 ? 88 : 104, dry == 22 ? 94 : 92);
@@ -4499,7 +4504,7 @@ public final class Scene3D {
         b.colorf(0.86f, 0.78f, 0.5f);
         b.box(0, 0.2f, -0.28f, 0.9f, 0.05f, 0.08f);
         b.box(0, 0.2f, 0.28f, 0.9f, 0.05f, 0.08f);
-        raftMesh = b.build(-1, false, true);
+        raftMesh = b.wrap(0, 1.4f).build(com.valeriodipaolo.platformgame.core.Img.FOE_NUT, false, true);
         raftMesh.spec = 0.05f; raftMesh.shine = 8f;
         b = new MeshBuilder();                                          // il masso del tempio: pietra sbozzata, bitorzoluta, con muschio nelle conche
         b.ellipsoid(0, 0, 0, 1, 1, 1, 44, 30);
@@ -4602,7 +4607,7 @@ public final class Scene3D {
         if (kind == World3D.C_NITRO && Levels3W.isRun(w.levelNo) && !heaven) {     // nelle fughe: l'ostacolo del tema, non la dinamite
             Mat4.rotateY(m, k * 1.3f);
             if (aurora) g.draw(iceSpikes, m, 1, 1, 1, 1, 0.08f);
-            else if (fire) { g.draw(lavaRock, m, 1, 1, 1, 1, 0); g.draw(lavaGlow, m, 1, 1, 1, 1, 0.75f + 0.25f * (float) Math.sin(w.time * 3f + k)); }
+            else if (fire) { g.draw(lavaRock, m, 1, 1, 1, 1, 0.55f); g.draw(lavaGlow, m, 1, 1, 1, 1, 0.75f + 0.25f * (float) Math.sin(w.time * 3f + k)); }
             else g.draw(bramble, m, 1, 1, 1, 1, 0);
             return;
         }
@@ -4805,13 +4810,32 @@ public final class Scene3D {
             if (themed && !(bm.length > 4 && bm[4] == 1)) { drawShatter(w, g, bm, aurora); continue; }                                    // esplosione: palla di fuoco che si gonfia e svanisce, anello d'urto a terra
             float u = bm[2] / 0.7f, r = (0.4f + 1.9f * (float) Math.sqrt(u)) * (bm.length > 4 && bm[4] == 1 ? 0.72f : 1f);   // il riccio scoppia più piccolo
             Mat4.setIdentity(m);
-            Mat4.translate(m, bm[0], (bm.length > 3 ? bm[3] : 0f) + 0.6f, bm[1]);
-            Mat4.scale(m, r, r * 0.85f, r);
-            g.draw(boomBall, m, 1, 1f - 0.5f * u, 0.6f - 0.5f * u, 1f - u, 1);
-            Mat4.setIdentity(m);
             Mat4.translate(m, bm[0], (bm.length > 3 ? bm[3] : 0f) + 0.08f, bm[1]);
             Mat4.scale(m, r * 1.3f, 1, r * 1.3f);
-            g.draw(boomRing, m, 1, 1, 1, 0.7f * (1f - u), 1);
+            g.draw(boomRing, m, 1, 1, 1, 0.22f * (1f - u) * (1f - u), 1);
+        }
+    }
+
+    /** Lo scoppio: lingue di fuoco che si gonfiano verso l'esterno, fumo scuro che sale e scintille, nella stessa mesh del fuoco. */
+    private void boomFx(World3D w) {
+        boolean themed = Levels3W.isRun(w.levelNo) && !heaven && !fire;
+        for (int q = 0; q < w.booms.size(); q++) {
+            float[] bm = w.booms.get(q);
+            if (themed && !(bm.length > 4 && bm[4] == 1)) continue;
+            float u = Math.min(1f, bm[2] / 0.7f), e = 1f - (1f - u) * (1f - u), s = bm.length > 4 && bm[4] == 1 ? 0.72f : 1f, y0 = (bm.length > 3 ? bm[3] : 0f) + 0.45f; int sd = (int) (bm[0] * 13f + bm[1] * 7f);
+            fx.add(FireFx.GLOW, bm[0], y0 - 0.35f, bm[1], 5.5f * s, 5.5f * s, 0.5f, 0f, 0.9f * (1f - u));
+            for (int k = 0; k < 9; k++) {
+                float a = 6.2832f * (k + hash(k, sd, 971)) / 9f, d = (0.2f + 1.25f * e) * (0.5f + 0.7f * hash(k, sd, 972)) * s, sz = (0.9f + 1.3f * e) * s;
+                fx.add(FireFx.SMOKE, bm[0] + d * (float) Math.cos(a), y0 + 0.2f + 1.5f * e * hash(k, sd, 973), bm[1] + d * (float) Math.sin(a), sz, sz, hash(k, sd, 974), 0.15f + 0.8f * u, 0.95f * Math.min(1f, u * 4f) * (1f - u * 0.6f));
+            }
+            for (int k = 0; k < 16; k++) {
+                float a = 6.2832f * (k + hash(k, sd, 975)) / 16f, d = (0.1f + 1.35f * e) * (0.25f + 0.9f * hash(k, sd, 976)) * s, sz = (0.8f + 1.1f * e) * s * (0.7f + 0.6f * hash(k, sd, 977));
+                fx.add(FireFx.FLAME, bm[0] + d * (float) Math.cos(a), y0 + 1.1f * e * hash(k, sd, 978), bm[1] + d * (float) Math.sin(a), sz, sz * 1.15f, hash(k, sd, 979), 0.08f + 0.87f * u, 1f);
+            }
+            for (int k = 0; k < 14; k++) {
+                float a = 6.2832f * hash(k, sd, 980), v = 1.6f + 2.4f * hash(k, sd, 981), t = bm[2];
+                fx.add(FireFx.SPARK, bm[0] + v * t * 1.6f * (float) Math.cos(a), y0 + (2f + 4f * hash(k, sd, 982)) * t - 5f * t * t, bm[1] + v * t * 1.6f * (float) Math.sin(a), 0.22f, 0.22f, 0.5f, 0f, 1f - u);
+            }
         }
     }
 
@@ -5261,7 +5285,7 @@ public final class Scene3D {
             lightAt(x, z, 1f);
             MeshBuilder rk = mb(K_ROCK, z);
             float sh = 1.2f + 0.4f * r.nextFloat();
-            rk.colorf(sh * lt[0], sh * 0.9f * lt[1], sh * 0.82f * lt[2]);
+            rk.colorf(sh * 0.62f * lt[0], sh * 0.53f * lt[1], sh * 0.46f * lt[2]);
             float sz = 0.35f + 0.7f * r.nextFloat();
             rk.rock(x, y, z, sz * (0.8f + 0.4f * r.nextFloat()), sz * (0.6f + 0.6f * r.nextFloat()), sz, r.nextInt(9999), 7, 5);
         }
@@ -5274,7 +5298,7 @@ public final class Scene3D {
             for (int c = 0; c < nc; c++) {
                 float h = 0.15f + 0.3f * r.nextFloat();
                 if (gold) gl.colorf(1f, 0.8f, 0.35f); else gl.colorf(0.35f + 0.2f * r.nextFloat(), 0.75f, 1f);
-                gl.bipyramid(x - side * 0.15f * r.nextFloat(), y + (r.nextFloat() - 0.3f) * 0.3f, z + (r.nextFloat() - 0.5f) * 0.5f, 0.04f + 0.05f * r.nextFloat(), h, 6);
+                gl.quartz(x - side * 0.15f * r.nextFloat(), y + (r.nextFloat() - 0.3f) * 0.3f, z + (r.nextFloat() - 0.5f) * 0.5f, 0.04f + 0.05f * r.nextFloat(), h, r.nextInt(99));
             }
         }
         buildRails(w, z0, z1, r);
@@ -5289,7 +5313,7 @@ public final class Scene3D {
             float u = r.nextFloat();
             if (u < 0.4f) {
                 MeshBuilder rk = mb(K_ROCK, z);
-                rk.colorf(0.8f * lt[0], 0.72f * lt[1], 0.66f * lt[2]);
+                rk.colorf(0.56f * lt[0], 0.49f * lt[1], 0.43f * lt[2]);
                 for (int q = 0; q < 3; q++) rk.rock(x + side * 0.25f * r.nextFloat(), y, z + (r.nextFloat() - 0.5f) * 0.8f, 0.12f + 0.2f * r.nextFloat(), 0.1f + 0.15f * r.nextFloat(), 0.12f + 0.2f * r.nextFloat(), r.nextInt(999), 7, 5);
             } else if (u < 0.6f) {                                      // barile
                 MeshBuilder p = mb(K_PROP, z);
@@ -5358,7 +5382,7 @@ public final class Scene3D {
                     float rx = cx + s2 * 0.25f;
                     p.colorf(0.28f * lt[0], 0.22f * lt[1], 0.18f * lt[2]);
                     p.box(rx, gy + 0.17f, z + 0.5f, 0.08f, 0.05f, 1.0f);
-                    p.colorf(0.46f * lt[0], 0.45f * lt[1], 0.46f * lt[2]);
+                    p.colorf(0.33f * lt[0], 0.345f * lt[1], 0.37f * lt[2]);
                     p.box(rx, gy + 0.22f, z + 0.5f, 0.05f, 0.04f, 1.0f);
                 }
             }
@@ -5403,7 +5427,7 @@ public final class Scene3D {
                     else {                                              // cristallo che brilla nella roccia
                         MeshBuilder p = mb(K_GLOW, z);
                         p.colorf(0.45f, 0.8f, 1.0f);
-                        p.bipyramid(x, y + 0.3f, z, 0.12f + 0.12f * r.nextFloat(), 0.35f + 0.3f * r.nextFloat(), 6);
+                        p.quartz(x, y + 0.3f, z, 0.12f + 0.12f * r.nextFloat(), 0.35f + 0.3f * r.nextFloat(), r.nextInt(99));
                     }
                 }
             }
@@ -5426,7 +5450,7 @@ public final class Scene3D {
         // meshes dinamiche
         MeshBuilder b = new MeshBuilder();
         mineCart(b);
-        cartMesh = b.build(-1, false, true);
+        cartMesh = b.wrap(0, 1.3f).build(com.valeriodipaolo.platformgame.core.Img.R3F_METAL, false, true);
         cartMesh.spec = 0.35f; cartMesh.shine = 22f;
         b = new MeshBuilder();
         b.quad(-0.5f, 0.02f, -0.5f, 0.5f, 0.02f, -0.5f, 0.5f, 0.02f, 0.5f, -0.5f, 0.02f, 0.5f, 0, 1, 0, 0, 0, 1, 1);
@@ -5465,7 +5489,7 @@ public final class Scene3D {
         b.roundBox(0, 1.33f, 0, 0.34f, 0.07f, 0.34f, 0.02f);                    // cappello
         b.colorf(0.12f, 0.12f, 0.14f);
         for (int k = 0; k < 5; k++) b.box(-0.141f, 0.85f + k * 0.07f, 0, 0.005f, 0.035f, 0.16f);   // feritoie di raffreddamento
-        laserPost = b.build(-1, false, true);
+        laserPost = b.wrap(0, 1.1f).build(com.valeriodipaolo.platformgame.core.Img.R3F_METAL, false, true);
         laserPost.spec = 0.45f; laserPost.shine = 30f;
         b = new MeshBuilder();
         b.colorf(1f, 0.25f, 0.18f);
@@ -5537,7 +5561,7 @@ public final class Scene3D {
                 float an = 6.2832f * j / SEG, ca = (float) Math.cos(an), sa = (float) Math.sin(an);
                 float rr = rad[i] * (1f + 0.09f * (float) Math.cos(an * RIBS));
                 P[i][j] = new float[] {c[i][0] + (sx * ca + wx * sa) * rr, c[i][1] + (sy * ca + wy * sa) * rr, c[i][2] + (sz * ca + wz * sa) * rr, an};
-                float nb = 0.35f * (float) Math.sin(an * RIBS);                   // normale inclinata sui fianchi delle costole
+                float nb = 0.30f * (float) Math.sin(an * RIBS);                   // normale inclinata sui fianchi delle costole
                 float cn = (float) Math.cos(an + nb), sn = (float) Math.sin(an + nb);
                 N[i][j] = new float[] {sx * cn + wx * sn, sy * cn + wy * sn, sz * cn + wz * sn};
             }
@@ -5547,17 +5571,17 @@ public final class Scene3D {
             float[] v = P[i + t[0]][j + t[1]], nn = N[i + t[0]][j + t[1]];
             float crest = 0.5f + 0.5f * (float) Math.cos(v[3] * RIBS);
             float spine = crest > 0.93f && ((int) (v[1] * 23f + j) & 3) == 0 ? 1f : 0f;     // file di spine chiare sulle creste
-            float k = (0.55f + 0.45f * crest) * tone;
+            float k = (0.76f + 0.24f * crest) * tone;
             // verde salvia polveroso (non verde plastica), chiazzato; al piede la scorza grigio-bruna, legnosa e screpolata
             float mot = 0.88f + 0.24f * vnoise(v[0] * 6f + v[2] * 4f, v[1] * 5f, 77);
             float cork = Math.max(0f, Math.min(1f, 1f - (v[1] - c[0][1]) / 0.45f));
-            float gr = (0.21f + 0.06f * cork) * k * mot, gg = (0.3f - 0.04f * cork) * k * mot, gb = (0.2f + 0.02f * cork) * k * mot;
-            p.colorf((gr + 0.55f * spine) * lr, (gg + 0.45f * spine) * lg, (gb + 0.3f * spine) * lb);
+            float gr = (0.30f + 0.06f * cork) * k * mot, gg = (0.375f - 0.07f * cork) * k * mot, gb = (0.265f + 0.00f * cork) * k * mot;
+            p.colorf((gr + 0.26f * spine) * lr, (gg + 0.22f * spine) * lg, (gb + 0.16f * spine) * lb);
             p.vert(v[0], v[1], v[2], nn[0], nn[1], nn[2], 0, 0);
         }
         // calotta in cima
         float[] tp = c[n - 1];
-        p.colorf(0.24f * tone * lr, 0.32f * tone * lg, 0.22f * tone * lb);
+        p.colorf(0.31f * tone * lr, 0.38f * tone * lg, 0.27f * tone * lb);
         p.ellipsoid(tp[0], tp[1], tp[2], rad[n - 1] * 1.05f, rad[n - 1] * 0.7f, rad[n - 1] * 1.05f, 10, 5);
     }
 
@@ -5645,8 +5669,8 @@ public final class Scene3D {
             Mat4.setIdentity(m);
             Mat4.translate(m, xr, groundAt(Math.max(-2.4f, Math.min(2.4f, xr)), z) + y, z);
             float st = 0.04f + 0.2f * Math.abs(push);
-            Mat4.scale(m, st * 1.5f + 0.012f, 0.012f, 0.012f);                    // granelli, non trattini
-            g.draw(dustMote, m, 1, 1, 1, 0.35f + 0.4f * Math.abs(push), 1);
+            Mat4.scale(m, st * 0.5f + 0.010f, 0.010f, 0.010f);                    // granelli, non trattini
+            g.draw(dustMote, m, 1, 1, 1, 0.22f + 0.20f * Math.abs(push), 1);
         }
     }
 }

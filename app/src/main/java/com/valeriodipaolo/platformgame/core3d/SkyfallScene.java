@@ -51,11 +51,7 @@ final class SkyfallScene {
         b.box(0, 0, 0, 0.025f, 1f, 0.025f);
         streak = b.build(-1, true, true);
         streak.castShadow = false;
-        b = new MeshBuilder().color(46, 214, 204);
-        b.bipyramid(0, 0, 0, 0.36f, 0.64f, 6);
-        gem = b.build(-1, false, true);
-        gem.spec = 0.9f;
-        gem.shine = 60f;
+        gem = Scene3D.buildGem();
         coin = CoinModel.build();
         buildFunnel();
         canopy = buildChute();
@@ -506,7 +502,7 @@ final class SkyfallScene {
             if (gm[3] != 0 || gm[1] < yMin || gm[1] > yMax) continue;
             Mat4.setIdentity(m);
             Mat4.translate(m, gm[0], gm[1], gm[2]);
-            Mat4.rotateY(m, spin + gm[1]);
+            Mat4.rotateY(m, spin + gm[1]); Mat4.scale(m, 1.7f, 1.7f, 1.7f);
             g.draw(gem, m, 1, 1, 1, 1, 0.25f);
         }
         if (s.coin != null && !s.coinTaken && s.coin[1] > yMin && s.coin[1] < yMax) {

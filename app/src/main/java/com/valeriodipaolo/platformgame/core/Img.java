@@ -162,7 +162,7 @@ public final class Img {
             AU_CROWN = MO_SHADE + 1,
             /** Punti vita, e la mappa della storia: dieci fondali in fila, i posti dei livelli, i pulsanti (tools/gen_mappa.py). */
             HEART = AU_CROWN + 2, HEART_OFF = HEART + 1, MAP = HEART + 2, MAP_OPEN = MAP + 10, MAP_DONE = MAP_OPEN + 1, MAP_LOCK = MAP_OPEN + 2, MAP_MINI = MAP_OPEN + 3, MAP_GLOW = MAP_OPEN + 4, MAP_CLOUD = MAP_OPEN + 5, LIFE = MAP_OPEN + 6, LIFE_EXTRA = MAP_OPEN + 7,
-            COUNT = LIFE_EXTRA + 1;
+            R3F_METAL = LIFE_EXTRA + 1, COUNT = R3F_METAL + 2;
     /** I pezzi dei mondi aggiunti (temi 6 isola, 7 deserto, 8 fabbrica, 9 montagna), nell'ordine in cui stanno in NAMES. */
     public static final int L_SKY = 0, L_MOUNTAINS = 1, L_HILLS = 2, L_GROUND = 3, L_WALLS = 4, L_SLOPE = 5, L_FRINGE = 6, L_CRUMBLE = 7, L_THORN = 8, L_FOES = 9;
     static int world(int theme, int k) { return W_BASE + (theme - 6) * W_STEP + k; }
@@ -195,6 +195,7 @@ public final class Img {
             }
             t[R3H_ROCK] = R3H_CUMULI + 1; t[R3H_TURF] = R3H_CUMULI + 2; t[R3H_SLOPE] = R3H_CUMULI + 3;
             for (int i = 0; i < 3; i++) t[R3W_TURF + i] = R3W_TURF + 5 + i;
+            t[R3F_METAL] = R3F_METAL + 1;
             normalOf = t;
         }
         return img < 0 || img >= COUNT ? -1 : normalOf[img];
@@ -291,7 +292,7 @@ public final class Img {
         "w2_su", "w2_au", "w2_ar", "w2_fr", "w2_sp", "w2_hv", "w2_crumble",
         "w2_ci", "ch_crown_a", "ch_crown_b", "ch_hollow", "ch_puff", "ch_clock",
         "is_sky", "is_mountains", "is_hills", "is_ground", "is_walls", "is_slope", "is_fringe", "is_crumble", "is_thorn", "s2_6_0", "s2_6_1", "s2_6_2", "s2_6_3", "s2_6_4", "s2_6_5", "s2_6_6", "s2_6_7", "s2_6_8", "s2_6_9", "de_sky", "de_mountains", "de_hills", "de_ground", "de_walls", "de_slope", "de_fringe", "de_crumble", "de_thorn", "s2_7_0", "s2_7_1", "s2_7_2", "s2_7_3", "s2_7_4", "s2_7_5", "s2_7_6", "s2_7_7", "s2_7_8", "s2_7_9", "fa_sky", "fa_mountains", "fa_hills", "fa_ground", "fa_walls", "fa_slope", "fa_fringe", "fa_crumble", "fa_thorn", "s2_8_0", "s2_8_1", "s2_8_2", "s2_8_3", "s2_8_4", "s2_8_5", "s2_8_6", "s2_8_7", "s2_8_8", "s2_8_9", "bg_sky", "mo_mountains", "mo_hills", "mo_ground", "mo_walls", "mo_slope", "mo_fringe", "mo_crumble", "mo_thorn", "s2_9_0", "s2_9_1", "s2_9_2", "s2_9_3", "s2_9_4", "s2_9_5", "s2_9_6", "s2_9_7", "s2_9_8", "s2_9_9", "ne_ground", "ne_walls", "ne_slope", "ne_fringe", "is_palm", "mo_fir", "ne_fir", "ne_icicle", "mo_rock", "de_cactus", "fa_lamp", "ne_crumble", "ne_thorn", "ne_hills", "mo_den", "is_press", "fa_press", "fa_belt", "fa_roller", "fa_magnet", "de_quick", "is_vine", "de_press", "is_back", "de_back", "fa_back", "mg_chest", "mg_worm", "mg_worm_seg", "mg_barrel", "mg_skull", "mg_bot_ok", "mg_bot_bad", "mg_bot_off", "mo_back_earth", "mo_back_mine", "mo_back_crystal", "mo_back_ice", "mo_rim", "mo_timber", "mo_lantern", "mo_root", "mo_crystals", "mo_shrooms", "mo_nuts", "mo_bed", "mo_shelf", "ne_needle", "ne_thin", "mo_nest", "ne_rim", "mo_shade", "au_crown_a", "au_crown_b",
-        "heart", "heart_off", "map_0", "map_1", "map_2", "map_3", "map_4", "map_5", "map_6", "map_7", "map_8", "map_9", "map_open", "map_done", "map_lock", "map_mini", "map_glow", "map_cloud", "life", "life_extra"
+        "heart", "heart_off", "map_0", "map_1", "map_2", "map_3", "map_4", "map_5", "map_6", "map_7", "map_8", "map_9", "map_open", "map_done", "map_lock", "map_mini", "map_glow", "map_cloud", "life", "life_extra", "r3f_metal", "r3f_metal_n"
     };
 
     /** L'immagine del sottosuolo (una delle U2_) nella serie della stagione th. */
