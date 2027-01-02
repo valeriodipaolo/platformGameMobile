@@ -16,8 +16,8 @@ final class CoinModel {
         b.color(240, 176, 48);
         star(b, 0.04f, 0.075f, 0.17f, 0.07f);
         star(b, -0.04f, -0.075f, 0.17f, 0.07f);
-        Mesh m = b.wrap(0, 1.3f).build(com.valeriodipaolo.platformgame.core.Img.FOE_PENGFUR, false, true);      // oro un po' usurato
-        m.spec = 0.45f;
+        Mesh m = b.wrap(0, 0.5f).build(com.valeriodipaolo.platformgame.core.Img.FOE_PENGFUR, false, true);      // oro un po' usurato
+        m.spec = 0.34f;
         m.shine = 34f;
         return m;
     }

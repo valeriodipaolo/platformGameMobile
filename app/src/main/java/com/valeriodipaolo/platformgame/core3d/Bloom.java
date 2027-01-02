@@ -29,7 +29,7 @@ final class Bloom {
                 float nx = vy * uz - vz * uy, ny = vz * ux - vx * uz, nz = vx * uy - vy * ux, l = Math.max(1e-6f, (float) Math.sqrt(nx * nx + ny * ny + nz * nz)) * (ny < 0 ? -1f : 1f) * (f == 0 ? 1f : -1f);
                 float m = sm(v[3]), g = (f == 0 ? 1f : 0.72f) * (0.70f + 0.30f * sm(v[3] * 3f)) * (1f - vein * Math.max(0f, 1f - Math.abs(v[4]) * 3f));
                 b.colorf((c0[0] + (c1[0] - c0[0]) * m) * g, (c0[1] + (c1[1] - c0[1]) * m) * g, (c0[2] + (c1[2] - c0[2]) * m) * g);
-                b.vert(v[0], v[1] - f * 0.004f, v[2], nx / l, ny / l, nz / l, v[4] * 0.5f + 0.5f, v[3] * 1.4f);
+                b.vert(v[0], v[1] - f * 0.004f, v[2], nx / l, Math.abs(ny / l), nz / l, v[4] * 0.5f + 0.5f, v[3] * 1.4f);
             }
         }
     }

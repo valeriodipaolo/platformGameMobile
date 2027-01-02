@@ -671,6 +671,27 @@ final class Wood {
         return Math.max(lake(w, z) - 2f, y);
     }
 
+    /** Dietro le rupi la montagna scende a picco: lì la maglia larga delle colline (un'erba scura stirata, staccata dalla parete) non va bene. */
+    private static boolean steep(World3D w, int side, int z) {
+        for (int q = -4; q <= 8; q += 2) if (w.flank.y(side * (w.HALF + 14.6f), Math.max(0f, Math.min(w.length, z + q))) > lake(w, z) + 5f) return true;
+        return false;
+    }
+
+    /** Il retro delle rupi: la stessa roccia della parete, a maglia fitta, attaccata al filo del fianco. */
+    private void back(World3D w, int side, int za, int zb) {
+        float[] X = {w.HALF + 14.6f, w.HALF + 15.1f, 18.2f, 19f, 20f, 21f, 22.4f, 24f};
+        for (int z = za; z < zb; z++) for (int i = 0; i + 1 < X.length; i++) {
+            float[][] v = {{X[i], z}, {X[i + 1], z}, {X[i + 1], z + 1}, {X[i], z + 1}};
+            for (int h = 0; h < 2; h++) {
+                float[][] p = new float[3][]; for (int k = 0; k < 3; k++) { float[] q = v[h == 0 ? k : k == 0 ? 0 : k + 1]; float x = side * q[0]; p[k] = new float[] {x, q[0] < w.HALF + 14.7f ? w.flank.y(x, q[1]) : land(w, x, q[1]) + (q[0] > 23f ? 0f : 1.5f * (Scene3D.vnoise(x * 0.5f, q[1] * 0.45f, 104) - 0.5f)), q[1]}; }
+                float ux = p[1][0] - p[0][0], uy = p[1][1] - p[0][1], uz = p[1][2] - p[0][2], vx = p[2][0] - p[0][0], vy = p[2][1] - p[0][1], vz = p[2][2] - p[0][2];
+                float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz) * (ny < 0 ? -1f : 1f); if (Math.abs(l) < 1e-6f) continue;
+                boolean rk = Math.abs(ny / l) < 0.71f; MeshBuilder b = s.mb(rk ? Scene3D.K_FOREST : Scene3D.K_BANK, z);
+                for (float[] q : p) { s.lightAt(q[0], q[2], 1f); if (rk) b.colorf(s.lt[0] * rock[0], s.lt[1] * rock[1], s.lt[2] * rock[2]); else b.colorf(s.lt[0] * soil, s.lt[1] * soil * soilG, s.lt[2] * soil * soilB); b.vert(q[0], q[1], q[2], nx / l, ny / l, nz / l, rk ? q[2] * 0.5f : q[0] * 0.5f, rk ? q[1] * 0.5f : q[2] * 0.5f); }
+            }
+        }
+    }
+
     private void far(World3D w, int z0, int z1) {
         MeshBuilder b = new MeshBuilder(), t = new MeshBuilder();
         float[] X = {17.4f, 19, 21, 24, 28, 33, 39, 46, 56, 70, 90, 120, 170, 260};
@@ -679,6 +700,7 @@ final class Wood {
             for (int z = za; z < zb; z += 4) for (int i = 0; i + 1 < X.length; i++) {
                 float[][] v = {{X[i], z}, {X[i + 1], z}, {X[i + 1], z + 4}, {X[i], z + 4}};
                 float lz = lake(w, z); if (land(w, side * X[i], z) < lz - 1f && land(w, side * X[i + 1], z) < lz - 1f && land(w, side * X[i + 1], z + 4) < lz - 1f) continue;
+                if (X[i] < 24f && w.land < 2 && w.alp == 0 && z + 4 > z0 && z < z1 && steep(w, side, z)) { if (i == 0) back(w, side, Math.max(z0, z), Math.min(z1, z + 4)); continue; }
                 float mxq = side * 0.5f * (X[i] + X[i + 1]); boolean face = (w.alp > 0 || w.land == 2) && Math.abs(land(w, mxq + 1f, z + 2f) - land(w, mxq - 1f, z + 2f)) > 1.5f;
                 for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
                     float x = side * v[k][0], zz = v[k][1], y = land(w, x, zz), nx = y - land(w, x + 1f, zz), nz = y - land(w, x, zz + 1f), l = (float) Math.sqrt(nx * nx + nz * nz + 1f), c = y < lake(w, zz) + 0.5f ? 0.55f : 0.42f;

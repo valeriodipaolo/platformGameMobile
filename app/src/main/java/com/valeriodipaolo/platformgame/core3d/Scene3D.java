@@ -4523,16 +4523,23 @@ public final class Scene3D {
 
     static void palm(MeshBuilder tb, MeshBuilder pb, float[] lt, float x, float y, float z, float h, Random r) {
         float lean = (x > 0 ? 1 : -1) * (0.4f + 0.5f * r.nextFloat()), rz = (r.nextFloat() - 0.5f) * 0.8f;
-        int n = 7;
+        int n = Math.max(12, Math.round(h * 3.4f));                       // tronco vero: anelli delle vecchie foglie, piede svasato, corteccia grigia e fibrosa
         float[][] c = new float[n][];
         float[] rad = new float[n];
         for (int i = 0; i < n; i++) {
             float t = i / (float) (n - 1);
             c[i] = new float[] {x + lean * t * t * h * 0.35f, y + t * h, z + rz * t * t};
-            rad[i] = 0.16f - 0.06f * t;
+            rad[i] = (0.155f - 0.06f * t + 0.07f * (float) Math.exp(-t * h * 2.2f)) * (i % 2 == 0 ? 1.07f : 0.93f);
         }
-        float[] bark = {lt[0] * 1.15f, lt[1] * 1.0f, lt[2] * 0.8f};
-        FoeModels.tube(tb, c, rad, 7, FoeModels.flat(bark));
+        final float[] sun = {lt[0], lt[1], lt[2]}; final float y0 = y, hh = h; final int N = n;
+        int mk = tb.mark();
+        FoeModels.tube(tb, c, rad, 9, new FoeModels.Paint() {
+            @Override void col(float t, float a, float px, float py, float pz, float[] o) {
+                float q = (py - y0) / hh, k = (((int) (q * (N - 1) + 0.5f)) % 2 == 0 ? 1.45f : 1.0f) * (0.85f + 0.3f * vnoise(a * 2f, py * 3f, 37)) * (0.72f + 0.28f * Math.min(1f, q * 4f));
+                o[0] = sun[0] * k; o[1] = sun[1] * k * 0.93f; o[2] = sun[2] * k * 0.84f;
+            }
+        });
+        tb.wrap(mk, 0.9f);
         float[] top = c[n - 1];
         // chioma: fronde pennate vere (r3j_frond), ognuna una striscia curva lungo il rachide piegata a V verso il basso,
         // le foglioline pendono dai due lati; quelle giovani in alto più dritte, le vecchie in basso ricadono e sono più scure
