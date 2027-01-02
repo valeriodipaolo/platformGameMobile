@@ -450,7 +450,7 @@ public final class GlShaders {
             + "    float ny = dot(n, uUpV);\n"
             + "    tw = vec3(abs(n.x), max(ny, 0.0), sqrt(max(0.0, 1.0 - n.x * n.x - ny * ny)));\n"
             + "    tw = tw * tw * tw; tw /= tw.x + tw.y + tw.z + 0.001;\n"
-            + "    ta = vec2(vUV.y, -wy) * 0.42; tb = vUV * 0.42; tc = vec2(vUV.x, -wy) * 0.42;\n"
+            + "    ta = vec2(vUV.y, -wy) * 0.21; tb = vUV * 0.21; tc = vec2(vUV.x, -wy) * 0.21;\n"
             + "    t = texture2D(uTex, ta) * tw.x + texture2D(uTex, tb) * tw.y + texture2D(uTex, tc) * tw.z;\n"
             + "    float st = fnoise(vec2((vUV.x + vUV.y) * 0.42, wy * 0.16)) * 0.6 + fnoise(vec2((vUV.x - vUV.y) * 1.3 + 9.0, wy * 0.45)) * 0.4;\n"      // colature, strati, zone chiare e scure: la trama non si ripete
             + "    t.rgb *= mix(mix(vec3(0.62, 0.60, 0.60), vec3(1.22, 1.17, 1.10), smoothstep(0.25, 0.75, st)), vec3(1.0), smoothstep(0.55, 0.85, ny));\n"
@@ -480,6 +480,23 @@ public final class GlShaders {
             + "  float em = uEmissive, heat = 0.0;\n"
             + "  if (uSpec.y < -99.0) { vec4 k = crustAt(vCol * (-uSpec.y - 100.0)); srgb = k.rgb; heat = k.a * em * 2.5; em = 0.0; }\n"
             + "  vec3 alb = srgb * srgb;\n"
+            // cristallo (CRYSTAL): riflette cielo, orizzonte e sole, e dentro si vedono le facce di dietro, accese dove la luce esce verso chi guarda
+            + "  if (uSpec.y > 250.0 && uSpec.y < 300.0) {\n"
+            + "    vec3 g = -normalize(vP), rr = reflect(-g, n), q = refract(-g, n, 0.60);\n"
+            + "    float nv = max(dot(n, g), 0.0), fr = 0.05 + 0.95 * pow(1.0 - nv, 4.0), up = dot(rr, uUpV), ls = mix(0.35, 1.0, sunLight(0.7));\n"
+            + "    vec3 env = mix(vec3(0.05, 0.07, 0.05), vec3(0.42, 0.62, 0.90), smoothstep(-0.10, 0.45, up)) + vec3(0.85, 0.82, 0.70) * smoothstep(0.22, 0.0, abs(up - 0.06)) * 0.55;\n"
+            + "    env += vec3(1.0, 0.95, 0.82) * (pow(max(dot(rr, uLightV), 0.0), 90.0) * 5.0 + pow(max(dot(rr, uLightV), 0.0), 9.0) * 0.45) * ls;\n"
+            + "    vec3 k1 = normalize(vec3(0.62, 0.35, 0.70)), k2 = normalize(vec3(-0.80, 0.28, 0.53)), k3 = normalize(vec3(0.15, -0.90, 0.40));\n"
+            + "    vec2 u = vUV;\n"
+            + "    float f1 = step(0.0, sin(dot(q, k1) * 9.0 + (u.x - u.y) * 4.5)), f2 = step(0.0, sin(dot(q, k2) * 7.0 + (u.x + 0.4 * u.y) * 6.0 + 1.0)), f3 = step(0.0, sin(dot(q, k3) * 8.0 + (u.y * 1.2 + u.x * 0.5) * 7.0 + 2.0));\n"      // le facce in fondo, a spigoli netti
+            + "    float in1 = 0.05 + 0.26 * f1 * f2 + 0.20 * f3 * (1.0 - f1) + 0.12 * f2 + 0.42 * f1 * f3 * (1.0 - f2);\n"
+            + "    float glow = pow(max(dot(q, -uLightV) * 0.5 + 0.5, 0.0), 4.0), ed = smoothstep(0.045, 0.0, min(min(u.x, u.y), 1.0 - u.x - u.y));\n"
+            + "    vec3 c = alb * in1 * (0.55 + 0.75 * ls) + alb * glow * 0.40 * ls * (0.4 + 0.6 * f1) + vec3(0.25, 0.75, 0.72) * ed * 0.16;\n"
+            + "    c = mix(c, env, fr * 0.80 + 0.04) + vec3(1.0, 0.97, 0.9) * pow(max(dot(n, normalize(uLightV + g)), 0.0), 120.0) * 2.5 * ls;\n"
+            + "    c = mix(c, uFogColor * uFogColor, vFog); c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);\n"
+            + "    gl_FragColor = vec4(sqrt(clamp(c, 0.0, 1.0)), 1.0);\n"
+            + "    return;\n"
+            + "  }\n"
             + "  vec3 v = -normalize(vP);\n"
             + "  float nl = max(dot(n, uLightV), 0.0);\n"
             + "  float hemi = dot(n, uUpV) * 0.5 + 0.5;\n"
@@ -489,7 +506,7 @@ public final class GlShaders {
             + "  nl *= mix(sh, 1.0, uMood[2].w);\n"               // dove la luce rimbalza ovunque le ombre sono meno nere
             + "  float lum = dot(srgb, vec3(0.299, 0.587, 0.114));\n"
             + "  float cav = smoothstep(0.03, 0.4, lum);\n"                 // le parti scure della trama sono incavi: prendono meno luce dal cielo
-            + "  vec3 c = alb * (sun * (nl * 0.95) + amb * (1.6 * (0.62 + 0.38 * cav))) * uGrade;\n"
+            + "  vec3 c = alb * (sun * (nl * 0.95) + amb * (1.95 * (0.60 + 0.40 * cav))) * uGrade;\n"
             + "  if (uCut > 0.5) c += alb * sun * 0.3 * max(-dot(n, uLightV), 0.0) * sunLight(0.5) * uGrade;\n"   // foglie in controluce
             + "  if (uSpec.x > 0.0) {\n"
             + "    vec3 h = normalize(uLightV + v);\n"
@@ -604,6 +621,9 @@ public final class GlShaders {
     /** La mesh è vapore (Eden.VAPOR)? La sua trama è un rilievo, non un colore: col programma ridotto si vedrebbe a strisce viola e gialle (è successo fino al 27 dicembre). */
     public static boolean isCloud(Mesh m) { return !m.blend && !m.cutout && m.spec > -0.5f && m.shine > 350f && m.shine < 450f; }
 
+    /** Valore di Mesh.shine delle gemme. */
+    static final float CRYSTAL = 270f;
+
     /** La mesh si può disegnare col programma ridotto? */
     public static boolean isSolid(Mesh m) { return !m.blend && !m.cutout && m.spec > -0.5f && !isCloud(m); }
 
@@ -696,10 +716,10 @@ public final class GlShaders {
             + "  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));\n"
             + "  float green = clamp((c.g - max(c.r, c.b)) * 3.0, 0.0, 1.0);\n"
             + "  c = mix(vec3(l), c, 0.86 - 0.2 * green);\n"                         // colori meno da cartone, soprattutto il verde acido
-            + "  c = mix(c, c * c * (3.0 - 2.0 * c), 0.35);\n"                       // un po' di contrasto filmico
+            + "  c = mix(c, c * c * (3.0 - 2.0 * c), 0.24);\n"                       // un po' di contrasto filmico
             + "  c *= mix(vec3(0.94, 0.98, 1.07), vec3(1.03, 1.0, 0.95), smoothstep(0.05, 0.85, l));\n"   // ombre fredde, luci calde
             + "  vec2 q = vUV - 0.5;\n"
-            + "  c *= mix(0.68, 1.0, smoothstep(0.82, 0.28, length(q * vec2(1.0, 0.85))));\n"
+            + "  c *= mix(0.80, 1.0, smoothstep(0.86, 0.30, length(q * vec2(1.0, 0.85))));\n"
             + "  gl_FragColor = vec4(c, 1.0);\n"
             + "}\n";
 

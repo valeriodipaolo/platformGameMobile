@@ -34,7 +34,7 @@ public final class Scene3D {
             Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3_ROCK, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE};
     /** Chiome della giungla: verdi profondi, qualche verde acido e un albero in fiore. */
     static final float[][] JUNGLE_TINT = {{0.55f, 0.95f, 0.5f}, {0.4f, 0.8f, 0.42f}, {0.7f, 1.0f, 0.45f}, {0.45f, 0.9f, 0.6f}, {0.62f, 0.86f, 0.38f}, {1.0f, 0.62f, 0.5f}};
-    private static final int[] K_TEX_DESERT = {Img.R3S_SAND, Img.R3S_DUNE, Img.R3S_STONE, Img.R3S_SAND, Img.R3S_DUNE, Img.R3_BARK,
+    private static final int[] K_TEX_DESERT = {Img.R3S_SAND, Img.R3S_STONE, Img.R3S_STONE, Img.R3S_SAND, Img.R3S_DUNE, Img.R3_BARK,
             Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3_ROCK, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE};
     private static final int[] K_TEX_FACTORY = {Img.R3F_FLOOR, Img.R3F_PANEL, Img.R3F_BLOCK, Img.R3F_PANEL, Img.R3F_PANEL, Img.R3_BARK,
             Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3F_PANEL, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE};
@@ -311,9 +311,12 @@ public final class Scene3D {
             N[i][j] = new float[] {nx / l, ny / l, nz / l};
         }
         int[][] q = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
-        for (int i = 0; i + 1 < nu; i++) for (int j = 0; j + 1 < nv; j++) for (int[] k : q) {
-            float[] p = P[i + k[0]][j + k[1]];
-            rockVert(b, p, N[i + k[0]][j + k[1]], (uvZ ? p[2] : p[0]) * 0.4f, p[1] * 0.4f);
+        for (int i = 0; i + 1 < nu; i++) for (int j = 0; j + 1 < nv; j++) {
+            boolean flat = Math.abs(N[i][j][1]) + Math.abs(N[i + 1][j + 1][1]) > 1.35f;      // dove è quasi piano la trama si stende da sopra: di fianco si stirava in lunghe strisce
+            for (int[] k : q) {
+                float[] p = P[i + k[0]][j + k[1]];
+                rockVert(b, p, N[i + k[0]][j + k[1]], (uvZ ? p[2] : p[0]) * 0.4f, (flat ? uvZ ? p[0] : p[2] : p[1]) * 0.4f);
+            }
         }
     }
 
@@ -1541,7 +1544,11 @@ public final class Scene3D {
         else stripZ(b, -fw, fw, -PIT_DEPTH, z0, z1, 0.5f, 0.5f, 0.5f, 0.5f);   // a strisce: segue i dossi del terreno
         pitFloor = b.build(-1, false, true);
         if (melt) { pitFloor.spec = FireFx.LAVA; pitFloor.castShadow = false; }
-        if (spring || jungle) {                                    // nei burroni scorre un fiume: due piani d'acqua, quello sopra trasparente e mosso
+        if ((spring || jungle) && isle != 16 && isle != 18) {      // di giorno: acqua vera (lo shader dei laghi), con cielo e bosco riflessi; in giungla turchese
+            b = new MeshBuilder(); b.colorf(0.62f, 0f, 0f);
+            stripZ(b, -HALF - 1.4f, HALF + 1.4f, -0.72f, z0, z1, 0, 0, 1f, 1f);
+            pitFloor = b.build(-1, false, true); pitFloor.spec = Wood.WATER; pitFloor.shine = jungle ? 1f : 0f; pitFloor.castShadow = false;
+        } else if (spring || jungle) {                                    // nei burroni scorre un fiume: due piani d'acqua, quello sopra trasparente e mosso
             float wy = -0.75f, zl = (z1 - z0) / 3f;
             b = new MeshBuilder();
             float ww = HALF + 1.4f;
@@ -1950,10 +1957,10 @@ public final class Scene3D {
         float[][] base = {{0.55f, 0.98f, 0.95f}, {0.28f, 0.86f, 0.84f}, {0.12f, 0.66f, 0.7f}, {0.05f, 0.42f, 0.52f}};
         for (int r = 0; r + 1 < ring.length; r++) for (int k = 0; k < N; k++) {
             float tw = (r & 1) * 0.5f;                                              // le faccette di un giro sfalsate rispetto a quello dopo
-            float a0 = (k + tw) * 6.2832f / N, a1 = (k + 1 + tw) * 6.2832f / N, b0 = (k + 0.5f) * 6.2832f / N;
+            float a0 = (k + tw) * 6.2832f / N, a1 = (k + 1 + tw) * 6.2832f / N, b0 = (k + tw - 0.5f) * 6.2832f / N, b1 = (k + tw + 0.5f) * 6.2832f / N;      // ogni giro è sfalsato di mezzo passo: triangoli alternati, senza fessure
             float y0 = ring[r][1], r0 = ring[r][2], y1 = ring[r + 1][1], r1 = ring[r + 1][2];
             float[] p0 = {(float) Math.cos(a0) * r0, y0, (float) Math.sin(a0) * r0}, p1 = {(float) Math.cos(a1) * r0, y0, (float) Math.sin(a1) * r0};
-            float[] q0 = {(float) Math.cos(a0) * r1, y1, (float) Math.sin(a0) * r1}, q1 = {(float) Math.cos(a1) * r1, y1, (float) Math.sin(a1) * r1};
+            float[] q0 = {(float) Math.cos(b0) * r1, y1, (float) Math.sin(b0) * r1}, q1 = {(float) Math.cos(b1) * r1, y1, (float) Math.sin(b1) * r1};
             float[] c = base[Math.min(base.length - 1, r)];
             float var = 0.68f + 0.62f * (((k * 7 + r * 3) % 5) / 4f);                 // ogni faccetta riflette diversamente
             facet(b, p0, p1, q1, c, var);
@@ -1965,10 +1972,8 @@ public final class Scene3D {
             facet(b, new float[] {0, y, 0}, new float[] {(float) Math.cos(a1) * rr, y, (float) Math.sin(a1) * rr}, new float[] {(float) Math.cos(a0) * rr, y, (float) Math.sin(a0) * rr},
                     new float[] {0.75f, 1f, 1f}, 1f);
         }
-        b.colorf(0.85f, 1f, 1f);                                                   // il cuore luminoso
-        b.ellipsoid(0, 0.08f, 0, 0.07f, 0.12f, 0.07f, 8, 6);
         Mesh m = b.build(-1, false, true);
-        m.spec = 1.0f; m.shine = 90f;
+        m.spec = 1.0f; m.shine = GlShaders.CRYSTAL;
         return m;
     }
 
@@ -1982,8 +1987,8 @@ public final class Scene3D {
         if (nx * cx + nz * cz < 0 && Math.abs(ny) < 0.99f) { nx = -nx; ny = -ny; nz = -nz; }      // normale verso fuori
         b.colorf(Math.min(1f, c[0] * k), Math.min(1f, c[1] * k), Math.min(1f, c[2] * k));
         b.vert(p[0], p[1], p[2], nx, ny, nz, 0, 0);
-        b.vert(q[0], q[1], q[2], nx, ny, nz, 0, 0);
-        b.vert(r[0], r[1], r[2], nx, ny, nz, 0, 0);
+        b.vert(q[0], q[1], q[2], nx, ny, nz, 1, 0);
+        b.vert(r[0], r[1], r[2], nx, ny, nz, 0, 1);
     }
 
     /**
@@ -2401,42 +2406,42 @@ public final class Scene3D {
         bb.sway(0);
     }
 
-    /** Albero a foglie larghe d'autunno: tronco con rami, chioma fatta di lobi pieni e foglie sciolte sul contorno. */
+    /** Cespuglio: una massa in ombra e attorno le fronde. */
+    void bush(float x, float y, float z, float rh, float rv, float[] tc, float tone, float wind, Random r) {
+        if (ktex[K_CROWN] == Img.R3_BRANCH || ktex[K_CROWN] == Img.R3B_BRANCH || ktex[K_CROWN] == Img.R3C_BRANCH) { foliageLobe(mb(K_BLOB, z), x, y, z, rh, rv, rh, 7, 4, tc, tone, wind, r); return; }      // fra gli abeti le fronde sono rami d'abete
+        foliageLobe(mb(K_BLOB, z), x, y, z, rh * 0.82f, rv * 0.80f, rh * 0.82f, 7, 4, tc, 0.62f * tone, wind, r);
+        MeshBuilder cb = mb(K_CROWN, z); int n = rh > 0.6f ? 26 : 16;
+        for (int f = 0; f < n; f++) {
+            float u = 1f - 1.5f * (f + r.nextFloat()) / n, a = 6.2832f * r.nextFloat(), q = (float) Math.sqrt(Math.max(0f, 1f - u * u)), nx = q * (float) Math.cos(a), nz = q * (float) Math.sin(a), t = tone * (0.72f + 0.34f * (0.5f + 0.5f * u)) * (0.86f + 0.28f * r.nextFloat());
+            lcN = true; lcNx = nx; lcNy = u; lcNz = nz; leafCard(cb, x + nx * rh * 0.88f, y + u * rv * 0.88f, z + nz * rh * 0.88f, Math.max(0.30f, rh * (0.75f + 0.5f * r.nextFloat())), 6.28f * r.nextFloat(), 2.2f * (r.nextFloat() - 0.5f), tc, t, wind); lcN = false;
+        }
+    }
+
+    /**
+     * Albero a foglia larga (autunno, primavera, giungla): tronco che si apre in branche, masse interne piccole e in ombra, e attorno un guscio di fronde
+     * vere, ognuna illuminata come la parte di chioma a cui appartiene. lobes 4 = vicino al sentiero, 3 = seconda fila e cespugli.
+     */
     void broadleaf(float x, float y0, float z, float h, float rad, float tint, int lobes, Random r) {
         MeshBuilder tb = mb(K_TRUNK, z), cb = mb(K_CROWN, z), bb = mb(K_BLOB, z);
+        boolean near = lobes >= 4, bush = h < 3.4f;
         float[] tc = tints()[r.nextInt(tints().length)];
-        float k = 0.8f + 0.2f * tint;
-        tb.colorf(k, k * 0.92f, k * 0.84f);
-        float crownY = y0 + h * 0.62f, r0 = 0.1f + 0.016f * h, top = crownY + h * 0.05f;
-        tb.cylinder(x, y0 - 0.3f, y0 + 0.7f, z, r0 * 1.5f, r0 * 1.1f, 8, false, false);
-        tb.cylinder(x, y0 + 0.7f, top, z, r0 * 1.1f, r0 * 0.45f, 7, false, false);
-        float rh = rad * 1.3f + 0.3f, rv = h * 0.26f;
-        float wind = Math.min(1.4f, 0.4f + h * 0.1f);
-        int segs = lobes >= 4 ? 15 : 11, rings = lobes >= 4 ? 9 : 7;     // abbastanza per i ciuffi in rilievo e una sagoma non a poliedro
-        float[][] centers = new float[lobes][3];
-        for (int i = 0; i < lobes; i++) {
-            float a = r.nextFloat() * 6.283f + i * 2.4f;
-            float rr = i == 0 ? 0f : rh * (0.30f + 0.32f * r.nextFloat());
-            float cx = x + (float) Math.cos(a) * rr, cz = z + (float) Math.sin(a) * rr;
-            float cy = crownY + (i == 0 ? rv * 0.5f : rv * (r.nextFloat() * 1.0f - 0.35f));
-            float lr = rh * (i == 0 ? 0.86f : 0.58f + 0.2f * r.nextFloat());
-            centers[i][0] = cx; centers[i][1] = cy; centers[i][2] = cz;
-            if (i > 0) FoeModels.tube(tb, x, crownY - rv * 0.35f, z, cx, cy - lr * 0.2f, cz, r0 * 0.5f, r0 * 0.22f, 5, FoeModels.flat(new float[] {k, k * 0.92f, k * 0.84f}));
-            float[] ct = {tc[0] * (0.9f + 0.2f * r.nextFloat()), tc[1] * (0.88f + 0.24f * r.nextFloat()), tc[2] * (0.88f + 0.24f * r.nextFloat())};
-            float tone = (0.92f + 0.2f * r.nextFloat()) * (0.9f + 0.15f * tint);
-            foliageLobe(bb, cx, cy, cz, lr, lr * 1.0f, lr, segs, rings, ct, tone, wind, r);
-            // foglie sciolte sul contorno del lobo
-            // fronde sul contorno: grappoli di foglie che rompono il profilo del lobo e ne nascondono le facce
-            int fringe = lobes >= 4 ? 56 : 24;
-            for (int f = 0; f < fringe; f++) {
-                float fa = r.nextFloat() * 6.283f, fu = r.nextFloat() * 1.75f - 0.75f, fl = (float) Math.sqrt(1 - fu * fu);
-                float out = 0.9f + 0.2f * r.nextFloat();
-                float fx = cx + (float) Math.cos(fa) * fl * lr * out, fy = cy + fu * lr * 0.9f * out, fz = cz + (float) Math.sin(fa) * fl * lr * out;
-                float ts = (0.8f + 0.42f * (fu * 0.5f + 0.5f)) * (0.86f + 0.26f * r.nextFloat());
-                float[] lt2 = {ct[0] * (0.92f + 0.16f * r.nextFloat()), ct[1] * (0.88f + 0.22f * r.nextFloat()), ct[2] * (0.85f + 0.25f * r.nextFloat())};
-                float ox = fx - cx, oy = fy - cy + 0.25f * lr, oz = fz - cz, ol = (float) Math.sqrt(ox * ox + oy * oy + oz * oz) + 1e-4f;
-                lcN = true; lcNx = ox / ol; lcNy = oy / ol - 0.3f; lcNz = oz / ol;
-                leafCard(cb, fx, fy, fz, lr * (0.28f + 0.2f * r.nextFloat()), r.nextFloat() * 3.14f, (r.nextFloat() - 0.5f) * 1.4f, lt2, ts, wind);
+        float k = 0.8f + 0.2f * tint, r0 = 0.1f + 0.016f * h, lean = 0.05f * h * (r.nextFloat() - 0.5f), fork = h * (0.34f + 0.08f * r.nextFloat()), cr = rad * 1.45f + 0.35f, cy = y0 + h * 0.70f, ry = Math.max(h * 0.27f, cr * 0.62f), wind = Math.min(1.4f, 0.4f + h * 0.1f);
+        FoeModels.Paint bark = FoeModels.flat(new float[] {k, k * 0.92f, k * 0.84f});
+        FoeModels.tube(tb, new float[][] {{x, y0 - 0.3f, z}, {x, y0 + 0.4f, z}, {x + 0.4f * lean, y0 + fork * 0.6f, z}, {x + lean, y0 + fork, z}, {x + lean * 1.3f, cy, z}}, new float[] {r0 * 1.6f, r0 * 1.15f, r0 * 0.95f, r0 * 0.82f, r0 * 0.3f}, near ? 9 : 7, bark);
+        int nl = near ? 11 : bush ? 5 : 8, cards = near ? 34 : bush ? 24 : 26;
+        for (int i = 0; i < nl; i++) {
+            float a = i * 2.39996f + 0.5f * r.nextFloat(), up = 1f - 1.75f * (i + 0.5f) / nl, q = (float) Math.sqrt(Math.max(0f, 1f - up * up)), lr = cr * (near ? 0.46f : bush ? 0.60f : 0.52f) * (0.80f + 0.4f * r.nextFloat());
+            float px = x + lean + cr * 0.74f * q * (float) Math.cos(a), py = cy + ry * 0.74f * up + 0.06f * h * (r.nextFloat() - 0.5f), pz = z + cr * 0.74f * q * (float) Math.sin(a);
+            if (i % 2 == 1) FoeModels.tube(tb, new float[][] {{x + lean * 0.9f, y0 + fork * 0.94f, z}, {x + lean + (px - x - lean) * 0.45f, y0 + fork + (py - y0 - fork) * 0.62f, z + (pz - z) * 0.45f}, {px, py, pz}}, new float[] {r0 * 0.55f, r0 * 0.34f, r0 * 0.12f}, 5, bark);
+            foliageLobe(bb, px, py, pz, lr * 0.80f, lr * 0.66f, lr * 0.80f, near ? 8 : 6, near ? 5 : 4, tc, 0.58f * (0.9f + 0.15f * tint), wind, r);
+            for (int f = 0; f < cards; f++) {
+                float u = 1f - 1.85f * (f + r.nextFloat()) / cards, fa = 6.2832f * r.nextFloat(), fl = (float) Math.sqrt(Math.max(0f, 1f - u * u)), out = 0.70f + 0.32f * r.nextFloat();
+                float fx = px + lr * out * fl * (float) Math.cos(fa), fy = py + lr * 0.85f * out * u, fz = pz + lr * out * fl * (float) Math.sin(fa);
+                float nx = fx - x - lean + 0.8f * (fx - px), ny = (fy - cy) * 1.1f + 0.30f * cr + 0.8f * (fy - py), nz = fz - z + 0.8f * (fz - pz), nn = (float) Math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-4f;
+                float hi = sm((fy - cy + ry) / (1.7f * ry)), t = (0.9f + 0.15f * tint) * (0.66f + 0.46f * hi) * (0.86f + 0.28f * r.nextFloat());
+                float[] c = {tc[0] * (0.90f + 0.20f * r.nextFloat()), tc[1] * (0.88f + 0.22f * r.nextFloat()), tc[2] * (0.84f + 0.30f * r.nextFloat())};
+                lcN = true; lcNx = nx / nn; lcNy = ny / nn - 0.1f; lcNz = nz / nn;
+                leafCard(cb, fx, fy, fz, Math.max(0.42f, lr * (near ? 0.86f : 1.0f) * (0.75f + 0.5f * r.nextFloat())), 6.28f * r.nextFloat(), 1.5f * (r.nextFloat() - 0.5f), c, t, wind);
                 lcN = false;
             }
         }
@@ -2568,7 +2573,7 @@ public final class Scene3D {
             float bx = x + ca * size * 0.06f, bz = z + sa * size * 0.06f;
             float tx = bx + ca * size * lean, tz = bz + sa * size * lean;
             float px = -sa * hw, pz = ca * hw, tone = 0.95f + 0.2f * r.nextFloat();
-            float dk = 0.5f * tone;
+            float dk = 0.68f * tone;
             b.sway(0);
             b.colorf(lr * dk, lg * dk, lb * dk);
             b.vert(bx - px, y - 0.03f, bz - pz, ca * 0.3f, 0.95f, sa * 0.3f, 0, 1);
@@ -2795,7 +2800,7 @@ public final class Scene3D {
     }
 
     void fringeAt(float ax, float az, float bx, float bz, float nx, float nz, float top, float k0) {
-        if (dry == 22 || dry == 24 || lvl.eden) return;
+        if (dry == 22 || dry == 24 || lvl.eden || dry == 20 || lvl.land == 2) return;      // né in fabbrica, né in miniera, né sulla sabbia
         float mx = (ax + bx) * 0.5f, mz = (az + bz) * 0.5f;
         if (lvl.inCave(mx, mz)) return;                                    // in grotta l'erba non cresce
         float ex = (bx - ax) * 0.45f, ez = (bz - az) * 0.45f;                // un po' più larga del segmento: la frangia non ha buchi
@@ -2824,8 +2829,7 @@ public final class Scene3D {
             float rad = 0.22f + 0.2f * vnoise(mx * 2f, mz * 2f, 84);
             float[] tc = tints()[(int) (hsh * 997) % tints().length];
             float[] col = {tc[0] * lt[0] * 0.62f, tc[1] * lt[1] * 0.62f, tc[2] * lt[2] * 0.62f};
-            foliageLobe(mb(K_BLOB, (int) Math.floor(mz)), mx + nx * rad * 0.35f, top - rad * 0.35f, mz + nz * rad * 0.35f, rad * 1.2f, rad, rad * 1.2f, 7, 4,
-                    col, 0.95f, 0.3f, new Random((long) (mx * 1000 + mz * 7)));
+            bush(mx + nx * rad * 0.35f, top - rad * 0.35f, mz + nz * rad * 0.35f, rad * 1.2f, rad, col, 0.95f, 0.3f, new Random((long) (mx * 1000 + mz * 7)));
         }
     }
 
@@ -3592,7 +3596,7 @@ public final class Scene3D {
         // (le montagne sono già ritoccate nella texture)
 
         if (!heaven) g.draw(pitFloor, ident, 1, 1, 1, 1, isle == 18 ? 0.1f : jungle || spring ? 0.2f : fire || w.levelNo == 96 ? 1f : 0f);
-        if (spring || jungle) {
+        if (pitWater != null) {
             Mat4.setIdentity(m);
             Mat4.translate(m, 0.18f * (float) Math.sin(w.time * 0.7f), -0.7f + 0.03f * (float) Math.sin(w.time * 1.9f), 0.25f * (float) Math.sin(w.time * 0.5f));
             g.draw(pitWater, m, 1, 1, 1, jungle || spring ? 0.62f : 0.5f, isle == 18 ? 0.12f : jungle || spring ? 0.22f : 0.7f);
@@ -5640,7 +5644,7 @@ public final class Scene3D {
             Mat4.setIdentity(m);
             Mat4.translate(m, xr, groundAt(Math.max(-2.4f, Math.min(2.4f, xr)), z) + y, z);
             float st = 0.04f + 0.2f * Math.abs(push);
-            Mat4.scale(m, st + 0.03f, 0.03f, 0.03f);
+            Mat4.scale(m, st * 1.5f + 0.012f, 0.012f, 0.012f);                    // granelli, non trattini
             g.draw(dustMote, m, 1, 1, 1, 0.35f + 0.4f * Math.abs(push), 1);
         }
     }

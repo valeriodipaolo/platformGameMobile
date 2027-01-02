@@ -222,36 +222,38 @@ final class FoeModels3 {
     // ================================================================== tartaruga
     private Mesh tortShell, tortHead, tortLeg;
 
+    /** Gli scudi di una testuggine vera, visti da sopra (x, z da -1 a 1): cinque al centro, quattro per lato, e il giro dei marginali. */
+    private static final float[][] SCUTE = {{0, 0.78f}, {0, 0.40f}, {0, 0f}, {0, -0.40f}, {0, -0.78f}, {0.50f, 0.56f}, {0.56f, 0.18f}, {0.56f, -0.21f}, {0.48f, -0.58f}, {-0.50f, 0.56f}, {-0.56f, 0.18f}, {-0.56f, -0.21f}, {-0.48f, -0.58f}};
+
+    /** Il guscio: una cupola fitta di vertici, con i solchi fra uno scudo e l'altro, gli anelli di crescita in rilievo e le macchie scure su fondo giallo corno. */
+    private static void carapace(MeshBuilder b) {
+        final int NA = 72, NR = 26; final float RX = 0.27f, RY = 0.25f, RZ = 0.33f;
+        float[][][] p = new float[NR + 1][NA + 1][];
+        for (int i = 0; i <= NR; i++) for (int j = 0; j <= NA; j++) {
+            float q = i / (float) NR, a = j % NA * 6.2832f / NA, x = q * (float) Math.cos(a), z = q * (float) Math.sin(a), d0 = 9f, d1 = 9f; int id = 0;
+            for (int k = 0; k < SCUTE.length + 22; k++) {
+                float sx, sz; if (k < SCUTE.length) { sx = SCUTE[k][0]; sz = SCUTE[k][1]; } else { float m = (k - SCUTE.length + 0.5f) * 6.2832f / 22f; sx = 1.02f * (float) Math.cos(m); sz = 1.02f * (float) Math.sin(m); }
+                float d = (float) Math.sqrt((x - sx) * (x - sx) * 1.1f + (z - sz) * (z - sz)) + (k < SCUTE.length ? 0f : 0.075f); if (d < d0) { d1 = d0; d0 = d; id = k; } else if (d < d1) d1 = d;
+            }
+            float gap = d1 - d0, seam = FoeModels.sm(1f - gap / 0.055f), ring = (float) Math.sin(d0 * 62f), dome = (float) Math.sqrt(Math.max(0f, 1f - q * q * 0.97f)), up = 0.010f * (1f - d0 * 3f) - 0.014f * seam + 0.0018f * ring, lip = q > 0.9f ? 0.02f * (q - 0.9f) / 0.1f : 0f, k = 1f + up * 3f;
+            float n1 = hash01(id * 3.1f), dark = FoeModels.sm((0.50f + 0.25f * n1 - d0 / (id < SCUTE.length ? 0.26f : 0.18f)) * 3f) * (0.75f + 0.25f * n1), edge = FoeModels.sm((0.10f - gap) / 0.06f);
+            float[] o = {0.74f - 0.10f * n1, 0.58f - 0.10f * n1, 0.29f}; float dk = Math.max(0.80f * dark, 0.85f * edge), t = (0.92f + 0.08f * ring) * (1f - 0.55f * seam);
+            for (int c = 0; c < 3; c++) o[c] = (o[c] * (1f - dk) + new float[] {0.15f, 0.10f, 0.06f}[c] * dk) * t;
+            p[i][j] = new float[] {x * (RX * k + lip), 0.10f + RY * dome * k, z * (RZ * k + lip), o[0], o[1], o[2]};
+        }
+        for (int i = 0; i < NR; i++) for (int j = 0; j < NA; j++) for (int[] o : new int[][] {{0, 0}, {1, 1}, {1, 0}, {0, 0}, {0, 1}, {1, 1}}) {
+            int r = i + o[0], c = (j + o[1]) % NA; float[] v = p[r][c], n = new float[3], u0 = p[Math.max(0, r - 1)][c], u1 = p[Math.min(NR, r + 1)][c], w0 = p[Math.max(1, r)][(c + NA - 1) % NA], w1 = p[Math.max(1, r)][(c + 1) % NA];
+            float ax = u1[0] - u0[0], ay = u1[1] - u0[1], az = u1[2] - u0[2], bx = w1[0] - w0[0], by = w1[1] - w0[1], bz = w1[2] - w0[2];
+            n[0] = ay * bz - az * by; n[1] = az * bx - ax * bz; n[2] = ax * by - ay * bx; float l = (float) Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) + 1e-9f, sg = n[0] * v[0] + n[1] * (v[1] - 0.05f) + n[2] * v[2] < 0 ? -1f : 1f; if (r == 0) { n[0] = n[2] = 0; n[1] = l; sg = 1f; }
+            b.colorf(v[3], v[4], v[5]); b.vert(v[0], v[1], v[2], sg * n[0] / l, sg * n[1] / l, sg * n[2] / l, 0, 0);
+        }
+    }
+
+    private static float hash01(float v) { float s = (float) Math.sin(v * 12.9898f + 4.1f) * 43758.547f; return s - (float) Math.floor(s); }
+
     private void buildTortoise() {
         MeshBuilder b = new MeshBuilder();
-        final float[] scuteC = rgb(196, 160, 70), scuteB = rgb(52, 40, 26);
-        FoeModels.Paint shell = new FoeModels.Paint() {
-            @Override void col(float t, float an, float x, float y, float z, float[] o) {
-                // scudi: celle esagonali (centro giallo, bordo scuro), anelli di crescita
-                float gx = x * 9f, gz = z * 9f;
-                float cx = Math.round(gx), cz = Math.round(gz + ((int) Math.floor(gx + 0.5f) % 2 == 0 ? 0 : 0.5f));
-                float d = (float) Math.sqrt((gx - cx) * (gx - cx) + (gz - cz) * (gz - cz)) * 2f;
-                FoeModels.mix(scuteC, scuteB, FoeModels.sm((d - 0.75f) * 6f), o);
-                float rings = 0.9f + 0.1f * (float) Math.sin(d * 25f);
-                o[0] *= rings; o[1] *= rings; o[2] *= rings;
-                if ((float) Math.sin(an) < 0.15f) FoeModels.mix(o, rgb(70, 56, 36), 0.8f, o);     // bordo inferiore
-            }
-        };
-        FoeModels.ballZ(b, 0, 0.12f, 0, 0.27f, 0.22f, 0.32f, 26, 16, shell, 2f, 2f);
-        // scudi in rilievo: tre centrali e quattro per lato, ognuno una cupoletta con gli anelli di crescita
-        float[][] sc = {{0, 0.335f, 0.12f, 0.1f}, {0, 0.345f, -0.02f, 0.1f}, {0, 0.32f, -0.16f, 0.095f},
-};
-        for (float[] q : sc) {
-            final float cx = q[0], cz = q[2], r0 = q[3];
-            FoeModels.ballY(b, q[0], q[1] - 0.045f, q[2], r0 * 1.05f, 0.03f, r0 * 0.75f, 16, 6, new FoeModels.Paint() {
-                @Override void col(float t, float an, float x, float y, float z, float[] o) {
-                    float d = (float) Math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz)) / (r0 * 1.0f);
-                    FoeModels.mix(scuteC, scuteB, FoeModels.sm((d - 0.7f) * 5f), o);
-                    float ring = 0.85f + 0.15f * (float) Math.sin(d * 30f);
-                    o[0] *= ring; o[1] *= ring; o[2] *= ring;
-                }
-            }, 0, 0);
-        }
+        carapace(b);
         b.colorf(0.72f, 0.62f, 0.4f); b.ellipsoid(0, 0.1f, 0, 0.26f, 0.04f, 0.3f, 18, 6);   // piastrone
         tortShell = fin(b, -1, 0.2f, 18f);
         final float[] scale = rgb(120, 112, 80), scale2 = rgb(150, 140, 100);
@@ -260,11 +262,11 @@ final class FoeModels3 {
         FoeModels.ballZ(b, 0, 0.18f, 0.42f, 0.05f, 0.045f, 0.065f, 12, 8, twoTone(scale, scale2, rgb(180, 168, 120), 80f), 1f, 1f);
         b.colorf(0.05f, 0.04f, 0.03f); for (int s = -1; s <= 1; s += 2) b.ellipsoid(s * 0.035f, 0.195f, 0.45f, 0.01f, 0.01f, 0.008f, 6, 4);
         b.colorf(0.3f, 0.28f, 0.2f); b.ellipsoid(0, 0.17f, 0.48f, 0.02f, 0.008f, 0.012f, 6, 3);   // becco corneo
-        tortHead = fin(b, Img.FOE_FROG, 0.2f, 20f);
+        tortHead = fin(b, Img.FOE_SCALE, 0.2f, 20f);
         b = new MeshBuilder();
         FoeModels.tube(b, 0, 0.1f, 0, 0, 0f, 0.02f, 0.045f, 0.04f, 8, twoTone(scale, scale2, scale, 90f));
         for (int k = -1; k <= 1; k++) { b.colorf(0.25f, 0.22f, 0.16f); b.ellipsoid(k * 0.02f, 0.008f, 0.06f, 0.008f, 0.006f, 0.012f, 5, 3); }
-        tortLeg = fin(b, Img.FOE_FROG, 0.1f, 12f);
+        tortLeg = fin(b, Img.FOE_SCALE, 0.1f, 12f);
     }
 
     private Mesh hitRing, hitStar;

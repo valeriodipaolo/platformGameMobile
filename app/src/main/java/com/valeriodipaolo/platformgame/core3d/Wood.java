@@ -44,10 +44,10 @@ final class Wood {
     /** L'isola (1), il canyon del deserto (2). */
     static int land(int id) { return id == 88 ? 1 : id == 91 ? 2 : 0; }
     static final int[] K_TEX_ISLE = {Img.R3J_SAND, Img.R3J_SAND, Img.R3_ROCK, Img.R3J_GRASS, Img.R3W_ROCK, Img.R3_BARK, Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3W_ROCK, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE, -1, Img.R3M_TIMBER};
-    static final int[] K_TEX_CANYON = {Img.R3S_SAND, Img.R3S_DUNE, Img.R3S_STONE, Img.R3S_SAND, Img.R3S_DUNE, Img.R3_BARK, Img.R3J_CROWN, Img.R3A_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3S_DUNE, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE, -1, Img.R3M_TIMBER};
+    static final int[] K_TEX_CANYON = {Img.R3S_SAND, Img.R3S_STONE, Img.R3S_STONE, Img.R3S_SAND, Img.R3S_STONE, Img.R3_BARK, Img.R3J_CROWN, Img.R3A_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3S_STONE, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE, -1, Img.R3M_TIMBER};
     /** Tinta della roccia nel livello che si sta disegnando. */
     static float[] rock = ROCK;
-    static final float[] ROCK_ISLE = {0.80f, 0.74f, 0.66f}, ROCK_CANYON = {0.86f, 0.50f, 0.36f};
+    static final float[] ROCK_ISLE = {0.80f, 0.74f, 0.66f}, ROCK_CANYON = {1.12f, 0.72f, 0.52f};
     /** Chiaro della sabbia sui fianchi: quella del deserto, al sole, altrimenti brucia. */
     static float soil = 1.05f, soilG = 1f, soilB = 1f;
 
@@ -679,12 +679,12 @@ final class Wood {
             for (int z = za; z < zb; z += 4) for (int i = 0; i + 1 < X.length; i++) {
                 float[][] v = {{X[i], z}, {X[i + 1], z}, {X[i + 1], z + 4}, {X[i], z + 4}};
                 float lz = lake(w, z); if (land(w, side * X[i], z) < lz - 1f && land(w, side * X[i + 1], z) < lz - 1f && land(w, side * X[i + 1], z + 4) < lz - 1f) continue;
-                float mxq = side * 0.5f * (X[i] + X[i + 1]); boolean face = w.alp > 0 && Math.abs(land(w, mxq + 1f, z + 2f) - land(w, mxq - 1f, z + 2f)) > 1.5f;
+                float mxq = side * 0.5f * (X[i] + X[i + 1]); boolean face = (w.alp > 0 || w.land == 2) && Math.abs(land(w, mxq + 1f, z + 2f) - land(w, mxq - 1f, z + 2f)) > 1.5f;
                 for (int k : new int[] {0, 1, 2, 0, 2, 3}) {
                     float x = side * v[k][0], zz = v[k][1], y = land(w, x, zz), nx = y - land(w, x + 1f, zz), nz = y - land(w, x, zz + 1f), l = (float) Math.sqrt(nx * nx + nz * nz + 1f), c = y < lake(w, zz) + 0.5f ? 0.55f : 0.42f;
                     if (w.land == 2) { float up = y - lake(w, zz), st = 6.5f, band = (up * 0.55f + 0.6f * Scene3D.vnoise(x * 0.05f, zz * 0.05f, 123)) % 1f, k2 = Math.min(1f, 1.6f / l), q = 0.62f + 0.24f * k2; q *= 0.72f; b.colorf(q * 1.22f, q * (0.70f + 0.16f * k2 + (band < 0.3f ? 0.10f : 0f)), q * (0.46f + 0.14f * k2 + (band < 0.3f ? 0.12f : 0f))); } else
                     if (w.alp > 0) { float up = y - lake(w, zz), k2 = Math.min(1f, 1.5f / l), sn = sm((up - (w.alp == 2 ? 4f : 20f) + 16f * (Scene3D.vnoise(x * 0.07f, zz * 0.07f, 122) - 0.5f)) / 7f) * sm((k2 - 0.42f) / 0.30f), t0 = 0.62f + 0.34f * k2; b.colorf(t0 * 0.86f + (1.9f - t0) * sn, t0 * 0.90f + (1.95f - t0) * sn, t0 * 1.06f + (2.25f - t0) * sn); } else
-                    b.colorf(c, c, c); boolean st = w.alp > 0; float cu = 0.075f, su = st ? (face ? zz : x) * cu : x * 0.22f, sv = st ? (face ? y + 0.35f * x : 1.15f * zz) * cu : zz * 0.22f; b.vert(x, y, zz, nx / l, 1f / l, nz / l, su, sv);
+                    b.colorf(c, c, c); boolean st = w.alp > 0 || w.land == 2; float cu = 0.075f, su = st ? (face ? zz : x) * cu : x * 0.22f, sv = st ? (face ? y + 0.35f * x : 1.15f * zz) * cu : zz * 0.22f; b.vert(x, y, zz, nx / l, 1f / l, nz / l, su, sv);
                 }
             }
             Random r = new Random(41 + side);
@@ -702,7 +702,7 @@ final class Wood {
                 for (int k : new int[] {0, 1, 2, 0, 2, 3}) { float q = k < 2 ? 0.72f * c : c; if (w.alp == 2) t.colorf(q * 1.5f, q * 1.35f, q * 1.75f); else t.colorf(q, q, q); t.vert(p[k][0], p[k][1], z, 0, 0.80f, -0.60f, p[k][2], p[k][3]); }
             }
         }
-        hills = b.build(w.alp > 0 ? Img.R3H_ROCK : w.land == 2 ? Img.R3S_SAND : w.land == 1 ? Img.R3J_GRASS : Img.R3W_TURF, false, true); hills.castShadow = false;
+        hills = b.build(w.alp > 0 ? Img.R3H_ROCK : w.land == 2 ? Img.R3S_STONE : w.land == 1 ? Img.R3J_GRASS : Img.R3W_TURF, false, true); hills.castShadow = false;
         woods = t.build(Img.R3W_WOODS, false, true); woods.cutout = true; woods.castShadow = false;
     }
 

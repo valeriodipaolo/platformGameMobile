@@ -252,7 +252,7 @@ final class Decor {
         if (Math.abs(x) - half < need) x = Math.signum(x) * (half + need);
         float y = s.meshAt(x, z);
         light(x, z);
-        MeshBuilder bb = s.mb(Scene3D.K_BLOB, z), pb = s.mb(Scene3D.K_PROP, z);
+        MeshBuilder pb = s.mb(Scene3D.K_PROP, z);
         float[] tc = s.fire ? new float[] {0.62f * l[0], 0.42f * l[1], 0.3f * l[2]} : s.spring ? new float[] {0.6f * l[0], 1.0f * l[1], 0.46f * l[2]} : s.autumn ? new float[] {1.0f * l[0], 0.62f * l[1], 0.32f * l[2]} : new float[] {0.5f * l[0], 0.68f * l[1], 0.42f * l[2]};   // estate: verde bosco, non acido
         float[] berry = s.spring ? lit(255, 130, 176, 1.3f) : s.autumn ? lit(250, 150, 30, 1.3f) : lit(236, 40, 60, 1.3f);
         int lobes = 3 + r.nextInt(2);
@@ -260,7 +260,7 @@ final class Decor {
             float a = r.nextFloat() * 6.283f, d = i == 0 ? 0 : size * (0.45f + 0.35f * r.nextFloat());
             float cx = x + (float) Math.cos(a) * d, cz = z + (float) Math.sin(a) * d, lr = size * (i == 0 ? 0.75f : 0.5f + 0.2f * r.nextFloat());
             float cy = s.meshAt(cx, cz) + lr * 0.55f;
-            s.foliageLobe(bb, cx, cy, cz, lr, lr * 0.85f, lr, 6, 3, tc, 0.95f + 0.2f * r.nextFloat(), 0.35f, r);
+            s.bush(cx, cy, cz, lr, lr * 0.85f, tc, 0.95f + 0.2f * r.nextFloat(), 0.35f, r);
             pb.colorf(berry[0], berry[1], berry[2]);
             for (int k = 0; k < 4 && !s.fire; k++) {
                 float ba = r.nextFloat() * 6.283f, bu = 0.1f + 0.75f * r.nextFloat(), bs = (float) Math.sqrt(1 - bu * bu);

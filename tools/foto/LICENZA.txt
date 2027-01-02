@@ -1,0 +1,3 @@
+terreno.jpg (Ground037) e roccia.jpg (Rock023): fotografie di ambientCG.com, licenza Creative Commons CC0 1.0 (pubblico dominio).
+Prese dal repository ufficiale di Terrain3D (github.com/TokisanGames/Terrain3D, project/demo/assets/textures, asset_licenses.txt).
+*_h.jpg: la quota della superficie, dallo stesso file.

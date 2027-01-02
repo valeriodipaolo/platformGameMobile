@@ -15,6 +15,7 @@ final class FoeIsland2 {
         m.spec = spec; m.shine = -shine;                               // negativa: luce di contorno, come il protagonista
         return m;
     }
+    static Mesh done(MeshBuilder b, int tex, float spec, float shine) { Mesh m = b.build(tex, false, true); m.spec = spec; m.shine = -shine; return m; }
 
     private static float hash(float x, float y, float z) {
         float h = (float) Math.sin(x * 127.1f + y * 311.7f + z * 74.7f) * 43758.5f;
@@ -241,7 +242,7 @@ final class FoeIsland2 {
     /** Stalattite: roccia a strati di minerale, attaccata al soffitto con un tappo largo e spezzato, punta bagnata e lucida. */
     static Mesh stalactite() {
         MeshBuilder b = new MeshBuilder();
-        final float[] rockL = FoeModels.rgb(150, 128, 104), rockD = FoeModels.rgb(84, 70, 60), ore = FoeModels.rgb(190, 150, 90);
+        final float[] rockL = FoeModels.rgb(255, 236, 208), rockD = FoeModels.rgb(190, 168, 148), ore = FoeModels.rgb(190, 150, 90);
         float[] ys = {0.56f, 0.5f, 0.38f, 0.22f, 0.05f, -0.12f, -0.28f, -0.42f, -0.52f};
         float[] rr = {0.34f, 0.36f, 0.3f, 0.24f, 0.18f, 0.13f, 0.085f, 0.04f, 0.006f};
         float[][] c = new float[ys.length][];
@@ -254,7 +255,7 @@ final class FoeIsland2 {
                 if (band > 0.93f && y > -0.2f) FoeModels.mix(o, ore, 0.6f, o);                     // venature di minerale
                 if (y < -0.3f) FoeModels.mix(o, FoeModels.rgb(70, 64, 60), FoeModels.sm((-0.3f - y) / 0.2f) * 0.6f, o);   // punta bagnata, più scura
             }
-        }, 0, 0);
+        }, 3f, 2.2f);
         b.rough(mk, 0.035f, 2.4f, 77);
         // il tappo spezzato in alto: sassi irregolari
         b.colorf(rockD[0], rockD[1], rockD[2]);
@@ -265,7 +266,7 @@ final class FoeIsland2 {
         // goccia d'acqua appesa alla punta
         b.colorf(0.75f, 0.85f, 0.95f);
         b.ellipsoid(0, -0.56f, 0, 0.018f, 0.026f, 0.018f, 8, 5);
-        return done(b, 0.35f, 30f);
+        return done(b, com.valeriodipaolo.platformgame.core.Img.R3M_WALL, 0.30f, 30f);      // la stessa roccia della grotta
     }
 
     // ------------------------------------------------------------------ piranha
@@ -355,7 +356,7 @@ final class FoeIsland2 {
                 if (n > 0.86f && y > 0.36f) FoeModels.mix(o, redD, 0.8f, o);                    // tubercoli
                 if (y < 0.27f) FoeModels.mix(o, cream, FoeModels.sm((0.27f - y) / 0.05f), o);   // pancia
             }
-        }, 0, 0);
+        }, 5f, 3f);
         for (int k = -4; k <= 4; k++) {                                                       // dentelli sul bordo davanti
             float an = k * 0.16f;
             b.colorf(redD[0] * 1.2f, redD[1] * 1.2f, redD[2] * 1.2f);
@@ -363,7 +364,7 @@ final class FoeIsland2 {
         }
         b.colorf(cream[0] * 0.9f, cream[1] * 0.9f, cream[2] * 0.9f);
         b.ellipsoid(0, 0.18f, 0.08f, 0.22f, 0.04f, 0.15f, 12, 5);                               // bocca sotto il muso
-        Mesh body = done(b, 0.45f, 28f);
+        Mesh body = done(b, com.valeriodipaolo.platformgame.core.Img.FOE_SKIN, 0.40f, 34f);
         b = new MeshBuilder();
         for (int s = -1; s <= 1; s += 2) {
             FoeModels.tube(b, s * 0.09f, 0.4f, 0.24f, s * 0.11f, 0.52f, 0.27f, 0.018f, 0.015f, 6, FoeModels.flat(red));
@@ -380,12 +381,12 @@ final class FoeIsland2 {
         Mesh leg = done(b, 0.35f, 22f);
         b = new MeshBuilder();                                                                 // chela grossa con le dita dentate e la punta scura
         FoeModels.tube(b, new float[][] {{0, 0, 0}, {0.12f, 0.06f, 0.12f}, {0.16f, 0.12f, 0.24f}}, new float[] {0.045f, 0.06f, 0.07f}, 10, FoeModels.flat(red));
-        FoeModels.ballZ(b, 0.17f, 0.14f, 0.33f, 0.12f, 0.1f, 0.14f, 14, 9, FoeModels.ud(redD, red), 0, 0);
+        FoeModels.ballZ(b, 0.17f, 0.14f, 0.33f, 0.12f, 0.1f, 0.14f, 18, 12, FoeModels.ud(redD, red), 2.5f, 2f);
         FoeModels.tube(b, new float[][] {{0.13f, 0.16f, 0.42f}, {0.12f, 0.15f, 0.52f}, {0.1f, 0.12f, 0.58f}}, new float[] {0.045f, 0.035f, 0.012f}, 8, FoeModels.along(red, FoeModels.rgb(40, 20, 16)));
         FoeModels.tube(b, new float[][] {{0.22f, 0.1f, 0.42f}, {0.23f, 0.1f, 0.5f}, {0.2f, 0.12f, 0.56f}}, new float[] {0.04f, 0.03f, 0.01f}, 8, FoeModels.along(red, FoeModels.rgb(40, 20, 16)));
         b.colorf(cream[0], cream[1], cream[2]);
         for (int k = 0; k < 4; k++) b.bipyramid(0.165f, 0.13f, 0.44f + k * 0.03f, 0.008f, 0.014f, 3);
-        Mesh claw = done(b, 0.5f, 30f);
+        Mesh claw = done(b, com.valeriodipaolo.platformgame.core.Img.FOE_SKIN, 0.45f, 34f);
         return new Mesh[] {body, eyes, leg, claw};
     }
 }

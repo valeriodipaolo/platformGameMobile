@@ -19,6 +19,10 @@ gl = ctypes.CDLL("libGLESv2.so.2")
 vp_ = ctypes.c_void_p
 
 
+def pic(n):
+    p = os.path.join(RES, n + ".png"); return p if os.path.exists(p) else os.path.join(RES, n + ".jpg")
+
+
 def make_context(w, h):
     egl.eglGetDisplay.restype = vp_
     d = egl.eglGetDisplay(vp_(0))
@@ -158,7 +162,7 @@ class Replay:
     def texture(self, name):
         if name in self.tex:
             return self.tex[name]
-        im = Image.open(os.path.join(RES, name + ".png")).convert("RGBA")
+        im = Image.open(pic(name)).convert("RGBA")
         w, h = im.size
         p2 = (w & (w - 1)) == 0 and (h & (h - 1)) == 0
         if not p2 and w <= 512 and h <= 512:        # come sul telefono: le immagini piccole vanno a potenza di due
@@ -235,7 +239,7 @@ class Replay:
         for name, size, off in (("aPos", 3, 0), ("aNormal", 3, 12), ("aUV", 2, 24), ("aColor", 3, 32), ("aSway", 1, 44)):
             if self.a[name] >= 0:
                 gl.glVertexAttribPointer(self.a[name], size, GL_FLOAT, 0, st, vp_(off))
-        nm = m["tex"] and not m["blend"] and not m["cut"] and os.path.exists(os.path.join(RES, m["tex"] + "_n.png"))
+        nm = m["tex"] and not m["blend"] and not m["cut"] and os.path.exists(pic(m["tex"] + "_n"))
         if self.u["uNM"] >= 0:                                   # mappa di rilievo, come GlRenderer
             gl.glUniform1f(self.u["uNM"], ctypes.c_float(1 if nm else 0))
             if nm:
