@@ -33,7 +33,8 @@ public final class Scene3D {
     private static final int[] K_TEX_JUNGLE = {Img.R3J_GRASS, Img.R3J_SAND, Img.R3J_TEMPLE, Img.R3J_GRASS, Img.R3J_FOREST, Img.R3_BARK,
             Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3_ROCK, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE};
     /** Chiome della giungla: verdi profondi, qualche verde acido e un albero in fiore. */
-    static final float[][] JUNGLE_TINT = {{0.55f, 0.95f, 0.5f}, {0.4f, 0.8f, 0.42f}, {0.7f, 1.0f, 0.45f}, {0.45f, 0.9f, 0.6f}, {0.62f, 0.86f, 0.38f}, {1.0f, 0.62f, 0.5f}};
+    static final float[][] JUNGLE_TINT = {{1.02f, 1.12f, 0.92f}, {0.84f, 1.02f, 0.84f}, {1.18f, 1.16f, 0.82f}, {0.90f, 1.08f, 1.02f}, {1.10f, 1.06f, 0.78f}, {1.30f, 1.00f, 0.78f}};      // la fronda è già verde
+    static final float[][] JUNGLE_LEAF = {{0.55f, 0.95f, 0.5f}, {0.4f, 0.8f, 0.42f}, {0.7f, 1.0f, 0.45f}, {0.45f, 0.9f, 0.6f}, {0.62f, 0.86f, 0.38f}, {1.0f, 0.62f, 0.5f}};
     private static final int[] K_TEX_DESERT = {Img.R3S_SAND, Img.R3S_STONE, Img.R3S_STONE, Img.R3S_SAND, Img.R3S_DUNE, Img.R3_BARK,
             Img.R3J_CROWN, Img.R3J_TUFT, Img.R3_FERN, Img.R3J_FLOWERS, Img.R3_ROCK, Img.R3_RAY, Img.R3J_TREE, Img.R3J_FOLIAGE};
     private static final int[] K_TEX_FACTORY = {Img.R3F_FLOOR, Img.R3F_PANEL, Img.R3F_BLOCK, Img.R3F_PANEL, Img.R3F_PANEL, Img.R3_BARK,
@@ -1545,8 +1546,8 @@ public final class Scene3D {
         pitFloor = b.build(-1, false, true);
         if (melt) { pitFloor.spec = FireFx.LAVA; pitFloor.castShadow = false; }
         if ((spring || jungle) && isle != 16 && isle != 18) {      // di giorno: acqua vera (lo shader dei laghi), con cielo e bosco riflessi; in giungla turchese
-            b = new MeshBuilder(); b.colorf(0.62f, 0f, 0f);
-            stripZ(b, -HALF - 1.4f, HALF + 1.4f, -0.72f, z0, z1, 0, 0, 1f, 1f);
+            b = new MeshBuilder(); float[] wx = {-HALF - 1.4f, -HALF + 0.1f, -1.2f, 1.2f, HALF - 0.1f, HALF + 1.4f}, dp = {0.06f, 0.22f, 0.62f, 0.62f, 0.22f, 0.06f};      // vicino alle rive il fondale si vede
+            for (float z = z0; z < z1; z += 2f) for (int i = 0; i < 5; i++) for (int k : new int[] {0, 1, 2, 0, 2, 3}) { int c = i + (k == 1 || k == 2 ? 1 : 0); b.colorf(dp[c], 0f, 0f); b.vert(wx[c], -0.72f, z + (k >= 2 ? 2f : 0f), 0, 1, 0, 0, 0); }
             pitFloor = b.build(-1, false, true); pitFloor.spec = Wood.WATER; pitFloor.shine = jungle ? 1f : 0f; pitFloor.castShadow = false;
         } else if (spring || jungle) {                                    // nei burroni scorre un fiume: due piani d'acqua, quello sopra trasparente e mosso
             float wy = -0.75f, zl = (z1 - z0) / 3f;
@@ -2433,7 +2434,7 @@ public final class Scene3D {
             float a = i * 2.39996f + 0.5f * r.nextFloat(), up = 1f - 1.75f * (i + 0.5f) / nl, q = (float) Math.sqrt(Math.max(0f, 1f - up * up)), lr = cr * (near ? 0.46f : bush ? 0.60f : 0.52f) * (0.80f + 0.4f * r.nextFloat());
             float px = x + lean + cr * 0.74f * q * (float) Math.cos(a), py = cy + ry * 0.74f * up + 0.06f * h * (r.nextFloat() - 0.5f), pz = z + cr * 0.74f * q * (float) Math.sin(a);
             if (i % 2 == 1) FoeModels.tube(tb, new float[][] {{x + lean * 0.9f, y0 + fork * 0.94f, z}, {x + lean + (px - x - lean) * 0.45f, y0 + fork + (py - y0 - fork) * 0.62f, z + (pz - z) * 0.45f}, {px, py, pz}}, new float[] {r0 * 0.55f, r0 * 0.34f, r0 * 0.12f}, 5, bark);
-            foliageLobe(bb, px, py, pz, lr * 0.80f, lr * 0.66f, lr * 0.80f, near ? 8 : 6, near ? 5 : 4, tc, 0.58f * (0.9f + 0.15f * tint), wind, r);
+            foliageLobe(bb, px, py, pz, lr * 0.66f, lr * 0.55f, lr * 0.66f, near ? 8 : 6, near ? 5 : 4, tc, 0.80f * (0.9f + 0.15f * tint), wind, r);
             for (int f = 0; f < cards; f++) {
                 float u = 1f - 1.85f * (f + r.nextFloat()) / cards, fa = 6.2832f * r.nextFloat(), fl = (float) Math.sqrt(Math.max(0f, 1f - u * u)), out = 0.70f + 0.32f * r.nextFloat();
                 float fx = px + lr * out * fl * (float) Math.cos(fa), fy = py + lr * 0.85f * out * u, fz = pz + lr * out * fl * (float) Math.sin(fa);
@@ -3548,12 +3549,12 @@ public final class Scene3D {
         else if (spring) grade(g, 0.84f, 0.70f, 0.74f);                   // primavera: alba rosata
         else if (autumn) grade(g, 0.94f, 0.72f, 0.50f);                   // autunno: sole basso
         if (hillsOn) g.bend(hill, hillZ0, hillK);
-        if (aurora) grade(g, 0.21f, 0.37f, 0.70f);                        // notte polare
+        if (aurora) grade(g, 0.27f, 0.40f, 0.63f);                        // notte polare
         if (fire) grade(g, 1.45f, 0.95f, 0.74f);
         if (isle == 14) grade(g, 0.74f, 0.80f, 0.62f);
         if (isle == 16) grade(g, 0.92f, 0.52f, 0.36f);
         if (isle == 18) grade(g, 0.17f, 0.27f, 0.50f);
-        if (dry == 20) grade(g, 0.48f, 0.31f, 0.19f);                     // deserto: tramonto nella sabbia
+        if (dry == 20) grade(g, 0.52f, 0.40f, 0.29f);                     // deserto: tramonto nella sabbia
         if (dry == 22) grade(g, 0.40f, 0.33f, 0.31f);                     // fabbrica: turno di notte
         if (dry == 24) grade(g, 0.86f, 0.64f, 0.48f);                     // miniera: la luce la fanno le lanterne
         if (caveK > 0.01f) g.grade(gR * (1 - 0.1f * caveK), gG * (1 - 0.08f * caveK), gB * (1 - 0.03f * caveK));   // dentro la grotta anche il robot sta in penombra
@@ -3881,7 +3882,7 @@ public final class Scene3D {
             Mat4.rotateZ(m, w.time * 1.7f * hv + hz * 6.283f);
             float sz = (spring ? 0.1f : 0.15f) + (spring ? 0.07f : 0.11f) * hs;
             Mat4.scale(m, sz, sz, sz);
-            float[] c = jungle ? JUNGLE_TINT[(int) (hv * 4.999f)] : heaven ? GOLD_TINT[(int) (hv * 3.999f)] : spring ? PETAL_TINT[(int) (hv * 3.999f)] : LEAF_TINT[(int) (hv * 4.999f)];
+            float[] c = jungle ? JUNGLE_LEAF[(int) (hv * 4.999f)] : heaven ? GOLD_TINT[(int) (hv * 3.999f)] : spring ? PETAL_TINT[(int) (hv * 3.999f)] : LEAF_TINT[(int) (hv * 4.999f)];
             g.draw(leaf, m, c[0], c[1], c[2], 1, 0.15f);
         }
         if (spring && !w.winds.isEmpty()) petalGusts(w, g);
@@ -4552,7 +4553,7 @@ public final class Scene3D {
                     float[] b0 = {a0[0] + hx * w0, a0[1] - w0 * fall, a0[2] + hz * w0}, b1 = {a1[0] + hx * w1, a1[1] - w1 * fall, a1[2] + hz * w1};
                     float vA = 0.5f, vB = sgn < 0 ? 0.02f : 0.98f;
                     float nx = hx * 0.5f, ny = 0.85f, nz = hz * 0.5f;
-                    float l0 = tone * lt[0] * 1.55f, g0 = tone * lt[1] * 1.5f, bl0 = tone * lt[2] * 1.5f;
+                    float l0 = tone * lt[0] * 1.10f, g0 = tone * lt[1] * 0.98f, bl0 = tone * lt[2] * 1.15f;
                     float[][] q = {{a0[0], a0[1], a0[2], t0, vA, 1f}, {a1[0], a1[1], a1[2], t1, vA, 1f}, {b1[0], b1[1], b1[2], t1, vB, 0.78f},
                                    {a0[0], a0[1], a0[2], t0, vA, 1f}, {b1[0], b1[1], b1[2], t1, vB, 0.78f}, {b0[0], b0[1], b0[2], t0, vB, 0.78f}};
                     for (float[] v : q) {

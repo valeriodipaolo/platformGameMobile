@@ -112,19 +112,19 @@ def r3m_rock(): save("r3m_rock", fit(toned(earth, col(90, 76, 64), 0.2), (70, 58
 def r3m_wall(): save("r3m_wall", fit(toned(rock * cav, col(112, 92, 76), 0.6), (104, 84, 68), 1.2), rough, 7)
 def grass(name, tint, mean, k=0.45, thick=0.55):
     d = noise(21, 3, 5)[..., None]; g = toned(soil, col(*tint), k); e = fit(earth, (96, 78, 52)); m = np.clip(thick + 0.5 * green[..., None] + 0.35 * (d - 0.5), 0, 1); a, h = grown(e * (1 - m) + g * m, srough, m); save(name, fit(a, mean, 1.1), h, 6)
-def r3_grass(): grass("r3_grass", (78, 96, 48), (64, 82, 42))
+def r3_grass(): grass("r3_grass", (66, 92, 48), (58, 80, 42))
 def r3_forest(): grass("r3_forest", (80, 98, 46), (76, 82, 42), 0.6, 0.18)
-def r3w_turf(): grass("r3w_turf", (80, 102, 46), (74, 96, 42), 0.5, 0.62)
-def r3j_grass(): grass("r3j_grass", (62, 92, 40), (54, 82, 36), 0.45, 0.65)
+def r3w_turf(): grass("r3w_turf", (62, 94, 44), (62, 88, 42), 0.32, 0.62)
+def r3j_grass(): grass("r3j_grass", (52, 86, 40), (50, 78, 36), 0.45, 0.65)
 def r3j_forest(): grass("r3j_forest", (62, 80, 40), (58, 70, 36), 0.5, 0.15)
 def litter(name, n, mean, seed, size=15):
     q = np.full((1024, 1024, 1), 0.7); a, h = grown(toned(soil, col(100, 80, 46), 0.25), srough, q, 0.5); a, h = leaves(a, h, n, [(196, 122, 38), (176, 84, 30), (206, 158, 56), (150, 64, 30), (134, 96, 52), (110, 78, 46), (188, 140, 70)], size, seed); save(name, fit(a, mean, 1.0), h, 5)
 def r3a_grass(): litter("r3a_grass", 800, (108, 86, 48), 3)
 def r3a_forest(): litter("r3a_forest", 2600, (122, 88, 46), 4)
 def bloom(name, tint, mean, n, thick):
-    d = noise(22, 3, 5)[..., None]; g = toned(soil, col(*tint), 0.45); m = np.clip(thick + 0.5 * green[..., None] + 0.35 * (d - 0.5), 0, 1); a, h = grown(fit(earth, (96, 78, 52)) * (1 - m) + g * m, srough, m); a, h = leaves(a, h, n, [(244, 206, 214), (250, 232, 234), (232, 178, 194), (246, 240, 226)], 6.5, 6, True); save(name, fit(a, mean, 1.0), h, 4)
-def r3d_grass(): bloom("r3d_grass", (84, 104, 50), (78, 96, 48), 420, 0.58)
-def r3d_forest(): bloom("r3d_forest", (86, 102, 50), (82, 96, 48), 900, 0.35)
+    d = noise(22, 3, 5)[..., None]; g = toned(soil, col(*tint), 0.30); m = np.clip(thick + 0.5 * green[..., None] + 0.35 * (d - 0.5), 0, 1); a, h = grown(fit(earth, (96, 78, 52)) * (1 - m) + g * m, srough, m); a, h = leaves(a, h, n, [(244, 206, 214), (250, 232, 234), (232, 178, 194), (246, 240, 226)], 6.5, 6, True); save(name, fit(a, mean, 1.0), h, 4)
+def r3d_grass(): bloom("r3d_grass", (68, 98, 50), (70, 92, 48), 420, 0.58)
+def r3d_forest(): bloom("r3d_forest", (72, 98, 52), (74, 92, 48), 900, 0.35)
 def burnt(name, mean, seed, glow):
     l = lum(soil)[..., None]; ash = noise(seed, 3, 5)[..., None]; c = np.clip(l * col(92, 74, 62) / 0.3 * 0.62, 0, 1); c = c * (1 - 0.55 * sm(0.55, 0.9, ash)) + 0.55 * sm(0.55, 0.9, ash) * np.clip(l * 0.85 + 0.05, 0, 1) * col(200, 192, 186)
     c = fit(c, mean, 1.25); k = (sm(0.90, 0.99, noise(seed + 1, 48, 3)) * sm(0.35, 0.1, sh) * glow)[..., None]; save(name, c * (1 - k) + col(255, 118, 28) * k, srough, 5.5)

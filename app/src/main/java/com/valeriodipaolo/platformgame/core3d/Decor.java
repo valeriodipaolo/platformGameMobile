@@ -131,7 +131,8 @@ final class Decor {
             float h = 0.16f + 0.26f * r.nextFloat(), cr = 0.1f + 0.14f * r.nextFloat();
             light(mx, mz);
             float[] cap, dots = null;
-            if (s.aurora || s.isle == 18) {                    // funghi azzurri che sembrano brillare nel buio
+            if (s.aurora) { cap = kind == 0 ? lit(176, 132, 98, 1f) : lit(206, 190, 172, 1f); dots = lit(244, 248, 255, 1.3f); }      // sotto la neve: bruni, con la brina sul cappello
+            else if (s.isle == 18) {                    // funghi azzurri che sembrano brillare nel buio
                 cap = kind == 0 ? lit(90, 200, 255, 1.25f) : lit(170, 120, 255, 1.25f);
                 dots = lit(240, 255, 255, 1.6f);
                 if (s.isle == 18 && i == 0 && r.nextFloat() < 0.6f) s.atmos.lamps.add(new float[] {mx, s.meshAt(mx, mz) + h + 0.15f, mz, 0.5f});
@@ -139,10 +140,10 @@ final class Decor {
                 cap = lit(214, 36, 30, 1.05f);
                 dots = lit(255, 250, 236, 1.1f);
             } else if (kind == 1) {
-                cap = s.spring ? lit(250, 170, 196, 1f) : s.autumn ? lit(226, 130, 40, 1f) : lit(150, 96, 52, 1f);
+                cap = s.spring ? lit(226, 206, 178, 1f) : s.autumn ? lit(190, 112, 48, 1f) : lit(150, 96, 52, 1f);
             } else {
-                cap = s.spring ? lit(196, 156, 255, 1f) : s.autumn ? lit(190, 96, 150, 1f) : lit(232, 190, 96, 1f);
-                dots = s.autumn ? lit(250, 226, 240, 1f) : null;
+                cap = s.spring ? lit(176, 134, 92, 1f) : s.autumn ? lit(150, 104, 70, 1f) : lit(232, 190, 96, 1f);
+                dots = null;
             }
             mushroom(mx, s.meshAt(mx, mz), mz, h, cr, cap, dots, r);
         }
